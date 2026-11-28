@@ -1,9 +1,9 @@
 # replace_tags_test.gd
 class_name ReplaceTagsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ReplaceTagsNode = preload("res://addons/flow_nodes_editor/nodes/replace_tags.gd")
-const TagsMutateSettings = preload("res://addons/flow_nodes_editor/nodes/tags_mutate_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ReplaceTagsNode = preload("res://addons/pcgodot/nodes/replace_tags.gd")
+const TagsMutateSettings = preload("res://addons/pcgodot/nodes/tags_mutate_settings.gd")
 
 func _make_settings(tags_csv: String, case_sensitive: bool = false) -> TagsMutateSettings:
 	var s := TagsMutateSettings.new()

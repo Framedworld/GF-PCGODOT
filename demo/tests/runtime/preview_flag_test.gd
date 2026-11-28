@@ -4,7 +4,7 @@
 # evaluation (runtime, @tool scripts) reports the documented errors.
 class_name PreviewFlagTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 
@@ -106,7 +106,7 @@ func test_nested_evaluations_inherit_preview() -> void:
 
 
 func test_editor_context_is_a_preview() -> void:
-	var source := FileAccess.get_file_as_string("res://addons/flow_nodes_editor/flow_editor.gd")
+	var source := FileAccess.get_file_as_string("res://addons/pcgodot/flow_editor.gd")
 	assert_str(source).contains("var ctx := _new_preview_context()")
 	assert_str(source).contains("preview_ctx.preview = true")
 	# No other evaluation context is built by the editor.

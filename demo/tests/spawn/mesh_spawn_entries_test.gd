@@ -9,11 +9,11 @@
 # node properties and collision shapes are always asserted.
 class_name MeshSpawnEntriesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const SpawnMeshesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_meshes.gd")
-const SpawnMeshesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_meshes_settings.gd")
+const SpawnMeshesNode = preload("res://addons/pcgodot/nodes/spawn_meshes.gd")
+const SpawnMeshesSettings = preload("res://addons/pcgodot/nodes/spawn_meshes_settings.gd")
 
 var _owner : FlowGraphNode3D
 

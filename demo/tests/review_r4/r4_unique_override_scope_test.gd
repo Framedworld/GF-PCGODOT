@@ -7,7 +7,7 @@
 # scene that contains the generator.
 class_name R4UniqueOverrideScopeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 
 var _scene_root : Node3D
@@ -45,10 +45,10 @@ func _packed(with_light : bool) -> PackedScene:
 	return packed
 
 func _run(scene : PackedScene, overrides : Dictionary) -> FlowNodeBase:
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_scenes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_scenes_settings.gd").new()
 	s.scene = scene
 	s.property_overrides = overrides
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_scenes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_scenes.gd").new()
 	node.name = "lamps"
 	node.settings = s
 	var d := S.points(2)
@@ -92,10 +92,10 @@ func test_apply_on_actor_keeps_godot_unique_lookup_for_scene_targets() -> void:
 	target.name = "Marker"
 	_scene_root.add_child(target)
 	target.owner = _scene_root
-	var s = load("res://addons/flow_nodes_editor/nodes/apply_on_actor_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/apply_on_actor_settings.gd").new()
 	s.target_mode = s.eTargetMode.FromNodeStream
 	s.property_overrides = {"energy": "%Light:light_energy"}
-	var node = load("res://addons/flow_nodes_editor/nodes/apply_on_actor.gd").new()
+	var node = load("res://addons/pcgodot/nodes/apply_on_actor.gd").new()
 	node.name = "apply"
 	node.settings = s
 	var d := S.points(1)

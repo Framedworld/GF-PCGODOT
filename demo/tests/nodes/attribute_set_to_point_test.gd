@@ -1,9 +1,9 @@
 # attribute_set_to_point_test.gd
 class_name AttributeSetToPointTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const AttributeSetToPointNode = preload("res://addons/flow_nodes_editor/nodes/attribute_set_to_point.gd")
-const AttributeSetToPointSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_set_to_point_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const AttributeSetToPointNode = preload("res://addons/pcgodot/nodes/attribute_set_to_point.gd")
+const AttributeSetToPointSettings = preload("res://addons/pcgodot/nodes/attribute_set_to_point_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

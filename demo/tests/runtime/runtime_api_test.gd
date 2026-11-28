@@ -7,11 +7,11 @@ class_name RuntimeApiTest extends GdUnitTestSuite
 
 # flow_data.gd first: preloading a node script before it hits a pre-existing
 # script-load cycle (node.gd <-> flow_nodes_io.gd <-> assets.gd).
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SpawnMeshesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_meshes.gd")
-const ApplyOnActorNode = preload("res://addons/flow_nodes_editor/nodes/apply_on_actor.gd")
-const OutputNode = preload("res://addons/flow_nodes_editor/nodes/output.gd")
-const LoopNode = preload("res://addons/flow_nodes_editor/nodes/loop.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SpawnMeshesNode = preload("res://addons/pcgodot/nodes/spawn_meshes.gd")
+const ApplyOnActorNode = preload("res://addons/pcgodot/nodes/apply_on_actor.gd")
+const OutputNode = preload("res://addons/pcgodot/nodes/output.gd")
+const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
 const OWNER_ERROR := "needs an owner node; generate through a FlowGraphNode3D or pass owner to FlowNodeIO.evaluate"
 
 

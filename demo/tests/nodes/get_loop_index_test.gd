@@ -1,9 +1,9 @@
 # get_loop_index_test.gd
 class_name GetLoopIndexTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GetLoopIndexNode = preload("res://addons/flow_nodes_editor/nodes/get_loop_index.gd")
-const GetLoopIndexSettings = preload("res://addons/flow_nodes_editor/nodes/get_loop_index_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GetLoopIndexNode = preload("res://addons/pcgodot/nodes/get_loop_index.gd")
+const GetLoopIndexSettings = preload("res://addons/pcgodot/nodes/get_loop_index_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

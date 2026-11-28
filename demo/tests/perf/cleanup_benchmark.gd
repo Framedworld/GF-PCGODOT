@@ -20,7 +20,7 @@ extends SceneTree
 ## total (median 4.95 ms per component); after 24.1 / 24.6 / 25.0 ms total
 ## (median 0.123 ms per component).
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 var _done := false

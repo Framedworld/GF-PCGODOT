@@ -5,7 +5,7 @@
 # node's debug settings produce) without looking at pixels.
 class_name DebugDrawShapesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const EPS := 1e-4
 

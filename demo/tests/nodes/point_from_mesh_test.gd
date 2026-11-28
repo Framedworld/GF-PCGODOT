@@ -1,9 +1,9 @@
 # point_from_mesh_test.gd
 class_name PointFromMeshTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointFromMeshNode = preload("res://addons/flow_nodes_editor/nodes/point_from_mesh.gd")
-const PointFromMeshSettings = preload("res://addons/flow_nodes_editor/nodes/point_from_mesh_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointFromMeshNode = preload("res://addons/pcgodot/nodes/point_from_mesh.gd")
+const PointFromMeshSettings = preload("res://addons/pcgodot/nodes/point_from_mesh_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

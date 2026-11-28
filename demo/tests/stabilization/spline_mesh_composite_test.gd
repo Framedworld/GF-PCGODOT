@@ -2,12 +2,12 @@
 # so the Merged output of get_spline_data (a union composite) is spawned.
 class_name SplineMeshCompositeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
-const SpawnSplineMeshNode = preload("res://addons/flow_nodes_editor/nodes/spawn_spline_mesh.gd")
-const SpawnSplineMeshSettingsScript = preload("res://addons/flow_nodes_editor/nodes/spawn_spline_mesh_settings.gd")
-const GetSplineData = preload("res://addons/flow_nodes_editor/nodes/get_spline_data.gd")
-const GetSplineDataSettings = preload("res://addons/flow_nodes_editor/nodes/get_spline_data_settings.gd")
+const SpawnSplineMeshNode = preload("res://addons/pcgodot/nodes/spawn_spline_mesh.gd")
+const SpawnSplineMeshSettingsScript = preload("res://addons/pcgodot/nodes/spawn_spline_mesh_settings.gd")
+const GetSplineData = preload("res://addons/pcgodot/nodes/get_spline_data.gd")
+const GetSplineDataSettings = preload("res://addons/pcgodot/nodes/get_spline_data_settings.gd")
 
 var _owner : FlowGraphNode3D
 

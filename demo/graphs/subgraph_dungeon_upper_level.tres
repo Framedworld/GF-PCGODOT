@@ -14,8 +14,8 @@
 [ext_resource type="PackedScene" uid="uid://c28hupipebgys" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/stairs_wood.gltf.glb" id="12_wtgg5"]
 [ext_resource type="PackedScene" uid="uid://bmdmy0154d2b" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/stairs_wood_decorated.gltf.glb" id="13_it36q"]
 [ext_resource type="PackedScene" uid="uid://bxsuogd2uqm4i" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/stairs_walled.gltf.glb" id="14_la2sb"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="15_8hd14"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="16_isae8"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="15_8hd14"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="16_isae8"]
 
 [sub_resource type="Resource" id="Resource_pv3l7"]
 script = ExtResource("15_8hd14")

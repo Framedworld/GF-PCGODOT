@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://cat3tikltna45"]
 
-[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/flow_nodes_editor/flow_node.gd" id="1_7j8ec"]
+[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/pcgodot/flow_node.gd" id="1_7j8ec"]
 [ext_resource type="Resource" uid="uid://c4vpm1wkhu67y" path="res://demos/subgraph_collapsed.tres" id="2_q6yce"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="2_sy7n2"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_sy7n2"]
 [ext_resource type="Resource" uid="uid://bqulte7bdbneh" path="res://demos/subgraph_collapsed_1.tres" id="3_g72ru"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="3_q6yce"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="3_q6yce"]
 
 [sub_resource type="Resource" id="Resource_g72ru"]
 script = ExtResource("3_q6yce")

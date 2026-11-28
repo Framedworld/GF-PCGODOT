@@ -1,9 +1,9 @@
 # create_surface_from_spline_test.gd
 class_name CreateSurfaceFromSplineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const CreateSurfaceFromSplineNode = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_spline.gd")
-const CreateSurfaceFromSplineSettings = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_spline_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const CreateSurfaceFromSplineNode = preload("res://addons/pcgodot/nodes/create_surface_from_spline.gd")
+const CreateSurfaceFromSplineSettings = preload("res://addons/pcgodot/nodes/create_surface_from_spline_settings.gd")
 
 func _make_path_xz(x0: float, z0: float, x1: float, z1: float) -> Path3D:
 	var path := Path3D.new()

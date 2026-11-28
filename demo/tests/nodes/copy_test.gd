@@ -1,9 +1,9 @@
 # copy_test.gd
 class_name CopyTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const CopyNode = preload("res://addons/flow_nodes_editor/nodes/copy.gd")
-const CopySettings = preload("res://addons/flow_nodes_editor/nodes/copy_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const CopyNode = preload("res://addons/pcgodot/nodes/copy.gd")
+const CopySettings = preload("res://addons/pcgodot/nodes/copy_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

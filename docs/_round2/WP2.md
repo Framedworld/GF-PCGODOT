@@ -9,7 +9,7 @@ descriptions. Nothing is sampled until a sampler or To Point asks for points, so
 the Unreal algebra works: intersect a landscape with a volume or a closed spline,
 subtract a road spline from a forest surface, and only then scatter.
 
-- **Shapes** live in `demo/addons/flow_nodes_editor/spatial/`. They are immutable
+- **Shapes** live in `demo/addons/pcgodot/spatial/`. They are immutable
   value objects. Constructors copy the source geometry (Curve3D, mesh triangles,
   height samples) and build every acceleration structure up front. Queries are
   pure reads, so they are safe on worker threads, and a scene edit after

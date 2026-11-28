@@ -1,9 +1,9 @@
 # substract_test.gd
 class_name SubstractTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SubstractNode = preload("res://addons/flow_nodes_editor/nodes/substract.gd")
-const SubstractSettings = preload("res://addons/flow_nodes_editor/nodes/substract_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SubstractNode = preload("res://addons/pcgodot/nodes/substract.gd")
+const SubstractSettings = preload("res://addons/pcgodot/nodes/substract_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

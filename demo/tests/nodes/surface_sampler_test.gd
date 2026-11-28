@@ -1,9 +1,9 @@
 # surface_sampler_test.gd
 class_name SurfaceSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SurfaceSamplerNode = preload("res://addons/flow_nodes_editor/nodes/surface_sampler.gd")
-const SurfaceSamplerSettings = preload("res://addons/flow_nodes_editor/nodes/surface_sampler_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SurfaceSamplerNode = preload("res://addons/pcgodot/nodes/surface_sampler.gd")
+const SurfaceSamplerSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

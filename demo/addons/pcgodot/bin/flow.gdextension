@@ -1,0 +1,9 @@
+[configuration]
+entry_symbol = "library_init"
+compatibility_minimum = "4.4"
+
+[libraries]
+windows.x86_64.editor = "res://addons/pcgodot/bin/libflow.windows.editor.x86_64.dll"
+windows.x86_64.template_release = "res://addons/pcgodot/bin/libflow.windows.template_release.x86_64.dll"
+windows.x86_64.template_debug = "res://addons/pcgodot/bin/libflow.windows.template_debug.x86_64.dll"
+macos.debug = "res://addons/pcgodot/bin/libflow.macos.template_debug.framework"

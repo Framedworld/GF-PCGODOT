@@ -1,10 +1,10 @@
 # copy_attribute_test.gd
 class_name CopyAttributeNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const CopyNode = preload("res://addons/flow_nodes_editor/nodes/copy_attribute.gd")
-const CopySettings = preload("res://addons/flow_nodes_editor/nodes/copy_attribute_settings.gd")
+const CopyNode = preload("res://addons/pcgodot/nodes/copy_attribute.gd")
+const CopySettings = preload("res://addons/pcgodot/nodes/copy_attribute_settings.gd")
 
 var D = FlowDataScript.DataType
 

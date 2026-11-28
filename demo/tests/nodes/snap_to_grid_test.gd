@@ -1,9 +1,9 @@
 # snap_to_grid_test.gd
 class_name SnapToGridTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SnapToGridNode = preload("res://addons/flow_nodes_editor/nodes/snap_to_grid.gd")
-const SnapToGridSettings = preload("res://addons/flow_nodes_editor/nodes/snap_to_grid_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SnapToGridNode = preload("res://addons/pcgodot/nodes/snap_to_grid.gd")
+const SnapToGridSettings = preload("res://addons/pcgodot/nodes/snap_to_grid_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

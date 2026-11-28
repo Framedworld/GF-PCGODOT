@@ -7,8 +7,10 @@
 ## names, Data tags/data_attrs/kind) is deliberately ignored.
 extends RefCounted
 
-const GRAPH_DIRS := ["res://graphs", "res://demos"]
-const ROOT_GRAPHS := ["res://graph00.tres", "res://graph01.tres", "res://graph02_curves.tres"]
+const GRAPH_DIRS := ["res://graphs", "res://demos", "res://tutorials", "res://tests/fixtures/legacy_demos/demos", "res://tests/fixtures/legacy_demos/graphs"]
+## Directories whose .tscn scenes are instantiated and evaluated.
+const SCENE_DIRS := ["res://demos", "res://tutorials", "res://tests/fixtures/legacy_demos/demos"]
+const ROOT_GRAPHS := ["res://tests/fixtures/legacy_demos/graph00.tres", "res://tests/fixtures/legacy_demos/graph01.tres", "res://tests/fixtures/legacy_demos/graph02_curves.tres"]
 
 
 ## Standalone FlowGraphResource files, keyed by path -> FlowGraphResource.
@@ -31,21 +33,22 @@ static func collect_graph_resources() -> Dictionary:
 ## Demo scenes that contain at least one FlowGraphNode3D with a graph.
 static func collect_demo_scenes() -> PackedStringArray:
 	var result := PackedStringArray()
-	for file in DirAccess.get_files_at("res://demos"):
-		if not file.ends_with(".tscn"):
-			continue
-		var scene_path := "res://demos".path_join(file)
-		var packed = ResourceLoader.load(scene_path)
-		if not (packed is PackedScene):
-			continue
-		var state : SceneState = packed.get_state()
-		var has_graph := false
-		for node_idx in range(state.get_node_count()):
-			for prop_idx in range(state.get_node_property_count(node_idx)):
-				if state.get_node_property_value(node_idx, prop_idx) is FlowGraphResource:
-					has_graph = true
-		if has_graph:
-			result.append(scene_path)
+	for dir in SCENE_DIRS:
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".tscn"):
+				continue
+			var scene_path : String = dir.path_join(file)
+			var packed = ResourceLoader.load(scene_path)
+			if not (packed is PackedScene):
+				continue
+			var state : SceneState = packed.get_state()
+			var has_graph := false
+			for node_idx in range(state.get_node_count()):
+				for prop_idx in range(state.get_node_property_count(node_idx)):
+					if state.get_node_property_value(node_idx, prop_idx) is FlowGraphResource:
+						has_graph = true
+			if has_graph:
+				result.append(scene_path)
 	return result
 
 

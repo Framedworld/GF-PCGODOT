@@ -4,7 +4,7 @@ extends RefCounted
 ## result as Markdown (the table in docs/_round2/WP9.md is produced by this).
 ## Used by node_conformance_test.gd and tools/conformance_report.gd.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Harness = preload("res://tests/executor/conformance/conformance_harness.gd")
 const StaticScan = preload("res://tests/executor/conformance/conformance_static_scan.gd")
 

@@ -5,9 +5,9 @@
 # values instead of reusing the previous column's typed formatter.
 class_name TableViewGenericCellsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const TableViewScene = preload("res://addons/flow_nodes_editor/visualization/table_view.tscn")
-const CellContents = preload("res://addons/flow_nodes_editor/visualization/scroll_container.gd").CellContents
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const TableViewScene = preload("res://addons/pcgodot/visualization/table_view.tscn")
+const CellContents = preload("res://addons/pcgodot/visualization/scroll_container.gd").CellContents
 
 # Minimal stand-in for the data inspector: formats Float columns itself and
 # leaves every other type to the table's fallback.

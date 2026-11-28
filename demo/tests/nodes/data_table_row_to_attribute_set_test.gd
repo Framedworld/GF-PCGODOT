@@ -1,9 +1,9 @@
 # data_table_row_to_attribute_set_test.gd
 class_name DataTableRowToAttributeSetTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DataTableRowToAttributeSetNode = preload("res://addons/flow_nodes_editor/nodes/data_table_row_to_attribute_set.gd")
-const DataTableRowToAttributeSetSettings = preload("res://addons/flow_nodes_editor/nodes/data_table_row_to_attribute_set_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DataTableRowToAttributeSetNode = preload("res://addons/pcgodot/nodes/data_table_row_to_attribute_set.gd")
+const DataTableRowToAttributeSetSettings = preload("res://addons/pcgodot/nodes/data_table_row_to_attribute_set_settings.gd")
 
 func _make_table(names: Array, values: Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

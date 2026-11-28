@@ -1,9 +1,9 @@
 # remove_attribute_test.gd
 class_name RemoveAttributeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const RemoveAttributeNode = preload("res://addons/flow_nodes_editor/nodes/remove_attribute.gd")
-const RemoveAttributeSettings = preload("res://addons/flow_nodes_editor/nodes/remove_attribute_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const RemoveAttributeNode = preload("res://addons/pcgodot/nodes/remove_attribute.gd")
+const RemoveAttributeSettings = preload("res://addons/pcgodot/nodes/remove_attribute_settings.gd")
 
 func _create_test_data() -> FlowData.Data:
 	var data := FlowDataScript.Data.new()

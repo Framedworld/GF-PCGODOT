@@ -1,9 +1,9 @@
 # density_filter_test.gd
 class_name DensityFilterTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DensityFilterNode = preload("res://addons/flow_nodes_editor/nodes/density_filter.gd")
-const DensityFilterSettings = preload("res://addons/flow_nodes_editor/nodes/density_filter_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DensityFilterNode = preload("res://addons/pcgodot/nodes/density_filter.gd")
+const DensityFilterSettings = preload("res://addons/pcgodot/nodes/density_filter_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

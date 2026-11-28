@@ -4,7 +4,7 @@
 # (third-party) templates.
 class_name FlowNodeTraitsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 
 func _stock_templates() -> Array:

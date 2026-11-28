@@ -50,7 +50,7 @@
 # kind, spawn count, errors, integer or string streams) is a failure.
 class_name GoldenTolerance extends RefCounted
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const SIDECAR_PATH := "res://tests/golden/baseline_tolerance.json"
 const FORMAT := 1

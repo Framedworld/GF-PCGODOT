@@ -10,8 +10,8 @@
 # RenderingDevice's dependency tracking (support/fake_rendering_device.gd).
 class_name ComputeKernelCleanupTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ComputeKernelNode = preload("res://addons/flow_nodes_editor/nodes/compute_kernel.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ComputeKernelNode = preload("res://addons/pcgodot/nodes/compute_kernel.gd")
 const InjectedKernel = preload("res://tests/review_wp14/support/injected_compute_kernel.gd")
 const FakeRD = preload("res://tests/review_wp14/support/fake_rendering_device.gd")
 

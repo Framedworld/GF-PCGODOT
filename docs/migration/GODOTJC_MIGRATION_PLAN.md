@@ -8,8 +8,8 @@ category/colour from `meta_node` only, and the golden-output harness (`demo/test
 How to read references:
 
 - `path:line` without a prefix is a GodotJC file at `d38d39d`.
-- `addons/flow_nodes_editor/...` lines are the addon GodotJC vendors today. Every script in it is
-  byte-identical to GF-PCGODOT `demo/addons/flow_nodes_editor` at `91471c1`. `diff -rq` shows
+- `addons/pcgodot/...` lines are the addon GodotJC vendors today. Every script in it is
+  byte-identical to GF-PCGODOT `demo/addons/pcgodot` at `91471c1`. `diff -rq` shows
   only the `jc_*` files, `bin/flow.gdextension` (upstream adds a `linux.x86_64` line), a stray
   `~libflow…TMP`, and `.import` files.
 - `P0 §n` is a section of `RUNTIME_API_P0.md`. `Review §n` is `PCG_SYSTEM_REVIEW.md`.
@@ -53,11 +53,11 @@ removed; the GodotJC clone itself was not modified):
 |---|---|---|---|
 | G1 | `scripts/systems/flow_dungeon.gd:45-56` `generate_floor()` | Resolves `theme.graph_path`, falls back to `DEFAULT_GRAPH_PATH` (`:22`), evaluates, and uses `_fallback` if `floor_cells` is empty | If node resolution fails, the fallback runs **silently**: `push_warning` only (`:55`), no error |
 | G2 | `flow_dungeon.gd:62` | `ResourceLoader.load(graph_path, "", CACHE_MODE_IGNORE)` on every floor | Nothing. This is defensive, because graphs used to be treated as mutable |
-| G3 | `flow_dungeon.gd:66-74` | Hand-builds `FlowData.EvaluationContext`, sets **`ctx.eval_id = seed_val`**, `runtime_params = {floor_index, depth_tier, theme_id, is_anomaly}` | `_build_evaluation_state` copies the parent `eval_id` into the child ctx (`addons/flow_nodes_editor/flow_nodes_io.gd:843`) and merges runtime params (`:845-848`) |
+| G3 | `flow_dungeon.gd:66-74` | Hand-builds `FlowData.EvaluationContext`, sets **`ctx.eval_id = seed_val`**, `runtime_params = {floor_index, depth_tier, theme_id, is_anomaly}` | `_build_evaluation_state` copies the parent `eval_id` into the child ctx (`addons/pcgodot/flow_nodes_io.gd:843`) and merges runtime params (`:845-848`) |
 | G4 | `flow_dungeon.gd:75-93` | Copies HotelDirector plan knobs into `runtime_params` as `hb_hall_branches_delta`, `hb_target_route_m`, `hb_max_rooms_delta`, `hb_torch_prob`, `hb_light_energy_mult`, plus `room_programs` | Runtime params reach every node, including nested evaluations |
-| G5 | `flow_dungeon.gd:94-107` | Creates a throwaway `FlowGraphNode3D` "JCFlowTempRoot" under the host so `ctx.owner` is non-null, then `queue_free()`s it | `FlowGraphNode3D._ready()` calls `execute()`. With no graph assigned it **push_warns "no graph resource assigned" on every floor** (`addons/flow_nodes_editor/flow_node.gd:105-116`) |
+| G5 | `flow_dungeon.gd:94-107` | Creates a throwaway `FlowGraphNode3D` "JCFlowTempRoot" under the host so `ctx.owner` is non-null, then `queue_free()`s it | `FlowGraphNode3D._ready()` calls `execute()`. With no graph assigned it **push_warns "no graph resource assigned" on every floor** (`addons/pcgodot/flow_node.gd:105-116`) |
 | G6 | `flow_dungeon.gd:104` | `FlowNodeIO.evaluate_graph(graph, {}, ctx, {})` | Output collection for graphs **without `out_params`**: each `output` node is keyed by `settings.name` (`flow_nodes_io.gd:995-1004`) |
-| G7 | `flow_dungeon.gd:113-231` `_normalize_outputs` | Reads 16 named outputs by hand through the `POINT_OUTPUTS` / `POSED_OUTPUTS` maps (`:26-39`) plus explicit reads | `output.gd` re-registers only streams, dropping `data_attrs` and `tags` (`addons/flow_nodes_editor/nodes/output.gd` `execute`) |
+| G7 | `flow_dungeon.gd:113-231` `_normalize_outputs` | Reads 16 named outputs by hand through the `POINT_OUTPUTS` / `POSED_OUTPUTS` maps (`:26-39`) plus explicit reads | `output.gd` re-registers only streams, dropping `data_attrs` and `tags` (`addons/pcgodot/nodes/output.gd` `execute`) |
 | G8 | `flow_dungeon.gd:137-152` | Unpacks `prop_meshes` from a 1-element `;`-joined stream via `JCGenTypes.split_table` | Same as G7: the table cannot travel as `@data` because `output` drops it |
 | G9 | `flow_dungeon.gd:154-223` | Splits the `RoomInterior` stream by `role` into walls, doorways, tiles, room lights, sockets and props | Stream round-trip through `output` |
 | G10 | `flow_dungeon.gd:225-239` | `spawn_point` / `elevator_point` from `position[0]`. The facing is **decoded from yaw** (`_first_yaw_dir`) | A Vector3 cannot cross `output` as a data attribute |
@@ -72,16 +72,16 @@ removed; the GodotJC clone itself was not modified):
 | G19 | `scripts/systems/jc_gen_types.gd:64-81` | `join_table` / `split_table` (`;`-joined 1-element broadcast convention) | Same as G7 |
 | G20 | `tests/generation_audit.gd:430-457, 459-497, 499-528, 739-777` | Calls `FlowDungeon.generate_floor(theme, f, seed, null)` in a headless SceneTree. **`:505` and `:747` carve directly with `GFDungeonCarver.generate(..., seed_val, …)` and assert the graph's output agrees at the same raw seed.** `:520-528` is the in-process determinism replay | `ctx.eval_id` equals the raw seed seen by `jc_hotel_layout` |
 | G21 | `project.godot:47` | Flow Nodes Editor plugin enabled | None |
-| G22 | `addons/flow_nodes_editor/bin/~libflow.windows.editor.x86_64.dll~RF44d508.TMP` (also `addons/limboai/bin/~liblimboai…TMP`) | Leftovers from copying files over a locked DLL | None |
-| G23 | `README.md:62` | Documents the nodes as living in `addons/flow_nodes_editor/nodes/jc_*.gd` | None |
+| G22 | `addons/pcgodot/bin/~libflow.windows.editor.x86_64.dll~RF44d508.TMP` (also `addons/limboai/bin/~liblimboai…TMP`) | Leftovers from copying files over a locked DLL | None |
+| G23 | `README.md:62` | Documents the nodes as living in `addons/pcgodot/nodes/jc_*.gd` | None |
 
-### 1.2 Custom nodes (all in `addons/flow_nodes_editor/nodes/`, 2,645 lines with settings)
+### 1.2 Custom nodes (all in `addons/pcgodot/nodes/`, 2,645 lines with settings)
 
 | # | Node (lines) | Seed source | runtime_params read | Boundary workarounds | Other addon coupling |
 |---|---|---|---|---|---|
 | N1 | `jc_hotel_layout.gd` (321) + settings (135) | `:36` `ctx.eval_id if ctx.eval_id != 0 else settings.random_seed`; local RNG `:180-181` | `floor_index :35`, `hb_max_rooms_delta :42`, `hb_torch_prob :45`, `hb_hall_branches_delta :48`, `room_programs :89`, `hb_target_route_m :258` | `join_table` ×3 for `room_tags`, `room_door_states`, `room_archetypes` (`:84-85, 91-92`); `@data.spawn_plane/inward`, `elev_*`, `cell_size` (`:97-103`) | `preload` of settings by addon path `:9`; `SpatialAnalyzer` preloaded "so headless runs do not depend on the class-name cache" `:10-12`; `load()` of archetype `.tres` `:240` |
 | N2 | `jc_hotel_skin.gd` (150) + settings (64) | none | `hb_light_energy_mult :53`, `depth_tier :80` | reads `@data.*_plane` `:58-61` and route `:114-118` | settings preload `:9`; inline accessors `:41-49` |
-| N3 | *(bug)* `jc_hotel_layout.gd:104-115` | – | – | Writes `@data.route_cells`, `lane_route_cells` and `center_route_cells` as **multi-point** arrays. `registerStream("@data.x", …)` keeps only element 0 (`addons/flow_nodes_editor/flow_data.gd:460-471`, verified), so `jc_hotel_skin` (`:81, 114-118`) gets a 1-point "route" for `_fake_door_kind` (`scripts/systems/hotel_skin_lib.gd:295-299`), and `jc_cart_traps` bend detection (`:60-64`) never fires | – |
+| N3 | *(bug)* `jc_hotel_layout.gd:104-115` | – | – | Writes `@data.route_cells`, `lane_route_cells` and `center_route_cells` as **multi-point** arrays. `registerStream("@data.x", …)` keeps only element 0 (`addons/pcgodot/flow_data.gd:460-471`, verified), so `jc_hotel_skin` (`:81, 114-118`) gets a 1-point "route" for `_fake_door_kind` (`scripts/systems/hotel_skin_lib.gd:295-299`), and `jc_cart_traps` bend detection (`:60-64`) never fires | – |
 | N4 | `jc_spawn_markers.gd` (110) + settings (34) | `:53` eval_id-or-setting | – | reads `@data.*` `:56-64`; **yaw-encodes the inward direction** `_posed :92-98` | settings preload `:8`; accessors `:72-89` |
 | N5 | `jc_cart_traps.gd` (102) + settings (36) | `:75` eval_id-or-setting | – | reads `@data.*` and route `:41-46, 51-55, 94-102` | settings preload `:9`; `fake_door_fraction` "must match" the skin (`jc_cart_traps_settings.gd:11-12`) |
 | N6 | `jc_room_dressing.gd` (109) + settings (186) | `:57` eval_id-or-setting | – | `prop_meshes` as a `join_table` plain stream `:84-88`, with the comment "the output node … drops the data-attribute domain" `:85-87` | settings preload `:10`; `door_fraction` / `door_min_spacing` duplicated from the skin (`jc_room_dressing_settings.gd:62-68`, comment `jc_room_dressing.gd:37-38`) |
@@ -92,7 +92,7 @@ Across `flow_dungeon.gd` and the `jc_*` nodes there are exactly **22** copies of
 `TYPE_DICTIONARY else rec.container` accessor idiom (`grep -c`).
 
 None of the jc nodes uses the base-class `rng` member that `preExecute` seeds
-(`addons/flow_nodes_editor/node.gd:150-151`). They either build local RNGs or pass a seed into
+(`addons/pcgodot/node.gd:150-151`). They either build local RNGs or pass a seed into
 `GFDungeonCarver` / `HotelSkinLib`. That is why step B can be byte-identical.
 
 ### 1.3 Graphs (`resources/pcg/`)
@@ -179,14 +179,14 @@ from the old addon, so the capture has to use the pre-P0 entry point.
 
 This proves the addon upgrade alone is safe before any file moves.
 
-- **Files**: replace `addons/flow_nodes_editor/**`, then put the 14 `jc_*.gd` and 14
-  `.gd.uid` files back into `addons/flow_nodes_editor/nodes/` for now. Delete both `~…TMP`
+- **Files**: replace `addons/pcgodot/**`, then put the 14 `jc_*.gd` and 14
+  `.gd.uid` files back into `addons/pcgodot/nodes/` for now. Delete both `~…TMP`
   files (G22).
   ```sh
-  mkdir -p /tmp/jc && mv addons/flow_nodes_editor/nodes/jc_* /tmp/jc/
-  rm -rf addons/flow_nodes_editor
-  git -C ../GF-PCGODOT archive <release-sha> demo/addons/flow_nodes_editor | tar -x --strip-components=2 -C addons/
-  mv /tmp/jc/* addons/flow_nodes_editor/nodes/
+  mkdir -p /tmp/jc && mv addons/pcgodot/nodes/jc_* /tmp/jc/
+  rm -rf addons/pcgodot
+  git -C ../GF-PCGODOT archive <release-sha> demo/addons/pcgodot | tar -x --strip-components=2 -C addons/
+  mv /tmp/jc/* addons/pcgodot/nodes/
   ```
   Use `git archive`, not `cp -r`, so untracked build artifacts such as
   `native/src/*.os` are not vendored. Record `<release-sha>` in
@@ -216,7 +216,7 @@ This proves the addon upgrade alone is safe before any file moves.
 - **Files**:
   - `git mv` all 28 files (`jc_*.gd` and `.gd.uid`) to `scripts/pcg_nodes/`. UIDs are
     preserved. The graphs reference nodes by **template name**, not path, so no `.tres`
-    changes (`addons/flow_nodes_editor/flow_node_registry.gd:34-44` resolves
+    changes (`addons/pcgodot/flow_node_registry.gd:34-44` resolves
     `<dir>/<template>.gd`).
   - Rewrite the settings preloads to relative paths so the next move is free:
     `jc_hotel_layout.gd:9`, `jc_hotel_skin.gd:9`, `jc_room_dressing.gd:10`,
@@ -224,7 +224,7 @@ This proves the addon upgrade alone is safe before any file moves.
     `jc_cart_traps.gd:9`.
     ```gdscript
     # before
-    const JCHotelLayoutSettingsScript = preload("res://addons/flow_nodes_editor/nodes/jc_hotel_layout_settings.gd")
+    const JCHotelLayoutSettingsScript = preload("res://addons/pcgodot/nodes/jc_hotel_layout_settings.gd")
     # after
     const JCHotelLayoutSettingsScript = preload("jc_hotel_layout_settings.gd")
     ```
@@ -243,7 +243,7 @@ This proves the addon upgrade alone is safe before any file moves.
     gives one hue but merges them into the stock submenu. Prefer "Jerk Chicken" and see F11.
     There is no effect on output.
   - `README.md:62`: new path.
-- **Delete**: every `jc_*` file under `addons/flow_nodes_editor/nodes/`. After this commit the
+- **Delete**: every `jc_*` file under `addons/pcgodot/nodes/`. After this commit the
   addon folder is a pristine upstream copy and future upgrades are a plain directory replace.
 - **Verify**: from a **fresh clone**, run `--import`, then the golden (0 diffs), then the audit.
   This proves the class cache and directory registration work headless, where editor plugins
@@ -681,7 +681,7 @@ part. V is a release decision, and L waits for the addon's P1.
       `SpawnPoint` / `ElevatorPoint` (graph).
 - [ ] `generation_audit.gd` exits 0 after every step, with no new warnings beyond the baseline
       count.
-- [ ] `addons/flow_nodes_editor/` equals an upstream release tree (`diff -r` against
+- [ ] `addons/pcgodot/` equals an upstream release tree (`diff -r` against
       `git archive`) with no `jc_*` and no `~*.TMP` files. The vendored SHA is recorded in
       `docs/integration/gf_pcgodot.md`.
 - [ ] `project.godot` has `flow_nodes/node_directories = ["res://scripts/pcg_nodes"]`. A fresh
@@ -923,7 +923,7 @@ static func _digest_graph(theme: Resource, floor_index: int, seed_val: int, plan
 	if plan.has("room_programs"):
 		params["room_programs"] = plan["room_programs"]
 	var outputs: Dictionary
-	var io: Script = load("res://addons/flow_nodes_editor/flow_nodes_io.gd")
+	var io: Script = load("res://addons/pcgodot/flow_nodes_io.gd")
 	var has_evaluate := io.get_script_method_list().any(func(m): return m["name"] == "evaluate")
 	if has_evaluate:
 		outputs = io.call("evaluate", graph, {}, seed_val, params, null)

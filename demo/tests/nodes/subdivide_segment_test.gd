@@ -1,9 +1,9 @@
 # subdivide_segment_test.gd
 class_name SubdivideSegmentTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SubdivideSegmentNode = preload("res://addons/flow_nodes_editor/nodes/subdivide_segment.gd")
-const SubdivideSegmentSettings = preload("res://addons/flow_nodes_editor/nodes/subdivide_segment_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SubdivideSegmentNode = preload("res://addons/pcgodot/nodes/subdivide_segment.gd")
+const SubdivideSegmentSettings = preload("res://addons/pcgodot/nodes/subdivide_segment_settings.gd")
 
 func _make_segments_data(starts: PackedVector3Array, ends: PackedVector3Array, start_attr: String = "segment_start", end_attr: String = "segment_end") -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

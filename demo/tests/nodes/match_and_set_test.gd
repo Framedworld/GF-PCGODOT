@@ -1,9 +1,9 @@
 # match_and_set_test.gd
 class_name MatchAndSetTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MatchAndSetNode = preload("res://addons/flow_nodes_editor/nodes/match_and_set.gd")
-const MatchAndSetSettings = preload("res://addons/flow_nodes_editor/nodes/match_and_set_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MatchAndSetNode = preload("res://addons/pcgodot/nodes/match_and_set.gd")
+const MatchAndSetSettings = preload("res://addons/pcgodot/nodes/match_and_set_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

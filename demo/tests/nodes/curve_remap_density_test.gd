@@ -1,9 +1,9 @@
 # curve_remap_density_test.gd
 class_name CurveRemapDensityTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const CurveRemapDensityNode = preload("res://addons/flow_nodes_editor/nodes/curve_remap_density.gd")
-const CurveRemapDensitySettings = preload("res://addons/flow_nodes_editor/nodes/curve_remap_density_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const CurveRemapDensityNode = preload("res://addons/pcgodot/nodes/curve_remap_density.gd")
+const CurveRemapDensitySettings = preload("res://addons/pcgodot/nodes/curve_remap_density_settings.gd")
 
 func _make_data_with_density(densities: PackedFloat32Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

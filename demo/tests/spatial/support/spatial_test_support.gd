@@ -4,7 +4,7 @@ extends RefCounted
 ## collect its bulks, compare Data byte for byte, build small scenes.
 ## Works whether FlowNodeBase is a Node (today) or a RefCounted element.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const LEGACY_DIR := "res://tests/spatial/legacy"
 
 ## Runs `script` (a node script) with `settings` on `inputs`. `owner` becomes

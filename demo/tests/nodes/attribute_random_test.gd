@@ -1,9 +1,9 @@
 # attribute_random_test.gd
 class_name AttributeRandomTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const AttributeRandomNode = preload("res://addons/flow_nodes_editor/nodes/attribute_random.gd")
-const AttributeRandomSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_random_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const AttributeRandomNode = preload("res://addons/pcgodot/nodes/attribute_random.gd")
+const AttributeRandomSettings = preload("res://addons/pcgodot/nodes/attribute_random_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

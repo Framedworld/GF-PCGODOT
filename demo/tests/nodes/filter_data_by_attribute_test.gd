@@ -1,9 +1,9 @@
 # filter_data_by_attribute_test.gd
 class_name FilterDataByAttributeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const FilterDataByAttributeNode = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_attribute.gd")
-const FilterDataByAttributeSettings = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_attribute_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const FilterDataByAttributeNode = preload("res://addons/pcgodot/nodes/filter_data_by_attribute.gd")
+const FilterDataByAttributeSettings = preload("res://addons/pcgodot/nodes/filter_data_by_attribute_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

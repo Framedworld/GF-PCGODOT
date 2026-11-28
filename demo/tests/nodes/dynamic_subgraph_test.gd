@@ -6,12 +6,12 @@
 # (or entry) and the loop skips or stops per on_graph_error.
 class_name DynamicSubgraphTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const LoopNode = preload("res://addons/flow_nodes_editor/nodes/loop.gd")
-const LoopSettings = preload("res://addons/flow_nodes_editor/nodes/loop_settings.gd")
-const SubgraphNode = preload("res://addons/flow_nodes_editor/nodes/subgraph.gd")
-const SubgraphSettings = preload("res://addons/flow_nodes_editor/nodes/subgraph_settings.gd")
+const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
+const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
+const SubgraphNode = preload("res://addons/pcgodot/nodes/subgraph.gd")
+const SubgraphSettings = preload("res://addons/pcgodot/nodes/subgraph_settings.gd")
 
 const DIR := "user://wp8_dynamic_subgraph"
 

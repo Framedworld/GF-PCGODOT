@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://addons/flow_nodes_editor/world/flow_world_3d.gd" id="1_world"]
+[ext_resource type="Script" path="res://addons/pcgodot/world/flow_world_3d.gd" id="1_world"]
 [ext_resource type="Resource" path="res://graphs/graph_hierarchical.tres" id="2_nd00s"]
-[ext_resource type="Script" path="res://addons/flow_nodes_editor/world/flow_generation_source.gd" id="3_source"]
+[ext_resource type="Script" path="res://addons/pcgodot/world/flow_generation_source.gd" id="3_source"]
 [ext_resource type="Script" path="res://demos/demo_hierarchical_orbit.gd" id="4_orbit"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
@@ -47,7 +47,7 @@ generation_radius = {
 16: 40.0,
 64: 96.0
 }
-metadata/_custom_type_script = "res://addons/flow_nodes_editor/world/flow_world_3d.gd"
+metadata/_custom_type_script = "res://addons/pcgodot/world/flow_world_3d.gd"
 
 [node name="Orbit" type="Node3D" parent="." unique_id=1056177156]
 script = ExtResource("4_orbit")

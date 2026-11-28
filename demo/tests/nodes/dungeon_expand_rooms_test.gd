@@ -1,9 +1,9 @@
 # dungeon_expand_rooms_test.gd
 class_name DungeonExpandRoomsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DungeonExpandRoomsNode = preload("res://addons/flow_nodes_editor/nodes/dungeon_expand_rooms.gd")
-const DungeonExpandRoomsSettings = preload("res://addons/flow_nodes_editor/nodes/dungeon_expand_rooms_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DungeonExpandRoomsNode = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms.gd")
+const DungeonExpandRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms_settings.gd")
 
 func _make_room_data(centers: PackedVector3Array, widths: PackedInt32Array, heights: PackedInt32Array, room_ids: PackedInt32Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

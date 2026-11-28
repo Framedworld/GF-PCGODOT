@@ -1,9 +1,9 @@
 # merge_points_test.gd
 class_name MergePointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MergePointsNode = preload("res://addons/flow_nodes_editor/nodes/merge_points.gd")
-const MergeNodeSettings = preload("res://addons/flow_nodes_editor/nodes/merge_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MergePointsNode = preload("res://addons/pcgodot/nodes/merge_points.gd")
+const MergeNodeSettings = preload("res://addons/pcgodot/nodes/merge_settings.gd")
 
 # Build a FlowData.Data with one or more streams.
 # streams: { stream_name: [container, data_type], ... }

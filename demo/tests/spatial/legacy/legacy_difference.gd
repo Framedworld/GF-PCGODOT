@@ -1,13 +1,13 @@
 @tool
-# FROZEN COPY of res://addons/flow_nodes_editor/nodes/difference.gd at commit 17c4524 (before
+# FROZEN COPY of res://addons/pcgodot/nodes/difference.gd at commit 17c4524 (before
 # WP2 spatial data). Loaded lazily (this folder is .gdignore-d, like tests/evaluator/probe_nodes) by
 # tests/spatial/spatial_legacy_paths_test.gd to prove the
 # current node produces byte-identical output for point inputs and default
 # settings. Never edit; never register as a template.
 extends FlowNodeBase
 
-const DifferenceNodeSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
-const BoundsOverlap = preload("res://addons/flow_nodes_editor/bounds_overlap_util.gd")
+const DifferenceNodeSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
+const BoundsOverlap = preload("res://addons/pcgodot/bounds_overlap_util.gd")
 
 func _init():
 	meta_node = {

@@ -1,9 +1,9 @@
 # create_spline_test.gd
 class_name CreateSplineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const CreateSplineNode = preload("res://addons/flow_nodes_editor/nodes/create_spline.gd")
-const CreateSplineSettings = preload("res://addons/flow_nodes_editor/nodes/create_spline_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const CreateSplineNode = preload("res://addons/pcgodot/nodes/create_spline.gd")
+const CreateSplineSettings = preload("res://addons/pcgodot/nodes/create_spline_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

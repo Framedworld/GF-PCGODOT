@@ -4,7 +4,7 @@ extends RefCounted
 ## script the way the evaluator does for one bulk: preExecute, set inputs,
 ## execute. Works whether FlowNodeBase is a Node or a RefCounted element.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 ## Instances `node_script` with `settings`, runs one bulk with `inputs` and
 ## returns the node. `ctx` defaults to a context with no owner (not a preview),

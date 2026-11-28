@@ -6,7 +6,7 @@
 # colours widgets set from them. Covers every FlowData.DataType value.
 class_name EditorTypePlumbingTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const EXTENDED := [
 	FlowData.DataType.Quaternion, FlowData.DataType.Vector2, FlowData.DataType.Vector4,
@@ -262,7 +262,7 @@ func test_graph_parameters_editor_type_helpers() -> void:
 ## add_attribute exposes its cte_<type> constant as a parameter port; the
 ## widget types and colours that port from the settings property type.
 func test_widget_slots_for_exposed_parameters_of_every_type() -> void:
-	var editor : Control = load("res://addons/flow_nodes_editor/flow_editor.tscn").instantiate()
+	var editor : Control = load("res://addons/pcgodot/flow_editor.tscn").instantiate()
 	add_child(editor)
 	editor.set_process(false)
 	editor.clear_graph()
@@ -297,7 +297,7 @@ func test_typed_ports_connect_by_type_family() -> void:
 	assert_int(FlowEditor.connection_type_family(FlowData.DataType.Double)).is_equal(FlowData.DataType.Float)
 	for t in [FlowData.DataType.Vector2, FlowData.DataType.Vector4, FlowData.DataType.Quaternion, FlowData.DataType.Transform, FlowData.DataType.Vector]:
 		assert_int(FlowEditor.connection_type_family(t)).is_equal(t)
-	var editor : Control = load("res://addons/flow_nodes_editor/flow_editor.tscn").instantiate()
+	var editor : Control = load("res://addons/pcgodot/flow_editor.tscn").instantiate()
 	add_child(editor)
 	editor.set_process(false)
 	editor.clear_graph()

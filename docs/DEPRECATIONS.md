@@ -1,7 +1,7 @@
 # Deprecations and breaking changes
 
 This page lists what was removed, renamed or changed in meaning in the
-`flow_nodes_editor` addon, so projects that vendor it (GodotJC, Black Lantern Tactics
+`pcgodot` addon, so projects that vendor it (GodotJC, Black Lantern Tactics
 and others) know what to check when they update. Newest entries first. The policy
 for future changes is at the end.
 
@@ -15,7 +15,7 @@ When you update a vendored copy, work through every row dated after your last sy
 |---|---|---|---|
 | Custom spawners tagging content with `node.set_meta("flow_owner", flowOwnerMeta(ctx))` | **Discouraged.** Still works: the meta value is unchanged, but the component cannot record where the content went, so its next `cleanup()` falls back to the old scan of the owner's or parent's whole subtree. | `FlowNodeBase.tagFlowContent(node, ctx)`: the same meta plus a record on the component, so `cleanup()` only visits the content's spawn parents. Every stock spawner uses it. | `e15b37b` fix(pcg): stabilization |
 | `grid_size` writing `ctx.variables["__grid_size__cell_size"]` (`GridSizeNodeSettings.CTX_KEY`) | **Deprecated.** Still written, read by nothing. Hierarchy levels come from `FlowCompiledGraph` (`node_levels`, `level_of`, `level_plan`), not from this annotation. | `EvaluationContext.grid_size` / `hierarchy_level`, or the `grid_size` `@data` attribute of `get_execution_bounds`. | `eb62231` feat(pcg): WP5 hierarchical and runtime generation |
-| `GDRTreeGD` (`addons/flow_nodes_editor/gdr_tree_gd.gd`), the GDScript AABB-overlap fallback | **Removed** as dead code | The native `GDRTree` class (`native/src/gd_rtree.*`); `GDKdTree` for nearest-neighbour queries. Both need the GDExtension binary for your platform. Guard with `ClassDB.class_exists("GDRTree")` if you have to run without it. | `8e53dcb` (2026-06-03) |
+| `GDRTreeGD` (`addons/pcgodot/gdr_tree_gd.gd`), the GDScript AABB-overlap fallback | **Removed** as dead code | The native `GDRTree` class (`native/src/gd_rtree.*`); `GDKdTree` for nearest-neighbour queries. Both need the GDExtension binary for your platform. Guard with `ClassDB.class_exists("GDRTree")` if you have to run without it. | `8e53dcb` (2026-06-03) |
 | `FlowData.DataType.Vector3` | **Never existed.** Code that references it fails to parse. | `FlowData.DataType.Vector` (always a 3-component vector; the packed container is `PackedVector3Array`). | — |
 | Templates `grid_points`, `bl_debug_points` | **Never shipped upstream.** They came from downstream copies. A graph that uses them fails with "Failed to resolve node script for template". | For `grid_points`, the stock `grid` or `grid_fill_bounds` template. For project templates like these, keep the script in a project node directory (see below) or map the old name to a stock template with `FlowNodeRegistry.template_aliases`. | — |
 | Templates `bl_*`, `jc_*` in the addon's `nodes/` | **Not part of the addon.** The upstream copy used to contain editor tables naming ~20 `bl_*` templates (colours, a "Black Lantern" add-node category). These tables are now removed. | Move project nodes to a project directory listed in `flow_nodes/node_directories`, and give each node a `"category"` in its `meta_node`. | this release |
@@ -181,7 +181,7 @@ The wave C performance pass (`089a80e`) changed no output and has no row.
 3. **Renamed or reinterpreted node settings** get a `FlowGraphMigrations` entry and a
    `CURRENT_VERSION` bump. Graphs are upgraded on load, so no setting value is
    silently dropped. See "How to add a migration" in the
-   [addon README](../demo/addons/flow_nodes_editor/README.md).
+   [addon README](../demo/addons/pcgodot/README.md).
 4. **Semantic changes** (same inputs, different output) are listed in section 2 with
    the old and new behaviour. Where it is cheap, they ship with an opt-in setting
    that restores the old behaviour (as `legacy_scale_from_extent` does).

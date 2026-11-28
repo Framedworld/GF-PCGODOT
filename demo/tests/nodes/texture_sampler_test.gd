@@ -1,9 +1,9 @@
 # texture_sampler_test.gd
 class_name TextureSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const TextureSamplerNode = preload("res://addons/flow_nodes_editor/nodes/texture_sampler.gd")
-const TextureSamplerSettings = preload("res://addons/flow_nodes_editor/nodes/texture_sampler_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const TextureSamplerNode = preload("res://addons/pcgodot/nodes/texture_sampler.gd")
+const TextureSamplerSettings = preload("res://addons/pcgodot/nodes/texture_sampler_settings.gd")
 
 # Build a deterministic 2x2 texture:
 #   (0,0)=red  (1,0)=green

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b58yjf5n4g72"
+path="res://.godot/imported/bluenoise256.png-92559bb00d121f8910c6e0049e9d839d.image"
+
+[deps]
+
+source_file="res://addons/pcgodot/resources/bluenoise256.png"
+dest_files=["res://.godot/imported/bluenoise256.png-92559bb00d121f8910c6e0049e9d839d.image"]
+
+[params]
+

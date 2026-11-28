@@ -1,11 +1,11 @@
 # create_points_test.gd
 class_name CreatePointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/create_points.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/create_points_settings.gd")
-const EntryScript = preload("res://addons/flow_nodes_editor/nodes/create_points_point_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/create_points.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/create_points_settings.gd")
+const EntryScript = preload("res://addons/pcgodot/nodes/create_points_point_settings.gd")
 
 func _entry(pos : Vector3, attrs : Dictionary = {}):
 	var e = EntryScript.new()

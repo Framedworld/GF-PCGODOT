@@ -1,9 +1,9 @@
 # make_vector_test.gd
 class_name MakeVectorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MakeVectorNode = preload("res://addons/flow_nodes_editor/nodes/make_vector.gd")
-const MakeVectorSettings = preload("res://addons/flow_nodes_editor/nodes/make_vector_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MakeVectorNode = preload("res://addons/pcgodot/nodes/make_vector.gd")
+const MakeVectorSettings = preload("res://addons/pcgodot/nodes/make_vector_settings.gd")
 
 func _run(settings) -> MakeVectorNode:
 	var node = MakeVectorNode.new()

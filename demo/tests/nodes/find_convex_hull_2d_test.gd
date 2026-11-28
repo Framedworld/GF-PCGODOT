@@ -1,10 +1,10 @@
 # find_convex_hull_2d_test.gd
 class_name FindConvexHull2DTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/find_convex_hull_2d.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/find_convex_hull_2d_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/find_convex_hull_2d.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/find_convex_hull_2d_settings.gd")
 
 func _exec(data, settings = null) -> Dictionary:
 	if settings == null:

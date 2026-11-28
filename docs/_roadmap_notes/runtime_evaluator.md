@@ -1,8 +1,8 @@
 # Runtime evaluator: hardening + resumable foundation
 
 Scratch notes for the runtime evaluator work. Scope is limited to
-`addons/flow_nodes_editor/flow_nodes_io.gd` and the `FlowGraphNode3D` runtime
-host in `addons/flow_nodes_editor/flow_node.gd`. This covers two
+`addons/pcgodot/flow_nodes_io.gd` and the `FlowGraphNode3D` runtime
+host in `addons/pcgodot/flow_node.gd`. This covers two
 PARITY_ROADMAP items:
 
 - Engine-hardening: "Primitive graph-input args crash the runtime feed of

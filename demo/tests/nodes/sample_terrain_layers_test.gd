@@ -1,9 +1,9 @@
 # sample_terrain_layers_test.gd
 class_name SampleTerrainLayersTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SampleTerrainLayersNode = preload("res://addons/flow_nodes_editor/nodes/sample_terrain_layers.gd")
-const SampleTerrainLayersSettings = preload("res://addons/flow_nodes_editor/nodes/sample_terrain_layers_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SampleTerrainLayersNode = preload("res://addons/pcgodot/nodes/sample_terrain_layers.gd")
+const SampleTerrainLayersSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
 
 func _make_solid_texture(color: Color, width: int = 4, height: int = 4) -> ImageTexture:
 	var img := Image.create(width, height, false, Image.FORMAT_RGBA8)

@@ -14,7 +14,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Godot Flow App"
+config/name="PCGODOT Demo"
 run/main_scene="res://demos/demo_dungeon.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
@@ -29,8 +29,8 @@ window/stretch/mode="viewport"
 
 [dotnet]
 
-project/assembly_name="Godot Flow App"
+project/assembly_name="PCGODOT Demo"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/flow_nodes_editor/plugin.cfg", "res://addons/gdUnit4/plugin.cfg")
+enabled=PackedStringArray("res://addons/pcgodot/plugin.cfg", "res://addons/gdUnit4/plugin.cfg")

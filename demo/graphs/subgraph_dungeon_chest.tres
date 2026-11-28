@@ -2,8 +2,8 @@
 
 [ext_resource type="PackedScene" uid="uid://biws7j841yj45" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/chest_gold.glb" id="1_554i3"]
 [ext_resource type="PackedScene" uid="uid://bbsgwk00un2q0" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/chest.glb" id="2_03l2j"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="2_pb1yj"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="3_03l2j"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_pb1yj"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="3_03l2j"]
 [ext_resource type="PackedScene" uid="uid://chu2168t0skf0" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/trunk_large_C.gltf.glb" id="3_ojwdg"]
 
 [sub_resource type="Resource" id="Resource_kdtai"]

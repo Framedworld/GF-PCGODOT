@@ -22,7 +22,7 @@ This document is the binding contract for every agent in the round. Where it nam
 1. **Base.** First run `git fetch origin claude/pcg-system-review-4tpca9 && git reset --hard origin/claude/pcg-system-review-4tpca9` in your worktree. Your worktree may have been created from an older commit.
 2. **Back-compat.** All new behaviour defaults to today's output. The golden suite (`demo/tests/golden`) and the seed-zero suite (`demo/tests/runtime/seed_zero_backcompat_test.gd`) must pass **without regeneration** unless your work package says otherwise. If you believe a baseline must change, stop and say why in your report instead of regenerating.
 3. **File ownership.** Edit only the files your work package owns, plus new files. New files go in the directories named below. If you must touch another package's file, make the smallest possible change and list it in your report.
-4. **Shared docs are read-only for you.** Do not edit `README.md`, `docs/COMING_FROM_UNREAL_PCG.md`, `docs/PARITY_ROADMAP.md`, `docs/DEPRECATIONS.md`, `demo/addons/flow_nodes_editor/doc/nodes_reference.md` or `node_templates.csv`. Write `docs/_round2/<package>.md` with: a summary, the dictionary rows to add (same table format as `COMING_FROM_UNREAL_PCG.md`), nodes_reference rows, and DEPRECATIONS rows for any output change. The coordinator merges these.
+4. **Shared docs are read-only for you.** Do not edit `README.md`, `docs/COMING_FROM_UNREAL_PCG.md`, `docs/PARITY_ROADMAP.md`, `docs/DEPRECATIONS.md`, `demo/addons/pcgodot/doc/nodes_reference.md` or `node_templates.csv`. Write `docs/_round2/<package>.md` with: a summary, the dictionary rows to add (same table format as `COMING_FROM_UNREAL_PCG.md`), nodes_reference rows, and DEPRECATIONS rows for any output change. The coordinator merges these.
 5. **Tests.** New GdUnit4 suites for everything you add, in new files under `demo/tests/`. Do not edit existing tests unless the behaviour change is intended and listed in your report.
 6. **Never commit** `demo/reports/`, `.godot/`, the Linux `.so`, or your local `flow.gdextension` edit.
 7. **No model identifiers** in code, docs or commit bodies. Use the attribution trailer from your own session instructions on every commit.
@@ -34,14 +34,14 @@ This document is the binding contract for every agent in the round. Where it nam
   `godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -a res://tests` (or a narrower `-a res://tests/<dir or file>`).
   Current baseline: 2182 cases, 0 failures, 2 skipped, 1 orphan that exits 101.
   Import check: `godot --headless --path . --import 2>&1 | grep -E "SCRIPT ERROR|Parse Error"` must print nothing.
-- Native library: copy `/home/user/GF-PCGODOT/demo/addons/flow_nodes_editor/bin/libflow.linux.template_debug.x86_64.so` into your worktree's `demo/addons/flow_nodes_editor/bin/` and add `linux.x86_64 = "res://addons/flow_nodes_editor/bin/libflow.linux.template_debug.x86_64.so"` under `[libraries]` in `flow.gdextension`. Revert that edit before committing.
+- Native library: copy `/home/user/GF-PCGODOT/demo/addons/pcgodot/bin/libflow.linux.template_debug.x86_64.so` into your worktree's `demo/addons/pcgodot/bin/` and add `linux.x86_64 = "res://addons/pcgodot/bin/libflow.linux.template_debug.x86_64.so"` under `[libraries]` in `flow.gdextension`. Revert that edit before committing.
 - Loading a node script before `flow_data.gd` can fail with a class cycle; existing tests preload `flow_data.gd` first. Do the same.
 
 ## Work packages
 
 ### WP1: executor architecture (agent A1)
 
-Owns: `node.gd`, `flow_nodes_io.gd`, `flow_node.gd`, `flow_variable_eval.gd`, `node_draw_debug.gd`, `connectors_row.gd`, `flow_graph_edit.gd`, `flow_editor.gd`, `data_inspector.gd`, `plugin.gd`, and the widget-facing hooks of `nodes/input.gd`, `output.gd`, `reroute.gd`, `loop.gd`, `subgraph.gd`, `get_variable.gd`, `set_variable.gd`, `grid_size.gd`, `add_attribute.gd`, `sample_points.gd` (UI parts only). New files go in `demo/addons/flow_nodes_editor/executor/`.
+Owns: `node.gd`, `flow_nodes_io.gd`, `flow_node.gd`, `flow_variable_eval.gd`, `node_draw_debug.gd`, `connectors_row.gd`, `flow_graph_edit.gd`, `flow_editor.gd`, `data_inspector.gd`, `plugin.gd`, and the widget-facing hooks of `nodes/input.gd`, `output.gd`, `reroute.gd`, `loop.gd`, `subgraph.gd`, `get_variable.gd`, `set_variable.gd`, `grid_size.gd`, `add_attribute.gd`, `sample_points.gd` (UI parts only). New files go in `demo/addons/pcgodot/executor/`.
 
 Requirements:
 
@@ -64,7 +64,7 @@ Acceptance:
 
 ### WP2: spatial data (agent A2)
 
-Owns: new directory `demo/addons/flow_nodes_editor/spatial/`; `flow_data.gd` regions for `shape` typing and spatial helpers only; nodes `surface_sampler`, `volume_sampler`, `sample_spline`, `create_surface_from_polygon`, `create_surface_from_spline`, `projection`, `difference`, `intersection`, `union`, `filter_data_by_type`, `scan_splines`, `scan_meshes`, `make_bounds`; new node files. Do not edit editor files.
+Owns: new directory `demo/addons/pcgodot/spatial/`; `flow_data.gd` regions for `shape` typing and spatial helpers only; nodes `surface_sampler`, `volume_sampler`, `sample_spline`, `create_surface_from_polygon`, `create_surface_from_spline`, `projection`, `difference`, `intersection`, `union`, `filter_data_by_type`, `scan_splines`, `scan_meshes`, `make_bounds`; new node files. Do not edit editor files.
 
 Contract:
 
@@ -129,7 +129,7 @@ Everything in the rules and environment sections above still applies, with these
 
 ### WP5: hierarchical and runtime generation (agent B1)
 
-Owns: new directory `demo/addons/flow_nodes_editor/world/`; `nodes/grid_size*.gd`; `flow_node.gd` (`FlowGraphNode3D`); `EvaluationContext` fields in `flow_data.gd`; small additions to `executor/flow_executor.gd`; new nodes `get_execution_bounds` and `cull_points_outside_bounds`.
+Owns: new directory `demo/addons/pcgodot/world/`; `nodes/grid_size*.gd`; `flow_node.gd` (`FlowGraphNode3D`); `EvaluationContext` fields in `flow_data.gd`; small additions to `executor/flow_executor.gd`; new nodes `get_execution_bounds` and `cull_points_outside_bounds`.
 
 Semantics (match Unreal's hierarchical generation):
 
@@ -196,9 +196,9 @@ Docs only; no code. Read `docs/_round2/WP1.md`, `WP2.md`, `WP3.md`, `WP4a.md`, `
 1. `docs/COMING_FROM_UNREAL_PCG.md`: new and changed dictionary rows, the concept table (spatial data, attribute types, Bounds, Execution model, caching and threading), selector alias table, new sections for the executor model, spatial data, spawners, and attribute types. Remove or update statements that are now false (for example the "no typed spatial lattice" row).
 2. `docs/PARITY_ROADMAP.md`: update the status table and replace the sections that are now implemented with short "Implemented" descriptions plus the remaining gaps; add the honest remaining-gap list from the planning notes.
 3. `docs/DEPRECATIONS.md`: add the rows from the notes.
-4. `demo/addons/flow_nodes_editor/doc/nodes_reference.md`: rows for every new node, with source links. If a generator script exists for this file, use it.
+4. `demo/addons/pcgodot/doc/nodes_reference.md`: rows for every new node, with source links. If a generator script exists for this file, use it.
 5. `node_templates.csv`: regenerate from the registry so it matches `nodes/` exactly.
-6. `README.md` and `demo/addons/flow_nodes_editor/README.md`: feature list, node count (compute it), architecture section, threading and caching options, testing section.
+6. `README.md` and `demo/addons/pcgodot/README.md`: feature list, node count (compute it), architecture section, threading and caching options, testing section.
 Do not touch `docs/_round2/*`. Do not edit code. Report every statement you changed or removed because it was wrong.
 
 ## Merge order and gates

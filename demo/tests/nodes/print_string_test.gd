@@ -1,9 +1,9 @@
 # print_string_test.gd
 class_name PrintStringTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PrintStringNode = preload("res://addons/flow_nodes_editor/nodes/print_string.gd")
-const PrintStringSettings = preload("res://addons/flow_nodes_editor/nodes/print_string_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PrintStringNode = preload("res://addons/pcgodot/nodes/print_string.gd")
+const PrintStringSettings = preload("res://addons/pcgodot/nodes/print_string_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

@@ -1,9 +1,9 @@
 # scan_splines_test.gd
 class_name ScanSplinesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ScanSplinesNode = preload("res://addons/flow_nodes_editor/nodes/scan_splines.gd")
-const ScanSplinesSettings = preload("res://addons/flow_nodes_editor/nodes/scan_splines_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ScanSplinesNode = preload("res://addons/pcgodot/nodes/scan_splines.gd")
+const ScanSplinesSettings = preload("res://addons/pcgodot/nodes/scan_splines_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

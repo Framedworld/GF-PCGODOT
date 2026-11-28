@@ -7,12 +7,12 @@
 # streams must give byte-identical outputs and the same logged messages.
 class_name PointOffsetsHoistedTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/point_offsets.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/point_offsets.gd")
 const ReferenceScript = preload("res://tests/nodes/support/point_offsets_reference.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/point_offsets_settings.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/point_offsets_settings.gd")
 
 const T := FlowDataScript.DataType
 

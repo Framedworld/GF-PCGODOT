@@ -19,8 +19,8 @@
 > Commands (scratch paths as in §1):
 >
 > ```bash
-> UP=/home/user/GF-PCGODOT/demo/addons/flow_nodes_editor          # at d83aaff
-> (cd $UP && tar cf - --exclude='*.uid' --exclude='*.os' .) | (cd $S/bl_upstream/addons/flow_nodes_editor && tar xf -)
+> UP=/home/user/GF-PCGODOT/demo/addons/pcgodot          # at d83aaff
+> (cd $UP && tar cf - --exclude='*.uid' --exclude='*.os' .) | (cd $S/bl_upstream/addons/pcgodot && tar xf -)
 > # keeps nodes/bl_*, project_points*, every game .uid, bin/libflow.linux...so and its gdextension line;
 > # every non-uid framework file now equals d83aaff (0 mismatches)
 > python3 set_flag.py $S/bl_upstream "graphs/road/**/*.tres" sample_spline legacy_scale_from_extent true
@@ -39,7 +39,7 @@
 > copies under `output/company_task03/` (`f3_d21_graph_before_scenery.tres`, `flow_road_family/baseline-assembly.tres`)
 > also contain `sample_spline`, but they are old artefacts and are not loaded by the game.
 
-**Question.** Does the `flow_nodes_editor` addon on GF-PCGODOT branch `claude/pcg-system-review-4tpca9` (head
+**Question.** Does the `pcgodot` addon on GF-PCGODOT branch `claude/pcg-system-review-4tpca9` (head
 `897d7a2`, re-checked at `d83aaff`) change what Black Lantern Tactics generates, compared with the copy the game
 vendors today?
 
@@ -74,10 +74,10 @@ Run on 2026-09-27. The runs committed nothing to either repository. All work was
 | | |
 |---|---|
 | Game commit | Black Lantern Tactics `company` **`05e473af`** ("CHORE(tools): the snapshot tool's uid"). This run was first started on `f6f62ddf`; the base was moved to `05e473af` on request, and nothing from the `f6f62ddf` run is reported here. |
-| Upstream addon | GF-PCGODOT `claude/pcg-system-review-4tpca9` @ **`897d7a2`**, `demo/addons/flow_nodes_editor` (working tree clean, equal to the commit) |
+| Upstream addon | GF-PCGODOT `claude/pcg-system-review-4tpca9` @ **`897d7a2`**, `demo/addons/pcgodot` (working tree clean, equal to the commit) |
 | Scratch copies | `git -C /home/user/black-lantern-tactics worktree add --detach <scratch>/bl_vendored 05e473af` and the same for `<scratch>/bl_upstream`. `<scratch>` = `/tmp/claude-0/-home-user-GF-PCGODOT/db793662-7f0b-5476-94ed-de027c967608/scratchpad` |
 | Godot | **4.7.1.stable.official.a13da4feb** (`/usr/local/bin/godot47`) for every run. The project declares feature `4.7`. Godot 4.6 was not used. |
-| Native library | The same `libflow.linux.template_debug.x86_64.so` (sha256 `bc847658fa66a757…`, built from GF-PCGODOT `native/src`) was copied into both copies, and `linux.x86_64 = "res://addons/flow_nodes_editor/bin/libflow.linux.template_debug.x86_64.so"` was added to `bin/flow.gdextension`. `addons/flow_nodes_editor/native/src` is **identical** in the vendored copy and upstream, so no separate vendored build was needed. Both runs report `ClassDB.class_exists("GDKdTree") == true` and `GDRTree == true`: native availability is the same on both sides. |
+| Native library | The same `libflow.linux.template_debug.x86_64.so` (sha256 `bc847658fa66a757…`, built from GF-PCGODOT `native/src`) was copied into both copies, and `linux.x86_64 = "res://addons/pcgodot/bin/libflow.linux.template_debug.x86_64.so"` was added to `bin/flow.gdextension`. `addons/pcgodot/native/src` is **identical** in the vendored copy and upstream, so no separate vendored build was needed. Both runs report `ClassDB.class_exists("GDKdTree") == true` and `GDRTree == true`: native availability is the same on both sides. |
 | Plugin version | `plugin.cfg` reads `version="1.0"` in both copies. Upstream's deprecation policy counts a release as a bump of this field, but none has been made. |
 
 ### 1.1 How the upstream copy was made
@@ -88,7 +88,7 @@ The copy followed the game's own `docs/FLOW_UPSTREAM_SYNC.md` §4. The tool scri
    output is in Appendix A. All four §2 local patches and all four awaited §3 fixes read **ABSORBED**, so no
    local patch needed re-applying.
 2. Copied upstream over the vendored addon, **excluding `*.uid`** and the `*.os` build objects:
-   `(cd $UP && tar cf - --exclude='*.uid' --exclude='*.os' .) | (cd bl_upstream/addons/flow_nodes_editor && tar xf -)`.
+   `(cd $UP && tar cf - --exclude='*.uid' --exclude='*.os' .) | (cd bl_upstream/addons/pcgodot && tar xf -)`.
    This kept §1 as the sync document requires: all 23 `nodes/bl_*.gd` + `_settings`, `nodes/project_points*`, every
    game `.uid`, and the game-only `custom_grid_shader.gdshader`. `plugin.gd` is upstream's; the game's differs from it
    only by upstream's added `ensure_project_setting()` calls. `flow_inspector.gd` and `custom_grid.gd` do not exist on
@@ -102,7 +102,7 @@ The copy followed the game's own `docs/FLOW_UPSTREAM_SYNC.md` §4. The tool scri
 
 | # | `FLOW_UPSTREAM_SYNC.md` says | What happened / upstream says |
 |---|---|---|
-| S1 | §4.3: copy upstream "excluding `*.uid`" | This drops the `.uid` of files that are **new** upstream (`flow_graph_migrations.gd.uid`). Godot re-creates it, with `WARNING: Missing .uid file for path "res://addons/flow_nodes_editor/flow_graph_migrations.gd". The file was re-created from cache.` This is harmless. The rule should be "exclude `*.uid` for files we already have". |
+| S1 | §4.3: copy upstream "excluding `*.uid`" | This drops the `.uid` of files that are **new** upstream (`flow_graph_migrations.gd.uid`). Godot re-creates it, with `WARNING: Missing .uid file for path "res://addons/pcgodot/flow_graph_migrations.gd". The file was re-created from cache.` This is harmless. The rule should be "exclude `*.uid` for files we already have". |
 | S2 | §1: keep `nodes/bl_*.gd` inside the addon | Upstream `DEPRECATIONS.md` §1 says `bl_*` templates are "not part of the addon" and should move to a project directory listed in `flow_nodes/node_directories`, each with a `meta_node.category`. Keeping them in `nodes/` still works, because `FlowNodeRegistry` scans the addon's `nodes/` first. However, 23 of the 23 `bl_*` nodes and `project_points` have no `category`, so the editor now gives them hash colours. The effect is cosmetic. |
 | S3 | §3: `seed = hash(position)` before every pick is "Harmless if left; delete for fewer nodes" | Leaving it in is harmless. **Deleting it is not.** It re-rolls 155 of 177 rooms on the upstream addon and 155 of 177 on the vendored one (§4.3, E1). No flag makes the deletion output-neutral: after deletion, `legacy_global_rng` reproduces the *vendored addon without the workaround*, not today's rooms. Keep the workaround unless re-rolled picks are acceptable. |
 | S4 | §3: Sample Mesh normals: "after a sync its log should say `normals as sampled`" | Confirmed. The vendored bake logs `normals flipped` 45/45 and the upstream bake logs `normals as sampled` 45/45. `graphs/styles/kit/surface_points.json` and `data/deco_surfaces.json` come out **byte-identical** from both. |
@@ -164,7 +164,7 @@ The swap causes no new `SCRIPT ERROR` or `Parse Error` in the game's code paths.
 | — import warnings | `flow_editor.tscn:4 - ext_resource, invalid UID: uid://cr8w0asb2kvr8 - using text path instead` | the same | **No.** Pre-existing uid drift in the game (`flow_graph_edit.gd.uid` is `uid://brxprus0a0g4` in the game). It falls back to the path. |
 | — import warnings | — | `Missing .uid file for path ".../flow_graph_migrations.gd". The file was re-created from cache.` | **Yes, but by the sync rule**, not the addon (S1). Harmless. |
 | Compile every `.gd` (`tools/parse_all.gd`, 1013 / 1015 scripts) | 10 `PARSE_FAIL` | **the same 10** | **No.** All are game-side: 5 backups under `output/company_task01/` that redeclare `TacticalCamera` / `GameController` / `SurvivorBarkBrain`; 4 `script_templates/Query*` whose base classes are absent; `scripts/tools/build_supply_common_room.gd:819` (`_mcp_print()` not found). |
-| — | — | `ERROR: res://addons/flow_nodes_editor/connectors_row.tscn:7 - Parse Error: [ext_resource] referenced non-existent resource at: .../connectors_row.gd` (once) | **Yes, as a load-order artefact only.** It happens only when `connectors_row.gd` is the first addon script compiled cold. Upstream `flow_data.gd` now references `FlowNodeBase`/`FlowNodeIO` (the vendored copy's `flow_data.gd` references neither). That exposes the existing cycle `node.gd` → `preload(connectors_row.tscn)` → `connectors_row.gd` → `FlowNodeBase`. It was not seen in the import, a mission boot, the suites or the snapshots, so it is not a runtime problem. The cycle is worth breaking upstream, for example by typing `getNode()` loosely in `connectors_row.gd`. |
+| — | — | `ERROR: res://addons/pcgodot/connectors_row.tscn:7 - Parse Error: [ext_resource] referenced non-existent resource at: .../connectors_row.gd` (once) | **Yes, as a load-order artefact only.** It happens only when `connectors_row.gd` is the first addon script compiled cold. Upstream `flow_data.gd` now references `FlowNodeBase`/`FlowNodeIO` (the vendored copy's `flow_data.gd` references neither). That exposes the existing cycle `node.gd` → `preload(connectors_row.tscn)` → `connectors_row.gd` → `FlowNodeBase`. It was not seen in the import, a mission boot, the suites or the snapshots, so it is not a runtime problem. The cycle is worth breaking upstream, for example by typing `getNode()` loosely in `connectors_row.gd`. |
 | `HeadlessSuite` (boots `scenes/Main.tscn` on a real mission and runs the 19-suite battery) | `SUITE_TOTAL real_failures=4`, 1 `SCRIPT ERROR` | **identical** SUITE lines, the same 1 `SCRIPT ERROR` | **No.** The error is the game test `CompanyRoadRegression.gd:4427` calling a missing `_stand_down`. The 4 failures (`company_road` gas-station card, `procedural_road` D21, 2 × `field ai`) are identical on both. |
 | `StopSiteRegression` (runner `tools/stop_suite_runner.tscn`) | ok, 1145 checks, 0 failures | ok, 1145, 0. `STOP_GRAPH_OUTPUT` per-room counts identical. | — |
 | `OverworldRoadRegression` (`--script`) | 200 checks, 3 failures, 357 `SCRIPT ERROR` (`OverworldRoadScene.gd:736 vehicle_hands` ×318, …) | **identical** PASS/FAIL list and errors | **No.** These are the 3 known stale failures and pre-existing game errors. |
@@ -620,13 +620,13 @@ func _parse_args() -> void:
 
 
 func _addon_info() -> Dictionary:
-	var io_script: Script = load("res://addons/flow_nodes_editor/flow_nodes_io.gd")
+	var io_script: Script = load("res://addons/pcgodot/flow_nodes_io.gd")
 	var has_last_errors := io_script.source_code.contains("static var last_errors")
 	var cfg := ConfigFile.new()
-	cfg.load("res://addons/flow_nodes_editor/plugin.cfg")
+	cfg.load("res://addons/pcgodot/plugin.cfg")
 	return {
 		"plugin_version": str(cfg.get_value("plugin", "version", "?")),
-		"has_flow_graph_migrations": ResourceLoader.exists("res://addons/flow_nodes_editor/flow_graph_migrations.gd"),
+		"has_flow_graph_migrations": ResourceLoader.exists("res://addons/pcgodot/flow_graph_migrations.gd"),
 		"has_last_errors": has_last_errors,
 		"native_GDKdTree": ClassDB.class_exists("GDKdTree"),
 		"native_GDRTree": ClassDB.class_exists("GDRTree"),
@@ -692,7 +692,7 @@ func _run_config(cfg: Dictionary, seed: int) -> Dictionary:
 	var floors: Array = []
 	var timings := {}
 	var t := Time.get_ticks_usec()
-	var io_script: Script = load("res://addons/flow_nodes_editor/flow_nodes_io.gd")
+	var io_script: Script = load("res://addons/pcgodot/flow_nodes_io.gd")
 	match str(cfg.kind):
 		"stop":
 			_prepare_persistence(str(cfg.mission_id))
@@ -1048,7 +1048,7 @@ const SEEDS := [11, 21]
 
 func _ready() -> void:
 	get_node("/root/RunPersistence").set("disk_writes_enabled", false)
-	var io: Script = load("res://addons/flow_nodes_editor/flow_nodes_io.gd")
+	var io: Script = load("res://addons/pcgodot/flow_nodes_io.gd")
 	var total := 0
 	var rooms := 0
 	for stop: String in STOPS:
@@ -1063,7 +1063,7 @@ func _ready() -> void:
 					continue
 				var graph = ResourceLoader.load(a.graph_path, "", ResourceLoader.CACHE_MODE_IGNORE)
 				BLRoomStyleRuntime.bind_room_filter(graph, a.room_id)
-				var root = load("res://addons/flow_nodes_editor/flow_node.gd").new()
+				var root = load("res://addons/pcgodot/flow_node.gd").new()
 				add_child(root)
 				var fdd := FlowData.Data.new()
 				var rva: Array[Resource] = [fd]
@@ -1297,7 +1297,7 @@ print("edges identical %d/%d" % (tot_same,tot))
 ```bash
 BL=/home/user/black-lantern-tactics         # any clone that has the commit to test
 REV=05e473af                                # or your unpushed HEAD
-UP=/home/user/GF-PCGODOT/demo/addons/flow_nodes_editor
+UP=/home/user/GF-PCGODOT/demo/addons/pcgodot
 S=/path/to/scratch
 G=godot47                                   # Godot 4.7.1; use the same binary for both copies
 
@@ -1307,14 +1307,14 @@ git -C $BL worktree add --detach $S/bl_upstream $REV
 
 # 2. the same native library in both (the sources in native/src are identical)
 for d in bl_vendored bl_upstream; do
-  cp $UP/bin/libflow.linux.template_debug.x86_64.so $S/$d/addons/flow_nodes_editor/bin/
+  cp $UP/bin/libflow.linux.template_debug.x86_64.so $S/$d/addons/pcgodot/bin/
 done
-sed -i 's|^\[libraries\]$|[libraries]\nlinux.x86_64 = "res://addons/flow_nodes_editor/bin/libflow.linux.template_debug.x86_64.so"|' \
-  $S/bl_vendored/addons/flow_nodes_editor/bin/flow.gdextension
+sed -i 's|^\[libraries\]$|[libraries]\nlinux.x86_64 = "res://addons/pcgodot/bin/libflow.linux.template_debug.x86_64.so"|' \
+  $S/bl_vendored/addons/pcgodot/bin/flow.gdextension
 
 # 3. the sync (docs/FLOW_UPSTREAM_SYNC.md §4): status, then copy upstream over ours without *.uid
 bash $S/bl_vendored/tools/graph_gen/flow_upstream_status.sh /home/user/GF-PCGODOT claude/pcg-system-review-4tpca9
-(cd $UP && tar cf - --exclude='*.uid' --exclude='*.os' .) | (cd $S/bl_upstream/addons/flow_nodes_editor && tar xf -)
+(cd $UP && tar cf - --exclude='*.uid' --exclude='*.os' .) | (cd $S/bl_upstream/addons/pcgodot && tar xf -)
 
 # 4. tools of this run
 for d in bl_vendored bl_upstream; do cp bl_snapshot.gd bl_snapshot.tscn stop_suite_runner.* parse_all.gd $S/$d/tools/; done

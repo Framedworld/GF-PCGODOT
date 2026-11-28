@@ -12,7 +12,7 @@ extends RefCounted
 ## Primary fixtures feed input port 0. Secondary fixtures feed ports 1 and up
 ## of templates that declare two or more inputs.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 ## Fixtures every template with at least one input runs on (port 0).
 const PRIMARY := [

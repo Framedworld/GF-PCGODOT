@@ -14,11 +14,12 @@ extends SceneTree
 # for the runner platform; that is covered by the build matrix in ci.yml.
 
 const SCRIPT_ROOTS : Array[String] = [
-	"res://addons/flow_nodes_editor",
+	"res://addons/pcgodot",
 ]
 const SCENE_ROOTS : Array[String] = [
 	"res://demos",
-	"res://scenes",
+	"res://tutorials",
+	"res://tests/fixtures/legacy_demos",
 ]
 
 func _init() -> void:

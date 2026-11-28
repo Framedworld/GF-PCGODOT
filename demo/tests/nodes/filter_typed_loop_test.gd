@@ -6,11 +6,11 @@
 # streams must give byte-identical outputs and the same logged messages.
 class_name FilterTypedLoopTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/filter.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/filter.gd")
 const ReferenceScript = preload("res://tests/nodes/support/filter_reference.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/filter_settings.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/filter_settings.gd")
 
 const T := FlowDataScript.DataType
 

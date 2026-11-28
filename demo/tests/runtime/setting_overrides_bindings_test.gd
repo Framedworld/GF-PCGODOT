@@ -4,7 +4,7 @@
 # Precedence, highest first: wired port > override > binding > saved value.
 class_name SettingOverridesBindingsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TMP_DIR := "user://flow_overrides_bindings_test"
 const SUB_GRAPH_PATH := TMP_DIR + "/ovr_sub.tres"
 const ROUND_TRIP_PATH := TMP_DIR + "/ovr_round_trip.tres"
@@ -356,7 +356,7 @@ func test_editor_path_is_noop_without_overrides_or_resolvable_bindings() -> void
 func test_editor_uses_scratch_binding_helpers() -> void:
 	# flow_editor.gd evaluates nodes itself (not through _build_evaluation_state);
 	# guard that its per-node path keeps routing through the scratch helpers.
-	var source := FileAccess.get_file_as_string("res://addons/flow_nodes_editor/flow_editor.gd")
+	var source := FileAccess.get_file_as_string("res://addons/pcgodot/flow_editor.gd")
 	assert_str(source).contains("FlowNodeIO.begin_scratch_setting_bindings( node, current_resource, ctx, {} )")
 	assert_str(source).contains("FlowNodeIO.end_scratch_setting_bindings( node, authored_settings )")
 

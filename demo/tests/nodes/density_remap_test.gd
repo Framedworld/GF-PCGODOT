@@ -1,9 +1,9 @@
 # density_remap_test.gd
 class_name DensityRemapTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DensityRemapNode = preload("res://addons/flow_nodes_editor/nodes/density_remap.gd")
-const DensityRemapSettings = preload("res://addons/flow_nodes_editor/nodes/density_remap_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DensityRemapNode = preload("res://addons/pcgodot/nodes/density_remap.gd")
+const DensityRemapSettings = preload("res://addons/pcgodot/nodes/density_remap_settings.gd")
 
 func _make_data_with_density(values: PackedFloat32Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

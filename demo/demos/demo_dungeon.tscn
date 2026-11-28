@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dpsolkm7q3exw"]
 
-[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/flow_nodes_editor/flow_node.gd" id="1_gm5rt"]
+[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/pcgodot/flow_node.gd" id="1_gm5rt"]
 [ext_resource type="Resource" uid="uid://dfju7khx788ud" path="res://graphs/graph_dungeon_stress_test.tres" id="2_555ba"]
 [ext_resource type="Resource" uid="uid://csx5rbkvpakpb" path="res://graphs/subgraph_dungeon_dressing.tres" id="3_gb3f0"]
 

@@ -1,9 +1,9 @@
 # size_test.gd
 class_name SizeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SizeNode = preload("res://addons/flow_nodes_editor/nodes/size.gd")
-const SizeSettings = preload("res://addons/flow_nodes_editor/nodes/size_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SizeNode = preload("res://addons/pcgodot/nodes/size.gd")
+const SizeSettings = preload("res://addons/pcgodot/nodes/size_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

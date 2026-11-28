@@ -4,9 +4,9 @@
 # re-evaluation. See docs/_round2/WP13-R1.md.
 class_name R1EditorReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const EDITOR_SCENE := "res://addons/flow_nodes_editor/flow_editor.tscn"
+const EDITOR_SCENE := "res://addons/pcgodot/flow_editor.tscn"
 
 var _editor : Control = null
 
@@ -236,7 +236,7 @@ func test_subgraph_with_owner_relative_create_points_is_scene_dependent() -> voi
 		.node("out", "output", {"name": "result"}) \
 		.link("pts", 0, "out", 0) \
 		.build()
-	var sub : FlowNodeBase = load("res://addons/flow_nodes_editor/nodes/subgraph.gd").new()
+	var sub : FlowNodeBase = load("res://addons/pcgodot/nodes/subgraph.gd").new()
 	sub.node_template = "subgraph"
 	sub.settings = sub.getMeta().settings.new()
 	sub.settings.graph = inner
@@ -278,7 +278,7 @@ func test_clip_points_by_polygon_node_path_is_scene_dependent() -> void:
 
 # Without a polygon node path the node reads no scene and stays clean.
 func test_clip_points_by_polygon_without_node_path_stays_scene_independent() -> void:
-	var clip : FlowNodeBase = load("res://addons/flow_nodes_editor/nodes/clip_points_by_polygon.gd").new()
+	var clip : FlowNodeBase = load("res://addons/pcgodot/nodes/clip_points_by_polygon.gd").new()
 	clip.node_template = "clip_points_by_polygon"
 	clip.settings = clip.getMeta().settings.new()
 	assert_bool(typeof(clip.computeSceneFingerprint(FlowData.EvaluationContext.new())) == TYPE_STRING_NAME).is_true()

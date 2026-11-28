@@ -6,12 +6,12 @@
 # non-parseable strings must split exactly as the reference below does.
 class_name AttributeFilterRangeTypedLoopTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/attribute_filter_range.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/attribute_filter_range_settings.gd")
-const DensityNodeScript = preload("res://addons/flow_nodes_editor/nodes/density_filter.gd")
-const DensitySettingsScript = preload("res://addons/flow_nodes_editor/nodes/density_filter_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/attribute_filter_range.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/attribute_filter_range_settings.gd")
+const DensityNodeScript = preload("res://addons/pcgodot/nodes/density_filter.gd")
+const DensitySettingsScript = preload("res://addons/pcgodot/nodes/density_filter_settings.gd")
 
 const T := FlowDataScript.DataType
 

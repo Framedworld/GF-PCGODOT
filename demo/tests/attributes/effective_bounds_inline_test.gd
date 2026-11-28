@@ -6,7 +6,7 @@
 # previous body, kept below.
 class_name EffectiveBoundsInlineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
 
 const T := FlowDataScript.DataType

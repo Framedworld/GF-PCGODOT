@@ -1,9 +1,9 @@
 # remap_test.gd
 class_name RemapTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const RemapNode = preload("res://addons/flow_nodes_editor/nodes/remap.gd")
-const RemapSettings = preload("res://addons/flow_nodes_editor/nodes/remap_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const RemapNode = preload("res://addons/pcgodot/nodes/remap.gd")
+const RemapSettings = preload("res://addons/pcgodot/nodes/remap_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

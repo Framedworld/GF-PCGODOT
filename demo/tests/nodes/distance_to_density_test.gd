@@ -1,9 +1,9 @@
 # distance_to_density_test.gd
 class_name DistanceToDensityTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DistanceToDensityNode = preload("res://addons/flow_nodes_editor/nodes/distance_to_density.gd")
-const DistanceToDensitySettings = preload("res://addons/flow_nodes_editor/nodes/distance_to_density_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DistanceToDensityNode = preload("res://addons/pcgodot/nodes/distance_to_density.gd")
+const DistanceToDensitySettings = preload("res://addons/pcgodot/nodes/distance_to_density_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

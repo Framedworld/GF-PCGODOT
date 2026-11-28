@@ -1,9 +1,9 @@
 # load_pcg_data_asset_test.gd
 class_name LoadPcgDataAssetTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const LoadPcgDataAssetNode = preload("res://addons/flow_nodes_editor/nodes/load_pcg_data_asset.gd")
-const LoadPcgDataAssetSettings = preload("res://addons/flow_nodes_editor/nodes/load_pcg_data_asset_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoadPcgDataAssetNode = preload("res://addons/pcgodot/nodes/load_pcg_data_asset.gd")
+const LoadPcgDataAssetSettings = preload("res://addons/pcgodot/nodes/load_pcg_data_asset_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

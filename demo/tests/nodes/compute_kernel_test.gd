@@ -1,9 +1,9 @@
 # compute_kernel_test.gd
 class_name ComputeKernelTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ComputeKernelNode = preload("res://addons/flow_nodes_editor/nodes/compute_kernel.gd")
-const ComputeKernelSettings = preload("res://addons/flow_nodes_editor/nodes/compute_kernel_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ComputeKernelNode = preload("res://addons/pcgodot/nodes/compute_kernel.gd")
+const ComputeKernelSettings = preload("res://addons/pcgodot/nodes/compute_kernel_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

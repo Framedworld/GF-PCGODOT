@@ -1,9 +1,9 @@
 # grid_test.gd
 class_name GridTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GridNode = preload("res://addons/flow_nodes_editor/nodes/grid.gd")
-const GridSettings = preload("res://addons/flow_nodes_editor/nodes/grid_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GridNode = preload("res://addons/pcgodot/nodes/grid.gd")
+const GridSettings = preload("res://addons/pcgodot/nodes/grid_settings.gd")
 
 func _run(settings) -> GridNode:
 	var node = GridNode.new()

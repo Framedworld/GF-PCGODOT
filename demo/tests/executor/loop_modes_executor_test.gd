@@ -5,9 +5,9 @@
 # rebuild) follow their new settings through the FlowNodeWidget.
 class_name LoopModesExecutorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const LoopSettings = preload("res://addons/flow_nodes_editor/nodes/loop_settings.gd")
+const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
 
 
 func after_test() -> void:

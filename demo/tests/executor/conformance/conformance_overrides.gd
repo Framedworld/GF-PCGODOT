@@ -27,10 +27,10 @@ extends RefCounted
 ## Fixture ids are those of conformance_fixtures.gd; "scene_meshes" and
 ## "scene_paths" reference the owner scene's MeshInstance3D and Path3D.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Fixtures = preload("res://tests/executor/conformance/conformance_fixtures.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const GrammarModuleResource = preload("res://addons/flow_nodes_editor/grammar_module_resource.gd")
+const GrammarModuleResource = preload("res://addons/pcgodot/grammar_module_resource.gd")
 
 const DATA_DIR := "res://tests/executor/conformance/data"
 const STOCK_ASSET := "res://addons/kaykit_dungeon_remastered/Assets/gltf/torch.gltf.glb"

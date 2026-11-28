@@ -25,15 +25,15 @@ For things that genuinely do not translate yet, see [PARITY_ROADMAP.md](PARITY_R
 | **Partitioned PCG Component** (hierarchical generation, runtime generation) | **`FlowWorld3D`** — a Node3D that generates one graph over `world_bounds` in grid cells, one `FlowGraphNode3D` child per generated cell, on demand, on load or around generation sources at runtime. See [Hierarchical and runtime generation](#hierarchical-and-runtime-generation). |
 | **PCG Volume** | The `FlowGraphNode3D`'s place in the scene. There is no special volume actor — source nodes (`get_surface_data`, `get_spline_data`, `get_volume_data`, `scan_meshes`, `scan_splines`, `scan_nodes`) read the surrounding scene directly, and generator nodes (`grid`, `grid_fill_bounds`, `make_bounds`) define their own regions. Any `CollisionShape3D`, `Area3D` or CSG node can serve as a volume through `get_volume_data`. |
 | **PCG Graph asset** (`.uasset`) | **`FlowGraphResource`** saved as a `.tres` file (or embedded directly in the scene). Subgraphs are also `.tres` graphs. |
-| **Graph editor tab** | The **Data Flow** bottom panel. Select a `FlowGraphNode3D` and the panel appears at the bottom of the Godot editor, with the graph canvas, a sidebar inspector on the right, and the data table below. |
-| **Details panel** | The **sidebar inspector** on the right of the Data Flow panel. Select a node and its settings appear there (not in Godot's main Inspector dock). |
+| **Graph editor tab** | The **PCGODOT** bottom panel. Select a `FlowGraphNode3D` and the panel appears at the bottom of the Godot editor, with the graph canvas, a sidebar inspector on the right, and the data table below. |
+| **Details panel** | The **sidebar inspector** on the right of the PCGODOT panel. Select a node and its settings appear there (not in Godot's main Inspector dock). |
 | **Generate / Force Regenerate button** | **Automatic**. Editing any setting or wire dirties the affected nodes and re-evaluates them. Press **R** to force re-evaluation of selected nodes. At runtime, the graph runs once on `_ready()` (`generate_on_ready`, ≈ GenerationTrigger "Generate On Load") and `regenerate()` re-triggers it. |
 | **Attributes table (Inspect)** | The **Data Inspector** — press **A** on a node. One row per point, one column per attribute (vectors, colours, quaternions and transforms split into component columns), with filtering on the displayed text and click-to-sort columns; clicking a row highlights that point in the 3D viewport. Spatial data with no points (splines, surfaces, volumes, composites) shows a summary row per shape and per composite operand: class, kind, bounds, details. |
 | **Debug cube rendering** | Press **D** on a node — points draw as instanced cubes in the viewport, tinted by density (or another attribute) on a grayscale ramp. Spatial data draws as lines: spline curves, box and sphere wireframes, polygon outlines, draped grids on heightfield and mesh surfaces, composites as their parts with an operation marker; points with `bounds_min`/`bounds_max` also get a wire box per point (in the default `EXTENDS` debug mode). |
 | **Level actors** | Scene nodes. `MeshInstance3D` ≈ Static Mesh Component, `Path3D` ≈ Spline Component, `PackedScene` ≈ Blueprint/actor template. |
 | **ISM/HISM instances** | `MultiMeshInstance3D` (what `spawn_meshes` emits — one per unique mesh, or with `mesh_entries` one per mesh and render settings group). |
 
-**First session:** open the `demo/` project in Godot 4.6+, open any `demos/demo_*.tscn` scene, click the `FlowGraphNode3D`, and the Data Flow panel opens with the graph. Right-click the canvas and type a UE node name — the search popup knows the UE vocabulary ("Static Mesh Spawner", "Surface Sampler", "Transform Points", ...) via aliases.
+**First session:** open the `demo/` project in Godot 4.6+, open a `tutorials/*.tscn` scene (see [TUTORIALS.md](TUTORIALS.md)) or a `demos/demo_*.tscn` showcase, click the `FlowGraphNode3D`, and the PCGODOT panel opens with the graph. Right-click the canvas and type a UE node name — the search popup knows the UE vocabulary ("Static Mesh Spawner", "Surface Sampler", "Transform Points", ...) via aliases.
 
 ---
 
@@ -559,7 +559,7 @@ Compared with UE: overrides and bindings are resolved once per node per evaluati
 
 ## Translated Tutorials
 
-Three canonical UE recipes, translated node-for-node. All three assume the demo project is open and you have a `FlowGraphNode3D` selected with the Data Flow panel showing.
+Three canonical UE recipes, translated node-for-node. All three assume the demo project is open and you have a `FlowGraphNode3D` selected with the PCGODOT panel showing.
 
 ### Tutorial 1 — Forest quick-start
 

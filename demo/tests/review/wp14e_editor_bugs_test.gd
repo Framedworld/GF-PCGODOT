@@ -5,9 +5,9 @@
 # undo and redo replay the graph states the dock recorded for the action.
 class_name WP14EEditorBugsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const EDITOR_SCENE := "res://addons/flow_nodes_editor/flow_editor.tscn"
+const EDITOR_SCENE := "res://addons/pcgodot/flow_editor.tscn"
 
 var _editor : Control = null
 

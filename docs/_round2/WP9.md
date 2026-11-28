@@ -317,7 +317,7 @@ None.
 | `load_pcg_data_asset` | `load_pcg_data_asset.gd:211` | file or project setting (extra) | none | `var f := FileAccess.open(path, FileAccess.READ)` |
 | `load_pcg_data_asset` | `load_pcg_data_asset.gd:215` | file or project setting (extra) | none | `return "%s\|%d\|%d" % [path, FileAccess.get_modified_time(path), length]` |
 | `load_pcg_data_asset` | `load_pcg_data_asset.gd:255` | file or project setting (extra) | none | `if not FileAccess.file_exists(path):` |
-| `reroute` | `reroute.gd:33` | load() (extra) | none | `return load("res://addons/flow_nodes_editor/executor/flow_reroute_widget.gd")` |
+| `reroute` | `reroute.gd:33` | load() (extra) | none | `return load("res://addons/pcgodot/executor/flow_reroute_widget.gd")` |
 | `sample_points` | `sample_points.gd:11` | static var (extra) | none | `static var blue_noise_samples : Array[BNSample] = []` |
 | `sample_points` | `sample_points.gd:15` | static var (extra) | none | `static var _blue_noise_mutex := Mutex.new()` |
 | `volume_sampler` | `sample_points.gd:11` | static var (extra) | none | `static var blue_noise_samples : Array[BNSample] = []` |
@@ -389,7 +389,7 @@ The headless physics space is never stepped, so `physics_overlap_query`, `physic
      ```gdscript
      var d := FlowData.Data.new()
      d.registerStream("weight", PackedFloat32Array([1.0, 2.0]), FlowData.DataType.Float)
-     var n = load("res://addons/flow_nodes_editor/nodes/dungeon_connect_rooms.gd").new()
+     var n = load("res://addons/pcgodot/nodes/dungeon_connect_rooms.gd").new()
      n.settings = n.meta_node.settings.new(); n.inputs = [d]
      var ctx := FlowData.EvaluationContext.new(); n.preExecute(ctx); n.execute(ctx)
      # SCRIPT ERROR: Invalid access of index '0' on a base object of type: 'PackedVector3Array'.

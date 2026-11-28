@@ -1,11 +1,11 @@
 # attribute_cast_test.gd
 class_name AttributeCastNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const Ops = preload("res://addons/flow_nodes_editor/attributes/flow_attribute_ops.gd")
-const CastNode = preload("res://addons/flow_nodes_editor/nodes/attribute_cast.gd")
-const CastSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_cast_settings.gd")
+const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
+const CastNode = preload("res://addons/pcgodot/nodes/attribute_cast.gd")
+const CastSettings = preload("res://addons/pcgodot/nodes/attribute_cast_settings.gd")
 
 var D = FlowDataScript.DataType
 

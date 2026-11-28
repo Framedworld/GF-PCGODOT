@@ -1,9 +1,9 @@
 # point_offsets_test.gd
 class_name PointOffsetsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointOffsetsNode = preload("res://addons/flow_nodes_editor/nodes/point_offsets.gd")
-const PointOffsetsSettings = preload("res://addons/flow_nodes_editor/nodes/point_offsets_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointOffsetsNode = preload("res://addons/pcgodot/nodes/point_offsets.gd")
+const PointOffsetsSettings = preload("res://addons/pcgodot/nodes/point_offsets_settings.gd")
 
 func _make_anchor_data(positions: PackedVector3Array, rotations: PackedVector3Array = PackedVector3Array(), sizes: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

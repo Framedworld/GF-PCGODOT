@@ -6,7 +6,7 @@
 # cancellation, OnLoad, and the real source collection and _process driver.
 class_name WorldSchedulerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const Util = preload("res://tests/world/support/world_test_util.gd")
 

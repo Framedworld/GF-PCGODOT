@@ -2,7 +2,7 @@
 # WP5: cell math (FlowWorldGrid) and the FlowWorldCell descriptor.
 class_name WorldGridTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 const WB := AABB(Vector3(-100.0, -10.0, -70.0), Vector3(200.0, 30.0, 150.0))

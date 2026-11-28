@@ -1,9 +1,9 @@
 # sample_points_test.gd
 class_name SamplePointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SamplePointsNode = preload("res://addons/flow_nodes_editor/nodes/sample_points.gd")
-const SamplePointsSettings = preload("res://addons/flow_nodes_editor/nodes/sample_points_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SamplePointsNode = preload("res://addons/pcgodot/nodes/sample_points.gd")
+const SamplePointsSettings = preload("res://addons/pcgodot/nodes/sample_points_settings.gd")
 
 func _run_sample_points(in_data: FlowData.Data, distribution: int, custom_settings_cb: Callable = Callable()) -> SamplePointsNode:
 	var node = SamplePointsNode.new()

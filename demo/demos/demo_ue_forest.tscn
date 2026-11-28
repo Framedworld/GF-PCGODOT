@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://enmfn44o1w1v"]
 
-[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/flow_nodes_editor/flow_node.gd" id="1_flow"]
+[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/pcgodot/flow_node.gd" id="1_flow"]
 [ext_resource type="Resource" uid="uid://b7jg2oru0ojsj" path="res://graphs/graph_ue_forest.tres" id="2_graph"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]

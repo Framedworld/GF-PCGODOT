@@ -1,8 +1,8 @@
 # reroute_test.gd
 class_name RerouteTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const RerouteNode = preload("res://addons/flow_nodes_editor/nodes/reroute.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const RerouteNode = preload("res://addons/pcgodot/nodes/reroute.gd")
 # No separate settings file
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:

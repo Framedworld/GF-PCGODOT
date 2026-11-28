@@ -1,9 +1,9 @@
 # self_pruning_test.gd
 class_name SelfPruningTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SelfPruningNode = preload("res://addons/flow_nodes_editor/nodes/self_pruning.gd")
-const SelfPruningSettings = preload("res://addons/flow_nodes_editor/nodes/self_pruning_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SelfPruningNode = preload("res://addons/pcgodot/nodes/self_pruning.gd")
+const SelfPruningSettings = preload("res://addons/pcgodot/nodes/self_pruning_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, sizes: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

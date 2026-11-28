@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="FlowGraphResource" format=3 uid="uid://c4vpm1wkhu67y"]
 
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="1_011hi"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="2_8bhj2"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="1_011hi"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="2_8bhj2"]
 
 [sub_resource type="Resource" id="Resource_s3iqj"]
 script = ExtResource("1_011hi")

@@ -7,9 +7,9 @@
 # a test on any script error, so "no script errors" is asserted by running them.
 class_name DataInspectorTypesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const INSPECTOR_SCENE := "res://addons/flow_nodes_editor/data_inspector.tscn"
-const CellContents = preload("res://addons/flow_nodes_editor/visualization/scroll_container.gd").CellContents
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const INSPECTOR_SCENE := "res://addons/pcgodot/data_inspector.tscn"
+const CellContents = preload("res://addons/pcgodot/visualization/scroll_container.gd").CellContents
 
 var _nodes : Array = []
 

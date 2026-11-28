@@ -1,9 +1,9 @@
 # select_multi_test.gd
 class_name SelectMultiTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SelectMultiNode = preload("res://addons/flow_nodes_editor/nodes/select_multi.gd")
-const SelectMultiSettings = preload("res://addons/flow_nodes_editor/nodes/select_multi_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SelectMultiNode = preload("res://addons/pcgodot/nodes/select_multi.gd")
+const SelectMultiSettings = preload("res://addons/pcgodot/nodes/select_multi_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

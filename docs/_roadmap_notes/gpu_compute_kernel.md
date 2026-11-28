@@ -7,8 +7,8 @@ HLSL* node — an explicit escape hatch — NOT a transparent "execute the graph
 the GPU" flag. Node-graph-on-GPU is explicitly out of scope.
 
 Files (new, auto-discovered by filename, no registry edit):
-- `demo/addons/flow_nodes_editor/nodes/compute_kernel.gd`
-- `demo/addons/flow_nodes_editor/nodes/compute_kernel_settings.gd`
+- `demo/addons/pcgodot/nodes/compute_kernel.gd`
+- `demo/addons/pcgodot/nodes/compute_kernel_settings.gd`
 
 Node meta: title "Compute Kernel", category **Advanced**,
 aliases `["Compute Shader", "GPU Kernel", "Custom HLSL"]`, one input "In", one

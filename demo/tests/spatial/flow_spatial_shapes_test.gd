@@ -5,8 +5,8 @@
 # HeightMapShape3D, Image); nothing needs a renderer.
 class_name FlowSpatialShapesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DifferenceSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DifferenceSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
 
 # --- builders -------------------------------------------------------------------
 

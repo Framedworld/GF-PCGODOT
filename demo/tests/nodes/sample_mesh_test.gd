@@ -1,9 +1,9 @@
 # sample_mesh_test.gd
 class_name SampleMeshTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SampleMeshNode = preload("res://addons/flow_nodes_editor/nodes/sample_mesh.gd")
-const SampleMeshSettings = preload("res://addons/flow_nodes_editor/nodes/sample_mesh_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SampleMeshNode = preload("res://addons/pcgodot/nodes/sample_mesh.gd")
+const SampleMeshSettings = preload("res://addons/pcgodot/nodes/sample_mesh_settings.gd")
 
 func _run_sample_mesh(mi: MeshInstance3D, mode: int, custom_settings_cb: Callable = Callable()) -> SampleMeshNode:
 	var node = SampleMeshNode.new()

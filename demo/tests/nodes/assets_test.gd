@@ -1,9 +1,9 @@
 # assets_test.gd
 class_name AssetsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const AssetsNode = preload("res://addons/flow_nodes_editor/nodes/assets.gd")
-const AssetsSettings = preload("res://addons/flow_nodes_editor/nodes/assets_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const AssetsNode = preload("res://addons/pcgodot/nodes/assets.gd")
+const AssetsSettings = preload("res://addons/pcgodot/nodes/assets_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Fixture helpers

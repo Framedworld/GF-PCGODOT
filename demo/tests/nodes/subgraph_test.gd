@@ -1,10 +1,10 @@
 # subgraph_test.gd
 class_name SubgraphTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const SubgraphNode = preload("res://addons/flow_nodes_editor/nodes/subgraph.gd")
-const SubgraphSettings = preload("res://addons/flow_nodes_editor/nodes/subgraph_settings.gd")
+const SubgraphNode = preload("res://addons/pcgodot/nodes/subgraph.gd")
+const SubgraphSettings = preload("res://addons/pcgodot/nodes/subgraph_settings.gd")
 
 ## inner graph: input x (Float, default 1.0) -> output "result"
 func _echo_graph(default_value := 1.0) -> FlowGraphResource:

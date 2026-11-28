@@ -1,10 +1,10 @@
 # loop_test.gd
 class_name LoopTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const LoopNode = preload("res://addons/flow_nodes_editor/nodes/loop.gd")
-const LoopSettings = preload("res://addons/flow_nodes_editor/nodes/loop_settings.gd")
+const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
+const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
 
 func _points(xs: Array) -> FlowData.Data:
 	var positions := []

@@ -1,10 +1,10 @@
 # get_attribute_from_point_index_test.gd
 class_name GetAttributeFromPointIndexTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/get_attribute_from_point_index.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/get_attribute_from_point_index_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/get_attribute_from_point_index.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/get_attribute_from_point_index_settings.gd")
 
 func _settings(attr : String, index : int = 0, out_name : String = ""):
 	var s = SettingsScript.new()

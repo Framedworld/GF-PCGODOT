@@ -1,9 +1,9 @@
 # create_surface_from_polygon_test.gd
 class_name CreateSurfaceFromPolygonTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const CreateSurfaceFromPolygonNode = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_polygon.gd")
-const CreateSurfaceFromPolygonSettings = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_polygon_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const CreateSurfaceFromPolygonNode = preload("res://addons/pcgodot/nodes/create_surface_from_polygon.gd")
+const CreateSurfaceFromPolygonSettings = preload("res://addons/pcgodot/nodes/create_surface_from_polygon_settings.gd")
 
 func _make_polygon(positions: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

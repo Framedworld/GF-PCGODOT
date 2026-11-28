@@ -17,7 +17,7 @@ extends SceneTree
 ##
 ## FLOW_FP_FILTER: optional substring; only graph paths containing it run.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const GoldenTest = preload("res://tests/golden/golden_graphs_test.gd")
 
 class CaptureLogger extends Logger:

@@ -4,8 +4,8 @@
 @tool
 extends FlowNodeBase
 
-const DifferenceNodeSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
-const BoundsOverlap = preload("res://addons/flow_nodes_editor/bounds_overlap_util.gd")
+const DifferenceNodeSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
+const BoundsOverlap = preload("res://addons/pcgodot/bounds_overlap_util.gd")
 
 func _init():
 	meta_node = {

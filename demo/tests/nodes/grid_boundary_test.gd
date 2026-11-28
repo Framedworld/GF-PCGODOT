@@ -1,9 +1,9 @@
 # grid_boundary_test.gd
 class_name GridBoundaryTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GridBoundaryNode = preload("res://addons/flow_nodes_editor/nodes/grid_boundary.gd")
-const GridBoundarySettings = preload("res://addons/flow_nodes_editor/nodes/grid_boundary_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GridBoundaryNode = preload("res://addons/pcgodot/nodes/grid_boundary.gd")
+const GridBoundarySettings = preload("res://addons/pcgodot/nodes/grid_boundary_settings.gd")
 
 func _make_cell_data(positions: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

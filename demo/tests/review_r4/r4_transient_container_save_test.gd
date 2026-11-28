@@ -7,7 +7,7 @@
 # of an instanced sub-scene, keeps the scene owner and is saved.
 class_name R4TransientContainerSaveTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
@@ -78,10 +78,10 @@ func test_content_under_an_instanced_sub_scene_child_is_still_owned() -> void:
 	var room : Node3D = packed.instantiate()
 	_scene_root.add_child(room)
 	room.owner = _scene_root
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_nodes_settings.gd").new()
 	s.node_class = "Node3D"
 	s.spawn_parent_path = "../Room/Slot"
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_nodes.gd").new()
 	node.name = "spawn"
 	node.settings = s
 	S.run(node, S.points(2), _owner)
@@ -94,10 +94,10 @@ func test_content_under_an_unowned_runtime_node_is_not_saved() -> void:
 	var holder := Node3D.new()
 	holder.name = "RuntimeHolder"
 	_scene_root.add_child(holder)
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_nodes_settings.gd").new()
 	s.node_class = "Node3D"
 	s.spawn_parent_path = "../RuntimeHolder"
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_nodes.gd").new()
 	node.name = "spawn"
 	node.settings = s
 	S.run(node, S.points(2), _owner)

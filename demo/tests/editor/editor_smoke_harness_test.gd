@@ -18,8 +18,8 @@
 # markAllNodesAsDirty, node settings edits) directly.
 class_name EditorSmokeHarnessTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const EDITOR_SCENE := "res://addons/flow_nodes_editor/flow_editor.tscn"
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const EDITOR_SCENE := "res://addons/pcgodot/flow_editor.tscn"
 const BASELINE_PATH := "res://tests/golden/baseline.json"
 
 ## Graphs whose dock output legitimately differs from the runtime output, with

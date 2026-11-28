@@ -1,9 +1,9 @@
 # relax_test.gd
 class_name RelaxTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const RelaxNode = preload("res://addons/flow_nodes_editor/nodes/relax.gd")
-const RelaxSettings = preload("res://addons/flow_nodes_editor/nodes/relax_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const RelaxNode = preload("res://addons/pcgodot/nodes/relax.gd")
+const RelaxSettings = preload("res://addons/pcgodot/nodes/relax_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, sizes: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

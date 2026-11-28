@@ -1,9 +1,9 @@
 # filter_test.gd
 class_name FilterTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const FilterNode = preload("res://addons/flow_nodes_editor/nodes/filter.gd")
-const FilterSettings = preload("res://addons/flow_nodes_editor/nodes/filter_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const FilterNode = preload("res://addons/pcgodot/nodes/filter.gd")
+const FilterSettings = preload("res://addons/pcgodot/nodes/filter_settings.gd")
 
 func _create_data_with_stream(stream_name: String, values, data_type: int) -> FlowData.Data:
 	var data := FlowDataScript.Data.new()

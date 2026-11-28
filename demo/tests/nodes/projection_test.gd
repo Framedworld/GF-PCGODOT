@@ -1,9 +1,9 @@
 # projection_test.gd
 class_name ProjectionTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ProjectionNode = preload("res://addons/flow_nodes_editor/nodes/projection.gd")
-const ProjectionSettings = preload("res://addons/flow_nodes_editor/nodes/projection_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ProjectionNode = preload("res://addons/pcgodot/nodes/projection.gd")
+const ProjectionSettings = preload("res://addons/pcgodot/nodes/projection_settings.gd")
 
 func _make_pos_data(positions: PackedVector3Array) -> FlowData.Data:
 	var d = FlowDataScript.Data.new()

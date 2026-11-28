@@ -5,7 +5,7 @@
 # runtime value in `args`. The editor dock previews the same values.
 class_name GraphParameterTypesRoundtripTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SAVE_PATH := "user://wp7_graph_parameter_types_roundtrip.tres"
 
 ## name -> [type, default value, runtime value]
@@ -132,7 +132,7 @@ func test_component_feeds_raw_runtime_values_through_the_graph() -> void:
 ## The dock's evaluation path (input.gd reads the owner's args) shows the
 ## same values as the component.
 func test_editor_dock_previews_component_args() -> void:
-	var editor : Control = load("res://addons/flow_nodes_editor/flow_editor.tscn").instantiate()
+	var editor : Control = load("res://addons/pcgodot/flow_editor.tscn").instantiate()
 	add_child(editor)
 	editor.set_process(false)
 	await get_tree().process_frame

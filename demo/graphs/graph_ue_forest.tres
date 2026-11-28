@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="FlowGraphResource" format=3 uid="uid://b7jg2oru0ojsj"]
 
-[ext_resource type="BoxMesh" uid="uid://7flu82pqtc5d" path="res://addons/flow_nodes_editor/resources/unit_cube.tres" id="1_af87n"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="1_script"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="2_qkakh"]
+[ext_resource type="BoxMesh" uid="uid://7flu82pqtc5d" path="res://addons/pcgodot/resources/unit_cube.tres" id="1_af87n"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_qkakh"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ymh2k"]
 albedo_color = Color(0.2127671, 0.33677956, 0.021296991, 1)

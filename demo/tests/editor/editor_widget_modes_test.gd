@@ -7,8 +7,8 @@
 # same headless dock, every registered template, every bool / enum setting.
 class_name EditorWidgetModesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const EDITOR_SCENE := "res://addons/flow_nodes_editor/flow_editor.tscn"
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const EDITOR_SCENE := "res://addons/pcgodot/flow_editor.tscn"
 const WidgetPortChecks = preload("res://tests/editor/support/widget_port_checks.gd")
 
 ## Nodes the WP2 and WP3 notes list, with the settings that select a mode.

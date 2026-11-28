@@ -5,7 +5,7 @@
 # source), then last_added_stream_name and copy_meta_from.
 class_name DataDuplicateLookupTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const T := FlowDataScript.DataType
 

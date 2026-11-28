@@ -3,22 +3,22 @@
 # broadcast streams, string formatting and transform inversion.
 class_name R5AttributeReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const CompareNode = preload("res://addons/flow_nodes_editor/nodes/compare_op.gd")
-const CompareSettings = preload("res://addons/flow_nodes_editor/nodes/compare_op_settings.gd")
-const StringNode = preload("res://addons/flow_nodes_editor/nodes/attribute_string_op.gd")
-const StringSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_string_op_settings.gd")
-const CopyNode = preload("res://addons/flow_nodes_editor/nodes/copy_attribute.gd")
-const CopySettings = preload("res://addons/flow_nodes_editor/nodes/copy_attribute_settings.gd")
-const TransformNode = preload("res://addons/flow_nodes_editor/nodes/transform_op.gd")
-const TransformSettings = preload("res://addons/flow_nodes_editor/nodes/transform_op_settings.gd")
-const ExpressionNode = preload("res://addons/flow_nodes_editor/nodes/expression.gd")
-const ExpressionSettings = preload("res://addons/flow_nodes_editor/nodes/expression_settings.gd")
-const FilterNode = preload("res://addons/flow_nodes_editor/nodes/filter.gd")
-const FilterSettings = preload("res://addons/flow_nodes_editor/nodes/filter_settings.gd")
-const MergeAttrsNode = preload("res://addons/flow_nodes_editor/nodes/merge_attributes.gd")
-const MergeAttrsSettings = preload("res://addons/flow_nodes_editor/nodes/merge_attributes_settings.gd")
+const CompareNode = preload("res://addons/pcgodot/nodes/compare_op.gd")
+const CompareSettings = preload("res://addons/pcgodot/nodes/compare_op_settings.gd")
+const StringNode = preload("res://addons/pcgodot/nodes/attribute_string_op.gd")
+const StringSettings = preload("res://addons/pcgodot/nodes/attribute_string_op_settings.gd")
+const CopyNode = preload("res://addons/pcgodot/nodes/copy_attribute.gd")
+const CopySettings = preload("res://addons/pcgodot/nodes/copy_attribute_settings.gd")
+const TransformNode = preload("res://addons/pcgodot/nodes/transform_op.gd")
+const TransformSettings = preload("res://addons/pcgodot/nodes/transform_op_settings.gd")
+const ExpressionNode = preload("res://addons/pcgodot/nodes/expression.gd")
+const ExpressionSettings = preload("res://addons/pcgodot/nodes/expression_settings.gd")
+const FilterNode = preload("res://addons/pcgodot/nodes/filter.gd")
+const FilterSettings = preload("res://addons/pcgodot/nodes/filter_settings.gd")
+const MergeAttrsNode = preload("res://addons/pcgodot/nodes/merge_attributes.gd")
+const MergeAttrsSettings = preload("res://addons/pcgodot/nodes/merge_attributes_settings.gd")
 
 var D = FlowDataScript.DataType
 

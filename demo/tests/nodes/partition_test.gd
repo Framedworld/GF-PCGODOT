@@ -1,9 +1,9 @@
 # partition_test.gd
 class_name PartitionTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PartitionNode = preload("res://addons/flow_nodes_editor/nodes/partition.gd")
-const PartitionSettings = preload("res://addons/flow_nodes_editor/nodes/partition_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PartitionNode = preload("res://addons/pcgodot/nodes/partition.gd")
+const PartitionSettings = preload("res://addons/pcgodot/nodes/partition_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

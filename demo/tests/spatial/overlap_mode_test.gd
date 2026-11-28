@@ -4,12 +4,12 @@
 # (exact for axis-aligned boxes and true spheres, fixed sample set otherwise).
 class_name SpatialOverlapModeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spatial/support/spatial_test_support.gd")
-const DifferenceNode = preload("res://addons/flow_nodes_editor/nodes/difference.gd")
-const IntersectionNode = preload("res://addons/flow_nodes_editor/nodes/intersection.gd")
-const UnionNode = preload("res://addons/flow_nodes_editor/nodes/union.gd")
-const DifferenceSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
+const DifferenceNode = preload("res://addons/pcgodot/nodes/difference.gd")
+const IntersectionNode = preload("res://addons/pcgodot/nodes/intersection.gd")
+const UnionNode = preload("res://addons/pcgodot/nodes/union.gd")
+const DifferenceSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
 
 const PC : int = 0	# DifferenceSettings.eOverlapMode.PointCenter
 const BB : int = 1	# DifferenceSettings.eOverlapMode.BoundsBox

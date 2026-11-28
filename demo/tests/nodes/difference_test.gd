@@ -1,9 +1,9 @@
 # difference_test.gd
 class_name DifferenceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DifferenceNode = preload("res://addons/flow_nodes_editor/nodes/difference.gd")
-const DifferenceSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DifferenceNode = preload("res://addons/pcgodot/nodes/difference.gd")
+const DifferenceSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
 
 func _make_points(positions: PackedVector3Array, sizes: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

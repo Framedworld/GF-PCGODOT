@@ -89,7 +89,7 @@ Density folds (factor in 0..1):
 
 ## Shared helper: bounds_overlap_util.gd (new file)
 
-`demo/addons/flow_nodes_editor/nodes/bounds_overlap_util.gd` — `class_name BoundsOverlapUtil`,
+`demo/addons/pcgodot/nodes/bounds_overlap_util.gd` — `class_name BoundsOverlapUtil`,
 `extends Object`, static-only. Holds the overlap math shared by difference / self_pruning:
 
 - `world_aabbs(data, positions)` — per-point world AABB min/max (uses `getEffectiveBounds`).
@@ -106,14 +106,14 @@ scanner already uses). It is never added to the node palette.
 
 ## Files changed
 
-- `demo/addons/flow_nodes_editor/flow_data.gd` (constants + helpers)
-- `demo/addons/flow_nodes_editor/nodes/bounds_modifier.gd`
-- `demo/addons/flow_nodes_editor/nodes/bounds_modifier_settings.gd`
-- `demo/addons/flow_nodes_editor/nodes/difference.gd`
-- `demo/addons/flow_nodes_editor/nodes/difference_settings.gd`
-- `demo/addons/flow_nodes_editor/nodes/self_pruning.gd`
-- `demo/addons/flow_nodes_editor/nodes/self_pruning_settings.gd`
-- `demo/addons/flow_nodes_editor/nodes/bounds_overlap_util.gd` (new)
+- `demo/addons/pcgodot/flow_data.gd` (constants + helpers)
+- `demo/addons/pcgodot/nodes/bounds_modifier.gd`
+- `demo/addons/pcgodot/nodes/bounds_modifier_settings.gd`
+- `demo/addons/pcgodot/nodes/difference.gd`
+- `demo/addons/pcgodot/nodes/difference_settings.gd`
+- `demo/addons/pcgodot/nodes/self_pruning.gd`
+- `demo/addons/pcgodot/nodes/self_pruning_settings.gd`
+- `demo/addons/pcgodot/nodes/bounds_overlap_util.gd` (new)
 - `docs/_roadmap_notes/bounds_steepness.md` (this file, new)
 
 ## Risks / assumptions

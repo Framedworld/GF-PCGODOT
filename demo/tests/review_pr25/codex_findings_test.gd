@@ -4,15 +4,15 @@
 # capacity. Each test failed before its fix.
 class_name CodexFindingsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const LoopNode = preload("res://addons/flow_nodes_editor/nodes/loop.gd")
-const LoopSettings = preload("res://addons/flow_nodes_editor/nodes/loop_settings.gd")
-const SelectNode = preload("res://addons/flow_nodes_editor/nodes/attribute_select.gd")
-const SelectSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_select_settings.gd")
-const SetToPointNode = preload("res://addons/flow_nodes_editor/nodes/attribute_set_to_point.gd")
-const SetToPointSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_set_to_point_settings.gd")
+const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
+const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
+const SelectNode = preload("res://addons/pcgodot/nodes/attribute_select.gd")
+const SelectSettings = preload("res://addons/pcgodot/nodes/attribute_select_settings.gd")
+const SetToPointNode = preload("res://addons/pcgodot/nodes/attribute_set_to_point.gd")
+const SetToPointSettings = preload("res://addons/pcgodot/nodes/attribute_set_to_point_settings.gd")
 
 var D = FlowDataScript.DataType
 

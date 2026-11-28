@@ -1,9 +1,9 @@
 # points_from_tilemap_test.gd
 class_name PointsFromTilemapTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointsFromTilemapNode = preload("res://addons/flow_nodes_editor/nodes/points_from_tilemap.gd")
-const PointsFromTilemapSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_tilemap_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointsFromTilemapNode = preload("res://addons/pcgodot/nodes/points_from_tilemap.gd")
+const PointsFromTilemapSettings = preload("res://addons/pcgodot/nodes/points_from_tilemap_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

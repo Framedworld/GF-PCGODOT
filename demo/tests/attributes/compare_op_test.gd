@@ -1,10 +1,10 @@
 # compare_op_test.gd
 class_name CompareOpNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const CompareNode = preload("res://addons/flow_nodes_editor/nodes/compare_op.gd")
-const CompareSettings = preload("res://addons/flow_nodes_editor/nodes/compare_op_settings.gd")
+const CompareNode = preload("res://addons/pcgodot/nodes/compare_op.gd")
+const CompareSettings = preload("res://addons/pcgodot/nodes/compare_op_settings.gd")
 
 var D = FlowDataScript.DataType
 var E = CompareSettings.eOperation

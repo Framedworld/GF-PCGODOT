@@ -1,9 +1,9 @@
 # attribute_noise_test.gd
 class_name AttributeNoiseTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const AttributeNoiseNode = preload("res://addons/flow_nodes_editor/nodes/attribute_noise.gd")
-const AttributeNoiseSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_noise_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const AttributeNoiseNode = preload("res://addons/pcgodot/nodes/attribute_noise.gd")
+const AttributeNoiseSettings = preload("res://addons/pcgodot/nodes/attribute_noise_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

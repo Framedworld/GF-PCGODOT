@@ -1,9 +1,9 @@
 # filter_data_by_tag_test.gd
 class_name FilterDataByTagTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const FilterDataByTagNode = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_tag.gd")
-const FilterDataByTagSettings = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_tag_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const FilterDataByTagNode = preload("res://addons/pcgodot/nodes/filter_data_by_tag.gd")
+const FilterDataByTagSettings = preload("res://addons/pcgodot/nodes/filter_data_by_tag_settings.gd")
 
 func _make_data(tags: PackedStringArray = PackedStringArray()) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

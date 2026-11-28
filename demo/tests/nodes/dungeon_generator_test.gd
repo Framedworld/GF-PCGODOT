@@ -1,9 +1,9 @@
 # dungeon_generator_test.gd
 class_name DungeonGeneratorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DungeonGeneratorNode = preload("res://addons/flow_nodes_editor/nodes/dungeon_generator.gd")
-const DungeonGeneratorSettings = preload("res://addons/flow_nodes_editor/nodes/dungeon_generator_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DungeonGeneratorNode = preload("res://addons/pcgodot/nodes/dungeon_generator.gd")
+const DungeonGeneratorSettings = preload("res://addons/pcgodot/nodes/dungeon_generator_settings.gd")
 
 func _make_settings(width: int = 20, height: int = 20, cell_size: float = 2.0,
 		max_rooms: int = 8, room_min: int = 4, room_max: int = 8,

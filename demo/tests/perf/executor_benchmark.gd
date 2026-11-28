@@ -26,7 +26,7 @@ extends SceneTree
 ## evaluator no longer exists after the change. Re-measure them by checking out
 ## that commit and running this script.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const BEFORE_NOTE := "base commit 17c4524 (pre-round evaluator), Godot 4.6 headless, 4-core Xeon 2.8 GHz build container; median of 4 runs"
 ## Mean ms per evaluation measured on the pre-round code; -1 = not recorded.
@@ -65,8 +65,8 @@ func _initialize() -> void:
 	print("B. same graph as subgraph x4, %d evaluations" % sub_repeats)
 	_report(BEFORE_B_MS, b_ms)
 
-	if ResourceLoader.exists("res://addons/flow_nodes_editor/executor/flow_executor.gd"):
-		var executor_class = load("res://addons/flow_nodes_editor/executor/flow_executor.gd")
+	if ResourceLoader.exists("res://addons/pcgodot/executor/flow_executor.gd"):
+		var executor_class = load("res://addons/pcgodot/executor/flow_executor.gd")
 		var pooled_before : int = executor_class.pooled_element_count
 		var a_threaded := _measure(graph, repeats, false, true)
 		var b_threaded := _measure(parent, sub_repeats, false, true)
@@ -122,7 +122,7 @@ func _report(before_ms: float, after_ms: float) -> void:
 
 
 func _output_cache_class():
-	var path := "res://addons/flow_nodes_editor/executor/flow_output_cache.gd"
+	var path := "res://addons/pcgodot/executor/flow_output_cache.gd"
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path)

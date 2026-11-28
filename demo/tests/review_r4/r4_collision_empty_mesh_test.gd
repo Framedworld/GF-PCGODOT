@@ -7,7 +7,7 @@
 # Box mode returned a 1 mm box at the origin. Both then became colliders.
 class_name R4CollisionEmptyMeshTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 
 func _modes() -> Array:
@@ -35,11 +35,11 @@ func test_spawn_meshes_entry_with_empty_mesh_builds_no_collider() -> void:
 	auto_free(owner)
 	var e := S.entry(ArrayMesh.new())
 	e.collision_mode = FlowMeshSpawnEntry.eCollisionMode.Convex
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_meshes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_meshes_settings.gd").new()
 	var entries : Array[FlowMeshSpawnEntry] = [e]
 	s.mesh_entries = entries
 	s.use_vertex_colors = false
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_meshes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_meshes.gd").new()
 	node.name = "meshes"
 	node.settings = s
 	S.run(node, S.points(3), owner)

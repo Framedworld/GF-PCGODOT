@@ -5,7 +5,7 @@
 # game script) added to the container are not touched.
 class_name R4TargetGroupsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 
 var _owner : FlowGraphNode3D
@@ -17,10 +17,10 @@ func before_test() -> void:
 	add_child(_owner)
 
 func _node(groups : Array) -> FlowNodeBase:
-	var s = load("res://addons/flow_nodes_editor/nodes/create_target_node_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/create_target_node_settings.gd").new()
 	s.node_name = "Props"
 	s.groups = PackedStringArray(groups)
-	var node = load("res://addons/flow_nodes_editor/nodes/create_target_node.gd").new()
+	var node = load("res://addons/pcgodot/nodes/create_target_node.gd").new()
 	node.name = "target"
 	node.settings = s
 	return node

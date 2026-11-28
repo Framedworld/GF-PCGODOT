@@ -1,9 +1,9 @@
 # add_attribute_test.gd
 class_name AddAttributeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const AddAttributeNode = preload("res://addons/flow_nodes_editor/nodes/add_attribute.gd")
-const AddAttributeSettings = preload("res://addons/flow_nodes_editor/nodes/add_attribute_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const AddAttributeNode = preload("res://addons/pcgodot/nodes/add_attribute.gd")
+const AddAttributeSettings = preload("res://addons/pcgodot/nodes/add_attribute_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

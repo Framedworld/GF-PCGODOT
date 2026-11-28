@@ -1,0 +1,241 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="1_plkcm"]
+[ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_df60o"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="3_2cv8e"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0426j"]
+albedo_color = Color(0.25, 0.4, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_2x7ky"]
+material = SubResource("StandardMaterial3D_0426j")
+size = Vector2(40, 40)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v351s"]
+albedo_color = Color(0.16, 0.42, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_ytxrb"]
+_surfaces = [{
+"aabb": AABB(-0.87743515, 0, -0.810872, 1.7548702, 3, 1.7108719),
+"attribute_data": PackedByteArray("AAAAAAAAAAAlSRI+AAAAACVJkj4AAAAAt23bPgAAAAAlSRI/AAAAAG7bNj8AAAAAt21bPwAAAAAAAIA/AAAAAAAAAAAAAIA+JUkSPgAAgD4lSZI+AACAPrdt2z4AAIA+JUkSPwAAgD5u2zY/AACAPrdtWz8AAIA+AACAPwAAgD4AAAAAAAAAPyVJEj4AAAA/JUmSPgAAAD+3bds+AAAAPyVJEj8AAAA/bts2PwAAAD+3bVs/AAAAPwAAgD8AAAA/AABAPwAAQD8AAEA/AAAAP4cJcj++GBg/OGV+P8k9Tj/AxFs/eql5Pz87JD95qXk/yJoBP8g9Tj959g0/vhgYPwAAQD8AAAA/"),
+"format": 34359742487,
+"index_count": 105,
+"index_data": PackedByteArray("AAABAAgAAQAJAAgAAQACAAkAAgAKAAkAAgADAAoAAwALAAoAAwAEAAsABAAMAAsABAAFAAwABQANAAwABQAGAA0ABgAOAA0ABgAHAA4ABwAPAA4ACAAJABAACQARABAACQAKABEACgASABEACgALABIACwATABIACwAMABMADAAUABMADAANABQADQAVABQADQAOABUADgAWABUADgAPABYADwAXABYAGAAZABoAGAAaABsAGAAbABwAGAAcAB0AGAAdAB4AGAAeAB8AGAAfACAA"),
+"material": SubResource("StandardMaterial3D_v351s"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 33,
+"vertex_data": PackedByteArray("AAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAwD9mZuY+TCK0PgAAwD/spo8+lp/gPgAAwD9KE829Ae9HPgAAwD9Plc++Bu9HvgAAwD9Nlc++l5/gvgAAwD9AE829SyK0vgAAwD/tpo8+AAAAAAAAwD9mZuY+AAAAAAAAAABmZmY/TCI0PwAAAADspg8/lp9gPwAAAABKE02+Ae/HPgAAAABPlU+/Bu/HvgAAAABNlU+/l59gvwAAAABAE02+SyI0vwAAAADtpg8/AAAAAAAAAABmZmY/AAAAAAAAAAAAAAAAAAAAAAAAAABmZmY/TCI0PwAAAADspg8/lp9gPwAAAABKE02+Ae/HPgAAAABPlU+/Bu/HvgAAAABNlU+/l59gvwAAAABAE02+SyI0vwAAAADtpg8/AAAAAAAAAABmZmY//3+Jnf///7+uuoOW//+a41rmqawAABr0gugG3gAAzNR8Fwbemin/v6MZqaw2aP+/T0WDlsm4/7//f4md////v/9/iZ3///+/rrqDlv//muNa5qmsAAAa9ILoBt4AAMzUfBcG3pop/7+jGamsNmj/v09Fg5bJuP+//3+Jnf///7//f4md////v666g5b//5rjWuaprAAAGvSC6AbeAADM1HwXBt6aKf+/oxmprDZo/79PRYOWybj/v/9/iZ3///+/AIAAAP///78AgAAA////vwCAAAD///+/AIAAAP///78AgAAA////vwCAAAD///+/AIAAAP///78AgAAA////vwCAAAD///+/")
+}]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d83hf"]
+albedo_color = Color(0.5, 0.5, 0.52, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_m44dl"]
+material = SubResource("StandardMaterial3D_d83hf")
+radius = 0.45
+height = 0.9
+radial_segments = 12
+rings = 6
+
+[sub_resource type="Resource" id="Resource_jad0e"]
+script = ExtResource("3_2cv8e")
+data = {
+"frames": [{
+"attached": Array[StringName]([&"id_0001_get_surface_data", &"id_0002_surface_sampler"]),
+"name": &"id_0009_comment",
+"position": Vector2(-30, -70),
+"size": Vector2(740, 300),
+"tint_color": Color(0.2, 0.32, 0.5, 1),
+"title": "1. Read the ground mesh (group \"ground\") and scatter points on it"
+}, {
+"attached": Array[StringName]([&"id_0003_attribute_noise", &"id_0004_density_filter"]),
+"name": &"id_0010_comment",
+"position": Vector2(730, -70),
+"size": Vector2(740, 300),
+"tint_color": Color(0.45, 0.3, 0.15, 1),
+"title": "2. Give every point a random density, keep the dense ones"
+}, {
+"attached": Array[StringName]([&"id_0005_transform_points", &"id_0006_spawn_meshes"]),
+"name": &"id_0011_comment",
+"position": Vector2(1490, -70),
+"size": Vector2(740, 300),
+"tint_color": Color(0.22, 0.42, 0.28, 1),
+"title": "3. Trees on the kept points"
+}, {
+"attached": Array[StringName]([&"id_0007_density_filter", &"id_0008_spawn_meshes"]),
+"name": &"id_0012_comment",
+"position": Vector2(1490, 294),
+"size": Vector2(740, 300),
+"tint_color": Color(0.45, 0.22, 0.4, 1),
+"title": "4. The rejected points are a second output: rocks on a few of them"
+}],
+"links": [{
+"from_node": &"id_0001_get_surface_data",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0002_surface_sampler",
+"to_port": 0
+}, {
+"from_node": &"id_0002_surface_sampler",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0003_attribute_noise",
+"to_port": 0
+}, {
+"from_node": &"id_0003_attribute_noise",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0004_density_filter",
+"to_port": 0
+}, {
+"from_node": &"id_0004_density_filter",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0005_transform_points",
+"to_port": 0
+}, {
+"from_node": &"id_0005_transform_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0006_spawn_meshes",
+"to_port": 0
+}, {
+"from_node": &"id_0004_density_filter",
+"from_port": 1,
+"keep_alive": false,
+"to_node": &"id_0007_density_filter",
+"to_port": 0
+}, {
+"from_node": &"id_0007_density_filter",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0008_spawn_meshes",
+"to_port": 0
+}],
+"min_pos": Vector2(0, 0),
+"nodes": [{
+"args_port": {},
+"name": &"id_0001_get_surface_data",
+"position": Vector2(0, 0),
+"settings": {
+"group_name": "ground",
+"random_seed": 1017,
+"title": "Get Surface Data"
+},
+"show_disconnected_inputs": false,
+"template": "get_surface_data"
+}, {
+"args_port": {},
+"name": &"id_0002_surface_sampler",
+"position": Vector2(380, 0),
+"settings": {
+"points_per_square_meter": 0.3,
+"random_seed": 1034,
+"title": "Surface Sampler"
+},
+"show_disconnected_inputs": false,
+"template": "surface_sampler"
+}, {
+"args_port": {},
+"name": &"id_0003_attribute_noise",
+"position": Vector2(760, 0),
+"settings": {
+"mode": 0,
+"noise_max": 1.0,
+"noise_min": 0.0,
+"random_seed": 1051,
+"target_attribute": "density",
+"title": "Attribute Noise (density)"
+},
+"show_disconnected_inputs": false,
+"template": "attribute_noise"
+}, {
+"args_port": {},
+"name": &"id_0004_density_filter",
+"position": Vector2(1140, 0),
+"settings": {
+"lower_bound": 0.55,
+"random_seed": 1068,
+"title": "Density Filter",
+"upper_bound": 1.0
+},
+"show_disconnected_inputs": false,
+"template": "density_filter"
+}, {
+"args_port": {},
+"name": &"id_0005_transform_points",
+"position": Vector2(1520, 0),
+"settings": {
+"random_seed": 1085,
+"rotation_max": Vector3(0, 360, 0),
+"scale_max": Vector3(1.5, 1.5, 1.5),
+"scale_min": Vector3(0.6, 0.6, 0.6),
+"title": "Transform Points"
+},
+"show_disconnected_inputs": false,
+"template": "transform_points"
+}, {
+"args_port": {},
+"name": &"id_0006_spawn_meshes",
+"position": Vector2(1900, 0),
+"settings": {
+"mesh": SubResource("ArrayMesh_ytxrb"),
+"random_seed": 1102,
+"title": "Spawn Meshes (trees)",
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {},
+"name": &"id_0007_density_filter",
+"position": Vector2(1520, 364),
+"settings": {
+"lower_bound": 0.0,
+"random_seed": 1119,
+"title": "Density Filter (sparse)",
+"upper_bound": 0.12
+},
+"show_disconnected_inputs": false,
+"template": "density_filter"
+}, {
+"args_port": {},
+"name": &"id_0008_spawn_meshes",
+"position": Vector2(1900, 364),
+"settings": {
+"mesh": SubResource("SphereMesh_m44dl"),
+"random_seed": 1136,
+"title": "Spawn Meshes (rocks)",
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}],
+"type": "flow_graph_nodes",
+"version": 1
+}
+view_zoom = 0.7
+new_name_counter = 13
+
+[node name="Tutorial02SurfaceScatter" type="Node3D" unique_id=425554090]
+editor_description = "Tutorial 2: scatter on a surface. Get Surface Data reads the Ground mesh, Surface Sampler puts points on it, and the density workflow (Attribute Noise then Density Filter) thins them out."
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1931993718]
+transform = Transform3D(1, 0, 0, 0, 0.8, 0.6, 0, -0.6, 0.8, 0, 30, 42)
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=611563979]
+transform = Transform3D(0.81915206, 0.43938506, -0.36868784, 0, 0.64278764, 0.76604444, 0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=1471340264 groups=["ground"]]
+mesh = SubResource("PlaneMesh_2x7ky")
+
+[node name="PCG" type="Node3D" parent="." unique_id=650836673]
+script = ExtResource("1_plkcm")
+graph = SubResource("Resource_jad0e")
+refresh_inputs = Callable()

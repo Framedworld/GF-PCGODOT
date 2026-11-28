@@ -9,7 +9,7 @@ extends SceneTree
 ##   --out=<path>                        also write the Markdown to this file
 ##   --include-known-bugs                also run the cases listed as known bugs
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 func _initialize() -> void:
 	# Run once the tree is live, so the harness's owner scene is inside it.

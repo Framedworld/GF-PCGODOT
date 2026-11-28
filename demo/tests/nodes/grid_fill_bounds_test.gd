@@ -1,9 +1,9 @@
 # grid_fill_bounds_test.gd
 class_name GridFillBoundsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GridFillBoundsNode = preload("res://addons/flow_nodes_editor/nodes/grid_fill_bounds.gd")
-const GridFillBoundsSettings = preload("res://addons/flow_nodes_editor/nodes/grid_fill_bounds_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GridFillBoundsNode = preload("res://addons/pcgodot/nodes/grid_fill_bounds.gd")
+const GridFillBoundsSettings = preload("res://addons/pcgodot/nodes/grid_fill_bounds_settings.gd")
 
 func _make_bounds_data(positions: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

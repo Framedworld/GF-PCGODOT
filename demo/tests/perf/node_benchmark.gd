@@ -29,9 +29,9 @@ extends SceneTree
 ## timed run is measured on its own and the median is reported, because the
 ## build container is shared and single runs are noisy.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
-const NODES_DIR := "res://addons/flow_nodes_editor/nodes/"
+const NODES_DIR := "res://addons/pcgodot/nodes/"
 
 var _filters : PackedStringArray = PackedStringArray()
 var _sizes : Array = [1000, 10000, 100000]

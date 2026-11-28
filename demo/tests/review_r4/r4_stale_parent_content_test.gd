@@ -7,7 +7,7 @@
 # parents of the content its component recorded for it.
 class_name R4StaleParentContentTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 
 var _owner : FlowGraphNode3D
@@ -40,7 +40,7 @@ func _scene() -> PackedScene:
 	return packed
 
 func _node(template : String, reuse : bool) -> FlowNodeBase:
-	var s = load("res://addons/flow_nodes_editor/nodes/%s_settings.gd" % template).new()
+	var s = load("res://addons/pcgodot/nodes/%s_settings.gd" % template).new()
 	match template:
 		"spawn_nodes":
 			s.node_class = "Node3D"
@@ -51,7 +51,7 @@ func _node(template : String, reuse : bool) -> FlowNodeBase:
 			s.use_vertex_colors = false
 	s.reuse_instances = reuse
 	s.spawn_parent_attribute = "parent"
-	var node = load("res://addons/flow_nodes_editor/nodes/%s.gd" % template).new()
+	var node = load("res://addons/pcgodot/nodes/%s.gd" % template).new()
 	node.name = "spawner"
 	node.settings = s
 	return node
@@ -81,10 +81,10 @@ func test_spawn_meshes_parent_attribute_move_pooled() -> void:
 	_check_attribute_parent_move("spawn_meshes", true)
 
 func test_spawn_parent_path_edit() -> void:
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_nodes_settings.gd").new()
 	s.node_class = "Node3D"
 	s.spawn_parent_path = "A"
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_nodes.gd").new()
 	node.name = "spawner"
 	node.settings = s
 	S.run(node, S.points(3), _owner)

@@ -7,8 +7,8 @@
 [ext_resource type="PackedScene" uid="uid://bhciy7kjxcbrs" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/key.gltf.glb" id="5_key"]
 [ext_resource type="PackedScene" uid="uid://degdfaom3n5p" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/box_small.gltf.glb" id="6_box_sm"]
 [ext_resource type="PackedScene" uid="uid://xsc1w6d2g7vo" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/box_small_decorated.gltf.glb" id="7_box_dec"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="8_inparam"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="9_graphres"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="8_inparam"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="9_graphres"]
 
 [sub_resource type="Resource" id="Resource_item"]
 script = ExtResource("8_inparam")

@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://jqfvmvjk1iwg"]
 
-[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/flow_nodes_editor/flow_node.gd" id="1_nefte"]
-[ext_resource type="BoxMesh" uid="uid://7flu82pqtc5d" path="res://addons/flow_nodes_editor/resources/unit_cube.tres" id="2_54kpl"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="3_mmt4p"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="4_5i20u"]
+[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/pcgodot/flow_node.gd" id="1_nefte"]
+[ext_resource type="BoxMesh" uid="uid://7flu82pqtc5d" path="res://addons/pcgodot/resources/unit_cube.tres" id="2_54kpl"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="3_mmt4p"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="4_5i20u"]
 
 [sub_resource type="Curve3D" id="Curve3D_kodj5"]
 bake_interval = 0.6

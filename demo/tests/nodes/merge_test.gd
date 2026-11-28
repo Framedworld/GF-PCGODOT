@@ -1,9 +1,9 @@
 # merge_test.gd
 class_name MergeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MergeNode = preload("res://addons/flow_nodes_editor/nodes/merge.gd")
-const MergeSettings = preload("res://addons/flow_nodes_editor/nodes/merge_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MergeNode = preload("res://addons/pcgodot/nodes/merge.gd")
+const MergeSettings = preload("res://addons/pcgodot/nodes/merge_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

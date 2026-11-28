@@ -3,12 +3,12 @@
 # WP4a node template resolves, instantiates and declares valid metadata.
 class_name SelectDedupeRegistryTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const SelectNode = preload("res://addons/flow_nodes_editor/nodes/attribute_select.gd")
-const SelectSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_select_settings.gd")
-const DedupeNode = preload("res://addons/flow_nodes_editor/nodes/attribute_remove_duplicates.gd")
-const DedupeSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_remove_duplicates_settings.gd")
+const SelectNode = preload("res://addons/pcgodot/nodes/attribute_select.gd")
+const SelectSettings = preload("res://addons/pcgodot/nodes/attribute_select_settings.gd")
+const DedupeNode = preload("res://addons/pcgodot/nodes/attribute_remove_duplicates.gd")
+const DedupeSettings = preload("res://addons/pcgodot/nodes/attribute_remove_duplicates_settings.gd")
 
 const NEW_TEMPLATES := [
 	"attribute_cast", "make_transform_attribute", "break_transform_attribute", "copy_attribute",

@@ -3,14 +3,14 @@
 # for points with bounds_min/bounds_max streams and for points with plain size.
 class_name SetOperationBroadphaseTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const Difference = preload("res://addons/flow_nodes_editor/nodes/difference.gd")
-const Intersection = preload("res://addons/flow_nodes_editor/nodes/intersection.gd")
-const Union = preload("res://addons/flow_nodes_editor/nodes/union.gd")
-const DifferenceSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
-const SelfPruning = preload("res://addons/flow_nodes_editor/nodes/self_pruning.gd")
-const SelfPruningSettings = preload("res://addons/flow_nodes_editor/nodes/self_pruning_settings.gd")
+const Difference = preload("res://addons/pcgodot/nodes/difference.gd")
+const Intersection = preload("res://addons/pcgodot/nodes/intersection.gd")
+const Union = preload("res://addons/pcgodot/nodes/union.gd")
+const DifferenceSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
+const SelfPruning = preload("res://addons/pcgodot/nodes/self_pruning.gd")
+const SelfPruningSettings = preload("res://addons/pcgodot/nodes/self_pruning_settings.gd")
 
 const N := 60
 const EXTENT := 12.0

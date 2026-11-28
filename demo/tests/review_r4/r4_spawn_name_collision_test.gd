@@ -14,7 +14,7 @@
 # parent), and Spawn Meshes always did for its unnamed MultiMeshInstance3Ds.
 class_name R4SpawnNameCollisionTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
@@ -79,11 +79,11 @@ func _scene(root_name : String) -> PackedScene:
 	return packed
 
 func _scenes_node(parent_path : String, reuse := false) -> FlowNodeBase:
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_scenes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_scenes_settings.gd").new()
 	s.scene = _scene("Crate")
 	s.spawn_parent_path = parent_path
 	s.reuse_instances = reuse
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_scenes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_scenes.gd").new()
 	node.name = "scenes"
 	node.settings = s
 	return node
@@ -123,10 +123,10 @@ func test_spawn_nodes_name_taken_by_user_node() -> void:
 	var user := Node3D.new()
 	user.name = "Node3D_0001"
 	holder.add_child(user)
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_nodes_settings.gd").new()
 	s.node_class = "Node3D"
 	s.spawn_parent_path = "Holder"
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_nodes.gd").new()
 	node.name = "nodes"
 	node.settings = s
 	S.run(node, S.points(3), _owner)
@@ -137,12 +137,12 @@ func test_spawn_meshes_beside_saved_auto_named_multimeshes() -> void:
 	# Content of an earlier session that this run does not clear (clear off),
 	# saved with fast-path names.
 	var holder := _saved_auto_named_holder(_owner, "MultiMeshInstance3D", 64)
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_meshes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_meshes_settings.gd").new()
 	s.mesh = BoxMesh.new()
 	s.use_vertex_colors = false
 	s.spawn_parent_path = "Holder"
 	s.clear_previous_instances = false
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_meshes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_meshes.gd").new()
 	node.name = "meshes"
 	node.settings = s
 	S.run(node, S.points(3), _owner)
@@ -154,13 +154,13 @@ func test_spawn_meshes_beside_saved_auto_named_multimeshes() -> void:
 
 func test_spawn_meshes_entries_beside_saved_auto_named_multimeshes() -> void:
 	var holder := _saved_auto_named_holder(_owner, "MultiMeshInstance3D", 64)
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_meshes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_meshes_settings.gd").new()
 	var entries : Array[FlowMeshSpawnEntry] = [S.entry(BoxMesh.new())]
 	s.mesh_entries = entries
 	s.use_vertex_colors = false
 	s.spawn_parent_path = "Holder"
 	s.clear_previous_instances = false
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_meshes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_meshes.gd").new()
 	node.name = "meshes"
 	node.settings = s
 	S.run(node, S.points(3), _owner)
@@ -171,10 +171,10 @@ func test_spawn_meshes_entries_beside_saved_auto_named_multimeshes() -> void:
 func test_spawn_meshes_default_names_unchanged_without_saved_auto_names() -> void:
 	# Back-compat: with no auto-named sibling, the MultiMeshInstance3D keeps
 	# Godot's auto-name, as before (the seed-zero hashes depend on it).
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_meshes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_meshes_settings.gd").new()
 	s.mesh = BoxMesh.new()
 	s.use_vertex_colors = false
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_meshes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_meshes.gd").new()
 	node.name = "meshes"
 	node.settings = s
 	S.run(node, S.points(3), _owner)
@@ -194,9 +194,9 @@ func test_spawn_spline_mesh_name_taken_by_user_node() -> void:
 	var user := MeshInstance3D.new()
 	user.name = "SplineMesh_0000"
 	_owner.add_child(user)
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_spline_mesh_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_spline_mesh_settings.gd").new()
 	s.mesh = BoxMesh.new()
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_spline_mesh.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_spline_mesh.gd").new()
 	node.name = "spline"
 	node.settings = s
 	var d := FlowData.Data.new()
@@ -211,9 +211,9 @@ func test_create_target_node_name_taken_by_user_node() -> void:
 	var user := Node3D.new()
 	user.name = "Lights"
 	_owner.add_child(user)
-	var s = load("res://addons/flow_nodes_editor/nodes/create_target_node_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/create_target_node_settings.gd").new()
 	s.node_name = "Lights"
-	var node = load("res://addons/flow_nodes_editor/nodes/create_target_node.gd").new()
+	var node = load("res://addons/pcgodot/nodes/create_target_node.gd").new()
 	node.name = "target"
 	node.settings = s
 	S.run(node, null, _owner)
@@ -266,9 +266,9 @@ func test_create_spline_beside_saved_auto_named_paths() -> void:
 		_owner.add_child(c)
 		assert_str(str(c.name)).starts_with("@Path3D@")
 	var before := _owner.get_child_count()
-	var node = load("res://addons/flow_nodes_editor/nodes/create_spline.gd").new()
+	var node = load("res://addons/pcgodot/nodes/create_spline.gd").new()
 	node.name = "spline"
-	node.settings = load("res://addons/flow_nodes_editor/nodes/create_spline_settings.gd").new()
+	node.settings = load("res://addons/pcgodot/nodes/create_spline_settings.gd").new()
 	var ctx := TestGraph.make_ctx(_owner)
 	node.inputs = [S.points(3)]
 	node.preExecute(ctx)

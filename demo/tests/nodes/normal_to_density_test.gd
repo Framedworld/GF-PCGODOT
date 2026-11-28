@@ -1,9 +1,9 @@
 # normal_to_density_test.gd
 class_name NormalToDensityTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const NormalToDensityNode = preload("res://addons/flow_nodes_editor/nodes/normal_to_density.gd")
-const NormalToDensitySettings = preload("res://addons/flow_nodes_editor/nodes/normal_to_density_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const NormalToDensityNode = preload("res://addons/pcgodot/nodes/normal_to_density.gd")
+const NormalToDensitySettings = preload("res://addons/pcgodot/nodes/normal_to_density_settings.gd")
 
 func _make_data_with_normal(normals: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

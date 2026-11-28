@@ -1,9 +1,9 @@
 # sanity_check_test.gd
 class_name SanityCheckTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SanityCheckNode = preload("res://addons/flow_nodes_editor/nodes/sanity_check.gd")
-const SanityCheckSettings = preload("res://addons/flow_nodes_editor/nodes/sanity_check_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SanityCheckNode = preload("res://addons/pcgodot/nodes/sanity_check.gd")
+const SanityCheckSettings = preload("res://addons/pcgodot/nodes/sanity_check_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

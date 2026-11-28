@@ -7,7 +7,7 @@
 # the golden set does, in sequential, threaded and cached runs.
 class_name R1GoldenPurityReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 
 static func _graphs_of(graph: FlowGraphResource, into: Array, visited: Dictionary) -> Array:

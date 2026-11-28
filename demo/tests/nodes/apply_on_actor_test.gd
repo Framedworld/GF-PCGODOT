@@ -3,10 +3,10 @@
 # suite; targets are Node3D children of it).
 class_name ApplyOnActorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const ApplyOnActorNode = preload("res://addons/flow_nodes_editor/nodes/apply_on_actor.gd")
-const ApplyOnActorSettings = preload("res://addons/flow_nodes_editor/nodes/apply_on_actor_settings.gd")
+const ApplyOnActorNode = preload("res://addons/pcgodot/nodes/apply_on_actor.gd")
+const ApplyOnActorSettings = preload("res://addons/pcgodot/nodes/apply_on_actor_settings.gd")
 
 const GROUP := "flow_apply_on_actor_test_group"
 

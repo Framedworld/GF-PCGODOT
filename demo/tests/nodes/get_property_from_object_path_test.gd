@@ -1,10 +1,10 @@
 # get_property_from_object_path_test.gd
 class_name GetPropertyFromObjectPathTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/get_property_from_object_path.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/get_property_from_object_path_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/get_property_from_object_path.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/get_property_from_object_path_settings.gd")
 
 const RES_PATH := "user://wp4b_get_property_box.tres"
 

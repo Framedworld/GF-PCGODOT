@@ -5,7 +5,7 @@ extends RefCounted
 ## through FlowNodeIO.evaluate, culled to the world bounds), and the stock
 ## scatter graphs used by the partition-invariance tests.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 ## One row per point: [position, <every other stream value in stream-name

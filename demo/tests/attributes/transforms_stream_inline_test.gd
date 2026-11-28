@@ -5,7 +5,7 @@
 # were defined with (FlowData.eulerToBasis, quatToBasis(vec4ToQuat())).
 class_name TransformsStreamInlineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const T := FlowDataScript.DataType
 

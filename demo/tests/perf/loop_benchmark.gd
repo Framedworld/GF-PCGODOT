@@ -19,7 +19,7 @@ extends SceneTree
 ## (FlowNodeIO.evaluate, graph data dictionaries), so the "before" figures are
 ## measured by running this same file on an older checkout.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const POINTS_X := 10
 const POINTS_Z := 10
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	print("Points mode, 100 iterations x 20-node body, %d evaluations:" % repeats)
 	print("   %8.3f ms/eval   %6.3f ms/iteration" % [ms, ms / float(POINTS_X * POINTS_Z)])
 
-	var has_modes : bool = "iteration_mode" in load("res://addons/flow_nodes_editor/nodes/loop_settings.gd").new()
+	var has_modes : bool = "iteration_mode" in load("res://addons/pcgodot/nodes/loop_settings.gd").new()
 	if has_modes:
 		var chunks := build_loop_graph(body, { "iteration_mode": 3, "chunk_size": 10 })
 		var chunk_ms := _measure(chunks, repeats)
@@ -53,7 +53,7 @@ func _initialize() -> void:
 		var part_ms := _measure(parts, repeats)
 		print("Partitions mode (10 partitions of 10 points):")
 		print("   %8.3f ms/eval   %6.3f ms/iteration" % [part_ms, part_ms / 10.0])
-		var compiled_class = load("res://addons/flow_nodes_editor/executor/flow_compiled_graph.gd")
+		var compiled_class = load("res://addons/pcgodot/executor/flow_compiled_graph.gd")
 		var compiles_before : int = compiled_class.compile_count
 		var dynamic := build_loop_graph(body, { "graph_attribute": "body_graph" }, false, true)
 		var dyn_ms := _measure(dynamic, repeats)

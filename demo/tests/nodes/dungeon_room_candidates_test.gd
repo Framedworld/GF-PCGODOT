@@ -1,9 +1,9 @@
 # dungeon_room_candidates_test.gd
 class_name DungeonRoomCandidatesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DungeonRoomCandidatesNode = preload("res://addons/flow_nodes_editor/nodes/dungeon_room_candidates.gd")
-const DungeonRoomCandidatesSettings = preload("res://addons/flow_nodes_editor/nodes/dungeon_room_candidates_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DungeonRoomCandidatesNode = preload("res://addons/pcgodot/nodes/dungeon_room_candidates.gd")
+const DungeonRoomCandidatesSettings = preload("res://addons/pcgodot/nodes/dungeon_room_candidates_settings.gd")
 
 func _run(settings: DungeonRoomCandidatesSettings) -> DungeonRoomCandidatesNode:
 	var node = DungeonRoomCandidatesNode.new()

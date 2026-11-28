@@ -1,12 +1,12 @@
 @tool
-# FROZEN COPY of res://addons/flow_nodes_editor/nodes/surface_sampler.gd at commit 17c4524 (before
+# FROZEN COPY of res://addons/pcgodot/nodes/surface_sampler.gd at commit 17c4524 (before
 # WP2 spatial data). Loaded lazily (this folder is .gdignore-d, like tests/evaluator/probe_nodes) by
 # tests/spatial/spatial_legacy_paths_test.gd to prove the
 # current node produces byte-identical output for point inputs and default
 # settings. Never edit; never register as a template.
 extends FlowNodeBase
 
-const SurfaceSamplerNodeSettings = preload("res://addons/flow_nodes_editor/nodes/surface_sampler_settings.gd")
+const SurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
 func _init():
 	meta_node = {

@@ -424,7 +424,7 @@ change.
 
 ## Files touched outside WP6 ownership
 
-- `demo/addons/flow_nodes_editor/node.gd`: one entry in
+- `demo/addons/pcgodot/node.gd`: one entry in
   `SCENE_DEPENDENT_TEMPLATES` (`sample_terrain_layers`). The central edit is
   allowed.
 - `demo/tests/spatial/spatial_consumer_nodes_test.gd`: as listed above.

@@ -4,13 +4,13 @@
 # parenting under it through spawn_parent_attribute, cleanup semantics.
 class_name CreateTargetNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const CreateTargetNode = preload("res://addons/flow_nodes_editor/nodes/create_target_node.gd")
-const CreateTargetSettings = preload("res://addons/flow_nodes_editor/nodes/create_target_node_settings.gd")
-const SpawnNodesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd")
-const SpawnNodesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd")
+const CreateTargetNode = preload("res://addons/pcgodot/nodes/create_target_node.gd")
+const CreateTargetSettings = preload("res://addons/pcgodot/nodes/create_target_node_settings.gd")
+const SpawnNodesNode = preload("res://addons/pcgodot/nodes/spawn_nodes.gd")
+const SpawnNodesSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
 
 var _scene_root : Node3D
 var _owner : FlowGraphNode3D

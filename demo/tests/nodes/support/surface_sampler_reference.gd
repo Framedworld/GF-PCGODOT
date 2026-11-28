@@ -4,7 +4,7 @@
 @tool
 extends FlowNodeBase
 
-const SurfaceSamplerNodeSettings = preload("res://addons/flow_nodes_editor/nodes/surface_sampler_settings.gd")
+const SurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
 func _init():
 	meta_node = {

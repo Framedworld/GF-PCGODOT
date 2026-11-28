@@ -12,7 +12,7 @@ env = SConscript("godot-cpp/SConstruct")
 # - CPPDEFINES are for pre-processor defines
 # - LINKFLAGS are for linking flags
 
-addon_dir = "demo/addons/flow_nodes_editor"
+addon_dir = "demo/addons/pcgodot"
 native_src_dir = addon_dir + "/native/src"
 bin_dir = addon_dir + "/bin"
 

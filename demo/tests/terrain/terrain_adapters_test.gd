@@ -5,10 +5,10 @@
 # support/fake_terrain_plugins.gd only; nothing here touches the real plugins.
 class_name TerrainAdaptersTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Fakes = preload("res://tests/terrain/support/fake_terrain_plugins.gd")
-const SampleTerrainLayersNode = preload("res://addons/flow_nodes_editor/nodes/sample_terrain_layers.gd")
-const SampleTerrainLayersSettings = preload("res://addons/flow_nodes_editor/nodes/sample_terrain_layers_settings.gd")
+const SampleTerrainLayersNode = preload("res://addons/pcgodot/nodes/sample_terrain_layers.gd")
+const SampleTerrainLayersSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
 
 var _owner : FlowGraphNode3D
 

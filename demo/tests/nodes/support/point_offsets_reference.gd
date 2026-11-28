@@ -4,7 +4,7 @@
 @tool
 extends FlowNodeBase
 
-const PointOffsetsNodeSettings = preload("res://addons/flow_nodes_editor/nodes/point_offsets_settings.gd")
+const PointOffsetsNodeSettings = preload("res://addons/pcgodot/nodes/point_offsets_settings.gd")
 
 func _init():
 	meta_node = {

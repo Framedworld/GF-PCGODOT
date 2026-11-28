@@ -1,9 +1,9 @@
 # sequence_sample_test.gd
 class_name SequenceSampleTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SequenceSampleNode = preload("res://addons/flow_nodes_editor/nodes/sequence_sample.gd")
-const SequenceSampleSettings = preload("res://addons/flow_nodes_editor/nodes/sequence_sample_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SequenceSampleNode = preload("res://addons/pcgodot/nodes/sequence_sample.gd")
+const SequenceSampleSettings = preload("res://addons/pcgodot/nodes/sequence_sample_settings.gd")
 
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:

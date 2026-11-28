@@ -1,9 +1,9 @@
 # attribute_rename_test.gd
 class_name AttributeRenameTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const AttributeRenameNode = preload("res://addons/flow_nodes_editor/nodes/attribute_rename.gd")
-const AttributeRenameSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_rename_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const AttributeRenameNode = preload("res://addons/pcgodot/nodes/attribute_rename.gd")
+const AttributeRenameSettings = preload("res://addons/pcgodot/nodes/attribute_rename_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

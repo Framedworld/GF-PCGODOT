@@ -1,9 +1,9 @@
 # dungeon_connect_rooms_test.gd
 class_name DungeonConnectRoomsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DungeonConnectRoomsNode = preload("res://addons/flow_nodes_editor/nodes/dungeon_connect_rooms.gd")
-const DungeonConnectRoomsSettings = preload("res://addons/flow_nodes_editor/nodes/dungeon_connect_rooms_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DungeonConnectRoomsNode = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms.gd")
+const DungeonConnectRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms_settings.gd")
 
 func _make_input(positions: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

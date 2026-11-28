@@ -30,7 +30,7 @@ class_name SeedZeroBackcompatTest extends GdUnitTestSuite
 
 const Hasher = preload("res://tests/runtime/graph_output_hasher.gd")
 const BASELINE_PATH := "res://tests/runtime/seed_zero_baseline.json"
-const FLOW_NODES_IO_PATH := "res://addons/flow_nodes_editor/flow_nodes_io.gd"
+const FLOW_NODES_IO_PATH := "res://addons/pcgodot/flow_nodes_io.gd"
 
 const MODE_LEGACY := "legacy evaluate_graph"
 const MODE_EVALUATE := "FlowNodeIO.evaluate"

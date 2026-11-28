@@ -2,13 +2,13 @@
 # Runtime Quality Branch and Runtime Quality Select.
 class_name RuntimeQualityTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const BranchScript = preload("res://addons/flow_nodes_editor/nodes/runtime_quality_branch.gd")
-const BranchSettings = preload("res://addons/flow_nodes_editor/nodes/runtime_quality_branch_settings.gd")
-const SelectScript = preload("res://addons/flow_nodes_editor/nodes/runtime_quality_select.gd")
-const SelectSettings = preload("res://addons/flow_nodes_editor/nodes/runtime_quality_select_settings.gd")
+const BranchScript = preload("res://addons/pcgodot/nodes/runtime_quality_branch.gd")
+const BranchSettings = preload("res://addons/pcgodot/nodes/runtime_quality_branch_settings.gd")
+const SelectScript = preload("res://addons/pcgodot/nodes/runtime_quality_select.gd")
+const SelectSettings = preload("res://addons/pcgodot/nodes/runtime_quality_select_settings.gd")
 
 const SETTING := "flow_nodes/quality_level"
 

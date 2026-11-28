@@ -1,9 +1,9 @@
 # dungeon_walls_and_doors_test.gd
 class_name DungeonWallsAndDoorsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DungeonWallsAndDoorsNode = preload("res://addons/flow_nodes_editor/nodes/dungeon_walls_and_doors.gd")
-const DungeonWallsAndDoorsSettings = preload("res://addons/flow_nodes_editor/nodes/dungeon_walls_and_doors_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DungeonWallsAndDoorsNode = preload("res://addons/pcgodot/nodes/dungeon_walls_and_doors.gd")
+const DungeonWallsAndDoorsSettings = preload("res://addons/pcgodot/nodes/dungeon_walls_and_doors_settings.gd")
 
 func _make_floor_data(positions: PackedVector3Array, cell_types: PackedStringArray) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

@@ -1,9 +1,9 @@
 # get_entries_count_test.gd
 class_name GetEntriesCountTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GetEntriesCountNode = preload("res://addons/flow_nodes_editor/nodes/get_entries_count.gd")
-const SizeNodeSettings = preload("res://addons/flow_nodes_editor/nodes/size_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GetEntriesCountNode = preload("res://addons/pcgodot/nodes/get_entries_count.gd")
+const SizeNodeSettings = preload("res://addons/pcgodot/nodes/size_settings.gd")
 
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:

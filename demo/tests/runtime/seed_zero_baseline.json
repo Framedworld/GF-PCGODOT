@@ -3,10 +3,6 @@
 		"nodes": "8919a3f06beb0b46cb423c15ca75d11af7a82e59588cf2050cb69397775bf47c",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	},
-	"res://demos/demo_bridge.tscn": {
-		"nodes": "fbda572e30f8f424aee20f4ad392c7ec114d2074e02427868a5d94c89a96859c",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
 	"res://demos/demo_compute_kernel.tscn": {
 		"nodes": "49c3db12fcccb76e15c35c1f95a293d82e9a0fc0f88f6684b12a78fd0e577c2b",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -15,37 +11,13 @@
 		"nodes": "45481b784a543b0e8cfc0633df54f7b8573f8c477ebf41ce0955380862cb785e",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	},
-	"res://demos/demo_distance.tscn": {
-		"nodes": "f433d795b55d8163b0885318283473ce521650500f67ef24e6ef2d4e683261be,3d3585b85f3e3511497b7f697f588e611b9aedb49584a17bebfe6232d09c8a8a",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:f937b8d4d790b0a76bf00b7fc3f01ac2d369c6c94dda19ad2680f17e4c0d19ef"
-	},
 	"res://demos/demo_dungeon.tscn": {
 		"nodes": "5afd6498d6bc0921a480de8593bacb873ae0fce1e4b6b3ee11c8d7047c4ee2ed",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:b45cd53728ecf425f6c93f575f42836412db0b3ee74ef7eab52e5bba5c86bf46"
 	},
-	"res://demos/demo_expression.tscn": {
-		"nodes": "785e701b151fc7a0fb4825dbb8c84a9457b7321ca087e3451fcf371b8e417068",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_fallguys.tscn": {
-		"nodes": "efd47071d2cf99a812bce0d618dd7cd9a15f0e8ccda34d66c7e39ae702398ee3",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:0436d90397543395d87dc0ff6424cc6ba567756a7c93dac887ed05ee6f54c963"
-	},
-	"res://demos/demo_filter.tscn": {
-		"nodes": "3c76fb9a54950e9ba2cb487fe270a05783b54490f50ab29aa4a4e2c1699f0aee",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
 	"res://demos/demo_flashy_colonnade.tscn": {
 		"nodes": "11b974f0af2cd52991df7acabbcfe81a11671d22e166dabb08ab8b34be7baf9a,11b974f0af2cd52991df7acabbcfe81a11671d22e166dabb08ab8b34be7baf9a",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:3ba7019a2ca89c0ba1c43e9e40ea343e1a59c58f17eb7dcf8dd71875799d0e1c"
-	},
-	"res://demos/demo_grammar.tscn": {
-		"nodes": "cfb606851b8998ddbdf22da95c38832198fecd2ca8bb0a56c579bfc2fee99ee8",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_grid_and_copy.tscn": {
-		"nodes": "0a763035da61c5318a992d04d79e702038b701b3fba8c5ed4e1b19a14d60b8e4",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:ee222b9a3e7ac483aada58a60e772c555b80fb0d29db2e6c55634e4b54bffc64"
 	},
 	"res://demos/demo_grid_size.tscn": {
 		"nodes": "30884ab941ce239c579faabe5f2e465f591d5d2f25bdf53e6c2d8c9098431bfe",
@@ -55,76 +27,12 @@
 		"nodes": "",
 		"result": ":e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	},
-	"res://demos/demo_intersect.tscn": {
-		"nodes": "7153306e08331f16d96acd5c4e256e5e7eb7d2bcca50de8d86485ae75a24c59e",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_match_and_set.tscn": {
-		"nodes": "53a2e6a9c2a8181a028f404ae9b5990bf937082bd92255309abaac6e850880ad",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:3097c88ae5e961312b1ee0884d291c0f9abe2cf68c50ebc6f1da16936f9f0ec1"
-	},
-	"res://demos/demo_non_uniform_sampling.tscn": {
-		"nodes": "0b69a532372353159764fe091b9d725ef02552e34e64c14718ed5770466743c1",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_partition.tscn": {
-		"nodes": "61d6ef94f0dcf124c66bd04072a6097c6b90045cb2554e0094619b06f2f644a2",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_path_over_region.tscn": {
-		"nodes": "998285655653d2b50d53d01f9bd07269a6812300f26a3626af8927a99119d8e4",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e84803155c03c7e86061e8f18f0bf7701ec282d84d00848786702a8249102795"
-	},
-	"res://demos/demo_random_subscenes.tscn": {
-		"nodes": "01d49f8defae8970b346b74d4ef693d442f139e2bc00affb2b06036855bf7695",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:28fdfa1b94cde637b3f8da80ea8426a196e076123faccee2705b49de84434258"
-	},
-	"res://demos/demo_ray_cast_and_spawn_scene.tscn": {
-		"nodes": "b425437d71c1bdeeb0a2b3c84d922dcc1b1aa68bd81f8011a6acb8210baee388",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:547c65c35f49adfdb813c0a91ff39fa1197d36b553398b0607dd0ec680c81fd5"
-	},
 	"res://demos/demo_regenerate.tscn": {
 		"nodes": "a970d7912da9f4c00c82354b126b2ac39d2333431699400f2f589b7f7078f741",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	},
-	"res://demos/demo_relax.tscn": {
-		"nodes": "0ae131c9a67cf0feb7ffbfbf58645b35558c6a4b28ad390803c3be291a87c943",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_remap.tscn": {
-		"nodes": "f6d6f3ef4fb87516adc261dcf0f4056139f76b061b30a96910d6fbb961912bc3",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_rock_walls.tscn": {
-		"nodes": "b9cba41b1b70bb1e41f2ba271d580f20ea817447a948b8024029ec1615186421",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:9c3ff8f46dc3251c5a90b0d0471e26e7bb19f63967f49a375fe8a8e5f39588ee"
-	},
 	"res://demos/demo_rotator_op.tscn": {
 		"nodes": "871ef94e272bafaefda6215f9936fb338c80d40cd3579da8cde3226f343f2f75",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_sample_mesh.tscn": {
-		"nodes": "901e339494a2fe3038aac32f5cef8b58fc8947558233b0f20468726dd3662611",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_sample_points.tscn": {
-		"nodes": "cba5f5bdb0298edeab3e1780dcbe2d97a3bbde77ef1fff975ab560577dd12dc9",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_sample_spline.tscn": {
-		"nodes": "9b183be1ab78eeec3fe3ea89f35369c22ab93c68ee6c53726e2553b7beb80b1b",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_spline_create.tscn": {
-		"nodes": "10b555876bba1ad0fd353524df97f2919b790387f5d76bd403d58453627a33aa",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:9c3ff8f46dc3251c5a90b0d0471e26e7bb19f63967f49a375fe8a8e5f39588ee"
-	},
-	"res://demos/demo_spline_fill.tscn": {
-		"nodes": "daa1c423be6b738e1384bc22a821b84fda5b027fad3e9fc9ea2239ebb0d3c4f2",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://demos/demo_spline_fill_performance.tscn": {
-		"nodes": "1b124494516ff0898261ed5da8cca429b4a433621ec2a735da5d28671c1cbbb5",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	},
 	"res://demos/demo_subdivide_segment.tscn": {
@@ -146,22 +54,6 @@
 	"res://demos/subgraph_collapsed_1.tres": {
 		"nodes": "3e45d79c88f0daa2adf5d8bfec822e8d0e80430770d38d6aa9842d7685e32805",
 		"result": "811c2e6f74475ff11b167f5198b4251aa3a07c87639ecede70ac336fe4f883a9:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://graph00.tres": {
-		"nodes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://graph01.tres": {
-		"nodes": "3c0366eef28f2b66adf6dc329da9f34bff6460334f153685b4b7f1b17b154854",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://graph02_curves.tres": {
-		"nodes": "13897df00d4c97c3aab2fe69fe624c108a860688a1a5e2aaa419f30a07d8b6ce",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://graphs/graph_distance.tres": {
-		"nodes": "3ff9a8f7bba68af1108e6615ced5e890ebf474ff79756e9210e619e787362f97",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	},
 	"res://graphs/graph_dungeon.tres": {
 		"nodes": "5e68ffe0d9d5e19e6a0702bf1fbe70bcb71f3a8788314905d7fab6a4e875955a",
@@ -222,5 +114,145 @@
 	"res://graphs/subgraph_dungeon_wall_decor.tres": {
 		"nodes": "fafaa2d35c22139d14e903262dc2382fec3a5f94c43f56bf7d97a57f3efccec4",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_bridge.tscn": {
+		"nodes": "83f2c9c3fb1a586d8f10bc9ff905288358cbd2eb3a05e46b887ed571ae90de28",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_distance.tscn": {
+		"nodes": "0095ef2a3dfbde247f3fab5cb0ee34a1158501c691a8587239751bfab592d9b9,3d3585b85f3e3511497b7f697f588e611b9aedb49584a17bebfe6232d09c8a8a",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:d2d7827b32b71710e718bb5f18ae2e244536d5eb771d6c0b17d72a52b0cd71bd"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_expression.tscn": {
+		"nodes": "785e701b151fc7a0fb4825dbb8c84a9457b7321ca087e3451fcf371b8e417068",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_fallguys.tscn": {
+		"nodes": "95560b336df668f01031a78e3327626cd5738488d9ba211a0984db4c65c3f4bd",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:0436d90397543395d87dc0ff6424cc6ba567756a7c93dac887ed05ee6f54c963"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_filter.tscn": {
+		"nodes": "3c76fb9a54950e9ba2cb487fe270a05783b54490f50ab29aa4a4e2c1699f0aee",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_grammar.tscn": {
+		"nodes": "f0643ad7eac6511b1abe199eb437fa223e2f55e910cb8e937a9800e77a53bd23",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_grid_and_copy.tscn": {
+		"nodes": "0a763035da61c5318a992d04d79e702038b701b3fba8c5ed4e1b19a14d60b8e4",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_intersect.tscn": {
+		"nodes": "7153306e08331f16d96acd5c4e256e5e7eb7d2bcca50de8d86485ae75a24c59e",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_match_and_set.tscn": {
+		"nodes": "9671327ac1be5b244819437d0114643ca5cd4604584f698b38192cf3a5594150",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:fc489bfd896d3be96850c5e11912ff1941f491a30e34bf67392ba11786820f8a"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_non_uniform_sampling.tscn": {
+		"nodes": "8c0e88f36503ae5ee6a1d5952d16dd00c65ac0928169d9bf1e32d5f76f3dcf0c",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_partition.tscn": {
+		"nodes": "61d6ef94f0dcf124c66bd04072a6097c6b90045cb2554e0094619b06f2f644a2",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_path_over_region.tscn": {
+		"nodes": "7beebda4065ed823d6c93eb78a0b9f652ea52a2868bcddab2d5510dbde43be3f",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:0fc420453fc0002079ec1c49827436fa1adc0d0341d3729659106c4c4c96a84b"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_random_subscenes.tscn": {
+		"nodes": "19818f65c840a5fcb8e7972b500ba3648adeeed0a06a6790535c23aea956c0a4",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:ca82a47c9d889d9069079f372505682a31e28f655f8fec3ebadac0b4e28e4200"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_ray_cast_and_spawn_scene.tscn": {
+		"nodes": "96dd0ced4c0c61d4082e2dab3f95f9662ddf11fde4a88c32f65a7ca23996215f",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:0d7fc47c025d976f162b44d0f1a96cd37bbd6efd682952e9d805904cac1e3563"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_relax.tscn": {
+		"nodes": "cb7f6ed2bbc2af7f5dfc28272d266323b4490b59167abf15547db2a0f339f322",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_remap.tscn": {
+		"nodes": "f6d6f3ef4fb87516adc261dcf0f4056139f76b061b30a96910d6fbb961912bc3",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_rock_walls.tscn": {
+		"nodes": "a0a8a8597b0d2b63d623ef6adfc074d6dd7c8a5c3a90cce1ce8d432be6785b26",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:9c3ff8f46dc3251c5a90b0d0471e26e7bb19f63967f49a375fe8a8e5f39588ee"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_sample_mesh.tscn": {
+		"nodes": "fc8421bf710d820e00d9290292388a17cb6e997c49645df9a90e7021574ca62d",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_sample_points.tscn": {
+		"nodes": "3c95251e5a96d797f191f474027e226fe04dcedafa346264380a6d51dc13b7b1",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_sample_spline.tscn": {
+		"nodes": "20cc820f2d1dc0561c46653662c7431de8ed5a8d07863bdcfacb51b70019140f",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_spline_create.tscn": {
+		"nodes": "10b555876bba1ad0fd353524df97f2919b790387f5d76bd403d58453627a33aa",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:9c3ff8f46dc3251c5a90b0d0471e26e7bb19f63967f49a375fe8a8e5f39588ee"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_spline_fill.tscn": {
+		"nodes": "0be84a1632cfd3e4f2ae4851d356d993bd29d2274324a0b2b655b12a803dff8c",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/demos/demo_spline_fill_performance.tscn": {
+		"nodes": "1c41d47d6d17f5d790429df7cb36a224d8647f8d7a8833c19199514933fd47ba",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/graph00.tres": {
+		"nodes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/graph01.tres": {
+		"nodes": "3c0366eef28f2b66adf6dc329da9f34bff6460334f153685b4b7f1b17b154854",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/graph02_curves.tres": {
+		"nodes": "13897df00d4c97c3aab2fe69fe624c108a860688a1a5e2aaa419f30a07d8b6ce",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tests/fixtures/legacy_demos/graphs/graph_distance.tres": {
+		"nodes": "b5e16909139fa77f1631033bede0504af93baa337af10d55cefe535e3b5afd67",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	},
+	"res://tutorials/01_first_scatter.tscn": {
+		"nodes": "fbd9c2b1885425f63b77a77830f1ef06d7b4018dd261edeadafa2e4b82b96c13",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:76b0db14047d6600b74f0f8642a6f9368638256bec2d8b83bcf45021e8287761"
+	},
+	"res://tutorials/02_surface_scatter.tscn": {
+		"nodes": "e123dc3de39a05136c99b5ddb1b3cd9edc7a5bd288eec1749a413720a201052a",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:1a1ec5bbbfe6c00b92b2dc3c35366423fe295ae6eb463a341a0f18be61555cea"
+	},
+	"res://tutorials/03_attributes_and_filters.tscn": {
+		"nodes": "16d3baed371004f741773c3af02725d7ed3f92f0a1067e4db74ec924f82112ea",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:f397c82a685cdc7fe78b2c6af7acba1e6011f78b566d4dcf29b0a9d87e0ccd98"
+	},
+	"res://tutorials/04_spline_fence.tscn": {
+		"nodes": "bb26bb9683ed48ff77f48efb98e3ea2ce2fcb559b1ffbf3d84dba19e6a86b3f1",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:4df5bfb957d96244085bf98f9b01e5d9a5e8ef0e58a785cfe7289a732df396c5"
+	},
+	"res://tutorials/05_exclusion_zones.tscn": {
+		"nodes": "67be0b309d377173651cae46bacf50a25e3db45bda07296d9e6625bec2b2def4",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:2514adbf961e2b4e1b551860403191810aea82ac2658e9da9df5f2f869da305e"
+	},
+	"res://tutorials/06_subgraphs_and_parameters.tscn": {
+		"nodes": "5b3df1c216059afb3cd8101c13e4cd9430691e8a7db836bf5edb337697ac4c2d",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:77fe3e956dbe47b4d76a13d5fa3d2c53ba3e7dc6c095bda414466c79b3437503"
+	},
+	"res://tutorials/07_weighted_variety.tscn": {
+		"nodes": "5c5302edcb1301d8cefce39ef6c8e8cbdebcc9b0ee5d2dd02d6a88e70a8dc30a",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:962c4dbe13708303af87a2c3112e3db36fe6e1c3d77bdcdb4f93c245ceebe3e4"
+	},
+	"res://tutorials/08_runtime_generation.tscn": {
+		"nodes": "123cb10d5b9d7dc4480b7a6ad867c50df706dd18473124de7e3241b764394dd4",
+		"result": "c2ae781a055db7b92a81a67b5f3ab01084caff169ad6db113adf3f1eb3a9cc03:99655fca782e7ed067c2e5bbf62e9f3e30a5a2774236958fcd85e784362883d3"
 	}
 }

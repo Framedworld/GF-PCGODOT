@@ -5,7 +5,7 @@
 # hypothesis; see docs/_round2/WP13-R1.md.
 class_name R1ExecutorReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 
@@ -306,7 +306,7 @@ class ErrorCapture extends Logger:
 # editor dock's preview context, or a hand-built one) must apply overrides
 # without an engine error.
 func test_overrides_apply_on_a_context_without_hit_bookkeeping() -> void:
-	var element : FlowNodeBase = load("res://addons/flow_nodes_editor/nodes/grid.gd").new()
+	var element : FlowNodeBase = load("res://addons/pcgodot/nodes/grid.gd").new()
 	element.name = &"grid"
 	element.node_template = "grid"
 	element.settings = element.getMeta().settings.new()
@@ -334,8 +334,8 @@ static func _signature(script: Script, method_name: String) -> Array:
 	return []
 
 func test_public_runtime_api_signatures_are_unchanged() -> void:
-	var io : Script = load("res://addons/flow_nodes_editor/flow_nodes_io.gd")
-	var comp : Script = load("res://addons/flow_nodes_editor/flow_node.gd")
+	var io : Script = load("res://addons/pcgodot/flow_nodes_io.gd")
+	var comp : Script = load("res://addons/pcgodot/flow_node.gd")
 	var expected := {
 		"evaluate_graph": [["graph", "input_data_map", "parent_ctx", "runtime_params", "depth"], 2],
 		"begin_evaluation": [["graph", "input_data_map", "parent_ctx", "runtime_params", "depth"], 2],
@@ -371,7 +371,7 @@ func test_public_runtime_api_signatures_are_unchanged() -> void:
 # widget's own script, and a duplicate of the widget must still be a widget.
 func test_widget_does_not_forward_its_script_property() -> void:
 	var widget := FlowNodeWidget.new()
-	var element : FlowNodeBase = load("res://addons/flow_nodes_editor/nodes/grid.gd").new()
+	var element : FlowNodeBase = load("res://addons/pcgodot/nodes/grid.gd").new()
 	element.node_template = "grid"
 	element.settings = element.getMeta().settings.new()
 	widget.element = element
@@ -380,7 +380,7 @@ func test_widget_does_not_forward_its_script_property() -> void:
 	var copy = widget.duplicate()
 	assert_object(copy).is_not_null()
 	assert_bool(copy is FlowNodeWidget).is_true()
-	assert_str(element.get_script().resource_path).is_equal("res://addons/flow_nodes_editor/nodes/grid.gd")
+	assert_str(element.get_script().resource_path).is_equal("res://addons/pcgodot/nodes/grid.gd")
 	if copy != null:
 		copy.free()
 	widget.free()

@@ -1,9 +1,9 @@
 # scan_meshes_test.gd
 class_name ScanMeshesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ScanMeshesNode = preload("res://addons/flow_nodes_editor/nodes/scan_meshes.gd")
-const ScanMeshesSettings = preload("res://addons/flow_nodes_editor/nodes/scan_meshes_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ScanMeshesNode = preload("res://addons/pcgodot/nodes/scan_meshes.gd")
+const ScanMeshesSettings = preload("res://addons/pcgodot/nodes/scan_meshes_settings.gd")
 
 # An owner parented under this (non-Node3D) suite is its own scene root, so the
 # node scans exactly the descendants we attach to it — fully deterministic.

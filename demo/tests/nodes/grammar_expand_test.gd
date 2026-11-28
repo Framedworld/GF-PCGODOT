@@ -1,10 +1,10 @@
 # grammar_expand_test.gd
 class_name GrammarExpandTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GrammarExpandNode = preload("res://addons/flow_nodes_editor/nodes/grammar_expand.gd")
-const GrammarExpandSettings = preload("res://addons/flow_nodes_editor/nodes/grammar_expand_settings.gd")
-const GrammarModuleResource = preload("res://addons/flow_nodes_editor/grammar_module_resource.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GrammarExpandNode = preload("res://addons/pcgodot/nodes/grammar_expand.gd")
+const GrammarExpandSettings = preload("res://addons/pcgodot/nodes/grammar_expand_settings.gd")
+const GrammarModuleResource = preload("res://addons/pcgodot/grammar_module_resource.gd")
 
 func _make_span_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array, lengths: PackedFloat32Array = PackedFloat32Array()) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

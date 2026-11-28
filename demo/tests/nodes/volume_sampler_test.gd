@@ -1,9 +1,9 @@
 # volume_sampler_test.gd
 class_name VolumeSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const VolumeSamplerNode = preload("res://addons/flow_nodes_editor/nodes/volume_sampler.gd")
-const VolumeSamplerSettings = preload("res://addons/flow_nodes_editor/nodes/volume_sampler_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const VolumeSamplerNode = preload("res://addons/pcgodot/nodes/volume_sampler.gd")
+const VolumeSamplerSettings = preload("res://addons/pcgodot/nodes/volume_sampler_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

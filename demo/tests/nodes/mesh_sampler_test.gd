@@ -1,9 +1,9 @@
 # mesh_sampler_test.gd
 class_name MeshSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MeshSamplerNode = preload("res://addons/flow_nodes_editor/nodes/mesh_sampler.gd")
-const SampleMeshSettings = preload("res://addons/flow_nodes_editor/nodes/sample_mesh_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MeshSamplerNode = preload("res://addons/pcgodot/nodes/mesh_sampler.gd")
+const SampleMeshSettings = preload("res://addons/pcgodot/nodes/sample_mesh_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -1,11 +1,11 @@
 # filter_data_by_index_test.gd
 class_name FilterDataByIndexTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_index.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_index_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/filter_data_by_index.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/filter_data_by_index_settings.gd")
 
 func _settings(spec : String, mode : int = 0, invert : bool = false):
 	var s = SettingsScript.new()

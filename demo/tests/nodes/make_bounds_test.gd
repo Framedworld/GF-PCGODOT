@@ -1,9 +1,9 @@
 # make_bounds_test.gd
 class_name MakeBoundsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MakeBoundsNode = preload("res://addons/flow_nodes_editor/nodes/make_bounds.gd")
-const MakeBoundsSettings = preload("res://addons/flow_nodes_editor/nodes/make_bounds_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MakeBoundsNode = preload("res://addons/pcgodot/nodes/make_bounds.gd")
+const MakeBoundsSettings = preload("res://addons/pcgodot/nodes/make_bounds_settings.gd")
 
 func _run(settings) -> MakeBoundsNode:
 	var node = MakeBoundsNode.new()

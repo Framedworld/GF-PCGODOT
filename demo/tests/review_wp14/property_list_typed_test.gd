@@ -6,9 +6,9 @@
 # untyped implementations on Godot 4.6 and 4.7.1 (both produced the same list).
 class_name PropertyListTypedTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const FlowWorldScript = preload("res://addons/flow_nodes_editor/world/flow_world_3d.gd")
-const FlowNodeScript = preload("res://addons/flow_nodes_editor/flow_node.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const FlowWorldScript = preload("res://addons/pcgodot/world/flow_world_3d.gd")
+const FlowNodeScript = preload("res://addons/pcgodot/flow_node.gd")
 
 const WORLD_SNAPSHOT := [
 	{ "name": "generate_all_cells", "class_name": &"", "type": TYPE_CALLABLE, "hint": 39, "hint_string": "Generate All", "usage": 4 },

@@ -1,9 +1,9 @@
 # distance_test.gd
 class_name DistanceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DistanceNode = preload("res://addons/flow_nodes_editor/nodes/distance.gd")
-const DistanceSettings = preload("res://addons/flow_nodes_editor/nodes/distance_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DistanceNode = preload("res://addons/pcgodot/nodes/distance.gd")
+const DistanceSettings = preload("res://addons/pcgodot/nodes/distance_settings.gd")
 
 func _make_vector_data(stream_name: String, vectors: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

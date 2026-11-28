@@ -5,7 +5,7 @@
 # bulk, and a spawner inside a loop body kept only the last iteration.
 class_name R4SpawnSessionTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 var _owner : FlowGraphNode3D
@@ -121,9 +121,9 @@ func test_direct_element_runs_still_clear_between_runs() -> void:
 	# An element run twice by hand (no executor session) keeps today's
 	# behaviour: the second run replaces the first.
 	var S = load("res://tests/spawn/spawn_test_support.gd")
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_nodes.gd").new()
 	node.name = "spawn"
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_nodes_settings.gd").new()
 	s.node_class = "Node3D"
 	node.settings = s
 	S.run(node, S.points(3), _owner)

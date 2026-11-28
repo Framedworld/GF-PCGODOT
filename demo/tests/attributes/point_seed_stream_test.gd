@@ -5,12 +5,12 @@
 # including the negative-count paths that log resize errors.
 class_name PointSeedStreamTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const GridScript = preload("res://addons/flow_nodes_editor/nodes/grid.gd")
+const GridScript = preload("res://addons/pcgodot/nodes/grid.gd")
 const GridReference = preload("res://tests/nodes/support/grid_reference.gd")
-const SurfaceScript = preload("res://addons/flow_nodes_editor/nodes/surface_sampler.gd")
+const SurfaceScript = preload("res://addons/pcgodot/nodes/surface_sampler.gd")
 const SurfaceReference = preload("res://tests/nodes/support/surface_sampler_reference.gd")
 
 func test_stream_matches_point_seed_for_every_position() -> void:

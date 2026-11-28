@@ -1,9 +1,9 @@
 # output_test.gd
 class_name OutputTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const OutputNode = preload("res://addons/flow_nodes_editor/nodes/output.gd")
-const OutputSettings = preload("res://addons/flow_nodes_editor/nodes/output_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const OutputNode = preload("res://addons/pcgodot/nodes/output.gd")
+const OutputSettings = preload("res://addons/pcgodot/nodes/output_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

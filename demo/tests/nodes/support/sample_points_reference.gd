@@ -4,7 +4,7 @@
 @tool
 extends FlowNodeBase
 
-var blue_noise_image : Image = preload("res://addons/flow_nodes_editor/resources/bluenoise256.png" )
+var blue_noise_image : Image = preload("res://addons/pcgodot/resources/bluenoise256.png" )
 
 class BNSample:
 	var key : int

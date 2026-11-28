@@ -5,7 +5,7 @@
 # coarser level.
 class_name WorldDemoSceneTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DEMO := "res://demos/demo_hierarchical.tscn"
 
 func test_demo_scene_generates_two_levels_around_its_source() -> void:

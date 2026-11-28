@@ -3,11 +3,11 @@
 # FlowWorld3D (same harness as world_generation_test's invariance test).
 class_name GridFillWorldAnchoredTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const Util = preload("res://tests/world/support/world_test_util.gd")
-const GridFill = preload("res://addons/flow_nodes_editor/nodes/grid_fill_bounds.gd")
-const GridFillSettings = preload("res://addons/flow_nodes_editor/nodes/grid_fill_bounds_settings.gd")
+const GridFill = preload("res://addons/pcgodot/nodes/grid_fill_bounds.gd")
+const GridFillSettings = preload("res://addons/pcgodot/nodes/grid_fill_bounds_settings.gd")
 
 const WB := AABB(Vector3(-40.0, -10.0, -40.0), Vector3(80.0, 30.0, 80.0))
 

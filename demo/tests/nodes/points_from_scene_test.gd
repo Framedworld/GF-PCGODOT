@@ -1,9 +1,9 @@
 # points_from_scene_test.gd
 class_name PointsFromSceneTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointsFromSceneNode = preload("res://addons/flow_nodes_editor/nodes/points_from_scene.gd")
-const PointsFromSceneSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_scene_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointsFromSceneNode = preload("res://addons/pcgodot/nodes/points_from_scene.gd")
+const PointsFromSceneSettings = preload("res://addons/pcgodot/nodes/points_from_scene_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

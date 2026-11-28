@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="1_5hx0w"]
+[ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_j0i36"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="3_8yycg"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vq11j"]
+albedo_color = Color(0.25, 0.4, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_cubn2"]
+material = SubResource("StandardMaterial3D_vq11j")
+size = Vector2(24, 24)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_474af"]
+albedo_color = Color(0.72, 0.5, 0.25, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_7d7bj"]
+material = SubResource("StandardMaterial3D_474af")
+
+[sub_resource type="Resource" id="Resource_m334y"]
+script = ExtResource("3_8yycg")
+data = {
+"frames": [{
+"attached": Array[StringName]([&"id_0001_grid"]),
+"name": &"id_0004_comment",
+"position": Vector2(-30, -70),
+"size": Vector2(360, 300),
+"tint_color": Color(0.2, 0.32, 0.5, 1),
+"title": "1. Source: every graph starts from points"
+}, {
+"attached": Array[StringName]([&"id_0002_transform_points"]),
+"name": &"id_0005_comment",
+"position": Vector2(350, -70),
+"size": Vector2(360, 300),
+"tint_color": Color(0.45, 0.3, 0.15, 1),
+"title": "2. Modify: nodes change the points flowing through"
+}, {
+"attached": Array[StringName]([&"id_0003_spawn_meshes"]),
+"name": &"id_0006_comment",
+"position": Vector2(730, -70),
+"size": Vector2(360, 300),
+"tint_color": Color(0.22, 0.42, 0.28, 1),
+"title": "3. Spawn: one mesh instance per point"
+}],
+"links": [{
+"from_node": &"id_0001_grid",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0002_transform_points",
+"to_port": 0
+}, {
+"from_node": &"id_0002_transform_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0003_spawn_meshes",
+"to_port": 0
+}],
+"min_pos": Vector2(0, 0),
+"nodes": [{
+"args_port": {},
+"name": &"id_0001_grid",
+"position": Vector2(0, 0),
+"settings": {
+"origin": Vector3(-7, 0.5, -7),
+"random_seed": 1017,
+"step": Vector3(2, 1, 2),
+"title": "Grid",
+"x": 8,
+"y": 1,
+"z": 8
+},
+"show_disconnected_inputs": false,
+"template": "grid"
+}, {
+"args_port": {},
+"name": &"id_0002_transform_points",
+"position": Vector2(380, 0),
+"settings": {
+"offset_max": Vector3(0.6, 0, 0.6),
+"offset_min": Vector3(-0.6, 0, -0.6),
+"random_seed": 1034,
+"rotation_max": Vector3(0, 360, 0),
+"rotation_min": Vector3(0, 0, 0),
+"title": "Transform Points"
+},
+"show_disconnected_inputs": false,
+"template": "transform_points"
+}, {
+"args_port": {},
+"name": &"id_0003_spawn_meshes",
+"position": Vector2(760, 0),
+"settings": {
+"mesh": SubResource("BoxMesh_7d7bj"),
+"random_seed": 1051,
+"title": "Spawn Meshes",
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}],
+"type": "flow_graph_nodes",
+"version": 1
+}
+view_zoom = 0.7
+new_name_counter = 7
+
+[node name="Tutorial01FirstScatter" type="Node3D" unique_id=222046378]
+editor_description = "Tutorial 1: your first graph. Select the PCG node to open the PCGODOT panel. Grid makes points, Transform Points jitters them, Spawn Meshes places a crate on each."
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=424533508]
+transform = Transform3D(1, 0, 0, 0, 0.78935224, 0.6139406, 0, -0.6139406, 0.78935224, 0, 14, 18)
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1668636786]
+transform = Transform3D(0.81915206, 0.43938506, -0.36868784, 0, 0.64278764, 0.76604444, 0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=1194261053]
+mesh = SubResource("PlaneMesh_cubn2")
+
+[node name="PCG" type="Node3D" parent="." unique_id=1063483820]
+script = ExtResource("1_5hx0w")
+graph = SubResource("Resource_m334y")
+refresh_inputs = Callable()

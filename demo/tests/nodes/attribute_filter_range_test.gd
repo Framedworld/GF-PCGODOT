@@ -1,9 +1,9 @@
 # attribute_filter_range_test.gd
 class_name AttributeFilterRangeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const AttributeFilterRangeNode = preload("res://addons/flow_nodes_editor/nodes/attribute_filter_range.gd")
-const AttributeFilterRangeSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_filter_range_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const AttributeFilterRangeNode = preload("res://addons/pcgodot/nodes/attribute_filter_range.gd")
+const AttributeFilterRangeSettings = preload("res://addons/pcgodot/nodes/attribute_filter_range_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

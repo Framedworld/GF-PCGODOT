@@ -1,9 +1,9 @@
 # union_test.gd
 class_name UnionTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const UnionNode = preload("res://addons/flow_nodes_editor/nodes/union.gd")
-const DifferenceNodeSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const UnionNode = preload("res://addons/pcgodot/nodes/union.gd")
+const DifferenceNodeSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

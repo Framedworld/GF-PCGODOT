@@ -1,9 +1,9 @@
 # point_from_player_pawn_test.gd
 class_name PointFromPlayerPawnTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointFromPlayerPawnNode = preload("res://addons/flow_nodes_editor/nodes/point_from_player_pawn.gd")
-const PointFromPlayerPawnSettings = preload("res://addons/flow_nodes_editor/nodes/point_from_player_pawn_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointFromPlayerPawnNode = preload("res://addons/pcgodot/nodes/point_from_player_pawn.gd")
+const PointFromPlayerPawnSettings = preload("res://addons/pcgodot/nodes/point_from_player_pawn_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

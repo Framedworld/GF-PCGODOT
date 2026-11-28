@@ -1,9 +1,9 @@
 # split_splines_test.gd
 class_name SplitSplinesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SplitSplinesNode = preload("res://addons/flow_nodes_editor/nodes/split_splines.gd")
-const SplitSplinesSettings = preload("res://addons/flow_nodes_editor/nodes/split_splines_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SplitSplinesNode = preload("res://addons/pcgodot/nodes/split_splines.gd")
+const SplitSplinesSettings = preload("res://addons/pcgodot/nodes/split_splines_settings.gd")
 
 func _make_spline_data(paths: Array, stream_name: String = "node") -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

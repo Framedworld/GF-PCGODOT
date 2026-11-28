@@ -3,7 +3,7 @@ extends RefCounted
 ## Runs one node element outside a graph: settings + inputs -> execute -> outputs.
 ## Works whether FlowNodeBase is a Node (freed here) or a RefCounted element.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 static func run(node_script, settings, inputs: Array):
 	var node = node_script.new()

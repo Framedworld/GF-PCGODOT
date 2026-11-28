@@ -1,8 +1,8 @@
 # get_points_count_test.gd
 class_name GetPointsCountTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GetPointsCountNode = preload("res://addons/flow_nodes_editor/nodes/get_points_count.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GetPointsCountNode = preload("res://addons/pcgodot/nodes/get_points_count.gd")
 # No separate settings file — uses SizeNodeSettings loaded by the node itself
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:

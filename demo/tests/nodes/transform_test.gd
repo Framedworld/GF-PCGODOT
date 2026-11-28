@@ -1,9 +1,9 @@
 # transform_test.gd
 class_name TransformTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const TransformNode = preload("res://addons/flow_nodes_editor/nodes/transform.gd")
-const TransformSettings = preload("res://addons/flow_nodes_editor/nodes/transform_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const TransformNode = preload("res://addons/pcgodot/nodes/transform.gd")
+const TransformSettings = preload("res://addons/pcgodot/nodes/transform_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array = PackedVector3Array(), sizes: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

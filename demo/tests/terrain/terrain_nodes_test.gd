@@ -6,15 +6,15 @@
 # support/fake_terrain_plugins.gd.
 class_name TerrainNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spatial/support/spatial_test_support.gd")
 const Fakes = preload("res://tests/terrain/support/fake_terrain_plugins.gd")
-const GetSurfaceData = preload("res://addons/flow_nodes_editor/nodes/get_surface_data.gd")
-const GetSurfaceDataSettings = preload("res://addons/flow_nodes_editor/nodes/get_surface_data_settings.gd")
-const SurfaceSamplerNode = preload("res://addons/flow_nodes_editor/nodes/surface_sampler.gd")
-const SurfaceSamplerSettings = preload("res://addons/flow_nodes_editor/nodes/surface_sampler_settings.gd")
-const SampleTerrainLayersNode = preload("res://addons/flow_nodes_editor/nodes/sample_terrain_layers.gd")
-const SampleTerrainLayersSettings = preload("res://addons/flow_nodes_editor/nodes/sample_terrain_layers_settings.gd")
+const GetSurfaceData = preload("res://addons/pcgodot/nodes/get_surface_data.gd")
+const GetSurfaceDataSettings = preload("res://addons/pcgodot/nodes/get_surface_data_settings.gd")
+const SurfaceSamplerNode = preload("res://addons/pcgodot/nodes/surface_sampler.gd")
+const SurfaceSamplerSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
+const SampleTerrainLayersNode = preload("res://addons/pcgodot/nodes/sample_terrain_layers.gd")
+const SampleTerrainLayersSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
 
 var _owner : FlowGraphNode3D
 

@@ -7,11 +7,11 @@
 # raw container bytes, tags, data attributes) and the same error text.
 class_name ExpressionFastPathTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/expression.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/expression.gd")
 const ReferenceScript = preload("res://tests/nodes/support/expression_reference.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/expression_settings.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/expression_settings.gd")
 
 const T := FlowDataScript.DataType
 

@@ -4,10 +4,10 @@
 # shape is scheduled to change (RUNTIME_API_P0.md §5).
 class_name SpawnNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const SpawnNodesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd")
-const SpawnNodesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd")
+const SpawnNodesNode = preload("res://addons/pcgodot/nodes/spawn_nodes.gd")
+const SpawnNodesSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
 
 var _owner : FlowGraphNode3D
 

@@ -1,9 +1,9 @@
 # point_neighborhood_test.gd
 class_name PointNeighborhoodTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointNeighborhoodNode = preload("res://addons/flow_nodes_editor/nodes/point_neighborhood.gd")
-const PointNeighborhoodSettings = preload("res://addons/flow_nodes_editor/nodes/point_neighborhood_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointNeighborhoodNode = preload("res://addons/pcgodot/nodes/point_neighborhood.gd")
+const PointNeighborhoodSettings = preload("res://addons/pcgodot/nodes/point_neighborhood_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

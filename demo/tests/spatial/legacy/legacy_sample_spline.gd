@@ -1,5 +1,5 @@
 @tool
-# FROZEN COPY of res://addons/flow_nodes_editor/nodes/sample_spline.gd at commit 17c4524 (before
+# FROZEN COPY of res://addons/pcgodot/nodes/sample_spline.gd at commit 17c4524 (before
 # WP2 spatial data). Loaded lazily (this folder is .gdignore-d, like tests/evaluator/probe_nodes) by
 # tests/spatial/spatial_legacy_paths_test.gd to prove the
 # current node produces byte-identical output for point inputs and default

@@ -5,7 +5,7 @@
 # bent mesh (wrong geometry, silently). The key must compare the fields.
 class_name R4SplineBendCacheKeyTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 func before_test() -> void:
 	FlowSplineBend.clear_cache()

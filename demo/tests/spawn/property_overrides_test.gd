@@ -5,14 +5,14 @@
 # %unique names) with type coercion, applied after instancing.
 class_name PropertyOverridesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
-const SpawnScenesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_scenes.gd")
-const SpawnScenesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_scenes_settings.gd")
-const SpawnNodesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd")
-const SpawnNodesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd")
-const ApplyOnActorNode = preload("res://addons/flow_nodes_editor/nodes/apply_on_actor.gd")
-const ApplyOnActorSettings = preload("res://addons/flow_nodes_editor/nodes/apply_on_actor_settings.gd")
+const SpawnScenesNode = preload("res://addons/pcgodot/nodes/spawn_scenes.gd")
+const SpawnScenesSettings = preload("res://addons/pcgodot/nodes/spawn_scenes_settings.gd")
+const SpawnNodesNode = preload("res://addons/pcgodot/nodes/spawn_nodes.gd")
+const SpawnNodesSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
+const ApplyOnActorNode = preload("res://addons/pcgodot/nodes/apply_on_actor.gd")
+const ApplyOnActorSettings = preload("res://addons/pcgodot/nodes/apply_on_actor_settings.gd")
 
 var _owner : FlowGraphNode3D
 

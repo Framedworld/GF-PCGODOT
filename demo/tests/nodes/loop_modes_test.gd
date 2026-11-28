@@ -4,10 +4,10 @@
 # mode, get_loop_index (LoopIteration source) and get_loop_key.
 class_name LoopModesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const LoopNode = preload("res://addons/flow_nodes_editor/nodes/loop.gd")
-const LoopSettings = preload("res://addons/flow_nodes_editor/nodes/loop_settings.gd")
+const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
+const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
 
 const POINTS := LoopSettings.IterationMode.Points
 const ENTRIES := LoopSettings.IterationMode.Entries
@@ -509,9 +509,9 @@ func test_key_ordering() -> void:
 # --- get_loop_index / get_loop_key ---------------------------------------------------------
 
 func test_get_loop_index_and_key_outside_a_loop() -> void:
-	var idx = load("res://addons/flow_nodes_editor/nodes/get_loop_index.gd").new()
+	var idx = load("res://addons/pcgodot/nodes/get_loop_index.gd").new()
 	idx.name = "idx"
-	idx.settings = load("res://addons/flow_nodes_editor/nodes/get_loop_index_settings.gd").new()
+	idx.settings = load("res://addons/pcgodot/nodes/get_loop_index_settings.gd").new()
 	idx.settings.source = 1
 	var ctx := TestGraph.make_ctx()
 	idx.inputs = [null]
@@ -531,9 +531,9 @@ func test_get_loop_index_and_key_outside_a_loop() -> void:
 	# Editor preview without owner: silent.
 	var preview := TestGraph.make_ctx()
 	preview.preview = true
-	var key = load("res://addons/flow_nodes_editor/nodes/get_loop_key.gd").new()
+	var key = load("res://addons/pcgodot/nodes/get_loop_key.gd").new()
 	key.name = "key"
-	key.settings = load("res://addons/flow_nodes_editor/nodes/get_loop_key_settings.gd").new()
+	key.settings = load("res://addons/pcgodot/nodes/get_loop_key_settings.gd").new()
 	key.inputs = [_points([1, 2])]
 	key.preExecute(preview)
 	key.execute(preview)
@@ -541,9 +541,9 @@ func test_get_loop_index_and_key_outside_a_loop() -> void:
 	assert_array(_ints(_bulk(key, 0), "loop_key")).is_equal([-1, -1])
 
 func test_get_loop_index_points_source_is_unchanged() -> void:
-	var idx = load("res://addons/flow_nodes_editor/nodes/get_loop_index.gd").new()
+	var idx = load("res://addons/pcgodot/nodes/get_loop_index.gd").new()
 	idx.name = "idx"
-	idx.settings = load("res://addons/flow_nodes_editor/nodes/get_loop_index_settings.gd").new()
+	idx.settings = load("res://addons/pcgodot/nodes/get_loop_index_settings.gd").new()
 	assert_int(idx.settings.source).is_equal(0)
 	var ctx := TestGraph.make_ctx()
 	ctx.runtime_params = {"iteration_index": 9}

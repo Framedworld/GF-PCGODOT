@@ -1,9 +1,9 @@
 # polygon_operation_test.gd
 class_name PolygonOperationTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PolygonOperationNode = preload("res://addons/flow_nodes_editor/nodes/polygon_operation.gd")
-const PolygonOperationSettings = preload("res://addons/flow_nodes_editor/nodes/clip_points_by_polygon_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PolygonOperationNode = preload("res://addons/pcgodot/nodes/polygon_operation.gd")
+const PolygonOperationSettings = preload("res://addons/pcgodot/nodes/clip_points_by_polygon_settings.gd")
 
 func _make_points(positions: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

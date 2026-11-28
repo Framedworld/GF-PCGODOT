@@ -2,7 +2,7 @@
 # warns (once per template) when a meta_node flag contradicts a table row.
 class_name TraitsMetaOverrideTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 func before_test() -> void:
 	FlowNodeTraits.clear_cache()

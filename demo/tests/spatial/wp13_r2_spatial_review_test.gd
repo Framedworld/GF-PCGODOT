@@ -6,20 +6,20 @@
 # with brute force on random (seeded, deterministic) cases.
 class_name WP13R2SpatialReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spatial/support/spatial_test_support.gd")
 const Fakes = preload("res://tests/terrain/support/fake_terrain_plugins.gd")
-const DifferenceNode = preload("res://addons/flow_nodes_editor/nodes/difference.gd")
-const DifferenceSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
-const ToPoint = preload("res://addons/flow_nodes_editor/nodes/to_point.gd")
-const ToPointSettings = preload("res://addons/flow_nodes_editor/nodes/to_point_settings.gd")
-const GetVolumeData = preload("res://addons/flow_nodes_editor/nodes/get_volume_data.gd")
-const GetVolumeDataSettings = preload("res://addons/flow_nodes_editor/nodes/get_volume_data_settings.gd")
-const GetSplineData = preload("res://addons/flow_nodes_editor/nodes/get_spline_data.gd")
-const GetSplineDataSettings = preload("res://addons/flow_nodes_editor/nodes/get_spline_data_settings.gd")
-const GetSurfaceData = preload("res://addons/flow_nodes_editor/nodes/get_surface_data.gd")
-const GetSurfaceDataSettings = preload("res://addons/flow_nodes_editor/nodes/get_surface_data_settings.gd")
-const ProjectionNode = preload("res://addons/flow_nodes_editor/nodes/projection.gd")
+const DifferenceNode = preload("res://addons/pcgodot/nodes/difference.gd")
+const DifferenceSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
+const ToPoint = preload("res://addons/pcgodot/nodes/to_point.gd")
+const ToPointSettings = preload("res://addons/pcgodot/nodes/to_point_settings.gd")
+const GetVolumeData = preload("res://addons/pcgodot/nodes/get_volume_data.gd")
+const GetVolumeDataSettings = preload("res://addons/pcgodot/nodes/get_volume_data_settings.gd")
+const GetSplineData = preload("res://addons/pcgodot/nodes/get_spline_data.gd")
+const GetSplineDataSettings = preload("res://addons/pcgodot/nodes/get_spline_data_settings.gd")
+const GetSurfaceData = preload("res://addons/pcgodot/nodes/get_surface_data.gd")
+const GetSurfaceDataSettings = preload("res://addons/pcgodot/nodes/get_surface_data_settings.gd")
+const ProjectionNode = preload("res://addons/pcgodot/nodes/projection.gd")
 
 const PC : int = 0	# DifferenceSettings.eOverlapMode.PointCenter
 const BB : int = 1	# DifferenceSettings.eOverlapMode.BoundsBox

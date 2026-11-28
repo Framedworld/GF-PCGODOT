@@ -6,7 +6,7 @@
 # test_every_data_type_has_a_sample, so the walk cannot silently skip a type.
 class_name FlowDataTypesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 var _nodes : Array = []
 

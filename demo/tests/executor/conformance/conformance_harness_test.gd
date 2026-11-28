@@ -5,7 +5,7 @@
 # passes, and the static scan finds and classifies hazards.
 class_name ConformanceHarnessTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Fixtures = preload("res://tests/executor/conformance/conformance_fixtures.gd")
 const Harness = preload("res://tests/executor/conformance/conformance_harness.gd")
 const StaticScan = preload("res://tests/executor/conformance/conformance_static_scan.gd")
@@ -196,5 +196,5 @@ func test_static_scan_skips_main_thread_templates_and_follows_extends() -> void:
 	var findings := StaticScan.scan([ "scan_splines", "density_filter" ])
 	for finding in findings:
 		assert_str(finding.template).is_equal("density_filter")
-	var chain := StaticScan.script_chain(load("res://addons/flow_nodes_editor/nodes/density_filter.gd"))
-	assert_array(chain).contains([ "res://addons/flow_nodes_editor/nodes/attribute_filter_range.gd" ])
+	var chain := StaticScan.script_chain(load("res://addons/pcgodot/nodes/density_filter.gd"))
+	assert_array(chain).contains([ "res://addons/pcgodot/nodes/attribute_filter_range.gd" ])

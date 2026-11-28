@@ -6,7 +6,7 @@
 # surface cannot be bent in 3D: it is skipped, the other surfaces are bent.
 class_name R4SplineBend2DSurfaceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 func before_test() -> void:
 	FlowSplineBend.clear_cache()

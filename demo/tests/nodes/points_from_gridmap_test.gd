@@ -1,9 +1,9 @@
 # points_from_gridmap_test.gd
 class_name PointsFromGridmapTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointsFromGridmapNode = preload("res://addons/flow_nodes_editor/nodes/points_from_gridmap.gd")
-const PointsFromGridmapSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_gridmap_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointsFromGridmapNode = preload("res://addons/pcgodot/nodes/points_from_gridmap.gd")
+const PointsFromGridmapSettings = preload("res://addons/pcgodot/nodes/points_from_gridmap_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

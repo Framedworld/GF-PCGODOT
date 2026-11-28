@@ -1,9 +1,9 @@
 # branch_test.gd
 class_name BranchTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const BranchNode = preload("res://addons/flow_nodes_editor/nodes/branch.gd")
-const BranchSettings = preload("res://addons/flow_nodes_editor/nodes/branch_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const BranchNode = preload("res://addons/pcgodot/nodes/branch.gd")
+const BranchSettings = preload("res://addons/pcgodot/nodes/branch_settings.gd")
 
 func _create_data_with_stream(stream_name: String, values, data_type: int) -> FlowData.Data:
 	var data := FlowDataScript.Data.new()

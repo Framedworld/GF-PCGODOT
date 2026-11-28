@@ -1,12 +1,12 @@
 @tool
-# FROZEN COPY of res://addons/flow_nodes_editor/nodes/difference.gd at commit 45f78b3 (WP2
+# FROZEN COPY of res://addons/pcgodot/nodes/difference.gd at commit 45f78b3 (WP2
 # spatial data, before the WP6 overlap_mode). Loaded lazily (this folder is .gdignore-d) by
 # tests/spatial/overlap_mode_test.gd to prove overlap_mode = PointCenter reproduces the WP2
 # points-versus-shape output exactly. Never edit; never register as a template.
 extends FlowNodeBase
 
-const DifferenceNodeSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
-const BoundsOverlap = preload("res://addons/flow_nodes_editor/bounds_overlap_util.gd")
+const DifferenceNodeSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
+const BoundsOverlap = preload("res://addons/pcgodot/bounds_overlap_util.gd")
 
 func _init():
 	meta_node = {

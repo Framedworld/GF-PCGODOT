@@ -9,10 +9,10 @@
 # carry Windows' own noise relative to the Linux sidecar).
 class_name GoldenToleranceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const COLONNADE := "res://demos/demo_flashy_colonnade.tscn"
 const COLONNADE_KEY := "res://demos/demo_flashy_colonnade.tscn::FlowGraphNode3D"
-const SAMPLE_POINTS := "res://demos/demo_sample_points.tscn"
+const SAMPLE_POINTS := "res://tests/fixtures/legacy_demos/demos/demo_sample_points.tscn"
 const SAMPLE_ROTATION := "nodes|id_0002_sample|0|0|rotation"
 ## A sidecar that claims another platform generated the baseline, so the
 ## comparison accepts PLATFORM_NOISE as it would on a Windows run.

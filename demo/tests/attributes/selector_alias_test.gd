@@ -4,7 +4,7 @@
 # before (checked at the end against a fixed set of selectors).
 class_name SelectorAliasTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 func _points() -> FlowData.Data:
 	var D = FlowDataScript.DataType

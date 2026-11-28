@@ -1,9 +1,9 @@
 # sample_spline_test.gd
 class_name SampleSplineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SampleSplineNode = preload("res://addons/flow_nodes_editor/nodes/sample_spline.gd")
-const SampleSplineSettings = preload("res://addons/flow_nodes_editor/nodes/sample_spline_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SampleSplineNode = preload("res://addons/pcgodot/nodes/sample_spline.gd")
+const SampleSplineSettings = preload("res://addons/pcgodot/nodes/sample_spline_settings.gd")
 
 func _run_sample_spline(path_3d: Path3D, fill_curve: bool, custom_settings_cb: Callable = Callable()) -> SampleSplineNode:
 	var node = SampleSplineNode.new()

@@ -6,11 +6,11 @@
 # uniform and per-axis scale must give byte-identical outputs.
 class_name TransformInlineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/transform.gd")
-const PointsNodeScript = preload("res://addons/flow_nodes_editor/nodes/transform_points.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/transform.gd")
+const PointsNodeScript = preload("res://addons/pcgodot/nodes/transform_points.gd")
 const ReferenceScript = preload("res://tests/nodes/support/transform_reference.gd")
 
 const T := FlowDataScript.DataType

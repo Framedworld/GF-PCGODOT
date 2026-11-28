@@ -2,9 +2,9 @@
 # registered by the editor plugin at startup (not only by the quality nodes).
 class_name TooltipsAndSettingsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SETTING := "flow_nodes/quality_level"
-const PLUGIN_PATH := "res://addons/flow_nodes_editor/plugin.gd"
+const PLUGIN_PATH := "res://addons/pcgodot/plugin.gd"
 
 var _saved_value = null
 var _had_setting := false

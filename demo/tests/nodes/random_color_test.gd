@@ -1,9 +1,9 @@
 # random_color_test.gd
 class_name RandomColorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const RandomColorNode = preload("res://addons/flow_nodes_editor/nodes/random_color.gd")
-const RandomColorSettings = preload("res://addons/flow_nodes_editor/nodes/random_color_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const RandomColorNode = preload("res://addons/pcgodot/nodes/random_color.gd")
+const RandomColorSettings = preload("res://addons/pcgodot/nodes/random_color_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

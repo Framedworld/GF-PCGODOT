@@ -60,13 +60,13 @@ The existing spawner tests pass unmodified.
 
 | File | Purpose |
 |---|---|
-| `addons/flow_nodes_editor/spawn/flow_mesh_spawn_entry.gd` | `FlowMeshSpawnEntry` descriptor resource |
-| `addons/flow_nodes_editor/spawn/flow_spawn_util.gd` | `FlowSpawnUtil`: entry selection, grouping keys, render settings, custom data, collision, spawn parents, property overrides and coercion, ownership helpers |
-| `addons/flow_nodes_editor/spawn/flow_instanced_collision_3d.gd` | `FlowInstancedCollision3D`: shared collision body (one node, one shape owner per instance), serialisable |
-| `addons/flow_nodes_editor/spawn/flow_spawn_pool.gd` | `FlowSpawnPool` |
-| `addons/flow_nodes_editor/spawn/flow_spline_bend.gd` | `FlowSplineBend`: pure bend math, mesh bending, bounded LRU cache |
-| `addons/flow_nodes_editor/nodes/spawn_spline_mesh.gd` (+ `_settings.gd`) | Spawn Spline Mesh node |
-| `addons/flow_nodes_editor/nodes/create_target_node.gd` (+ `_settings.gd`) | Create Target Node node |
+| `addons/pcgodot/spawn/flow_mesh_spawn_entry.gd` | `FlowMeshSpawnEntry` descriptor resource |
+| `addons/pcgodot/spawn/flow_spawn_util.gd` | `FlowSpawnUtil`: entry selection, grouping keys, render settings, custom data, collision, spawn parents, property overrides and coercion, ownership helpers |
+| `addons/pcgodot/spawn/flow_instanced_collision_3d.gd` | `FlowInstancedCollision3D`: shared collision body (one node, one shape owner per instance), serialisable |
+| `addons/pcgodot/spawn/flow_spawn_pool.gd` | `FlowSpawnPool` |
+| `addons/pcgodot/spawn/flow_spline_bend.gd` | `FlowSplineBend`: pure bend math, mesh bending, bounded LRU cache |
+| `addons/pcgodot/nodes/spawn_spline_mesh.gd` (+ `_settings.gd`) | Spawn Spline Mesh node |
+| `addons/pcgodot/nodes/create_target_node.gd` (+ `_settings.gd`) | Create Target Node node |
 | `tests/spawn/*.gd` | 7 suites, 92 cases, plus `spawn_test_support.gd` |
 
 ## Settings reference

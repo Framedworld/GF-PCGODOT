@@ -4,22 +4,22 @@
 # quality levels, numeric cast limits and merge promotion order.
 class_name R5PointNodesReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const AH = preload("res://tests/attributes/support/node_harness.gd")
-const FilterByIndex = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_index.gd")
-const Sampler = preload("res://addons/flow_nodes_editor/nodes/weighted_point_sampler.gd")
-const Hull = preload("res://addons/flow_nodes_editor/nodes/find_convex_hull_2d.gd")
-const Discard = preload("res://addons/flow_nodes_editor/nodes/discard_points_on_irregular_surface.gd")
-const QualityBranch = preload("res://addons/flow_nodes_editor/nodes/runtime_quality_branch.gd")
-const CreatePoints = preload("res://addons/flow_nodes_editor/nodes/create_points.gd")
-const CastNode = preload("res://addons/flow_nodes_editor/nodes/attribute_cast.gd")
-const CastSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_cast_settings.gd")
-const Ops = preload("res://addons/flow_nodes_editor/attributes/flow_attribute_ops.gd")
-const MergeAttrs = preload("res://addons/flow_nodes_editor/nodes/merge_attributes.gd")
-const MergeAttrsSettings = preload("res://addons/flow_nodes_editor/nodes/merge_attributes_settings.gd")
-const BitwiseNode = preload("res://addons/flow_nodes_editor/nodes/bitwise_op.gd")
-const BitwiseSettings = preload("res://addons/flow_nodes_editor/nodes/bitwise_op_settings.gd")
+const FilterByIndex = preload("res://addons/pcgodot/nodes/filter_data_by_index.gd")
+const Sampler = preload("res://addons/pcgodot/nodes/weighted_point_sampler.gd")
+const Hull = preload("res://addons/pcgodot/nodes/find_convex_hull_2d.gd")
+const Discard = preload("res://addons/pcgodot/nodes/discard_points_on_irregular_surface.gd")
+const QualityBranch = preload("res://addons/pcgodot/nodes/runtime_quality_branch.gd")
+const CreatePoints = preload("res://addons/pcgodot/nodes/create_points.gd")
+const CastNode = preload("res://addons/pcgodot/nodes/attribute_cast.gd")
+const CastSettings = preload("res://addons/pcgodot/nodes/attribute_cast_settings.gd")
+const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
+const MergeAttrs = preload("res://addons/pcgodot/nodes/merge_attributes.gd")
+const MergeAttrsSettings = preload("res://addons/pcgodot/nodes/merge_attributes_settings.gd")
+const BitwiseNode = preload("res://addons/pcgodot/nodes/bitwise_op.gd")
+const BitwiseSettings = preload("res://addons/pcgodot/nodes/bitwise_op_settings.gd")
 
 var D = FlowDataScript.DataType
 

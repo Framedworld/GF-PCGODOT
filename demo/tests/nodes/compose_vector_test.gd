@@ -1,9 +1,9 @@
 # compose_vector_test.gd
 class_name ComposeVectorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ComposeVectorNode = preload("res://addons/flow_nodes_editor/nodes/compose_vector.gd")
-const ComposeVectorSettings = preload("res://addons/flow_nodes_editor/nodes/compose_vector_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ComposeVectorNode = preload("res://addons/pcgodot/nodes/compose_vector.gd")
+const ComposeVectorSettings = preload("res://addons/pcgodot/nodes/compose_vector_settings.gd")
 
 func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

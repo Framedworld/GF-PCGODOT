@@ -1,9 +1,9 @@
 # physics_overlap_query_test.gd
 class_name PhysicsOverlapQueryTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PhysicsOverlapQueryNode = preload("res://addons/flow_nodes_editor/nodes/physics_overlap_query.gd")
-const PhysicsOverlapQuerySettings = preload("res://addons/flow_nodes_editor/nodes/physics_overlap_query_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PhysicsOverlapQueryNode = preload("res://addons/pcgodot/nodes/physics_overlap_query.gd")
+const PhysicsOverlapQuerySettings = preload("res://addons/pcgodot/nodes/physics_overlap_query_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

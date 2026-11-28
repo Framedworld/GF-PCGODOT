@@ -1,0 +1,218 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="1_mv576"]
+[ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_37l0c"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="3_0e4sy"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4rvtg"]
+albedo_color = Color(0.25, 0.4, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_yhp4i"]
+material = SubResource("StandardMaterial3D_4rvtg")
+size = Vector2(22, 22)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ogfbg"]
+albedo_color = Color(0.3, 0.5, 0.8, 1)
+roughness = 0.9
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_r4rxl"]
+_surfaces = [{
+"aabb": AABB(-0.5, 0, -0.5, 1, 1, 1),
+"attribute_data": PackedByteArray("AAAAAAAAAACrqio/AAAAAKuqqj4AAAAAAACAPwAAAAAAAAAAAAAAP6uqKj8AAAA/q6qqPgAAAD8AAIA/AAAAP6uqqj4AAAAAAAAAAAAAAD+rqio/AAAAAKuqqj4AAAA/q6qqPgAAAD8AAAAAAACAP6uqKj8AAAA/q6qqPgAAgD+rqqo+AAAAP6uqKj8AAAA/q6oqPwAAAD8AAIA/AAAAP6uqqj4AAIA/q6oqPwAAgD+rqio/AACAPwAAgD8AAIA/"),
+"format": 34359742487,
+"index_count": 36,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUA"),
+"material": SubResource("StandardMaterial3D_ogfbg"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAvwAAgD8AAAA/AAAAPwAAgD8AAAC/AAAAPwAAgD8AAAA/AAAAvwAAgD8AAAC/AAAAvwAAAAAAAAA/AAAAPwAAAAAAAAC/AAAAPwAAAAAAAAA/AAAAvwAAAAAAAAC/AAAAPwAAgD8AAAA/AAAAvwAAgD8AAAC/AAAAPwAAgD8AAAC/AAAAvwAAgD8AAAA/AAAAPwAAAAAAAAA/AAAAvwAAAAAAAAC/AAAAPwAAAAAAAAC/AAAAvwAAAAAAAAA/AAAAPwAAgD8AAAA/AAAAvwAAAAAAAAA/AAAAvwAAgD8AAAA/AAAAPwAAAAAAAAA/AAAAPwAAgD8AAAC/AAAAvwAAAAAAAAC/AAAAvwAAgD8AAAC/AAAAPwAAAAAAAAC//3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+/")
+}]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pj57e"]
+albedo_color = Color(0.8, 0.7, 0.5, 1)
+roughness = 0.9
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_hsdni"]
+_surfaces = [{
+"aabb": AABB(-0.6, 0, -0.6, 1.2, 0.2, 1.2),
+"attribute_data": PackedByteArray("AAAAAAAAAACrqio/AAAAAKuqqj4AAAAAAACAPwAAAAAAAAAAAAAAP6uqKj8AAAA/q6qqPgAAAD8AAIA/AAAAP6uqqj4AAAAAAAAAAAAAAD+rqio/AAAAAKuqqj4AAAA/q6qqPgAAAD8AAAAAAACAP6uqKj8AAAA/q6qqPgAAgD+rqqo+AAAAP6uqKj8AAAA/q6oqPwAAAD8AAIA/AAAAP6uqqj4AAIA/q6oqPwAAgD+rqio/AACAPwAAgD8AAIA/"),
+"format": 34359742487,
+"index_count": 36,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUA"),
+"material": SubResource("StandardMaterial3D_pj57e"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("mpkZv83MTD6amRk/mpkZP83MTD6amRm/mpkZP83MTD6amRk/mpkZv83MTD6amRm/mpkZvwAAAACamRk/mpkZPwAAAACamRm/mpkZPwAAAACamRk/mpkZvwAAAACamRm/mpkZP83MTD6amRk/mpkZv83MTD6amRm/mpkZP83MTD6amRm/mpkZv83MTD6amRk/mpkZPwAAAACamRk/mpkZvwAAAACamRm/mpkZPwAAAACamRm/mpkZvwAAAACamRk/mpkZP83MTD6amRk/mpkZvwAAAACamRk/mpkZv83MTD6amRk/mpkZPwAAAACamRk/mpkZP83MTD6amRm/mpkZvwAAAACamRm/mpkZv83MTD6amRm/mpkZPwAAAACamRm//3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+/")
+}]
+
+[sub_resource type="Resource" id="Resource_7etrx"]
+script = ExtResource("3_0e4sy")
+data = {
+"frames": [{
+"attached": Array[StringName]([&"id_0001_grid", &"id_0002_attribute_random"]),
+"name": &"id_0007_comment",
+"position": Vector2(-30, -70),
+"size": Vector2(740, 300),
+"tint_color": Color(0.2, 0.32, 0.5, 1),
+"title": "1. Points carry attributes: add a random \"height\" to each"
+}, {
+"attached": Array[StringName]([&"id_0003_filter"]),
+"name": &"id_0008_comment",
+"position": Vector2(730, -70),
+"size": Vector2(360, 300),
+"tint_color": Color(0.45, 0.3, 0.15, 1),
+"title": "2. Filter splits the points in two by a condition"
+}, {
+"attached": Array[StringName]([&"id_0004_math_op", &"id_0005_spawn_meshes"]),
+"name": &"id_0009_comment",
+"position": Vector2(1110, -70),
+"size": Vector2(740, 300),
+"tint_color": Color(0.22, 0.42, 0.28, 1),
+"title": "3. True branch: write the attribute into size.y, spawn towers"
+}, {
+"attached": Array[StringName]([&"id_0006_spawn_meshes"]),
+"name": &"id_0010_comment",
+"position": Vector2(1110, 294),
+"size": Vector2(360, 300),
+"tint_color": Color(0.45, 0.22, 0.4, 1),
+"title": "4. False branch: flat slabs"
+}],
+"links": [{
+"from_node": &"id_0001_grid",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0002_attribute_random",
+"to_port": 0
+}, {
+"from_node": &"id_0002_attribute_random",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0003_filter",
+"to_port": 0
+}, {
+"from_node": &"id_0003_filter",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0004_math_op",
+"to_port": 0
+}, {
+"from_node": &"id_0004_math_op",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0005_spawn_meshes",
+"to_port": 0
+}, {
+"from_node": &"id_0003_filter",
+"from_port": 1,
+"keep_alive": false,
+"to_node": &"id_0006_spawn_meshes",
+"to_port": 0
+}],
+"min_pos": Vector2(0, 0),
+"nodes": [{
+"args_port": {},
+"name": &"id_0001_grid",
+"position": Vector2(0, 0),
+"settings": {
+"origin": Vector3(-6.75, 0, -6.75),
+"random_seed": 1017,
+"step": Vector3(1.5, 1, 1.5),
+"title": "Grid",
+"x": 10,
+"y": 1,
+"z": 10
+},
+"show_disconnected_inputs": false,
+"template": "grid"
+}, {
+"args_port": {},
+"name": &"id_0002_attribute_random",
+"position": Vector2(380, 0),
+"settings": {
+"attribute_name": "height",
+"max_value": 1.0,
+"min_value": 0.0,
+"random_seed": 1034,
+"title": "Attribute Random (height)"
+},
+"show_disconnected_inputs": false,
+"template": "attribute_random"
+}, {
+"args_port": {},
+"name": &"id_0003_filter",
+"position": Vector2(760, 0),
+"settings": {
+"condition": 2,
+"in_nameA": "height",
+"in_nameB": "0.6",
+"random_seed": 1051,
+"title": "Filter: height > 0.6"
+},
+"show_disconnected_inputs": false,
+"template": "filter"
+}, {
+"args_port": {},
+"name": &"id_0004_math_op",
+"position": Vector2(1140, 0),
+"settings": {
+"in_nameA": "height",
+"in_nameB": "6.0",
+"operation": 2,
+"out_name": "size.y",
+"random_seed": 1068,
+"title": "Math Op: size.y = height * 6"
+},
+"show_disconnected_inputs": false,
+"template": "math_op"
+}, {
+"args_port": {},
+"name": &"id_0005_spawn_meshes",
+"position": Vector2(1520, 0),
+"settings": {
+"mesh": SubResource("ArrayMesh_r4rxl"),
+"random_seed": 1085,
+"title": "Spawn Meshes (towers)",
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {},
+"name": &"id_0006_spawn_meshes",
+"position": Vector2(1140, 364),
+"settings": {
+"mesh": SubResource("ArrayMesh_hsdni"),
+"random_seed": 1102,
+"title": "Spawn Meshes (slabs)",
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}],
+"type": "flow_graph_nodes",
+"version": 1
+}
+view_zoom = 0.7
+new_name_counter = 11
+
+[node name="Tutorial03AttributesAndFilters" type="Node3D" unique_id=704942845]
+editor_description = "Tutorial 3: attributes and filters. Each point gets a random \"height\" attribute. Filter sends points above 0.6 to one branch and the rest to another, and Math Op turns the attribute into the tower height. Press A on a node to see its attributes in the Data Inspector."
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=238959447]
+transform = Transform3D(1, 0, 0, 0, 0.8106792, 0.5854905, 0, -0.5854905, 0.8106792, 0, 14, 18)
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=399299103]
+transform = Transform3D(0.81915206, 0.43938506, -0.36868784, 0, 0.64278764, 0.76604444, 0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=1575998800]
+mesh = SubResource("PlaneMesh_yhp4i")
+
+[node name="PCG" type="Node3D" parent="." unique_id=808238557]
+script = ExtResource("1_mv576")
+graph = SubResource("Resource_7etrx")
+refresh_inputs = Callable()

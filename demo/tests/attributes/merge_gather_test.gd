@@ -2,12 +2,12 @@
 # merge_attributes (merge_entries + through the evaluator) and gather.
 class_name MergeAttributesGatherTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const MergeAttrNode = preload("res://addons/flow_nodes_editor/nodes/merge_attributes.gd")
-const MergeAttrSettings = preload("res://addons/flow_nodes_editor/nodes/merge_attributes_settings.gd")
-const GatherNode = preload("res://addons/flow_nodes_editor/nodes/gather.gd")
+const MergeAttrNode = preload("res://addons/pcgodot/nodes/merge_attributes.gd")
+const MergeAttrSettings = preload("res://addons/pcgodot/nodes/merge_attributes_settings.gd")
+const GatherNode = preload("res://addons/pcgodot/nodes/gather.gd")
 
 var D = FlowDataScript.DataType
 

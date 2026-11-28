@@ -1,9 +1,9 @@
 # load_data_table_test.gd
 class_name LoadDataTableTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const LoadDataTableNode = preload("res://addons/flow_nodes_editor/nodes/load_data_table.gd")
-const LoadDataTableSettings = preload("res://addons/flow_nodes_editor/nodes/load_data_table_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoadDataTableNode = preload("res://addons/pcgodot/nodes/load_data_table.gd")
+const LoadDataTableSettings = preload("res://addons/pcgodot/nodes/load_data_table_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers

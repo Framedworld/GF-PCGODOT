@@ -1,9 +1,9 @@
 # rotator_op_test.gd
 class_name RotatorOpTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const RotatorOpNode = preload("res://addons/flow_nodes_editor/nodes/rotator_op.gd")
-const RotatorOpSettings = preload("res://addons/flow_nodes_editor/nodes/rotator_op_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const RotatorOpNode = preload("res://addons/pcgodot/nodes/rotator_op.gd")
+const RotatorOpSettings = preload("res://addons/pcgodot/nodes/rotator_op_settings.gd")
 
 func _make_euler_data(eulers: PackedVector3Array) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

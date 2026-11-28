@@ -1,9 +1,9 @@
 # duplicate_point_test.gd
 class_name DuplicatePointTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DuplicatePointNode = preload("res://addons/flow_nodes_editor/nodes/duplicate_point.gd")
-const DuplicatePointSettings = preload("res://addons/flow_nodes_editor/nodes/duplicate_point_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DuplicatePointNode = preload("res://addons/pcgodot/nodes/duplicate_point.gd")
+const DuplicatePointSettings = preload("res://addons/pcgodot/nodes/duplicate_point_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
 	var d := FlowDataScript.Data.new()

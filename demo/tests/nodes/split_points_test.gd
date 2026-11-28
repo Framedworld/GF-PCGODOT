@@ -1,10 +1,10 @@
 # split_points_test.gd
 class_name SplitPointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/split_points.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/split_points_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/split_points.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/split_points_settings.gd")
 
 const VEC := FlowDataScript.DataType.Vector
 

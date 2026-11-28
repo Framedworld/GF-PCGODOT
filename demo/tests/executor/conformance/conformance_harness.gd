@@ -29,7 +29,7 @@ extends RefCounted
 ##
 ## Elements are RefCounted: the harness drops them and never calls free().
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Fixtures = preload("res://tests/executor/conformance/conformance_fixtures.gd")
 const Overrides = preload("res://tests/executor/conformance/conformance_overrides.gd")
 
@@ -83,7 +83,7 @@ class CaptureLogger extends Logger:
 			var entry : Dictionary = _entries[i]
 			if entry.warning or entry.script != script_errors:
 				continue
-			var text := "%s: %s" % [ String(entry.where).replace("res://addons/flow_nodes_editor/", ""), entry.message ]
+			var text := "%s: %s" % [ String(entry.where).replace("res://addons/pcgodot/", ""), entry.message ]
 			if not seen.has(text):
 				seen.append(text)
 		_mutex.unlock()

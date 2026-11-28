@@ -1,0 +1,109 @@
+# Builds the Godot Asset Store package: a zip whose root is `addons/pcgodot/`,
+# carrying the GDScript addon plus the native library for every desktop
+# platform (debug and release). Run it manually from the "Actions" tab, then
+# upload the `pcgodot-<version>` artifact as a new version on the store.
+
+name: Release package
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { platform: linux, arch: x86_64, os: ubuntu-22.04 }
+          - { platform: windows, arch: x86_64, os: windows-latest }
+          - { platform: macos, arch: universal, os: macos-latest }
+        target-type: [template_debug, template_release]
+
+    runs-on: ${{ matrix.target.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Setup godot-cpp
+        uses: ./godot-cpp/.github/actions/setup-godot-cpp
+        with:
+          platform: ${{ matrix.target.platform }}
+          em-version: 3.1.62
+          windows-compiler: msvc
+
+      - name: Build GDExtension
+        shell: sh
+        run: |
+          scons target=${{ matrix.target-type }} platform=${{ matrix.target.platform }} arch=${{ matrix.target.arch }} precision=single
+
+      - name: Upload library
+        uses: actions/upload-artifact@v4
+        with:
+          name: lib-${{ matrix.target.platform }}-${{ matrix.target-type }}
+          # Only the loadable libraries: no .exp/.lib/.pdb, no committed binaries.
+          path: |
+            demo/addons/pcgodot/bin/libflow.${{ matrix.target.platform }}.${{ matrix.target-type }}*.so
+            demo/addons/pcgodot/bin/libflow.${{ matrix.target.platform }}.${{ matrix.target-type }}*.dll
+            demo/addons/pcgodot/bin/libflow.${{ matrix.target.platform }}.${{ matrix.target-type }}.framework/**
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download libraries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lib-*
+          path: libs
+
+      - name: Assemble addons/pcgodot
+        run: |
+          set -e
+          VERSION=$(sed -n 's/^version="\(.*\)"/\1/p' demo/addons/pcgodot/plugin.cfg)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p package/addons
+          cp -r demo/addons/pcgodot package/addons/pcgodot
+          OUT=package/addons/pcgodot
+          # The C++ sources and the committed development binaries stay in the repository.
+          rm -rf "$OUT/native" "$OUT/bin"
+          mkdir -p "$OUT/bin"
+          cp demo/addons/pcgodot/bin/flow.gdextension.uid "$OUT/bin/"
+          # upload-artifact keeps paths relative to the common parent of the
+          # matched files, so find the libraries wherever they landed.
+          find libs -type f \( -name '*.so' -o -name '*.dll' \) -exec cp {} "$OUT/bin/" \;
+          for fw in $(find libs -type d -name '*.framework'); do cp -r "$fw" "$OUT/bin/"; done
+          for f in libflow.linux.template_debug.x86_64.so libflow.linux.template_release.x86_64.so \
+                   libflow.windows.template_debug.x86_64.dll libflow.windows.template_release.x86_64.dll \
+                   libflow.macos.template_debug.framework libflow.macos.template_release.framework; do
+            if [ ! -e "$OUT/bin/$f" ]; then echo "::error::missing library $f"; ls -R libs; exit 1; fi
+          done
+          B=res://addons/pcgodot/bin
+          cat > "$OUT/bin/flow.gdextension" <<GDEXT
+          [configuration]
+          entry_symbol = "library_init"
+          compatibility_minimum = "4.4"
+
+          [libraries]
+          linux.debug.x86_64 = "$B/libflow.linux.template_debug.x86_64.so"
+          linux.release.x86_64 = "$B/libflow.linux.template_release.x86_64.so"
+          windows.debug.x86_64 = "$B/libflow.windows.template_debug.x86_64.dll"
+          windows.release.x86_64 = "$B/libflow.windows.template_release.x86_64.dll"
+          macos.debug = "$B/libflow.macos.template_debug.framework"
+          macos.release = "$B/libflow.macos.template_release.framework"
+          GDEXT
+          cat "$OUT/bin/flow.gdextension"
+          for f in plugin.cfg LICENSE NOTICE README.md; do test -f "$OUT/$f"; done
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcgodot-${{ env.VERSION }}
+          # The artifact zip's root is `addons/`, as the Asset Store expects.
+          path: package/
+          retention-days: 30

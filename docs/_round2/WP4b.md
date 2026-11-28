@@ -124,7 +124,7 @@ New rows:
 | — (bonus) | `weighted_point_sampler` | Godot-only | Picks N points with probability proportional to a weight attribute, with or without replacement, per-point seeded (stable under reordering, follows the graph seed). Repeated picks get mutated seeds; Not Selected pin with the rest. Unlike `select_points` (keep ratio), it takes an exact count and can sample with replacement. |
 ```
 
-## nodes_reference rows (`demo/addons/flow_nodes_editor/doc/nodes_reference.md`)
+## nodes_reference rows (`demo/addons/pcgodot/doc/nodes_reference.md`)
 
 ```
 <!-- 📂 Attributes -->
@@ -179,5 +179,5 @@ Run from `demo/`:
 
 ## Files
 
-- Nodes and settings (`demo/addons/flow_nodes_editor/nodes/`): `<template>.gd` and `<template>_settings.gd` for each template above. `create_points` also has `create_points_point_settings.gd` (`class_name FlowPointEntry`). The `_settings` suffix keeps the entry resource out of the editor's node scan.
+- Nodes and settings (`demo/addons/pcgodot/nodes/`): `<template>.gd` and `<template>_settings.gd` for each template above. `create_points` also has `create_points_point_settings.gd` (`class_name FlowPointEntry`). The `_settings` suffix keeps the entry resource out of the editor's node scan.
 - Tests (`demo/tests/nodes/`): `<template>_test.gd` for each template (`runtime_quality_test.gd` covers both quality nodes), plus the shared harness `support/point_node_harness.gd`. The harness disposes nodes only when they are not `RefCounted`, so the suites keep working after the WP1 element split.

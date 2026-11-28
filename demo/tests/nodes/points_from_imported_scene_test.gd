@@ -1,12 +1,12 @@
 # points_from_imported_scene_test.gd
 class_name PointsFromImportedSceneTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointsFromImportedSceneNode = preload("res://addons/flow_nodes_editor/nodes/points_from_imported_scene.gd")
-const PointsFromImportedSceneSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_imported_scene_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointsFromImportedSceneNode = preload("res://addons/pcgodot/nodes/points_from_imported_scene.gd")
+const PointsFromImportedSceneSettings = preload("res://addons/pcgodot/nodes/points_from_imported_scene_settings.gd")
 
 # Real BoxMesh asset committed in the repo — used as a headless Mesh fixture.
-const MESH_PATH = "res://addons/flow_nodes_editor/resources/unit_cube.tres"
+const MESH_PATH = "res://addons/pcgodot/resources/unit_cube.tres"
 
 func _make_settings(path: String = "") -> PointsFromImportedSceneSettings:
 	var s = PointsFromImportedSceneSettings.new()

@@ -3,11 +3,11 @@
 # world generation, plus their traits rows.
 class_name WorldNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const BoundsNode = preload("res://addons/flow_nodes_editor/nodes/get_execution_bounds.gd")
-const BoundsSettings = preload("res://addons/flow_nodes_editor/nodes/get_execution_bounds_settings.gd")
-const CullNode = preload("res://addons/flow_nodes_editor/nodes/cull_points_outside_bounds.gd")
-const CullSettings = preload("res://addons/flow_nodes_editor/nodes/cull_points_outside_bounds_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const BoundsNode = preload("res://addons/pcgodot/nodes/get_execution_bounds.gd")
+const BoundsSettings = preload("res://addons/pcgodot/nodes/get_execution_bounds_settings.gd")
+const CullNode = preload("res://addons/pcgodot/nodes/cull_points_outside_bounds.gd")
+const CullSettings = preload("res://addons/pcgodot/nodes/cull_points_outside_bounds_settings.gd")
 
 const CELL := AABB(Vector3(0, -5, 0), Vector3(10, 10, 10))
 

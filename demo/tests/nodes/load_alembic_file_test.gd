@@ -1,12 +1,12 @@
 # load_alembic_file_test.gd
 class_name LoadAlembicFileTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const LoadAlembicFileNode = preload("res://addons/flow_nodes_editor/nodes/load_alembic_file.gd")
-const LoadAlembicFileSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_imported_scene_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoadAlembicFileNode = preload("res://addons/pcgodot/nodes/load_alembic_file.gd")
+const LoadAlembicFileSettings = preload("res://addons/pcgodot/nodes/points_from_imported_scene_settings.gd")
 
 # A committed BoxMesh .tres — a real Mesh resource on disk that loads headlessly.
-const UNIT_CUBE_PATH = "res://addons/flow_nodes_editor/resources/unit_cube.tres"
+const UNIT_CUBE_PATH = "res://addons/pcgodot/resources/unit_cube.tres"
 
 func _run(settings) -> LoadAlembicFileNode:
 	var node = LoadAlembicFileNode.new()

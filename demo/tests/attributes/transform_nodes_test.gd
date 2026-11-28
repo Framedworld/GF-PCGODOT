@@ -2,14 +2,14 @@
 # make_transform_attribute, break_transform_attribute and transform_op.
 class_name TransformAttributeNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const MakeNode = preload("res://addons/flow_nodes_editor/nodes/make_transform_attribute.gd")
-const MakeSettings = preload("res://addons/flow_nodes_editor/nodes/make_transform_attribute_settings.gd")
-const BreakNode = preload("res://addons/flow_nodes_editor/nodes/break_transform_attribute.gd")
-const BreakSettings = preload("res://addons/flow_nodes_editor/nodes/break_transform_attribute_settings.gd")
-const OpNode = preload("res://addons/flow_nodes_editor/nodes/transform_op.gd")
-const OpSettings = preload("res://addons/flow_nodes_editor/nodes/transform_op_settings.gd")
+const MakeNode = preload("res://addons/pcgodot/nodes/make_transform_attribute.gd")
+const MakeSettings = preload("res://addons/pcgodot/nodes/make_transform_attribute_settings.gd")
+const BreakNode = preload("res://addons/pcgodot/nodes/break_transform_attribute.gd")
+const BreakSettings = preload("res://addons/pcgodot/nodes/break_transform_attribute_settings.gd")
+const OpNode = preload("res://addons/pcgodot/nodes/transform_op.gd")
+const OpSettings = preload("res://addons/pcgodot/nodes/transform_op_settings.gd")
 
 var D = FlowDataScript.DataType
 

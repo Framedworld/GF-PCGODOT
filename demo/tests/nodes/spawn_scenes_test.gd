@@ -4,10 +4,10 @@
 # "flow_owner" meta is asserted (value shape changes per RUNTIME_API_P0.md §5).
 class_name SpawnScenesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const SpawnScenesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_scenes.gd")
-const SpawnScenesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_scenes_settings.gd")
+const SpawnScenesNode = preload("res://addons/pcgodot/nodes/spawn_scenes.gd")
+const SpawnScenesSettings = preload("res://addons/pcgodot/nodes/spawn_scenes_settings.gd")
 
 var _owner : FlowGraphNode3D
 

@@ -28,7 +28,7 @@ Notes for the coordinator: what this package changed, and the rows to merge into
   `compare_op`, `merge_attributes`, `gather`, `vector_op`, `transform_op`, `trig_op`,
   and two extra attribute-family nodes that were cheap: `attribute_select` and
   `attribute_remove_duplicates`. Shared code lives in
-  `addons/flow_nodes_editor/attributes/flow_attribute_ops.gd` (`FlowAttributeOps`),
+  `addons/pcgodot/attributes/flow_attribute_ops.gd` (`FlowAttributeOps`),
   outside `nodes/` so the editor does not list it as a template.
 - Extended for the new types: `add_attribute`, `filter`, `compose_vector`,
   `decompose_vector`, `expression`, `attribute_set_to_point`. Checked and already
@@ -231,7 +231,7 @@ No output change for any stock demo graph: the golden and seed-zero baselines ar
 
 ## Audit: DataType switches in the addon
 
-`grep -rn "DataType\." demo/addons/flow_nodes_editor --include=*.gd` finds about 620
+`grep -rn "DataType\." demo/addons/pcgodot --include=*.gd` finds about 620
 references in about 110 files. These are the `match` / `if` chains that branch on the type:
 
 | File | What it does with a type | New types | Action |

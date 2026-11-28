@@ -1,9 +1,9 @@
 # input_test.gd
 class_name InputTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const InputNode = preload("res://addons/flow_nodes_editor/nodes/input.gd")
-const InputSettings = preload("res://addons/flow_nodes_editor/nodes/input_settings.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const InputNode = preload("res://addons/pcgodot/nodes/input.gd")
+const InputSettings = preload("res://addons/pcgodot/nodes/input_settings.gd")
 
 func _make_graph_with_float_param(param_name: String, default_val: float) -> FlowGraphResource:
 	var graph := FlowGraphResource.new()

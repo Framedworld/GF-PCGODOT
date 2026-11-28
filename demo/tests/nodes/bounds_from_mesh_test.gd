@@ -1,10 +1,10 @@
 # bounds_from_mesh_test.gd
 class_name BoundsFromMeshTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/bounds_from_mesh.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/bounds_from_mesh_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/bounds_from_mesh.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/bounds_from_mesh_settings.gd")
 
 func _box(size : Vector3) -> BoxMesh:
 	var m := BoxMesh.new()
