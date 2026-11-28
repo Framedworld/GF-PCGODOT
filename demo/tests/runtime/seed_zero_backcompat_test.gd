@@ -272,7 +272,7 @@ func test_demo_scenes_match_seed_zero_baseline() -> void:
 		return
 	var baseline := _load_baseline()
 	var scenes := Hasher.collect_demo_scenes()
-	assert_int(scenes.size()).is_greater(20)
+	assert_int(scenes.size()).is_greater(15)
 	var got := {}
 	for mode in _available_modes():
 		for scene_path in scenes:

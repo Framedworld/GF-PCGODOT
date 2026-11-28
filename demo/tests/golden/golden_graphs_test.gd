@@ -16,9 +16,9 @@ class_name GoldenGraphsTest extends GdUnitTestSuite
 
 ## Directories scanned recursively (a game project vendoring this harness
 ## points these at its own graphs, or sets FLOW_GOLDEN_GRAPH_DIRS).
-const GRAPH_DIRS : Array[String] = ["res://graphs", "res://demos", "res://tutorials", "res://tests/fixtures/legacy_demos/demos", "res://tests/fixtures/legacy_demos/graphs"]
+const GRAPH_DIRS : Array[String] = ["res://graphs", "res://demos", "res://tutorials"]
 ## Individual graph / scene files evaluated in addition to GRAPH_DIRS.
-const GRAPH_FILES : Array[String] = ["res://tests/fixtures/legacy_demos/graph00.tres", "res://tests/fixtures/legacy_demos/graph02_curves.tres"]
+const GRAPH_FILES : Array[String] = []
 const BASELINE_PATH := "res://tests/golden/baseline.json"
 const BASELINE_FORMAT := 1
 

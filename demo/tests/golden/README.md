@@ -12,8 +12,7 @@ graph, the first node that drifted, the port and the stream.
 Discovery (see `GRAPH_DIRS` / `GRAPH_FILES` at the top of the suite):
 
 - every `FlowGraphResource` (`.tres` / `.res`) under `res://graphs`,
-  `res://demos`, `res://tutorials` and `res://tests/fixtures/legacy_demos`
-  (`demos/`, `graphs/`, `graph00.tres` and `graph02_curves.tres`);
+  `res://demos` and `res://tutorials`;
 - every `FlowGraphNode3D` inside every `.tscn` / `.scn` under those
   directories. The scene is instanced and added to the test tree (with its
   graphs detached so nothing auto-generates), then each component's graph is

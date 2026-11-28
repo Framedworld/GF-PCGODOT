@@ -150,7 +150,7 @@ func _diff_against_baseline(entries: Dictionary, context: String = "executor mod
 		var result := GoldenTolerance.compare_entry(key, exp_entry, entries[key], sidecar, _raw_provider)
 		failures.append_array(result.failures.slice(0, 8))
 		noise.append_array(result.noise)
-	if compared < 40:
+	if compared < 30:
 		failures.append("only %d graphs compared" % compared)
 	GoldenTolerance.print_noise(context, noise)
 	return failures

@@ -19,7 +19,6 @@ const SCRIPT_ROOTS : Array[String] = [
 const SCENE_ROOTS : Array[String] = [
 	"res://demos",
 	"res://tutorials",
-	"res://tests/fixtures/legacy_demos",
 ]
 
 func _init() -> void:

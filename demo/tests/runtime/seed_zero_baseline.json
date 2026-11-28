@@ -115,114 +115,6 @@
 		"nodes": "fafaa2d35c22139d14e903262dc2382fec3a5f94c43f56bf7d97a57f3efccec4",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	},
-	"res://tests/fixtures/legacy_demos/demos/demo_bridge.tscn": {
-		"nodes": "83f2c9c3fb1a586d8f10bc9ff905288358cbd2eb3a05e46b887ed571ae90de28",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_distance.tscn": {
-		"nodes": "0095ef2a3dfbde247f3fab5cb0ee34a1158501c691a8587239751bfab592d9b9,3d3585b85f3e3511497b7f697f588e611b9aedb49584a17bebfe6232d09c8a8a",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:d2d7827b32b71710e718bb5f18ae2e244536d5eb771d6c0b17d72a52b0cd71bd"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_expression.tscn": {
-		"nodes": "785e701b151fc7a0fb4825dbb8c84a9457b7321ca087e3451fcf371b8e417068",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_fallguys.tscn": {
-		"nodes": "95560b336df668f01031a78e3327626cd5738488d9ba211a0984db4c65c3f4bd",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:0436d90397543395d87dc0ff6424cc6ba567756a7c93dac887ed05ee6f54c963"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_filter.tscn": {
-		"nodes": "3c76fb9a54950e9ba2cb487fe270a05783b54490f50ab29aa4a4e2c1699f0aee",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_grammar.tscn": {
-		"nodes": "f0643ad7eac6511b1abe199eb437fa223e2f55e910cb8e937a9800e77a53bd23",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_grid_and_copy.tscn": {
-		"nodes": "0a763035da61c5318a992d04d79e702038b701b3fba8c5ed4e1b19a14d60b8e4",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_intersect.tscn": {
-		"nodes": "7153306e08331f16d96acd5c4e256e5e7eb7d2bcca50de8d86485ae75a24c59e",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_match_and_set.tscn": {
-		"nodes": "9671327ac1be5b244819437d0114643ca5cd4604584f698b38192cf3a5594150",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:fc489bfd896d3be96850c5e11912ff1941f491a30e34bf67392ba11786820f8a"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_non_uniform_sampling.tscn": {
-		"nodes": "8c0e88f36503ae5ee6a1d5952d16dd00c65ac0928169d9bf1e32d5f76f3dcf0c",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_partition.tscn": {
-		"nodes": "61d6ef94f0dcf124c66bd04072a6097c6b90045cb2554e0094619b06f2f644a2",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_path_over_region.tscn": {
-		"nodes": "7beebda4065ed823d6c93eb78a0b9f652ea52a2868bcddab2d5510dbde43be3f",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:0fc420453fc0002079ec1c49827436fa1adc0d0341d3729659106c4c4c96a84b"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_random_subscenes.tscn": {
-		"nodes": "19818f65c840a5fcb8e7972b500ba3648adeeed0a06a6790535c23aea956c0a4",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:ca82a47c9d889d9069079f372505682a31e28f655f8fec3ebadac0b4e28e4200"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_ray_cast_and_spawn_scene.tscn": {
-		"nodes": "96dd0ced4c0c61d4082e2dab3f95f9662ddf11fde4a88c32f65a7ca23996215f",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:0d7fc47c025d976f162b44d0f1a96cd37bbd6efd682952e9d805904cac1e3563"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_relax.tscn": {
-		"nodes": "cb7f6ed2bbc2af7f5dfc28272d266323b4490b59167abf15547db2a0f339f322",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_remap.tscn": {
-		"nodes": "f6d6f3ef4fb87516adc261dcf0f4056139f76b061b30a96910d6fbb961912bc3",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_rock_walls.tscn": {
-		"nodes": "a0a8a8597b0d2b63d623ef6adfc074d6dd7c8a5c3a90cce1ce8d432be6785b26",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:9c3ff8f46dc3251c5a90b0d0471e26e7bb19f63967f49a375fe8a8e5f39588ee"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_sample_mesh.tscn": {
-		"nodes": "fc8421bf710d820e00d9290292388a17cb6e997c49645df9a90e7021574ca62d",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_sample_points.tscn": {
-		"nodes": "3c95251e5a96d797f191f474027e226fe04dcedafa346264380a6d51dc13b7b1",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_sample_spline.tscn": {
-		"nodes": "20cc820f2d1dc0561c46653662c7431de8ed5a8d07863bdcfacb51b70019140f",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_spline_create.tscn": {
-		"nodes": "10b555876bba1ad0fd353524df97f2919b790387f5d76bd403d58453627a33aa",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:9c3ff8f46dc3251c5a90b0d0471e26e7bb19f63967f49a375fe8a8e5f39588ee"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_spline_fill.tscn": {
-		"nodes": "0be84a1632cfd3e4f2ae4851d356d993bd29d2274324a0b2b655b12a803dff8c",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/demos/demo_spline_fill_performance.tscn": {
-		"nodes": "1c41d47d6d17f5d790429df7cb36a224d8647f8d7a8833c19199514933fd47ba",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/graph00.tres": {
-		"nodes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/graph01.tres": {
-		"nodes": "3c0366eef28f2b66adf6dc329da9f34bff6460334f153685b4b7f1b17b154854",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/graph02_curves.tres": {
-		"nodes": "13897df00d4c97c3aab2fe69fe624c108a860688a1a5e2aaa419f30a07d8b6ce",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
-	"res://tests/fixtures/legacy_demos/graphs/graph_distance.tres": {
-		"nodes": "b5e16909139fa77f1631033bede0504af93baa337af10d55cefe535e3b5afd67",
-		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-	},
 	"res://tutorials/01_first_scatter.tscn": {
 		"nodes": "fbd9c2b1885425f63b77a77830f1ef06d7b4018dd261edeadafa2e4b82b96c13",
 		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:76b0db14047d6600b74f0f8642a6f9368638256bec2d8b83bcf45021e8287761"
@@ -254,5 +146,9 @@
 	"res://tutorials/08_runtime_generation.tscn": {
 		"nodes": "123cb10d5b9d7dc4480b7a6ad867c50df706dd18473124de7e3241b764394dd4",
 		"result": "c2ae781a055db7b92a81a67b5f3ab01084caff169ad6db113adf3f1eb3a9cc03:99655fca782e7ed067c2e5bbf62e9f3e30a5a2774236958fcd85e784362883d3"
+	},
+	"res://tutorials/graphs/crate_stack.tres": {
+		"nodes": "612116fb07f9aecf422f0e536e60ce3edcb819fbe698e754ae609cd03b1dad2e",
+		"result": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	}
 }

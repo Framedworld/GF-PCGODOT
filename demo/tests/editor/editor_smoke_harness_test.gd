@@ -256,7 +256,7 @@ func test_editor_evaluation_matches_runtime_and_golden_for_every_graph(timeout :
 		for d in editor_diffs.slice(0, 6):
 			failures.append("%s editor vs runtime: %s" % [key, d])
 	GoldenTolerance.print_noise("editor smoke (runtime vs golden)", noise)
-	assert_int(compared).is_greater(40)
+	assert_int(compared).is_greater(30)
 	assert_array(failures).override_failure_message("\n".join(failures)).is_empty()
 
 

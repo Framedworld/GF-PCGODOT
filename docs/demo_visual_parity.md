@@ -41,17 +41,9 @@ generator, no other graph edits**. Restores the exact former look because
 | Demo | Generator(s) toggled | Former extent (for reference) |
 |------|----------------------|-------------------------------|
 | `demos/demo_flashy_colonnade.tscn` | Sample Spline | interval 0.6 |
-| `tests/fixtures/legacy_demos/demos/demo_bridge.tscn` | Sample Spline ×2 | interval 2.0 / 0.795 |
-| `tests/fixtures/legacy_demos/demos/demo_path_over_region.tscn` | Sample Spline ×2 | interval 0.18 / 2.22 |
-| `tests/fixtures/legacy_demos/demos/demo_random_subscenes.tscn` | Sample Spline | interval 2.0 |
-| `tests/fixtures/legacy_demos/demos/demo_match_and_set.tscn` | Sample Points | cell 0.2 × 0.67 = 0.134 |
-| `tests/fixtures/legacy_demos/demos/demo_relax.tscn` | Sample Spline + Sample Points | interval 0.445 / cell 0.131 |
-| `tests/fixtures/legacy_demos/demos/demo_grammar.tscn` | Subdivide Segment ×2 | cross-section 0.5 + per-segment length |
-| `graph01.tres` | Sample Spline | interval 0.94 |
-| `graph02_curves.tres` | Sample Spline | interval 1.94 |
 
-`tests/fixtures/legacy_demos/demos/demo_fallguys.tscn` was **not** changed: its Sample Spline interval was
-already 1.0, so `1.0 × scale == 1.0 × scale` — no visual difference.
+The other demos this table listed (the single-concept scenes inherited from
+Godot Flow) have since been removed from the repository.
 
 ## How it was verified
 

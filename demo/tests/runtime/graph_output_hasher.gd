@@ -7,10 +7,10 @@
 ## names, Data tags/data_attrs/kind) is deliberately ignored.
 extends RefCounted
 
-const GRAPH_DIRS := ["res://graphs", "res://demos", "res://tutorials", "res://tests/fixtures/legacy_demos/demos", "res://tests/fixtures/legacy_demos/graphs"]
+const GRAPH_DIRS := ["res://graphs", "res://demos", "res://tutorials", "res://tutorials/graphs"]
 ## Directories whose .tscn scenes are instantiated and evaluated.
-const SCENE_DIRS := ["res://demos", "res://tutorials", "res://tests/fixtures/legacy_demos/demos"]
-const ROOT_GRAPHS := ["res://tests/fixtures/legacy_demos/graph00.tres", "res://tests/fixtures/legacy_demos/graph01.tres", "res://tests/fixtures/legacy_demos/graph02_curves.tres"]
+const SCENE_DIRS := ["res://demos", "res://tutorials"]
+const ROOT_GRAPHS := []
 
 
 ## Standalone FlowGraphResource files, keyed by path -> FlowGraphResource.
