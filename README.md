@@ -204,6 +204,10 @@ has the full mapping; in short:
   `generated`, `last_outputs`, `last_errors`), `FlowWorld3D` for partitioned
   generation, and `FlowNodeIO.evaluate` for owner-less runs, as in the examples above.
 
+### Schematic integration
+
+If you also use [Schematic](https://github.com/Framedworld/schematic-for-godot) (visual scripting for Godot), the addon's `schematic_kit.gd` adds 17 **PCGODOT** nodes to Schematic's action menu: PCG Generate, Regenerate, Regenerate With Seed, Generate Over Frames, Wait Until Generated, Clean Up, seed and override setters, and state and output readers. They compile to plain calls on `FlowGraphNode3D`, so nothing extra runs in the game. Schematic's own **FlowNodes** nodes cover the data side (run a graph resource, read and write point data). Neither addon depends on the other.
+
 ### Your own nodes
 
 Keep project nodes **outside** the addon folder so the addon can be upgraded by
