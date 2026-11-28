@@ -235,7 +235,7 @@ func execute(ctx : FlowData.EvaluationContext):
 
 	# Use effective bounds (bounds_min/bounds_max when present, else size-derived)
 	# for both the broadphase RTree and the narrowphase so they stay consistent.
-	# Convert world AABB [min, max] → (center, half_extent) for GDRTree.add.
+	# Convert world AABB [min, max] → (center, half_extent) for the box index.
 	var bp_a := _broadphase_params(in_dataA, posA)
 	var bp_b := _broadphase_params(in_dataB, posB)
 	if not bp_a.ok:
@@ -245,15 +245,15 @@ func execute(ctx : FlowData.EvaluationContext):
 		setError(bp_b.error)
 		return
 
-	var tA = GDRTree.new()
-	var tB = GDRTree.new()
-	tA.add(bp_a.centers, bp_a.half_extents)
-	tB.add(bp_b.centers, bp_b.half_extents)
+	var tA = FlowAccel.box_index()
+	var tB = FlowAccel.box_index()
+	tA.insert(bp_a.centers, bp_a.half_extents)
+	tB.insert(bp_b.centers, bp_b.half_extents)
 
-	var a_only = _sanitize_indices(tA.overlaps(bp_b.centers, bp_b.half_extents, false).idxs_overlapped, in_dataA.size())
-	var a_overlap = _sanitize_indices(tA.overlaps(bp_b.centers, bp_b.half_extents, true).idxs_overlapped, in_dataA.size())
-	var b_only = _sanitize_indices(tB.overlaps(bp_a.centers, bp_a.half_extents, false).idxs_overlapped, in_dataB.size())
-	var b_overlap = _sanitize_indices(tB.overlaps(bp_a.centers, bp_a.half_extents, true).idxs_overlapped, in_dataB.size())
+	var a_only = _sanitize_indices(tA.query(bp_b.centers, bp_b.half_extents, false), in_dataA.size())
+	var a_overlap = _sanitize_indices(tA.query(bp_b.centers, bp_b.half_extents, true), in_dataA.size())
+	var b_only = _sanitize_indices(tB.query(bp_a.centers, bp_a.half_extents, false), in_dataB.size())
+	var b_overlap = _sanitize_indices(tB.query(bp_a.centers, bp_a.half_extents, true), in_dataB.size())
 
 	# Density-function attenuation only applies to the subtractive operations and
 	# only when not Binary. Binary (the default) preserves the legacy hard-remove

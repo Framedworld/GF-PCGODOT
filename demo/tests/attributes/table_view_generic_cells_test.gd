@@ -7,7 +7,7 @@ class_name TableViewGenericCellsTest extends GdUnitTestSuite
 
 const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TableViewScene = preload("res://addons/pcgodot/visualization/table_view.tscn")
-const CellContents = preload("res://addons/pcgodot/visualization/scroll_container.gd").CellContents
+const CellContents = preload("res://addons/pcgodot/visualization/flow_table_grid.gd").Cell
 
 # Minimal stand-in for the data inspector: formats Float columns itself and
 # leaves every other type to the table's fallback.

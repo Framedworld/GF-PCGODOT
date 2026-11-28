@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b5a4uh306y0de"]
 
 [ext_resource type="Script" uid="uid://dkek7m8lxexb3" path="res://addons/pcgodot/visualization/table_view.gd" id="1_j3t5q"]
-[ext_resource type="Script" uid="uid://ccuv3evx8yrn3" path="res://addons/pcgodot/visualization/scroll_container.gd" id="2_twygl"]
+[ext_resource type="Script" path="res://addons/pcgodot/visualization/flow_table_grid.gd" id="2_twygl"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_twygl"]
 font_size = 12

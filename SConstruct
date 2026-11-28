@@ -1,51 +1,28 @@
 #!/usr/bin/env python
-import os
+# Builds the optional PCGODOT native library (nearest-point and box-overlap
+# indexes, sort orders) into the addon's bin/ folder and refreshes
+# bin/pcgodot.gdextension so it lists the libraries that are there.
+#
+#   scons                                   editor/debug build for this machine
+#   scons target=template_release           export-template build
+#   scons platform=windows arch=x86_64      see godot-cpp for the full option list
+import subprocess
 import sys
 
+ADDON = "demo/addons/pcgodot"
+
 env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=[ADDON + "/native/src"])
 
-# For reference:
-# - CCFLAGS are compilation flags shared between C and C++
-# - CFLAGS are for C-specific compilation flags
-# - CXXFLAGS are for C++-specific compilation flags
-# - CPPFLAGS are for pre-processor flags
-# - CPPDEFINES are for pre-processor defines
-# - LINKFLAGS are for linking flags
+library = env.SharedLibrary(
+    target="{}/bin/libpcgodot{}{}".format(ADDON, env["suffix"], env["SHLIBSUFFIX"]),
+    source=Glob(ADDON + "/native/src/*.cpp"),
+)
 
-addon_dir = "demo/addons/pcgodot"
-native_src_dir = addon_dir + "/native/src"
-bin_dir = addon_dir + "/bin"
 
-# tweak this if you want to use different folders, or more folders, to store your source code in.
-env.Append(CPPPATH=[native_src_dir])
-common_sources = Glob(native_src_dir + "/*.cpp")
+def write_gdextension(target, source, env):
+    subprocess.check_call([sys.executable, "tools/make_gdextension.py", ADDON + "/bin"])
 
-if env["platform"] == "macos":
 
-    env.Append(CXXFLAGS=['-fexceptions'])
-
-    # Add MacOS frameworks
-    frameworks = [
-                 #   'AuthenticationServices'
-                 #, 'StoreKit'
-                 ]
-    for framework in frameworks:
-        env.Append(LINKFLAGS=['-framework', framework])
-
-    library = env.SharedLibrary(
-        bin_dir + "/libflow.{}.{}.framework/libflow.{}.{}".format(
-            env["platform"], env["target"], env["platform"], env["target"]
-        ),
-        source=common_sources,
-    )
-
-else:
-    if env["platform"] == "windows":
-        env.Append(CFLAGS=["/std:c11"])
-    env.Append(CXXFLAGS=["-O2"])
-    library = env.SharedLibrary(
-        bin_dir + "/libflow{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
-        source=common_sources,
-    )
-
+env.AddPostAction(library, write_gdextension)
 Default(library)

@@ -27,17 +27,17 @@ func execute( _ctx : FlowData.EvaluationContext ):
 		setError( "Input B not found")
 		return
 
-	var tA = GDRTree.new()
+	var tA = FlowAccel.box_index()
 	var posA = in_dataA.getVector3Container( FlowData.AttrPosition )
 	var szA = in_dataA.getVector3Container( FlowData.AttrSize )
-	tA.add( posA, szA )
+	tA.insert( posA, szA )
 	
 	var posB = in_dataB.getVector3Container( FlowData.AttrPosition )
 	var szB = in_dataB.getVector3Container( FlowData.AttrSize )
 	
 	var inverse_result = settings.operation == SubstractSettings.eOperation.A_Intersection_B
-	var result = tA.overlaps( posB, szB, inverse_result )
+	var kept : PackedInt32Array = tA.query( posB, szB, inverse_result )
 	
-	var out_data : FlowData.Data = in_dataA.filter( result.idxs_overlapped )
+	var out_data : FlowData.Data = in_dataA.filter( kept )
 		
 	set_output( 0, out_data )

@@ -10,8 +10,8 @@ extends FlowNodeBase
 # bounds consumer of the addon; any height). The point is discarded when the
 # neighbourhood's height irregularity or normal spread exceeds the thresholds.
 #
-# Neighbour queries use the native GDRTree (the radius-query primitive the
-# existing nodes use; GDKdTree only answers nearest-neighbour queries) when it
+# Neighbour queries use the native box index (PcgBoxIndex, the radius-query
+# primitive the other nodes use through FlowAccel) when it
 # is loaded, else a GDScript uniform grid. The exact footprint test and every
 # sum run in a canonical position order, so both backends and any input order
 # give identical results.
@@ -73,15 +73,15 @@ func _canonical_rank( positions : PackedVector3Array, seeds ) -> PackedInt32Arra
 # --- neighbour search -----------------------------------------------------
 
 static func native_available() -> bool:
-	return ClassDB.class_exists( "GDRTree" )
+	return ClassDB.class_exists( "PcgBoxIndex" )
 
 ## Candidate neighbours per point (superset of the footprint test), native.
 static func _candidates_native( positions : PackedVector3Array, fp_min : PackedVector2Array, fp_max : PackedVector2Array ) -> Array:
 	var n := positions.size()
-	var tree = ClassDB.instantiate( "GDRTree" )
+	var tree = ClassDB.instantiate( "PcgBoxIndex" )
 	var zero_sizes := PackedVector3Array()
 	zero_sizes.resize( n )
-	tree.add( positions, zero_sizes )
+	tree.insert( positions, zero_sizes )
 	var y_min := INF
 	var y_max := -INF
 	for p in positions:
@@ -102,8 +102,7 @@ static func _candidates_native( positions : PackedVector3Array, fp_min : PackedV
 		var pad := 1e-3 + ( hi - lo ).length() * 1e-6
 		center[0] = Vector3( ( lo.x + hi.x ) * 0.5, y_mid, ( lo.y + hi.y ) * 0.5 )
 		size[0] = Vector3( hi.x - lo.x + 2.0 * pad, y_size, hi.y - lo.y + 2.0 * pad )
-		var hit : Dictionary = tree.overlaps( center, size, true )
-		result[i] = hit.get( "idxs_overlapped", PackedInt32Array() )
+		result[i] = tree.query( center, size, true )
 	return result
 
 ## Candidate neighbours per point (superset of the footprint test), GDScript grid.

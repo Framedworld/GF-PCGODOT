@@ -14,10 +14,10 @@ enum eHeightMetric {
 }
 
 enum eNeighborSearch {
-	## Native GDRTree when the library is loaded and the input has at least 64
+	## Native box index when the library is loaded and the input has at least 64
 	## points, otherwise the GDScript grid. Both give identical results.
 	Auto,
-	## Always the native GDRTree (GDScript grid when the library is missing).
+	## Always the native box index (GDScript grid when the library is missing).
 	Native,
 	## Always the pure-GDScript uniform grid.
 	GDScript,

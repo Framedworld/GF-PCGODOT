@@ -152,7 +152,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		out_avg_color.resize(num_points)
 
 	var use_tree = has_distance_limit and num_points > 1000
-	var tA = GDRTree.new() if use_tree else null
+	var tA = FlowAccel.box_index() if use_tree else null
 	var candidate_pos : PackedVector3Array
 	var candidate_size : PackedVector3Array
 	if use_tree:
@@ -161,7 +161,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		candidate_size[0] = Vector3.ONE * max_dist * 2.0
 		var zero_sizes = PackedVector3Array()
 		zero_sizes.resize(num_points)
-		tA.add(positions, zero_sizes)
+		tA.insert(positions, zero_sizes)
 
 	for i in range(num_points):
 		var pi = positions[i]
@@ -173,8 +173,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		var neighbors
 		if use_tree:
 			candidate_pos[0] = pi
-			var result = tA.overlaps(candidate_pos, candidate_size, true)
-			neighbors = result.get("idxs_overlapped", [])
+			neighbors = tA.query(candidate_pos, candidate_size, true)
 		else:
 			neighbors = range(num_points)
 

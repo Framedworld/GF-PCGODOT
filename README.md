@@ -56,7 +56,7 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 * **Interactive 3D debugging**: press `D` on any node to draw its points as density-tinted cubes in the viewport, and its splines, surfaces, volumes and composites as lines; press `A` for a spreadsheet Data Inspector (a column per vector component, sorting, filtering, a summary for shape-only data) where clicking a row highlights the point in 3D.
 * **Subgraphs & loops**: nest graphs as `.tres` resources with parameter pins and per-instance overrides, collapse any selection into a subgraph, and iterate with `loop` per point, per data entry (Unreal's Loop), per attribute partition or per chunk, with iteration index and key as runtime params, key-stable seeds, merged or per-iteration output, feedback, and a graph picked per iteration (`graph_attribute`; `subgraph` too).
 * **Attribute selector syntax**: component access (`position.x`), `@last`, `@data.<name>` per-data attributes, virtual streams (`index`, `front`/`up`/`right`), Yaw/Pitch/Roll and `$Position`-style aliases.
-* **Native acceleration**: precompiled GDExtension (Windows/macOS) wrapping C++ KdTree and RTree for distance queries, difference/intersection, and self-pruning.
+* **Optional native acceleration**: a small C++ GDExtension (nearest-point and box-overlap indexes, sort orders) speeds up distance queries, difference/intersection and self-pruning. Without it the addon uses GDScript implementations that return the same results, so it runs on any platform out of the box.
 * **Runtime execution**: `FlowGraphNode3D` works like a UE PCG Component — `generate()` / `generate_async()` / `cleanup()` / `regenerate()`, a graph `seed`, per-instance `overrides`, `threaded` and `output_cache` options, a `generated` signal, `last_outputs` and `last_errors` — and `FlowNodeIO.evaluate()` runs a graph from code without any node in the scene.
 
 ---
@@ -313,19 +313,15 @@ Larger scenes in `demo/demos/`:
 
 ## Building the Native Extension
 
-Precompiled GDExtension binaries (KdTree/RTree spatial acceleration) ship in `demo/addons/pcgodot/bin/` for the Windows editor and macOS (debug). To build other targets — in particular **export templates**, which are required for exported games using the native extension:
+The native library is optional. The repository commits no binaries: on a fresh clone the nodes run on the GDScript implementations behind `FlowAccel`, which return the same results as the native ones (the `gdunit_fallback` CI job checks this against the golden baseline). To build the library for your machine:
 
 ```bash
 git submodule update --init   # pulls godot-cpp
-
-# Editor build for your host platform:
-scons
-
-# Windows export-template build (MinGW):
-scons platform=windows target=template_release use_mingw=yes disable_exceptions=no
+scons                          # editor/debug build for this platform
+scons target=template_release  # export-template build
 ```
 
-The C++ source lives under `demo/addons/pcgodot/native/src/`. Note that several nodes (`difference`, `substract`, `self_pruning`, `distance`, `relax`, `sample_spline`, `point_neighborhood`) depend on the native `GDRTree`/`GDKdTree` classes directly, so the matching GDExtension binary for your platform/target is required for those nodes to run. `copy_attribute` (NearestPoint) and `discard_points_on_irregular_surface` use them when available and fall back to GDScript otherwise.
+`scons` puts the library in `demo/addons/pcgodot/bin/` and writes `bin/pcgodot.gdextension` listing what is there (`tools/make_gdextension.py`). The C++ source is in `demo/addons/pcgodot/native/src/`: `PcgPointIndex` (k-d tree), `PcgBoxIndex` (hashed grid) and `PcgSort`, with no third-party code.
 
 ### Asset Store package
 
@@ -355,5 +351,5 @@ CI runs the same `res://tests` tree in the `gdunit_validate` job with the freshl
 Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE).
 
 * Copyright 2026 Framedworld.
-* PCGODOT is a fork and substantial expansion of **[Godot Flow](https://github.com/yabadabu/godot_flow)** by yabadabu (Apache 2.0); original copyright and attributions are preserved. See [NOTICE](NOTICE), which also lists the bundled third-party code (nanoflann, an R-Tree template).
+* PCGODOT is a fork and substantial expansion of **[Godot Flow](https://github.com/yabadabu/godot_flow)** by yabadabu (Apache 2.0); original copyright and attributions are preserved. See [NOTICE](NOTICE).
 * Demo dungeon assets are from **[KayKit Dungeon Remastered](https://kaylousberg.itch.io/kaykit-dungeon-remastered)** by Kay Lousberg, licensed **CC0 1.0** (public domain) — the demo-referenced subset is bundled; the full pack is a free download.

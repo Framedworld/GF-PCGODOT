@@ -45,12 +45,12 @@ func addDistanceAttribute( output : FlowData.Data, target_points : PackedVector3
 	sdists.resize( output.size() )
 
 	var time_start_kdtree := Time.get_ticks_usec()
-	var kdtree := GDKdTree.new()
-	kdtree.set_points( target_points )
+	var kdtree = FlowAccel.point_index()
+	kdtree.build( target_points )
 	if settings.trace: print( "spline.kdtree: %f (%d)" % [ Time.get_ticks_usec() - time_start_kdtree, target_points.size() ])
 
 	var time_start_distance := Time.get_ticks_usec()
-	var nearest_indices := kdtree.find_nearest_indices( spos )
+	var nearest_indices : PackedInt32Array = kdtree.nearest_many( spos )
 	for src_idx in range( nearest_indices.size() ):
 		var nearest_idx := nearest_indices[src_idx]
 		sdists[src_idx] = ( spos[src_idx] - target_points[nearest_idx] ).length()

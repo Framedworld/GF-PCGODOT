@@ -2513,13 +2513,13 @@ func setOnOverInParam( row ):
 
 func refreshSignalsInputArgs( node ):
 	for child in node.get_children():
-		var row = child as FlowConnectorRow
-		if not row or not row.isParameter():
+		var row = child as FlowPortRow
+		if not row or not row.is_parameter():
 			continue
-		if row.in_popup.get_connections().is_empty():
-			row.in_popup.connect( setOnOverInParam.bind( row ) )
-		if row.out_popup.get_connections().is_empty():
-			row.out_popup.connect( setOnOverInParam.bind( null ) )
+		if row.input_hover_started.get_connections().is_empty():
+			row.input_hover_started.connect( setOnOverInParam.bind( row ) )
+		if row.input_hover_ended.get_connections().is_empty():
+			row.input_hover_ended.connect( setOnOverInParam.bind( null ) )
 
 func addNodeFromTemplate( node_template, node_name : String, settings = null, initialize := true ):
 	print( "addNode %s (%s : %s)" % [ node_template, node_name, str(settings) ])
@@ -3295,12 +3295,12 @@ func syncGraphOutputs():
 	current_resource.out_params = new_out_params
 	current_resource.in_params_changed.emit()
 
-func _on_in_popup_menu_pressed( id: int, row : FlowConnectorRow ) -> void:
+func _on_in_popup_menu_pressed( id: int, row : FlowPortRow ) -> void:
 	if id == IDM_PROMOTE_TO_PARAMETER and row:
-		var node = row.getNode()
-		print( "Promoting to parameter %s.%s (%s)" % [ node.name, row.getInLabel().text, row.data ] )
-		var in_name = node.getMeta().title + " - " + row.data.label
-		registerAsParameter( in_name, row.data.data_type )
+		var node = row.node_widget()
+		print( "Promoting to parameter %s.%s (%s)" % [ node.name, row.in_label.text, row.port_info ] )
+		var in_name = node.getMeta().title + " - " + row.port_info.label
+		registerAsParameter( in_name, row.port_info.data_type )
 		# Instantiate the input
 		var new_input_node = _on_inputs_menu_id_pressed( current_resource.in_params.size() - 1 )
 		if new_input_node:
@@ -3308,7 +3308,7 @@ func _on_in_popup_menu_pressed( id: int, row : FlowConnectorRow ) -> void:
 			new_input_node.position_offset.x = node.position_offset.x - new_input_node.size.x - 40
 			new_input_node.position_offset.y -= new_input_node.size.y - 15
 			# Connect the input to the node
-			_on_graph_edit_connection_request( new_input_node.name, 0, node.name, row.data.port )
+			_on_graph_edit_connection_request( new_input_node.name, 0, node.name, row.port_info.port )
 		populatePopupInputsMenu()
 
 func _on_graph_edit_delete_nodes_request(node_names : Array):
@@ -3338,7 +3338,7 @@ func _open_graph_context_menu(at_position: Vector2):
 	local_drop_position = at_position
 
 	if popup_on_over_input:
-		var node = popup_on_over_input.getNode()
+		var node = popup_on_over_input.node_widget()
 		var pm := PopupMenu.new()
 		add_child( pm )
 		pm.name = "InPopupMenu"
@@ -3346,7 +3346,7 @@ func _open_graph_context_menu(at_position: Vector2):
 		pm.id_pressed.connect( _on_in_popup_menu_pressed.bind( popup_on_over_input ) )
 		pm.position = get_screen_position() + at_position + Vector2( 20, 20 )
 		pm.popup()
-		#print( "Show popup associated to %s.%s" % [ node.name, popup_on_over_input.getInLabel().text ] )
+		#print( "Show popup associated to %s.%s" % [ node.name, popup_on_over_input.in_label.text ] )
 		return
 
 	var target_frame := _get_target_comment_frame(at_position)

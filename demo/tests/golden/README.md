@@ -137,23 +137,18 @@ suites use the same comparison.
 
 ### Native library
 
-`difference`, `self_pruning`, `distance`, `relax`, `sample_spline`,
-`point_neighborhood`, `sort` and `substract` need the libflow GDExtension
-(`GDKdTree`, `GDRTree`, `GDStreamUtils`). Without it, graphs using those nodes
-(directly or through nested subgraph/loop graphs) are **skipped, not failed**:
-the run prints `golden: SKIPPED <graph>: native library ... needed by: ...`
-and still compares every other graph. A graph that uses a template no
-registered node directory provides is skipped the same way. The baseline's
+The nodes that need spatial queries or sort orders (`difference`,
+`self_pruning`, `distance`, `relax`, `sample_spline`, `point_neighborhood`,
+`sort`, `substract`) go through `FlowAccel`, which uses the native library
+(`libpcgodot`) when it is loaded and GDScript otherwise. Both give the same
+results, so the baseline holds with or without the library; CI runs this suite
+both ways. A graph that uses a template no registered node directory provides
+is **skipped, not failed** (`golden: SKIPPED <graph>: ...`), and the baseline's
 `skipped` map lists what was skipped when it was generated, and why.
 
-On Linux the library is not committed; build it (`scons`) or copy a build into
-`demo/addons/pcgodot/bin/` and add, without committing it,
-
-```
-linux.x86_64 = "res://addons/pcgodot/bin/libflow.linux.template_debug.x86_64.so"
-```
-
-under `[libraries]` in `bin/flow.gdextension` (CI does the same).
+The library is not committed. Build it with `scons` at the repository root; it
+lands in `demo/addons/pcgodot/bin/` together with a generated
+`pcgodot.gdextension`.
 
 ## Using it from a game project
 

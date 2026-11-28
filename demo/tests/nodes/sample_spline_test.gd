@@ -242,7 +242,7 @@ func test_poisson_fill() -> void:
 # bridges) and yields an empty point set silently; entries that are not live
 # Path3D nodes with a Curve3D are skipped with one warning; a missing or
 # wrongly typed stream is an error naming the problem. None of these paths
-# computes distances, so they do not depend on the native GDKdTree.
+# computes distances, so they do not depend on the native point index.
 # ---------------------------------------------------------------------------
 
 func _run_with_input(in_data: FlowData.Data, custom_settings_cb: Callable = Callable()) -> SampleSplineNode:

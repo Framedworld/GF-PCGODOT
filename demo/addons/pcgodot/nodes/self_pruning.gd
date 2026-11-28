@@ -66,17 +66,18 @@ func execute( ctx : FlowData.EvaluationContext ):
 			prune_centers[i] = posA[i] + (lmin[li] + lmax[li]) * 0.5
 			prune_sizes[i] = (lmax[li] - lmin[li]).abs()
 
-	var tA = GDRTree.new()
-	# Note: idxs_overlapped is the KEEP list returned by the native self_prune
-	var result = tA.self_prune( prune_centers, prune_sizes, settings.keep_self_intersections )
+	var tA = FlowAccel.box_index()
+	# The points to keep: the stored ones by default, the rejected ones when
+	# keep_self_intersections is set.
+	var keep : PackedInt32Array = tA.greedy_insert( prune_centers, prune_sizes, settings.keep_self_intersections )
 
 	var density_function = settings.density_function if "density_function" in settings else SelfPruningSettings.eDensityFunction.Binary
 
 	if density_function != SelfPruningSettings.eDensityFunction.Binary:
-		set_output( 0, _attenuate_self_prune(in_dataA, posA, result.idxs_overlapped, density_function) )
+		set_output( 0, _attenuate_self_prune(in_dataA, posA, keep, density_function) )
 		return
 
-	var out_data : FlowData.Data = in_dataA.filter( result.idxs_overlapped )
+	var out_data : FlowData.Data = in_dataA.filter( keep )
 
 	set_output( 0, out_data )
 

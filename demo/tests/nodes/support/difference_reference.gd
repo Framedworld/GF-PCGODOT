@@ -64,7 +64,7 @@ func _safe_sizes(data : FlowData.Data, expected_size : int, input_label : String
 	return { "ok": true, "error": "", "sizes": out_sizes }
 
 # Build broadphase (center, size) from effective bounds so the RTree uses the
-# same AABB as the narrowphase. GDRTree.add / overlaps take FULL sizes (the
+# same AABB as the narrowphase. The box index's insert / query take FULL sizes (the
 # native code builds center ± size * 0.5). Falls back to _safe_sizes when no
 # per-point bounds_min/bounds_max streams are present.
 func _broadphase_params(data : FlowData.Data, positions : PackedVector3Array) -> Dictionary:
@@ -235,7 +235,7 @@ func execute(ctx : FlowData.EvaluationContext):
 
 	# Use effective bounds (bounds_min/bounds_max when present, else size-derived)
 	# for both the broadphase RTree and the narrowphase so they stay consistent.
-	# Convert world AABB [min, max] → (center, full size) for GDRTree.add.
+	# Convert world AABB [min, max] → (center, full size) for the box index.
 	var bp_a := _broadphase_params(in_dataA, posA)
 	var bp_b := _broadphase_params(in_dataB, posB)
 	if not bp_a.ok:
@@ -245,15 +245,15 @@ func execute(ctx : FlowData.EvaluationContext):
 		setError(bp_b.error)
 		return
 
-	var tA = GDRTree.new()
-	var tB = GDRTree.new()
-	tA.add(bp_a.centers, bp_a.sizes)
-	tB.add(bp_b.centers, bp_b.sizes)
+	var tA = FlowAccel.box_index()
+	var tB = FlowAccel.box_index()
+	tA.insert(bp_a.centers, bp_a.sizes)
+	tB.insert(bp_b.centers, bp_b.sizes)
 
-	var a_only = _sanitize_indices(tA.overlaps(bp_b.centers, bp_b.sizes, false).idxs_overlapped, in_dataA.size())
-	var a_overlap = _sanitize_indices(tA.overlaps(bp_b.centers, bp_b.sizes, true).idxs_overlapped, in_dataA.size())
-	var b_only = _sanitize_indices(tB.overlaps(bp_a.centers, bp_a.sizes, false).idxs_overlapped, in_dataB.size())
-	var b_overlap = _sanitize_indices(tB.overlaps(bp_a.centers, bp_a.sizes, true).idxs_overlapped, in_dataB.size())
+	var a_only = _sanitize_indices(tA.query(bp_b.centers, bp_b.sizes, false), in_dataA.size())
+	var a_overlap = _sanitize_indices(tA.query(bp_b.centers, bp_b.sizes, true), in_dataA.size())
+	var b_only = _sanitize_indices(tB.query(bp_a.centers, bp_a.sizes, false), in_dataB.size())
+	var b_overlap = _sanitize_indices(tB.query(bp_a.centers, bp_a.sizes, true), in_dataB.size())
 
 	# Density-function attenuation only applies to the subtractive operations and
 	# only when not Binary. Binary (the default) preserves the legacy hard-remove

@@ -132,25 +132,11 @@ static func _key( value, data_type : int, both_int : bool ):
 		return int( value ) if both_int else float( value )
 	return value
 
-## Nearest source index per target position. Uses the native KD-tree when the
-## extension is loaded, else a brute-force scan (first nearest wins on ties).
+## Nearest source index per target position (the lowest index wins on ties).
 static func _nearest_indices( src : PackedVector3Array, dst : PackedVector3Array ) -> PackedInt32Array:
-	if ClassDB.class_exists( "GDKdTree" ):
-		var tree = ClassDB.instantiate( "GDKdTree" )
-		tree.set_points( src )
-		return tree.find_nearest_indices( dst )
-	var out := PackedInt32Array()
-	out.resize( dst.size() )
-	for i in range( dst.size() ):
-		var best := -1
-		var best_d := INF
-		for j in range( src.size() ):
-			var d := dst[i].distance_squared_to( src[j] )
-			if d < best_d:
-				best_d = d
-				best = j
-		out[i] = best
-	return out
+	var index = FlowAccel.point_index()
+	index.build( src )
+	return index.nearest_many( dst )
 
 func _copy_one( out_data : FlowData.Data, source : FlowData.Data, src_name : String, dst_name : String, mapping : PackedInt32Array, nt : int ) -> String:
 	var src_stream = Ops.find_stream( source, src_name )

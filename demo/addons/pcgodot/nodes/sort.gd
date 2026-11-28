@@ -22,12 +22,8 @@ func execute( ctx : FlowData.EvaluationContext ):
 		setError( "Sort attribute '%s' not found" % [settings.sort_by])
 		return
 	var indices : PackedInt32Array
-	if sA.data_type == FlowData.DataType.Float:
-		indices = GDStreamUtils.get_sorted_indices_f32( sA.container )
-	elif sA.data_type == FlowData.DataType.Int:
-		indices = GDStreamUtils.get_sorted_indices_i32( sA.container )
-	elif sA.data_type == FlowData.DataType.String:
-		indices = GDStreamUtils.get_sorted_indices_string( sA.container )
+	if sA.data_type in [FlowData.DataType.Float, FlowData.DataType.Int, FlowData.DataType.String]:
+		indices = FlowAccel.sort_order( sA.container )
 	else:
 		setError( "Unsupported sort data type: %d" % sA.data_type )
 		return

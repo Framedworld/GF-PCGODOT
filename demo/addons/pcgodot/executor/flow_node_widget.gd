@@ -17,8 +17,6 @@ extends GraphNode
 ## Nodes that build UI implement the optional widget_* hooks documented at the
 ## top of node.gd; this class calls them.
 
-const connectors_row_prefab = preload( "res://addons/pcgodot/connectors_row.tscn" )
-const connectors_options_prefab = preload( "res://addons/pcgodot/connectors_options.tscn" )
 
 ## The runtime element shown by this widget.
 var element : FlowNodeBase:
@@ -671,17 +669,17 @@ func _refresh_connector_labels() -> void:
 	var outs = meta.get("outs", [])
 	var row_index := 0
 	for child in get_children():
-		var row := child as FlowConnectorRow
+		var row := child as FlowPortRow
 		if row == null:
 			continue
-		if row_index < num_in_ports and not row.data.is_empty():
-			row.getInLabel().text = _localized_node_text(str(row.data.get("label", "")))
+		if row_index < num_in_ports and not row.port_info.is_empty():
+			row.in_label.text = _localized_node_text(str(row.port_info.get("label", "")))
 		elif row_index >= num_in_ports:
-			row.getInLabel().text = ""
+			row.in_label.text = ""
 		if row_index < outs.size() and outs[row_index]:
-			row.getOutLabel().text = _localized_node_text(str(outs[row_index].get("label", "")))
+			row.out_label.text = _localized_node_text(str(outs[row_index].get("label", "")))
 		else:
-			row.getOutLabel().text = ""
+			row.out_label.text = ""
 		row_index += 1
 
 func _localized_node_text(text: String) -> String:
@@ -814,13 +812,13 @@ func initFromScript():
 
 	var new_args_ports_by_name = {}
 	for idx in range( 0, num_ports ):
-		var ctrl = connectors_row_prefab.instantiate() as FlowConnectorRow
+		var ctrl := FlowPortRow.new()
 		add_child( ctrl )
 		# Figma: PORT_ROW = 26px height
 		ctrl.custom_minimum_size.y = 26
 
-		var lbl_in = ctrl.getInLabel()
-		var lbl_out = ctrl.getOutLabel()
+		var lbl_in := ctrl.in_label
+		var lbl_out := ctrl.out_label
 
 		# Figma label typography & color overrides
 		lbl_in.add_theme_color_override("font_color", Color("8b90a8"))
@@ -854,7 +852,7 @@ func initFromScript():
 				set_slot_type_left( idx, data_type )
 
 			in_data.port = idx
-			ctrl.setData( in_data )
+			ctrl.port_info = in_data
 
 			new_args_ports_by_name[ in_name ] = { "port" : idx, "connected" : connected_inputs_by_name.has( in_name ) }
 			if trace:
@@ -885,9 +883,9 @@ func initFromScript():
 
 	# Add a button to show/hide all props and maybe more options in the future
 	if has_exposed_params:
-		var ctrl = connectors_options_prefab.instantiate() as FlowConnectorOptions
-		ctrl.setShowDisconnectedInputs( show_disconnected_inputs )
-		ctrl.expand_toggled.connect( nodeOptionsChanged )
+		var ctrl := FlowPortOptions.new()
+		ctrl.set_expanded( show_disconnected_inputs )
+		ctrl.expanded_changed.connect( nodeOptionsChanged )
 		add_child( ctrl )
 
 	# Force a readjust of the node in the flow editor

@@ -79,7 +79,7 @@ func fmt( v : float ) -> String:
 # to display the data of that column. Every data column reads its text from
 # the table model (FlowDataTableModel), which formats each DataType, vector
 # components included.
-func onColumnBegins( cell : DataTableContainer.CellContents ):
+func onColumnBegins( cell : FlowTableGrid.Cell ):
 	cell.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	if cell.col == 0:
@@ -109,10 +109,10 @@ func _container_index_for_cell(cell_row: int) -> int:
 func _real_row( cell_row : int ) -> int:
 	return visible_rows[cell_row] if cell_row >= 0 and cell_row < visible_rows.size() else cell_row
 
-func getCellContentsModel( cell : DataTableContainer.CellContents ):
+func getCellContentsModel( cell : FlowTableGrid.Cell ):
 	cell.text = model.cell_text( cell.col - 1, _real_row( cell.row ) ) if model != null else ""
 
-func getCellContentsIndex(cell : DataTableContainer.CellContents ):
+func getCellContentsIndex(cell : FlowTableGrid.Cell ):
 	var real_row = visible_rows[cell.row] if cell.row < visible_rows.size() else cell.row
 	cell.text = "%d" % real_row
 

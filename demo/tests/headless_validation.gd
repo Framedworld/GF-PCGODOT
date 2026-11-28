@@ -10,7 +10,7 @@ extends SceneTree
 #   godot --headless --path . --script res://tests/headless_validation.gd
 #
 # Note: this validates that scripts COMPILE and scenes LOAD. Full graph
-# evaluation additionally needs the native GDExtension (GDRTree/GDKdTree) built
+# evaluation additionally needs the native GDExtension (PcgBoxIndex/PcgPointIndex) built
 # for the runner platform; that is covered by the build matrix in ci.yml.
 
 const SCRIPT_ROOTS : Array[String] = [

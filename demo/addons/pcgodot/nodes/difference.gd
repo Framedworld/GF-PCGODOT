@@ -61,7 +61,7 @@ func _safe_sizes(data : FlowData.Data, expected_size : int, input_label : String
 	return { "ok": true, "error": "", "sizes": out_sizes }
 
 # Build broadphase (center, size) from effective bounds so the RTree uses the
-# same AABB as the narrowphase. GDRTree.add / overlaps take FULL sizes (the
+# same AABB as the narrowphase. The box index's insert / query take FULL sizes (the
 # native code builds center ± size * 0.5). Falls back to _safe_sizes when no
 # per-point bounds_min/bounds_max streams are present.
 func _broadphase_params(data : FlowData.Data, positions : PackedVector3Array) -> Dictionary:
@@ -93,7 +93,7 @@ func _sanitize_indices(indices, max_size : int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	if max_size <= 0:
 		return out
-	# Fast path: GDRTree returns strictly increasing indices inside the tree,
+	# Fast path: the box index returns strictly increasing indices inside the tree,
 	# which the general path below would return unchanged.
 	if indices is PackedInt32Array:
 		var typed : PackedInt32Array = indices
@@ -278,7 +278,7 @@ func execute(ctx : FlowData.EvaluationContext):
 
 	# Use effective bounds (bounds_min/bounds_max when present, else size-derived)
 	# for both the broadphase RTree and the narrowphase so they stay consistent.
-	# Convert world AABB [min, max] → (center, full size) for GDRTree.add.
+	# Convert world AABB [min, max] → (center, full size) for the box index.
 	var bp_a := _broadphase_params(in_dataA, posA)
 	var bp_b := _broadphase_params(in_dataB, posB)
 	if not bp_a.ok:
@@ -297,17 +297,17 @@ func execute(ctx : FlowData.EvaluationContext):
 	# query over the other set; the queries are pure, so skipping unused ones
 	# changes nothing). A_Minus_B, the default, needs one query instead of four.
 	var needs := _needed_index_lists(op, density_function)
-	var tA = GDRTree.new()
-	var tB = GDRTree.new()
+	var tA = FlowAccel.box_index()
+	var tB = FlowAccel.box_index()
 	if needs.a_only or needs.a_overlap:
-		tA.add(bp_a.centers, bp_a.sizes)
+		tA.insert(bp_a.centers, bp_a.sizes)
 	if needs.b_only or needs.b_overlap:
-		tB.add(bp_b.centers, bp_b.sizes)
+		tB.insert(bp_b.centers, bp_b.sizes)
 
-	var a_only = _sanitize_indices(tA.overlaps(bp_b.centers, bp_b.sizes, false).idxs_overlapped, in_dataA.size()) if needs.a_only else PackedInt32Array()
-	var a_overlap = _sanitize_indices(tA.overlaps(bp_b.centers, bp_b.sizes, true).idxs_overlapped, in_dataA.size()) if needs.a_overlap else PackedInt32Array()
-	var b_only = _sanitize_indices(tB.overlaps(bp_a.centers, bp_a.sizes, false).idxs_overlapped, in_dataB.size()) if needs.b_only else PackedInt32Array()
-	var b_overlap = _sanitize_indices(tB.overlaps(bp_a.centers, bp_a.sizes, true).idxs_overlapped, in_dataB.size()) if needs.b_overlap else PackedInt32Array()
+	var a_only = _sanitize_indices(tA.query(bp_b.centers, bp_b.sizes, false), in_dataA.size()) if needs.a_only else PackedInt32Array()
+	var a_overlap = _sanitize_indices(tA.query(bp_b.centers, bp_b.sizes, true), in_dataA.size()) if needs.a_overlap else PackedInt32Array()
+	var b_only = _sanitize_indices(tB.query(bp_a.centers, bp_a.sizes, false), in_dataB.size()) if needs.b_only else PackedInt32Array()
+	var b_overlap = _sanitize_indices(tB.query(bp_a.centers, bp_a.sizes, true), in_dataB.size()) if needs.b_overlap else PackedInt32Array()
 
 	match op:
 		DifferenceNodeSettings.eOperation.A_Minus_B:

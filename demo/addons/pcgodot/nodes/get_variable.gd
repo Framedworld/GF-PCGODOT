@@ -83,17 +83,17 @@ func widget_refresh(widget):
 	widget.title = getTitle()
 
 func _place_variable_option_on_connector_row(widget) -> void:
-	var row : FlowConnectorRow
+	var row : FlowPortRow
 	for child in widget.get_children():
-		row = child as FlowConnectorRow
+		row = child as FlowPortRow
 		if row != null:
 			break
 	if row == null:
 		return
-	row.getInLabel().text = ""
-	row.getOutLabel().text = ""
-	row.getInLabel().visible = false
-	row.getOutLabel().visible = false
+	row.in_label.text = ""
+	row.out_label.text = ""
+	row.in_label.visible = false
+	row.out_label.visible = false
 	var spacer = row.get_node_or_null("Spacer") as Control
 	if spacer:
 		spacer.custom_minimum_size.x = 8

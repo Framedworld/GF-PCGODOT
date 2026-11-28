@@ -22,9 +22,9 @@ const GRAPH_FILES : Array[String] = []
 const BASELINE_PATH := "res://tests/golden/baseline.json"
 const BASELINE_FORMAT := 1
 
-## GDExtension classes some stock nodes need (difference, self_pruning,
-## distance, relax, sample_spline, point_neighborhood, sort, substract).
-const NATIVE_CLASSES : Array[String] = ["GDKdTree", "GDRTree", "GDStreamUtils"]
+## The native acceleration classes. Nodes reach them through FlowAccel, which
+## falls back to GDScript with the same results when the library is missing.
+const NATIVE_CLASSES : Array[String] = ["PcgPointIndex", "PcgBoxIndex", "PcgSort"]
 
 ## Maximum differences reported per graph (the first one is the earliest
 ## drifting node in node-name order; see the full list by regenerating into a
@@ -174,7 +174,7 @@ static func skip_reason(graph: FlowGraphResource) -> String:
 	if not unknown.is_empty():
 		return "unknown node templates (register their node directory first): %s" % ", ".join(unknown)
 	if not needs_native.is_empty():
-		return "native library (libflow GDExtension) not loaded; needed by: %s" % ", ".join(needs_native)
+		return "native library (libpcgodot GDExtension) not loaded; needed by: %s" % ", ".join(needs_native)
 	return ""
 
 static func _script_uses_native(script_path: String) -> bool:

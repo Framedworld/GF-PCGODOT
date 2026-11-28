@@ -75,10 +75,10 @@ func execute( ctx : FlowData.EvaluationContext ):
 		set_output( 0, far_data )
 		return
 
-	var kdtree = GDKdTree.new()
-	kdtree.set_points( sB )
+	var kdtree = FlowAccel.point_index()
+	kdtree.build( sB )
 	#print( "Populated kdtree with %d points. WIll check %d" % [in_dataB.size(), size_A])
-	var nearest_indices : PackedInt32Array = kdtree.find_nearest_indices( sA )
+	var nearest_indices : PackedInt32Array = kdtree.nearest_many( sA )
 	
 	var inv_max_distance : float = 1.0 / settings.max_distance if settings.max_distance > 0 else 1.0
 	

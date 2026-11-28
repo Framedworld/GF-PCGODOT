@@ -56,7 +56,7 @@ func _initialize() -> void:
 	if not _fingerprint:
 		print("node_benchmark: Godot %s, %d cores, native library %s" % [
 			Engine.get_version_info().string, OS.get_processor_count(),
-			"loaded" if ClassDB.class_exists("GDStreamUtils") else "MISSING"])
+			"loaded" if ClassDB.class_exists("PcgSort") else "MISSING"])
 		print("%-44s %8s %11s %11s %10s %5s" % ["case", "points", "median ms", "min ms", "ns/point", "runs"])
 
 	for n in _sizes:

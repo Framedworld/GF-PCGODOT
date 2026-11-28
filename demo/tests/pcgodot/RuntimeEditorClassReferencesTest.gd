@@ -11,7 +11,7 @@ const ADDON := "res://addons/pcgodot/"
 
 ## Runtime entry points. Every node script and every settings resource is added too.
 const RUNTIME_ROOTS := [
-	"flow_nodes_io.gd", "node.gd", "flow_data.gd", "flow_node.gd", "connectors_row.gd",
+	"flow_nodes_io.gd", "node.gd", "flow_data.gd", "flow_node.gd", "flow_port_row.gd",
 	"node_draw_debug.gd", "flow_i18n.gd", "flow_variable_eval.gd", "flow_node_registry.gd",
 	"flow_graph_migrations.gd", "flow_graph_resource.gd", "graph_input_parameter.gd",
 	"node_settings.gd",
@@ -156,7 +156,7 @@ func test_runtime_reachable_set_covers_the_runtime() -> void:
 	var reachable := runtime_reachable()
 	for r in RUNTIME_ROOTS:
 		assert_bool(reachable.has(ADDON + r)).override_failure_message("root %s missing" % r).is_true()
-	for p in [ "nodes/spawn_scenes.gd", "nodes/apply_on_actor.gd", "nodes/expression_settings.gd", "connectors_row.tscn" ]:
+	for p in [ "nodes/spawn_scenes.gd", "nodes/apply_on_actor.gd", "nodes/expression_settings.gd" ]:
 		assert_bool(reachable.has(ADDON + p)).override_failure_message("%s not reached" % p).is_true()
 	assert_int(reachable.size()).is_greater(100)
 

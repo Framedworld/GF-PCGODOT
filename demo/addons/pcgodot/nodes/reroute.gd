@@ -34,14 +34,14 @@ func widget_script() -> Script:
 
 func widget_init(widget):
 	for child in widget.get_children():
-		var row := child as FlowConnectorRow
+		var row := child as FlowPortRow
 		if row == null:
 			continue
 		row.custom_minimum_size = HIT_SIZE
-		row.getInLabel().text = ""
-		row.getOutLabel().text = ""
-		row.getInLabel().visible = false
-		row.getOutLabel().visible = false
+		row.in_label.text = ""
+		row.out_label.text = ""
+		row.in_label.visible = false
+		row.out_label.visible = false
 	widget.custom_minimum_size = HIT_SIZE
 	widget.size = HIT_SIZE
 

@@ -27,7 +27,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var padding : float = getSettingValue( ctx, "padding" )
 	#print( "Iterating %d" % [num_iterations])
 
-	var tA = GDRTree.new()
+	var tA = FlowAccel.box_index()
 	var num_points = spos.size()
 	var szA = in_data.getVector3Container( FlowData.AttrSize )
 	if szA.size() != num_points:
@@ -50,7 +50,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		acc_deltas.resize( num_points )
 
 		tA.clear()
-		tA.add(spos, szA)
+		tA.insert(spos, szA)
 		var num_modifies : int = 0
 		#print( "Pos sz:%d sizes:%d" % [ posA.size(), szA.size()] )
 
@@ -60,9 +60,9 @@ func execute( ctx : FlowData.EvaluationContext ):
 			# side. (The old formula multiplied by padding, so the default
 			# padding of 0 produced a zero-sized box and the node was a no-op.)
 			candidate_size[0] = ( szA[i] + Vector3.ONE * padding ) * 2.0
-			var result = tA.overlaps( candidate_pos, candidate_size, true )
+			var touched : PackedInt32Array = tA.query( candidate_pos, candidate_size, true )
 
-			for j in result.idxs_overlapped:
+			for j in touched:
 				if j <= i:
 					continue
 

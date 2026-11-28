@@ -41,11 +41,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lib-${{ matrix.target.platform }}-${{ matrix.target-type }}
-          # Only the loadable libraries: no .exp/.lib/.pdb, no committed binaries.
+          # Only the loadable libraries: no .exp/.lib/.pdb.
           path: |
-            demo/addons/pcgodot/bin/libflow.${{ matrix.target.platform }}.${{ matrix.target-type }}*.so
-            demo/addons/pcgodot/bin/libflow.${{ matrix.target.platform }}.${{ matrix.target-type }}*.dll
-            demo/addons/pcgodot/bin/libflow.${{ matrix.target.platform }}.${{ matrix.target-type }}.framework/**
+            demo/addons/pcgodot/bin/libpcgodot.*.so
+            demo/addons/pcgodot/bin/libpcgodot.*.dll
+            demo/addons/pcgodot/bin/libpcgodot.*.dylib
           if-no-files-found: error
           retention-days: 7
 
@@ -67,37 +67,21 @@ jobs:
           set -e
           VERSION=$(sed -n 's/^version="\(.*\)"/\1/p' demo/addons/pcgodot/plugin.cfg)
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          mkdir -p package/addons
-          cp -r demo/addons/pcgodot package/addons/pcgodot
+          mkdir -p package/addons/pcgodot
+          # Everything in the addon except the C++ sources and any local build output.
+          rsync -a --exclude native --exclude bin demo/addons/pcgodot/ package/addons/pcgodot/
           OUT=package/addons/pcgodot
-          # The C++ sources and the committed development binaries stay in the repository.
-          rm -rf "$OUT/native" "$OUT/bin"
           mkdir -p "$OUT/bin"
-          cp demo/addons/pcgodot/bin/flow.gdextension.uid "$OUT/bin/"
           # upload-artifact keeps paths relative to the common parent of the
           # matched files, so find the libraries wherever they landed.
-          find libs -type f \( -name '*.so' -o -name '*.dll' \) -exec cp {} "$OUT/bin/" \;
-          for fw in $(find libs -type d -name '*.framework'); do cp -r "$fw" "$OUT/bin/"; done
-          for f in libflow.linux.template_debug.x86_64.so libflow.linux.template_release.x86_64.so \
-                   libflow.windows.template_debug.x86_64.dll libflow.windows.template_release.x86_64.dll \
-                   libflow.macos.template_debug.framework libflow.macos.template_release.framework; do
+          find libs -type f \( -name 'libpcgodot.*.so' -o -name 'libpcgodot.*.dll' -o -name 'libpcgodot.*.dylib' \) -exec cp {} "$OUT/bin/" \;
+          for f in libpcgodot.linux.template_debug.x86_64.so libpcgodot.linux.template_release.x86_64.so \
+                   libpcgodot.windows.template_debug.x86_64.dll libpcgodot.windows.template_release.x86_64.dll \
+                   libpcgodot.macos.template_debug.universal.dylib libpcgodot.macos.template_release.universal.dylib; do
             if [ ! -e "$OUT/bin/$f" ]; then echo "::error::missing library $f"; ls -R libs; exit 1; fi
           done
-          B=res://addons/pcgodot/bin
-          cat > "$OUT/bin/flow.gdextension" <<GDEXT
-          [configuration]
-          entry_symbol = "library_init"
-          compatibility_minimum = "4.4"
-
-          [libraries]
-          linux.debug.x86_64 = "$B/libflow.linux.template_debug.x86_64.so"
-          linux.release.x86_64 = "$B/libflow.linux.template_release.x86_64.so"
-          windows.debug.x86_64 = "$B/libflow.windows.template_debug.x86_64.dll"
-          windows.release.x86_64 = "$B/libflow.windows.template_release.x86_64.dll"
-          macos.debug = "$B/libflow.macos.template_debug.framework"
-          macos.release = "$B/libflow.macos.template_release.framework"
-          GDEXT
-          cat "$OUT/bin/flow.gdextension"
+          python3 tools/make_gdextension.py "$OUT/bin"
+          cat "$OUT/bin/pcgodot.gdextension"
           for f in plugin.cfg LICENSE NOTICE README.md; do test -f "$OUT/$f"; done
 
       - name: Upload package

@@ -9,7 +9,7 @@ class_name DataInspectorTypesTest extends GdUnitTestSuite
 
 const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const INSPECTOR_SCENE := "res://addons/pcgodot/data_inspector.tscn"
-const CellContents = preload("res://addons/pcgodot/visualization/scroll_container.gd").CellContents
+const CellContents = preload("res://addons/pcgodot/visualization/flow_table_grid.gd").Cell
 
 var _nodes : Array = []
 
@@ -229,7 +229,7 @@ func _widget_with(data: FlowData.Data) -> FlowNodeWidget:
 	add_child(widget)
 	return widget
 
-## Draws every column the way DataTableContainer.drawCol does: the column
+## Draws every column the way FlowTableGrid does: the column
 ## callback, then the cell callback for each visible row. Returns the texts.
 func _draw_all_cells(inspector) -> Array:
 	var tv = inspector.tv

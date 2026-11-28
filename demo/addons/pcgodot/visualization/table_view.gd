@@ -10,7 +10,6 @@ var col_widths : Array[ float ] = []
 var style_titles = StyleBoxFlat.new()
 var dragging := false
 
-var separator : PackedScene = preload("res://addons/pcgodot/visualization/draggable_separator.tscn") 
 
 signal cell_clicked( row : int, col : int )
 signal row_double_clicked( row : int )
@@ -43,7 +42,7 @@ func addColumn( text : String, initial_width : int ):
 	if child_count== 0:
 		parent.add_child( lbl )
 	else:
-		var hs := separator.instantiate()
+		var hs := FlowColumnSplitter.new()
 		hs.size.y = 8
 		hs.dragged.connect( splitDragged )
 		parent.add_child( hs )
