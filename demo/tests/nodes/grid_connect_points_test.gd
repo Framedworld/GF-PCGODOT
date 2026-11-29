@@ -1,29 +1,29 @@
 # grid_connect_points_test.gd
 class_name GridConnectPointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GridConnectPointsNode = preload("res://addons/flow_nodes_editor/nodes/grid_connect_points.gd")
-const GridConnectPointsSettings = preload("res://addons/flow_nodes_editor/nodes/grid_connect_points_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GridConnectPointsNode = preload("res://addons/pcgodot/nodes/grid_connect_points.gd")
+const GridConnectPointsSettings = preload("res://addons/pcgodot/nodes/grid_connect_points_settings.gd")
 
-func _make_position_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_position_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _run(input: FlowData.Data, settings: GridConnectPointsNodeSettings) -> GridConnectPointsNode:
+func _run(input: LoomData.Data, settings: GridConnectPointsNodeSettings) -> GridConnectPointsNode:
 	var node = GridConnectPointsNode.new()
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = [input]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: GridConnectPointsNode) -> FlowData.Data:
+func _output(node: GridConnectPointsNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -47,7 +47,7 @@ func test_basic_x_then_z_path() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	var out_positions = pos_stream.container as PackedVector3Array
 	assert_bool(out_positions.size() > 0).is_true()
@@ -62,7 +62,7 @@ func test_z_then_x_axis_order() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	var out_positions = pos_stream.container as PackedVector3Array
 	assert_bool(out_positions.size() > 0).is_true()
 	assert_array(out_positions).contains([Vector3(0, 0, 1)])
@@ -77,7 +77,7 @@ func test_x_then_z_walk_order_intermediate_cells() -> void:
 	var node := _run(_make_position_data(positions), s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	var out_positions = pos_stream.container as PackedVector3Array
 	assert_array(out_positions).contains([Vector3(1, 0, 0)])
 	assert_array(out_positions).contains([Vector3(2, 0, 0)])
@@ -91,7 +91,7 @@ func test_include_input_points_false() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	var out_positions = pos_stream.container as PackedVector3Array
 	assert_bool(out_positions.has(Vector3(0, 0, 0))).is_false()
 	assert_bool(out_positions.has(Vector3(2, 0, 0))).is_true()
@@ -143,7 +143,7 @@ func test_single_point_with_include_input_points() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 	assert_int(out.size()).is_equal(1)
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	var out_positions = pos_stream.container as PackedVector3Array
 	assert_array(out_positions).contains([Vector3(3, 0, 5)])
 
@@ -165,11 +165,11 @@ func test_custom_cell_size() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	var out_positions = pos_stream.container as PackedVector3Array
 	assert_array(out_positions).contains([Vector3(2, 0, 0)])
 	assert_array(out_positions).contains([Vector3(4, 0, 0)])
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	assert_object(size_stream).is_not_null()
 	var size_arr = size_stream.container as PackedVector3Array
 	for i in range(size_arr.size()):
@@ -182,8 +182,8 @@ func test_missing_input_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_input_missing_position_stream_error() -> void:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("some_other", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("some_other", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var s := _default_settings()
 	var node := _run(d, s)
 	assert_str(node.err).is_not_empty()
@@ -200,7 +200,7 @@ func test_collinear_x_path_no_duplicates() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	var out_positions = pos_stream.container as PackedVector3Array
 	assert_int(out_positions.size()).is_equal(6)
 
@@ -214,6 +214,6 @@ func test_y_axis_not_walked() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	var out_positions = pos_stream.container as PackedVector3Array
 	assert_int(out_positions.size()).is_equal(2)

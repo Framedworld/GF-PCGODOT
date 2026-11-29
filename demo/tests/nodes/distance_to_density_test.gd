@@ -1,13 +1,13 @@
 # distance_to_density_test.gd
 class_name DistanceToDensityTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DistanceToDensityNode = preload("res://addons/flow_nodes_editor/nodes/distance_to_density.gd")
-const DistanceToDensitySettings = preload("res://addons/flow_nodes_editor/nodes/distance_to_density_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DistanceToDensityNode = preload("res://addons/pcgodot/nodes/distance_to_density.gd")
+const DistanceToDensitySettings = preload("res://addons/pcgodot/nodes/distance_to_density_settings.gd")
 
-func _make_point_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> DistanceToDensityNode:
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> DistanceToDensityNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -206,8 +206,8 @@ func test_missing_input_sets_error() -> void:
 
 func test_missing_position_stream_sets_error() -> void:
 	var s = DistanceToDensitySettings.new()
-	var d := FlowDataScript.Data.new()
-	d.registerStream("some_other_attr", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("some_other_attr", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -219,9 +219,9 @@ func test_output_preserves_input_streams() -> void:
 	s.min_density = 0.0
 	s.max_density = 1.0
 	s.invert = false
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3(0.0, 0.0, 0.0), Vector3(5.0, 0.0, 0.0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("color", PackedColorArray([Color.RED, Color.BLUE]), FlowDataScript.DataType.Color)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3(0.0, 0.0, 0.0), Vector3(5.0, 0.0, 0.0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("color", PackedColorArray([Color.RED, Color.BLUE]), LoomDataScript.DataType.Color)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)

@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="FlowGraphResource" format=3 uid="uid://dx0lk0atvbqep"]
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3 uid="uid://dx0lk0atvbqep"]
 
 [ext_resource type="PackedScene" uid="uid://cryqu2b13ljmr" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/wall.gltf.glb" id="1_yhwsy"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="2_6i6xu"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_6i6xu"]
 [ext_resource type="PackedScene" uid="uid://uf8w4l67yqe4" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/wall_cracked.gltf.glb" id="2_pmi3q"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="3_gjsxd"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="3_gjsxd"]
 [ext_resource type="PackedScene" uid="uid://cu3gga7dm0tau" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/wall_arched.gltf.glb" id="3_w0xid"]
 [ext_resource type="PackedScene" uid="uid://b712yatb3ml2l" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/wall_window_closed.gltf.glb" id="4_8t357"]
 [ext_resource type="PackedScene" uid="uid://cxiuc7yapm02e" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/wall_broken.gltf.glb" id="5_vu2vv"]

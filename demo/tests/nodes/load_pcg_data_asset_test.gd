@@ -1,9 +1,9 @@
 # load_pcg_data_asset_test.gd
 class_name LoadPcgDataAssetTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const LoadPcgDataAssetNode = preload("res://addons/flow_nodes_editor/nodes/load_pcg_data_asset.gd")
-const LoadPcgDataAssetSettings = preload("res://addons/flow_nodes_editor/nodes/load_pcg_data_asset_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoadPcgDataAssetNode = preload("res://addons/pcgodot/nodes/load_pcg_data_asset.gd")
+const LoadPcgDataAssetSettings = preload("res://addons/pcgodot/nodes/load_pcg_data_asset_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -32,15 +32,15 @@ func _run(settings) -> LoadPcgDataAssetNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -109,7 +109,7 @@ func test_json_array_of_rows_float_column() -> void:
 	assert_int(sx.container.size()).is_equal(2)
 	assert_int(sy.container.size()).is_equal(2)
 	# Float containers (JSON numbers are floats)
-	assert_int(sx.data_type).is_equal(FlowData.DataType.Float)
+	assert_int(sx.data_type).is_equal(LoomData.DataType.Float)
 	assert_float(float(sx.container[0])).is_equal_approx(1.0, 0.001)
 	assert_float(float(sx.container[1])).is_equal_approx(3.0, 0.001)
 
@@ -125,7 +125,7 @@ func test_json_array_of_rows_string_column() -> void:
 	assert_object(out).is_not_null()
 	var stream = out.findStream("name")
 	assert_object(stream).is_not_null()
-	assert_int(stream.data_type).is_equal(FlowData.DataType.String)
+	assert_int(stream.data_type).is_equal(LoomData.DataType.String)
 	assert_int(stream.container.size()).is_equal(2)
 	assert_str(stream.container[0]).is_equal("alpha")
 	assert_str(stream.container[1]).is_equal("beta")
@@ -217,7 +217,7 @@ func test_json_number_always_float_not_int() -> void:
 	var stream = out.findStream("count")
 	assert_object(stream).is_not_null()
 	# JSON numbers parse as float in Godot JSON (per node tooltip)
-	assert_int(stream.data_type).is_equal(FlowData.DataType.Float)
+	assert_int(stream.data_type).is_equal(LoomData.DataType.Float)
 
 func test_source_path_attribute_added_when_enabled() -> void:
 	var json := '[{"v": 1.0}]'
@@ -233,7 +233,7 @@ func test_source_path_attribute_added_when_enabled() -> void:
 	assert_object(out).is_not_null()
 	var sp_stream = out.findStream("source_path")
 	assert_object(sp_stream).is_not_null()
-	assert_int(sp_stream.data_type).is_equal(FlowData.DataType.String)
+	assert_int(sp_stream.data_type).is_equal(LoomData.DataType.String)
 	assert_int(sp_stream.container.size()).is_equal(1)
 	# The recorded path is the filesystem path we passed in
 	assert_str(sp_stream.container[0]).is_equal(path)
@@ -319,38 +319,38 @@ func test_infer_variant_type_bools() -> void:
 	var node = LoadPcgDataAssetNode.new()
 	node.name = "helper_test"
 	var result = node._infer_variant_type([true, false, true])
-	assert_int(result).is_equal(FlowData.DataType.Bool)
+	assert_int(result).is_equal(LoomData.DataType.Bool)
 
 func test_infer_variant_type_ints() -> void:
 	var node = LoadPcgDataAssetNode.new()
 	node.name = "helper_test"
 	var result = node._infer_variant_type([1, 2, 3])
-	assert_int(result).is_equal(FlowData.DataType.Int)
+	assert_int(result).is_equal(LoomData.DataType.Int)
 
 func test_infer_variant_type_floats() -> void:
 	var node = LoadPcgDataAssetNode.new()
 	node.name = "helper_test"
 	var result = node._infer_variant_type([1.0, 2.5, 3.7])
-	assert_int(result).is_equal(FlowData.DataType.Float)
+	assert_int(result).is_equal(LoomData.DataType.Float)
 
 func test_infer_variant_type_vectors() -> void:
 	var node = LoadPcgDataAssetNode.new()
 	node.name = "helper_test"
 	var result = node._infer_variant_type([Vector3(1, 0, 0), Vector3(0, 1, 0)])
-	assert_int(result).is_equal(FlowData.DataType.Vector)
+	assert_int(result).is_equal(LoomData.DataType.Vector)
 
 func test_infer_variant_type_strings() -> void:
 	var node = LoadPcgDataAssetNode.new()
 	node.name = "helper_test"
 	var result = node._infer_variant_type(["hello", "world"])
-	assert_int(result).is_equal(FlowData.DataType.String)
+	assert_int(result).is_equal(LoomData.DataType.String)
 
 func test_infer_variant_type_mixed_becomes_string() -> void:
 	var node = LoadPcgDataAssetNode.new()
 	node.name = "helper_test"
 	# Int and string mixed -> not bool, int, float, or vector -> String
 	var result = node._infer_variant_type([1, "hello"])
-	assert_int(result).is_equal(FlowData.DataType.String)
+	assert_int(result).is_equal(LoomData.DataType.String)
 
 func test_rows_to_data_column_count() -> void:
 	var node = LoadPcgDataAssetNode.new()
@@ -455,11 +455,11 @@ func _reference_infer(node, values : Array) -> int:
 		if t != TYPE_INT: can_int = false
 		if t != TYPE_INT and t != TYPE_FLOAT: can_float = false
 		if not node._as_vector3(value).ok: can_vector = false
-	if can_bool: return FlowData.DataType.Bool
-	if can_int: return FlowData.DataType.Int
-	if can_float: return FlowData.DataType.Float
-	if can_vector: return FlowData.DataType.Vector
-	return FlowData.DataType.String
+	if can_bool: return LoomData.DataType.Bool
+	if can_int: return LoomData.DataType.Int
+	if can_float: return LoomData.DataType.Float
+	if can_vector: return LoomData.DataType.Vector
+	return LoomData.DataType.String
 
 func test_infer_variant_type_mixed_columns_unchanged() -> void:
 	var node = LoadPcgDataAssetNode.new()
@@ -479,18 +479,18 @@ func test_infer_variant_type_mixed_columns_unchanged() -> void:
 		"empty": [],
 	}
 	var expected := {
-		"bools": FlowData.DataType.Bool,
-		"ints": FlowData.DataType.Int,
-		"floats": FlowData.DataType.Float,
-		"vec_strings": FlowData.DataType.Vector,
-		"vec_mixed": FlowData.DataType.Vector,
-		"float_then_vec": FlowData.DataType.String,
-		"vec_then_float": FlowData.DataType.String,
-		"bool_then_int": FlowData.DataType.String,
-		"strings": FlowData.DataType.String,
-		"string_then_vec": FlowData.DataType.String,
-		"all_null": FlowData.DataType.Bool,
-		"empty": FlowData.DataType.Bool,
+		"bools": LoomData.DataType.Bool,
+		"ints": LoomData.DataType.Int,
+		"floats": LoomData.DataType.Float,
+		"vec_strings": LoomData.DataType.Vector,
+		"vec_mixed": LoomData.DataType.Vector,
+		"float_then_vec": LoomData.DataType.String,
+		"vec_then_float": LoomData.DataType.String,
+		"bool_then_int": LoomData.DataType.String,
+		"strings": LoomData.DataType.String,
+		"string_then_vec": LoomData.DataType.String,
+		"all_null": LoomData.DataType.Bool,
+		"empty": LoomData.DataType.Bool,
 	}
 	for name in columns:
 		var got : int = node._infer_variant_type(columns[name])
@@ -517,7 +517,7 @@ func test_second_load_hits_cache() -> void:
 	assert_int(LoadPcgDataAssetNode.cache_hits).is_equal(1)
 	var out2 = _output(second)
 	assert_float(out2.findStream("a").container[0]).is_equal(1.0)
-	assert_int(out2.findStream("p").data_type).is_equal(FlowData.DataType.Vector)
+	assert_int(out2.findStream("p").data_type).is_equal(LoomData.DataType.Vector)
 	assert_str(out2.findStream("tag").container[1]).is_equal("y")
 	assert_object(out2).is_not_same(out1)
 

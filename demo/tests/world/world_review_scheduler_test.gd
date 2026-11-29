@@ -1,5 +1,5 @@
 # world_review_scheduler_test.gd
-# Adversarial review (WP13-R3) of the FlowWorld3D scheduler and manual API:
+# Adversarial review (WP13-R3) of the LoomWorld3D scheduler and manual API:
 # cancelled runs wanted again, radius extremes, budget and concurrency limits,
 # re-entry from signal handlers, freeing the world mid-generation, signal
 # pairing under churn, settings changes before a forced regeneration.
@@ -7,7 +7,7 @@
 # _process itself is under test.
 class_name WorldReviewSchedulerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const Util = preload("res://tests/world/support/world_test_util.gd")
 
@@ -24,7 +24,7 @@ func before_test() -> void:
 
 # Unbounded grid -> 64 level (add_tags) -> 16 level (add_tags), an output on
 # every level; the 16 level consumes the 64 level, which consumes the grid.
-func _graph() -> FlowGraphResource:
+func _graph() -> LoomGraphResource:
 	var b = TestGraph.new()
 	b.node("grid", "grid", {"x": 1, "y": 1, "z": 1})
 	b.node("m64", "grid_size", {"cell_size": 64.0}).node("c64", "add_tags").node("o64", "output", {"name": "coarse"})
@@ -38,8 +38,8 @@ func _clock() -> int:
 	_now += _tick_us
 	return _now
 
-func _world(mode : int = FlowWorld3D.GenerationMode.Runtime, graph : FlowGraphResource = null, bounds : AABB = WB) -> FlowWorld3D:
-	var world := FlowWorld3D.new()
+func _world(mode : int = LoomWorld3D.GenerationMode.Runtime, graph : LoomGraphResource = null, bounds : AABB = WB) -> LoomWorld3D:
+	var world := LoomWorld3D.new()
 	world.graph = graph if graph != null else _graph()
 	world.world_bounds = bounds
 	world.generation_mode = mode
@@ -50,7 +50,7 @@ func _world(mode : int = FlowWorld3D.GenerationMode.Runtime, graph : FlowGraphRe
 	add_child(world)
 	return auto_free(world)
 
-func _settle(world : FlowWorld3D, max_ticks : int = 20000) -> int:
+func _settle(world : LoomWorld3D, max_ticks : int = 20000) -> int:
 	var ticks := 0
 	world.tick()
 	ticks += 1
@@ -61,19 +61,19 @@ func _settle(world : FlowWorld3D, max_ticks : int = 20000) -> int:
 	return ticks
 
 # Every Generated cell really ran: its level's output is there.
-func _assert_generated_cells_have_outputs(world : FlowWorld3D) -> void:
+func _assert_generated_cells_have_outputs(world : LoomWorld3D) -> void:
 	var names := {0: "unbounded", 64: "coarse", 16: "fine"}
-	for key in world.get_cells(FlowWorld3D.CellState.Generated):
+	for key in world.get_cells(LoomWorld3D.CellState.Generated):
 		var outputs := world.get_cell_outputs(key.x, Vector2i(key.y, key.z))
 		var data = outputs.get(names[key.x])
-		assert_bool(data is FlowData.Data and data.size() == 1).override_failure_message("cell %s is Generated but has no '%s' output (%s)" % [key, names[key.x], outputs]).is_true()
+		assert_bool(data is LoomData.Data and data.size() == 1).override_failure_message("cell %s is Generated but has no '%s' output (%s)" % [key, names[key.x], outputs]).is_true()
 
-func _in_flight(world : FlowWorld3D, level : int) -> Array:
-	return Array(world.get_cells(FlowWorld3D.CellState.Generating)).filter(func(k): return k.x == level)
+func _in_flight(world : LoomWorld3D, level : int) -> Array:
+	return Array(world.get_cells(LoomWorld3D.CellState.Generating)).filter(func(k): return k.x == level)
 
 # Two 16 cells in flight, then the source leaves: both runs are cancelled and
 # at most one of them is cleaned up this tick (one unit of work per tick).
-func _cancel_two_in_flight(world : FlowWorld3D) -> Array:
+func _cancel_two_in_flight(world : LoomWorld3D) -> Array:
 	world.max_concurrent_cells = 2
 	world.frame_budget_ms = 0.0
 	_tick_us = 1000
@@ -88,7 +88,7 @@ func _cancel_two_in_flight(world : FlowWorld3D) -> Array:
 	world.tick()
 	var waiting : Array = []
 	for key in in_flight:
-		if world.get_cell_state(key.x, Vector2i(key.y, key.z)) == FlowWorld3D.CellState.CleaningUp:
+		if world.get_cell_state(key.x, Vector2i(key.y, key.z)) == LoomWorld3D.CellState.CleaningUp:
 			waiting.append(key)
 	assert_array(waiting).is_not_empty()
 	return waiting
@@ -99,14 +99,14 @@ func _cancel_two_in_flight(world : FlowWorld3D) -> Array:
 func test_cancelled_cell_wanted_again_is_generated_again() -> void:
 	var world := _world()
 	var generated := {}
-	world.cell_generated.connect(func(level, coord): generated[FlowWorldCell.key_of(level, coord)] = true)
+	world.cell_generated.connect(func(level, coord): generated[LoomWorldCell.key_of(level, coord)] = true)
 	var waiting := _cancel_two_in_flight(world)
 	_sources = [Vector3(8, 0, 8)]
 	world.frame_budget_ms = 4.0
 	_tick_us = 0
 	_settle(world)
 	for key in waiting:
-		assert_int(world.get_cell_state(key.x, Vector2i(key.y, key.z))).is_equal(FlowWorld3D.CellState.Generated)
+		assert_int(world.get_cell_state(key.x, Vector2i(key.y, key.z))).is_equal(LoomWorld3D.CellState.Generated)
 		assert_bool(generated.has(key)).override_failure_message("%s never emitted cell_generated" % key).is_true()
 	_assert_generated_cells_have_outputs(world)
 
@@ -117,8 +117,8 @@ func test_generate_cell_on_a_cancelled_cell_generates_it() -> void:
 	var waiting := _cancel_two_in_flight(world)
 	var key : Vector3i = waiting[0]
 	var outputs := world.generate_cell(key.x, Vector2i(key.y, key.z))
-	assert_bool(outputs.get("fine") is FlowData.Data).override_failure_message("generate_cell returned %s" % outputs).is_true()
-	assert_int(world.get_cell_state(key.x, Vector2i(key.y, key.z))).is_equal(FlowWorld3D.CellState.Generated)
+	assert_bool(outputs.get("fine") is LoomData.Data).override_failure_message("generate_cell returned %s" % outputs).is_true()
+	assert_int(world.get_cell_state(key.x, Vector2i(key.y, key.z))).is_equal(LoomWorld3D.CellState.Generated)
 	assert_object(world.get_cell_component(key.x, Vector2i(key.y, key.z))).is_not_null()
 
 # A very large finite radius means "everything in the world", like INF.
@@ -128,7 +128,7 @@ func test_huge_generation_radius_covers_the_world() -> void:
 		var world := _world()
 		world.generation_radius = {0: 1000.0, 64: radius, 16: 12.0}
 		_settle(world)
-		var coarse := Array(world.get_cells(FlowWorld3D.CellState.Generated)).filter(func(k): return k.x == 64)
+		var coarse := Array(world.get_cells(LoomWorld3D.CellState.Generated)).filter(func(k): return k.x == 64)
 		assert_int(coarse.size()).override_failure_message("radius %s generated %d of 16 coarse cells" % [radius, coarse.size()]).is_equal(16)
 		world.cleanup_all()
 
@@ -139,11 +139,11 @@ func test_runtime_radius_is_capped() -> void:
 	var b = TestGraph.new()
 	b.node("m1", "grid_size", {"cell_size": 1.0}).node("bounds", "get_execution_bounds").node("o", "output", {"name": "fine"})
 	b.link("m1", 0, "bounds", 0).link("bounds", 0, "o", 0)
-	var cap : int = FlowWorld3D.MAX_RUNTIME_CELLS_PER_LEVEL
+	var cap : int = LoomWorld3D.MAX_RUNTIME_CELLS_PER_LEVEL
 	# 40 000 cells in range, then 4e12 (a 2e6 x 2e6 world at grid size 1).
 	for half_extent in [100.0, 1.0e6]:
 		var bounds := AABB(Vector3(-half_extent, -1.0, -half_extent), Vector3(2.0 * half_extent, 2.0, 2.0 * half_extent))
-		var world := _world(FlowWorld3D.GenerationMode.Runtime, b.build(), bounds)
+		var world := _world(LoomWorld3D.GenerationMode.Runtime, b.build(), bounds)
 		world.generation_radius = {1: 5.0e5}
 		_sources = [Vector3(10.5, 0, -20.5)]
 		_tick_us = 1000
@@ -156,14 +156,14 @@ func test_runtime_radius_is_capped() -> void:
 		# are generated first.
 		for dz in range(-2, 3):
 			for dx in range(-2, 3):
-				assert_int(world.get_cell_state(1, Vector2i(10 + dx, -21 + dz))).is_not_equal(FlowWorld3D.CellState.NONE)
+				assert_int(world.get_cell_state(1, Vector2i(10 + dx, -21 + dz))).is_not_equal(LoomWorld3D.CellState.NONE)
 		world.tick()
-		assert_int(world.get_cell_state(1, Vector2i(10, -21))).is_equal(FlowWorld3D.CellState.Generated)
+		assert_int(world.get_cell_state(1, Vector2i(10, -21))).is_equal(LoomWorld3D.CellState.Generated)
 		assert_int(Time.get_ticks_msec() - started).is_less(20000)
 		# A source outside the world still gets the world cells nearest to it.
 		_sources = [Vector3(-half_extent - 1000.0, 0, 0)]
 		world.tick()
-		assert_int(world.get_cell_state(1, Vector2i(int(-half_extent), 0))).is_not_equal(FlowWorld3D.CellState.NONE)
+		assert_int(world.get_cell_state(1, Vector2i(int(-half_extent), 0))).is_not_equal(LoomWorld3D.CellState.NONE)
 		world.cleanup_all()
 		world.free()
 
@@ -178,7 +178,7 @@ func test_degenerate_budget_and_concurrency_settle() -> void:
 			world.max_concurrent_cells = concurrent
 			_tick_us = 1000
 			_settle(world)
-			assert_int(world.get_cells(FlowWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 9)
+			assert_int(world.get_cells(LoomWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 9)
 			_assert_generated_cells_have_outputs(world)
 			world.cleanup_all()
 
@@ -194,12 +194,12 @@ func test_signals_under_churn() -> void:
 	var last := {}
 	var violations := []
 	world.cell_generated.connect(func(level, coord):
-		var k := FlowWorldCell.key_of(level, coord)
+		var k := LoomWorldCell.key_of(level, coord)
 		if last.get(k, "") == "g":
 			violations.append("%s generated twice" % k)
 		last[k] = "g")
 	world.cell_cleaned_up.connect(func(level, coord):
-		last[FlowWorldCell.key_of(level, coord)] = "c")
+		last[LoomWorldCell.key_of(level, coord)] = "c")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234
 	for i in range(600):
@@ -213,7 +213,7 @@ func test_signals_under_churn() -> void:
 	_assert_generated_cells_have_outputs(world)
 	# Exactly the cells the final source wants (plus nothing stale).
 	for key in world.get_cells():
-		assert_int(world.get_cell_state(key.x, Vector2i(key.y, key.z))).is_equal(FlowWorld3D.CellState.Generated)
+		assert_int(world.get_cell_state(key.x, Vector2i(key.y, key.z))).is_equal(LoomWorld3D.CellState.Generated)
 
 # A cell_generated handler may call back into the world.
 func test_reentry_from_cell_generated_handlers() -> void:
@@ -228,7 +228,7 @@ func test_reentry_from_cell_generated_handlers() -> void:
 		elif calls[0] == 6:
 			world.cleanup_cell(64, Vector2i(0, 0)))
 	_settle(world)
-	assert_int(world.get_cell_state(16, Vector2i(-8, -8))).is_equal(FlowWorld3D.CellState.Generated)
+	assert_int(world.get_cell_state(16, Vector2i(-8, -8))).is_equal(LoomWorld3D.CellState.Generated)
 	_assert_generated_cells_have_outputs(world)
 	# Nothing is left generating without a run.
 	for key in world.get_cells():
@@ -238,7 +238,7 @@ func test_reentry_from_cell_generated_handlers() -> void:
 	var world2 := _world()
 	world2.max_concurrent_cells = 2
 	world2.cell_generated.connect(func(_l, _c): world2.cleanup_all(), CONNECT_ONE_SHOT)
-	world2.generation_mode = FlowWorld3D.GenerationMode.OnLoad
+	world2.generation_mode = LoomWorld3D.GenerationMode.OnLoad
 	world2.queue_all()
 	world2.tick()
 	assert_array(world2.get_cells()).is_empty()
@@ -247,10 +247,10 @@ func test_reentry_from_cell_generated_handlers() -> void:
 # Freeing the world while cells are generating cancels the runs, releases
 # their elements and frees every component (pooled ones included).
 func test_freeing_the_world_mid_generation() -> void:
-	var world := FlowWorld3D.new()
+	var world := LoomWorld3D.new()
 	world.graph = _graph()
 	world.world_bounds = WB
-	world.generation_mode = FlowWorld3D.GenerationMode.Runtime
+	world.generation_mode = LoomWorld3D.GenerationMode.Runtime
 	world.generation_radius = {0: 1000.0, 64: 40.0, 16: 12.0}
 	world.clock = _clock
 	world.source_provider = func(): return _sources
@@ -264,7 +264,7 @@ func test_freeing_the_world_mid_generation() -> void:
 	for i in range(30):
 		world.tick()
 	var runs := []
-	for key in world.get_cells(FlowWorld3D.CellState.Generating):
+	for key in world.get_cells(LoomWorld3D.CellState.Generating):
 		runs.append(world.get_cell_component(key.x, Vector2i(key.y, key.z))._cell_run)
 	assert_array(runs).is_not_empty()
 	var comps := []
@@ -288,13 +288,13 @@ func test_forced_regeneration_uses_current_world_settings() -> void:
 	b.node("noise", "attribute_random", {"attribute_name": "r", "random_seed": 3})
 	b.node("o", "output", {"name": "fine"})
 	b.link("m16", 0, "bounds", 0).link("bounds", 0, "fill", 0).link("fill", 0, "noise", 0).link("noise", 0, "o", 0)
-	var graph : FlowGraphResource = b.build()
-	var world := _world(FlowWorld3D.GenerationMode.Manual, graph)
+	var graph : LoomGraphResource = b.build()
+	var world := _world(LoomWorld3D.GenerationMode.Manual, graph)
 	world.seed = 1
 	world.generate_cell(16, Vector2i(0, 0))
 	world.seed = 777
 	world.generate_cell(16, Vector2i(0, 0), true)
-	var fresh := _world(FlowWorld3D.GenerationMode.Manual, graph)
+	var fresh := _world(LoomWorld3D.GenerationMode.Manual, graph)
 	fresh.seed = 777
 	fresh.generate_cell(16, Vector2i(0, 0))
 	var got := Util.rows([world.get_cell_outputs(16, Vector2i(0, 0))["fine"]])
@@ -306,10 +306,10 @@ func test_forced_regeneration_uses_current_world_settings() -> void:
 # After OnLoad has gone idle (and stopped processing), queue_bounds still
 # gets generated by the per-frame driver.
 func test_queue_bounds_after_on_load_went_idle_is_generated() -> void:
-	var world := FlowWorld3D.new()
+	var world := LoomWorld3D.new()
 	world.graph = _graph()
 	world.world_bounds = AABB(Vector3(-32, -8, -32), Vector3(64, 16, 64))
-	world.generation_mode = FlowWorld3D.GenerationMode.OnLoad
+	world.generation_mode = LoomWorld3D.GenerationMode.OnLoad
 	world.source_provider = func(): return []
 	add_child(world)
 	auto_free(world)
@@ -325,7 +325,7 @@ func test_queue_bounds_after_on_load_went_idle_is_generated() -> void:
 		await get_tree().process_frame
 		if not world.is_busy():
 			break
-	assert_int(world.get_cell_state(16, Vector2i(0, 0))).is_equal(FlowWorld3D.CellState.Generated)
+	assert_int(world.get_cell_state(16, Vector2i(0, 0))).is_equal(LoomWorld3D.CellState.Generated)
 
 # Pooled components come back clean: new name and meta, no old content, their
 # own cell, and the pool never holds more than cell_pool_size.
@@ -345,10 +345,10 @@ func test_pool_reuse_resets_components_and_stays_bounded() -> void:
 		max_pool = maxi(max_pool, world.get_pool_size())
 	assert_int(max_pool).is_less_equal(2)
 	assert_int(world.components_reused).is_greater(0)
-	for key in world.get_cells(FlowWorld3D.CellState.Generated):
+	for key in world.get_cells(LoomWorld3D.CellState.Generated):
 		var coord := Vector2i(key.y, key.z)
 		var comp := world.get_cell_component(key.x, coord)
-		assert_str(String(comp.name)).is_equal(FlowWorldGrid.cell_name(key.x, coord))
+		assert_str(String(comp.name)).is_equal(LoomWorldGrid.cell_name(key.x, coord))
 		assert_that(comp.get_meta(&"flow_cell")).is_equal(key)
 		assert_that(comp.last_cell.key()).is_equal(key)
 		assert_object(comp.get_parent()).is_same(world)
@@ -358,10 +358,10 @@ func test_pool_reuse_resets_components_and_stays_bounded() -> void:
 # The Unbounded level has one cell, (0, 0). Every API normalises the
 # coordinate the same way, so a query with another coordinate finds it.
 func test_unbounded_coordinates_are_normalised_everywhere() -> void:
-	var world := _world(FlowWorld3D.GenerationMode.Manual)
+	var world := _world(LoomWorld3D.GenerationMode.Manual)
 	var outputs := world.generate_cell(0, Vector2i(5, -3))
-	assert_bool(outputs.get("unbounded") is FlowData.Data).is_true()
-	assert_int(world.get_cell_state(0, Vector2i(5, -3))).is_equal(FlowWorld3D.CellState.Generated)
+	assert_bool(outputs.get("unbounded") is LoomData.Data).is_true()
+	assert_int(world.get_cell_state(0, Vector2i(5, -3))).is_equal(LoomWorld3D.CellState.Generated)
 	assert_dict(world.get_cell_outputs(0, Vector2i(7, 7))).is_equal(outputs)
 	assert_object(world.get_cell_component(0, Vector2i(1, 0))).is_same(world.get_cell_component(0, Vector2i.ZERO))
 	assert_array(world.get_cells()).is_equal([Vector3i(0, 0, 0)])
@@ -372,7 +372,7 @@ func test_unbounded_coordinates_are_normalised_everywhere() -> void:
 # custom provider may return a freed node.
 func test_sources_freed_or_disabled_mid_run() -> void:
 	var world := _world()
-	var src : FlowGenerationSource = FlowGenerationSource.new()
+	var src : LoomGenerationSource = LoomGenerationSource.new()
 	add_child(src)
 	src.global_position = Vector3(8, 0, 8)
 	world.source_provider = Callable()
@@ -395,7 +395,7 @@ func test_sources_freed_or_disabled_mid_run() -> void:
 	world.source_provider = func(): return provided
 	_tick_us = 0
 	_settle(world)
-	assert_int(world.get_cells(FlowWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 9)
+	assert_int(world.get_cells(LoomWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 9)
 
 # Reparenting the world (or taking it out of the tree for a while) in the
 # middle of generation keeps every cell and finishes the work.
@@ -415,12 +415,12 @@ func test_reparenting_mid_generation() -> void:
 	holder.remove_child(world)
 	add_child(world)
 	_settle(world)
-	assert_int(world.get_cells(FlowWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 9)
+	assert_int(world.get_cells(LoomWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 9)
 	_assert_generated_cells_have_outputs(world)
 	assert_int(world.get_child_count()).is_equal(world.get_cells().size())
 
 # An idle runtime tick must not cost one compiled-graph lookup per cell. A
-# lookup hashes the whole graph data (FlowCompiledGraph.is_valid_for), so
+# lookup hashes the whole graph data (LoomCompiledGraph.is_valid_for), so
 # with a large graph and a few hundred cells an idle frame cost hundreds of
 # lookups. The graph data here is padded so that one lookup is measurable;
 # the idle tick must stay within a few lookups' worth of time, measured in
@@ -433,7 +433,7 @@ func test_idle_tick_does_not_look_up_the_graph_per_cell() -> void:
 		padding.append({"note": "padding %d" % i, "value": i})
 	data["frames"] = padding
 	graph.data = data
-	var world := _world(FlowWorld3D.GenerationMode.Runtime, graph)
+	var world := _world(LoomWorld3D.GenerationMode.Runtime, graph)
 	world.generation_radius = {0: 1000.0, 64: 100.0, 16: 90.0}
 	_settle(world)
 	var cells := world.get_cells().size()
@@ -455,7 +455,7 @@ func test_idle_tick_does_not_look_up_the_graph_per_cell() -> void:
 # Switching generation_mode to Runtime after the world is ready (for example
 # after a loading screen) starts the per-frame scheduler.
 func test_switching_to_runtime_mode_after_ready_starts_the_scheduler() -> void:
-	var world := FlowWorld3D.new()
+	var world := LoomWorld3D.new()
 	world.graph = _graph()
 	world.world_bounds = WB
 	world.generation_radius = {0: 1000.0, 64: 40.0, 16: 12.0}
@@ -464,9 +464,9 @@ func test_switching_to_runtime_mode_after_ready_starts_the_scheduler() -> void:
 	auto_free(world)
 	await get_tree().process_frame
 	assert_array(world.get_cells()).is_empty()
-	world.generation_mode = FlowWorld3D.GenerationMode.Runtime
+	world.generation_mode = LoomWorld3D.GenerationMode.Runtime
 	for i in range(300):
 		await get_tree().process_frame
 		if not world.is_busy() and not world.get_cells().is_empty():
 			break
-	assert_int(world.get_cells(FlowWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 9)
+	assert_int(world.get_cells(LoomWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 9)

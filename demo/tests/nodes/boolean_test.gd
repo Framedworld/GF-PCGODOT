@@ -1,16 +1,16 @@
 # boolean_test.gd
 class_name BooleanTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const BooleanNode = preload("res://addons/flow_nodes_editor/nodes/boolean.gd")
-const BooleanSettings = preload("res://addons/flow_nodes_editor/nodes/boolean_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const BooleanNode = preload("res://addons/pcgodot/nodes/boolean.gd")
+const BooleanSettings = preload("res://addons/pcgodot/nodes/boolean_settings.gd")
 
-func _create_data_with_stream(stream_name: String, values, data_type: int) -> FlowData.Data:
-	var data := FlowDataScript.Data.new()
+func _create_data_with_stream(stream_name: String, values, data_type: int) -> LoomData.Data:
+	var data := LoomDataScript.Data.new()
 	data.registerStream(stream_name, values, data_type)
 	return data
 
-func _run_boolean(in_dataA: FlowData.Data, in_dataB: FlowData.Data, operation: int, in_nameA: String = "A", in_nameB: String = "B", out_name: String = "bool_out", use_constant_b := false, constant_b := false) -> BooleanNode:
+func _run_boolean(in_dataA: LoomData.Data, in_dataB: LoomData.Data, operation: int, in_nameA: String = "A", in_nameB: String = "B", out_name: String = "bool_out", use_constant_b := false, constant_b := false) -> BooleanNode:
 	var node = BooleanNode.new()
 	node.name = "boolean_test_node"
 	node.settings = BooleanSettings.new()
@@ -26,8 +26,8 @@ func _run_boolean(in_dataA: FlowData.Data, in_dataB: FlowData.Data, operation: i
 	node.inputs[0] = in_dataA
 	node.inputs[1] = in_dataB
 	
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy_owner = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy_owner = LoomGraphNode3D.new()
 	ctx.owner = dummy_owner
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -35,7 +35,7 @@ func _run_boolean(in_dataA: FlowData.Data, in_dataB: FlowData.Data, operation: i
 	dummy_owner.free()
 	return node
 
-func _get_output_data(node: BooleanNode) -> FlowData.Data:
+func _get_output_data(node: BooleanNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -44,8 +44,8 @@ func _get_output_data(node: BooleanNode) -> FlowData.Data:
 	return bulk[0]
 
 func test_binary_boolean_ops() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 1, 0, 0]), FlowDataScript.DataType.Bool)
-	var in_dataB = _create_data_with_stream("B", PackedByteArray([1, 0, 1, 0]), FlowDataScript.DataType.Bool)
+	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 1, 0, 0]), LoomDataScript.DataType.Bool)
+	var in_dataB = _create_data_with_stream("B", PackedByteArray([1, 0, 1, 0]), LoomDataScript.DataType.Bool)
 
 	# AND
 	var node = _run_boolean(in_dataA, in_dataB, BooleanSettings.eOperation.And)
@@ -104,7 +104,7 @@ func test_binary_boolean_ops() -> void:
 	assert_array(stream.container).is_equal(PackedByteArray([1, 0, 0, 1]))
 
 func test_unary_boolean_op() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 0]), FlowDataScript.DataType.Bool)
+	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 0]), LoomDataScript.DataType.Bool)
 
 	# NOT
 	var node = _run_boolean(in_dataA, null, BooleanSettings.eOperation.Not)
@@ -114,7 +114,7 @@ func test_unary_boolean_op() -> void:
 	assert_array(stream.container).is_equal(PackedByteArray([0, 1]))
 
 func test_constant_b_logic() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 0]), FlowDataScript.DataType.Bool)
+	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 0]), LoomDataScript.DataType.Bool)
 
 	# AND with constant B = false
 	var node = _run_boolean(in_dataA, null, BooleanSettings.eOperation.And, "A", "B", "bool_out", true, false)
@@ -131,7 +131,7 @@ func test_constant_b_logic() -> void:
 	assert_array(stream.container).is_equal(PackedByteArray([1, 1]))
 
 func test_fallback_literal_b() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 0]), FlowDataScript.DataType.Bool)
+	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 0]), LoomDataScript.DataType.Bool)
 
 	# B is not connected, but in_nameB = "true" (literal fallback)
 	var node = _run_boolean(in_dataA, null, BooleanSettings.eOperation.And, "A", "true")
@@ -149,9 +149,9 @@ func test_fallback_literal_b() -> void:
 
 func test_fallback_same_input_a() -> void:
 	# Single input data holds both streams "A" and "B"
-	var in_dataA := FlowDataScript.Data.new()
-	in_dataA.registerStream("A", PackedByteArray([1, 0]), FlowDataScript.DataType.Bool)
-	in_dataA.registerStream("Other", PackedByteArray([0, 1]), FlowDataScript.DataType.Bool)
+	var in_dataA := LoomDataScript.Data.new()
+	in_dataA.registerStream("A", PackedByteArray([1, 0]), LoomDataScript.DataType.Bool)
+	in_dataA.registerStream("Other", PackedByteArray([0, 1]), LoomDataScript.DataType.Bool)
 
 	# in_nameB is set to "Other", B port not connected. Should read from "Other" stream of A
 	var node = _run_boolean(in_dataA, null, BooleanSettings.eOperation.Or, "A", "Other")
@@ -161,8 +161,8 @@ func test_fallback_same_input_a() -> void:
 	assert_array(stream.container).is_equal(PackedByteArray([1, 1]))
 
 func test_broadcast_and_errors() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 0, 1]), FlowDataScript.DataType.Bool)
-	var in_dataB = _create_data_with_stream("B", PackedByteArray([0]), FlowDataScript.DataType.Bool)
+	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 0, 1]), LoomDataScript.DataType.Bool)
+	var in_dataB = _create_data_with_stream("B", PackedByteArray([0]), LoomDataScript.DataType.Bool)
 
 	# Broadcast B (size 1) AND A (size 3)
 	var node = _run_boolean(in_dataA, in_dataB, BooleanSettings.eOperation.Or)
@@ -172,7 +172,7 @@ func test_broadcast_and_errors() -> void:
 	assert_array(stream.container).is_equal(PackedByteArray([1, 0, 1]))
 
 	# Mismatched sizes (no broadcast)
-	var in_dataB_mismatch = _create_data_with_stream("B", PackedByteArray([0, 0]), FlowDataScript.DataType.Bool)
+	var in_dataB_mismatch = _create_data_with_stream("B", PackedByteArray([0, 0]), LoomDataScript.DataType.Bool)
 	node = _run_boolean(in_dataA, in_dataB_mismatch, BooleanSettings.eOperation.And)
 	assert_str(node.err).contains("Input sizes from A and B don't match")
 

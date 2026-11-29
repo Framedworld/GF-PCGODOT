@@ -11,7 +11,7 @@
 > [COMING_FROM_UNREAL_PCG.md](COMING_FROM_UNREAL_PCG.md); sections below describe the
 > code as it was when reviewed.
 
-Scope: the `flow_nodes_editor` addon at upstream HEAD (`91471c1`), reviewed against
+Scope: the `pcgodot` addon at upstream HEAD (`91471c1`), reviewed against
 Unreal's PCG framework and against how the two production consumers actually drive it:
 
 | Project | Vendored version | Graphs | How it calls the addon |
@@ -48,7 +48,7 @@ Reading the two codebases side by side, the same seven patterns appear in both:
    master graph is the same shape. Only Black Lantern's *style* graphs compose stock
    primitives, and those are described in its own docs as "a second, currently-unused
    styling system".
-6. **Custom nodes live inside the addon folder** (`addons/flow_nodes_editor/nodes/jc_*`,
+6. **Custom nodes live inside the addon folder** (`addons/pcgodot/nodes/jc_*`,
    `bl_*`), so the addon cannot be upgraded by directory replace. Both repos carry
    stray `~libflow...dll` temp files from exactly that kind of copy.
 7. **Graphs are hand- or script-authored `.tres`**, not dock round-trips: synthetic

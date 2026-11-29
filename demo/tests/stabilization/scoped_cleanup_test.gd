@@ -1,10 +1,10 @@
-# WP11 item 8: FlowGraphNode3D.cleanup() finds content outside its own subtree
+# WP11 item 8: LoomGraphNode3D.cleanup() finds content outside its own subtree
 # through the spawn parents of the content it recorded, instead of walking the
 # parent's (or owner's) whole subtree, so a cell's cleanup no longer scans every
 # sibling cell's content.
 class_name ScopedCleanupTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 var _root : Node3D
@@ -14,7 +14,7 @@ func before_test() -> void:
 	_root.name = "World"
 	add_child(_root)
 
-func _graph(spawn_parent_path := "", side := 3) -> FlowGraphResource:
+func _graph(spawn_parent_path := "", side := 3) -> LoomGraphResource:
 	return TestGraph.new() \
 		.node("grid", "grid", {"x": side, "y": 1, "z": side}) \
 		.node("spawn", "spawn_nodes", {"node_class": "Node3D", "spawn_parent_path": spawn_parent_path}) \
@@ -23,8 +23,8 @@ func _graph(spawn_parent_path := "", side := 3) -> FlowGraphResource:
 		.link("spawn", 0, "out", 0) \
 		.build()
 
-func _component(g : FlowGraphResource, parent : Node, component_name : String) -> FlowGraphNode3D:
-	var c := FlowGraphNode3D.new()
+func _component(g : LoomGraphResource, parent : Node, component_name : String) -> LoomGraphNode3D:
+	var c := LoomGraphNode3D.new()
 	c.name = component_name
 	c.generate_on_ready = false
 	c.graph = g
@@ -35,9 +35,9 @@ func _tagged(parent : Node) -> Array:
 	return parent.get_children().filter(func(n): return n.has_meta("flow_owner") and not n.is_queued_for_deletion())
 
 func test_cell_cleanup_does_not_visit_sibling_content() -> void:
-	var cells : Array[FlowGraphNode3D] = []
+	var cells : Array[LoomGraphNode3D] = []
 	for i in range(20):
-		var c := _component(_graph(), _root, "FlowCell_%d" % i)
+		var c := _component(_graph(), _root, "LoomCell_%d" % i)
 		c.generate()
 		cells.append(c)
 	assert_int(_tagged(cells[7]).size()).is_equal(9)
@@ -73,9 +73,9 @@ func test_untracked_content_falls_back_to_the_scene_scan() -> void:
 	shared.name = "Elsewhere"
 	_root.add_child(shared)
 	var c := _component(_graph(), _root, "C")
-	var element : FlowNodeBase = load(FlowNodeRegistry.get_node_script_path("spawn_nodes")).new()
+	var element : LoomNodeBase = load(LoomNodeRegistry.get_node_script_path("spawn_nodes")).new()
 	element.name = "custom"
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = c
 	var manual := Node3D.new()
 	manual.set_meta("flow_owner", element.flowOwnerMeta(ctx))

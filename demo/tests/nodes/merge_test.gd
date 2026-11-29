@@ -1,18 +1,18 @@
 # merge_test.gd
 class_name MergeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MergeNode = preload("res://addons/flow_nodes_editor/nodes/merge.gd")
-const MergeSettings = preload("res://addons/flow_nodes_editor/nodes/merge_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MergeNode = preload("res://addons/pcgodot/nodes/merge.gd")
+const MergeSettings = preload("res://addons/pcgodot/nodes/merge_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
 # Creates a fake source node with pre-populated generated_bulks and adds it to ctx.
 # Returns the fake source node (caller must free it).
-func _make_source_node(data_bulks: Array, ctx: FlowData.EvaluationContext) -> MergeNode:
+func _make_source_node(data_bulks: Array, ctx: LoomData.EvaluationContext) -> MergeNode:
 	var src = MergeNode.new()
 	src.name = "fake_source"
 	src.num_generated_bulks = 0
@@ -30,8 +30,8 @@ func _run_with_bulks(data_bulks: Array) -> Dictionary:
 	node.settings = MergeSettings.new()
 	var empty_deps: Array[Dictionary] = []
 	node.deps = empty_deps
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	ctx.gedit_nodes_by_name = {}
 	ctx.eval_id = 0
@@ -44,14 +44,14 @@ func _run_with_bulks(data_bulks: Array) -> Dictionary:
 	dummy.free()
 	return {"node": node, "src": src}
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
 	return bulk[0]
 
 func test_single_bulk_single_float_stream_passes_through() -> void:
-	var d = _make_data("density", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("density", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	var result = _run_with_bulks([d])
 	var node = result.node
 	var src = result.src
@@ -63,8 +63,8 @@ func test_single_bulk_single_float_stream_passes_through() -> void:
 	assert_array(stream.container).is_equal(PackedFloat32Array([1.0, 2.0, 3.0]))
 
 func test_two_bulks_concatenates_float_streams() -> void:
-	var d1 = _make_data("value", PackedFloat32Array([10.0, 20.0]), FlowDataScript.DataType.Float)
-	var d2 = _make_data("value", PackedFloat32Array([30.0, 40.0]), FlowDataScript.DataType.Float)
+	var d1 = _make_data("value", PackedFloat32Array([10.0, 20.0]), LoomDataScript.DataType.Float)
+	var d2 = _make_data("value", PackedFloat32Array([30.0, 40.0]), LoomDataScript.DataType.Float)
 	var result = _run_with_bulks([d1, d2])
 	var node = result.node
 	var src = result.src
@@ -80,8 +80,8 @@ func test_two_bulks_concatenates_float_streams() -> void:
 	assert_float(stream.container[3]).is_equal(40.0)
 
 func test_two_bulks_concatenates_vector_streams() -> void:
-	var d1 = _make_data("position", PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)]), FlowDataScript.DataType.Vector)
-	var d2 = _make_data("position", PackedVector3Array([Vector3(3, 0, 0), Vector3(4, 0, 0)]), FlowDataScript.DataType.Vector)
+	var d1 = _make_data("position", PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)]), LoomDataScript.DataType.Vector)
+	var d2 = _make_data("position", PackedVector3Array([Vector3(3, 0, 0), Vector3(4, 0, 0)]), LoomDataScript.DataType.Vector)
 	var result = _run_with_bulks([d1, d2])
 	var node = result.node
 	var src = result.src
@@ -94,12 +94,12 @@ func test_two_bulks_concatenates_vector_streams() -> void:
 	assert_array(stream.container).is_equal(PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0), Vector3(3, 0, 0), Vector3(4, 0, 0)]))
 
 func test_two_bulks_with_disjoint_streams_pads_missing_with_default() -> void:
-	var d1 := FlowDataScript.Data.new()
-	d1.registerStream("s1", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
-	d1.registerStream("s2", PackedFloat32Array([10.0, 20.0]), FlowDataScript.DataType.Float)
-	var d2 := FlowDataScript.Data.new()
-	d2.registerStream("s1", PackedFloat32Array([3.0, 4.0]), FlowDataScript.DataType.Float)
-	d2.registerStream("s3", PackedFloat32Array([100.0, 200.0]), FlowDataScript.DataType.Float)
+	var d1 := LoomDataScript.Data.new()
+	d1.registerStream("s1", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
+	d1.registerStream("s2", PackedFloat32Array([10.0, 20.0]), LoomDataScript.DataType.Float)
+	var d2 := LoomDataScript.Data.new()
+	d2.registerStream("s1", PackedFloat32Array([3.0, 4.0]), LoomDataScript.DataType.Float)
+	d2.registerStream("s3", PackedFloat32Array([100.0, 200.0]), LoomDataScript.DataType.Float)
 	var result = _run_with_bulks([d1, d2])
 	var node = result.node
 	var src = result.src
@@ -130,11 +130,11 @@ func test_two_bulks_with_disjoint_streams_pads_missing_with_default() -> void:
 	assert_float(s3.container[3]).is_equal(200.0)
 
 func test_single_bulk_multiple_stream_types() -> void:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("pos", PackedVector3Array([Vector3(1, 2, 3)]), FlowDataScript.DataType.Vector)
-	d.registerStream("density", PackedFloat32Array([0.5]), FlowDataScript.DataType.Float)
-	d.registerStream("color", PackedColorArray([Color(1, 0, 0)]), FlowDataScript.DataType.Color)
-	d.registerStream("id", PackedInt32Array([42]), FlowDataScript.DataType.Int)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("pos", PackedVector3Array([Vector3(1, 2, 3)]), LoomDataScript.DataType.Vector)
+	d.registerStream("density", PackedFloat32Array([0.5]), LoomDataScript.DataType.Float)
+	d.registerStream("color", PackedColorArray([Color(1, 0, 0)]), LoomDataScript.DataType.Color)
+	d.registerStream("id", PackedInt32Array([42]), LoomDataScript.DataType.Int)
 	var result = _run_with_bulks([d])
 	var node = result.node
 	var src = result.src
@@ -156,14 +156,14 @@ func test_single_bulk_multiple_stream_types() -> void:
 	assert_int(id_s.container[0]).is_equal(42)
 
 func test_null_input_bulk_is_skipped_gracefully() -> void:
-	var d = _make_data("value", PackedFloat32Array([5.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([5.0]), LoomDataScript.DataType.Float)
 	var node = MergeNode.new()
 	node.name = "test_merge_null"
 	node.settings = MergeSettings.new()
 	var empty_deps2: Array[Dictionary] = []
 	node.deps = empty_deps2
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	ctx.gedit_nodes_by_name = {}
 	ctx.eval_id = 0
@@ -177,9 +177,9 @@ func test_null_input_bulk_is_skipped_gracefully() -> void:
 	assert_int(out.size()).is_equal(0)
 
 func test_three_bulks_concatenated_correctly() -> void:
-	var d1 = _make_data("x", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
-	var d2 = _make_data("x", PackedFloat32Array([2.0]), FlowDataScript.DataType.Float)
-	var d3 = _make_data("x", PackedFloat32Array([3.0]), FlowDataScript.DataType.Float)
+	var d1 = _make_data("x", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
+	var d2 = _make_data("x", PackedFloat32Array([2.0]), LoomDataScript.DataType.Float)
+	var d3 = _make_data("x", PackedFloat32Array([3.0]), LoomDataScript.DataType.Float)
 	var result = _run_with_bulks([d1, d2, d3])
 	var node = result.node
 	var src = result.src
@@ -192,9 +192,9 @@ func test_three_bulks_concatenated_correctly() -> void:
 	assert_array(stream.container).is_equal(PackedFloat32Array([1.0, 2.0, 3.0]))
 
 func test_type_mismatch_between_bulks_skips_mismatched_values_with_zero_pad() -> void:
-	var d1 = _make_data("score", PackedFloat32Array([9.0, 8.0]), FlowDataScript.DataType.Float)
-	var d2 := FlowDataScript.Data.new()
-	d2.registerStream("score", PackedInt32Array([7, 6]), FlowDataScript.DataType.Int)
+	var d1 = _make_data("score", PackedFloat32Array([9.0, 8.0]), LoomDataScript.DataType.Float)
+	var d2 := LoomDataScript.Data.new()
+	d2.registerStream("score", PackedInt32Array([7, 6]), LoomDataScript.DataType.Int)
 	var result = _run_with_bulks([d1, d2])
 	var node = result.node
 	var src = result.src
@@ -210,10 +210,10 @@ func test_type_mismatch_between_bulks_skips_mismatched_values_with_zero_pad() ->
 	assert_float(stream.container[3]).is_equal(0.0)
 
 func test_empty_data_bulk_produces_empty_streams_with_offsets() -> void:
-	var d1 = _make_data("val", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
-	var d2 := FlowDataScript.Data.new()
-	d2.registerStream("val", PackedFloat32Array(), FlowDataScript.DataType.Float)
-	var d3 = _make_data("val", PackedFloat32Array([5.0]), FlowDataScript.DataType.Float)
+	var d1 = _make_data("val", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
+	var d2 := LoomDataScript.Data.new()
+	d2.registerStream("val", PackedFloat32Array(), LoomDataScript.DataType.Float)
+	var d3 = _make_data("val", PackedFloat32Array([5.0]), LoomDataScript.DataType.Float)
 	var result = _run_with_bulks([d1, d2, d3])
 	var node = result.node
 	var src = result.src
@@ -232,15 +232,15 @@ func test_empty_data_bulk_produces_empty_streams_with_offsets() -> void:
 # streams; otherwise registerStream's length invariant fires a spurious
 # "stream 'x' has N elements but this Data holds M points" warning.
 func _merge_disjoint_columns() -> Dictionary:
-	var d1 := FlowDataScript.Data.new()
-	d1.registerStream("s1", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
-	d1.registerStream("s2", PackedInt32Array([10, 20, 30]), FlowDataScript.DataType.Int)
-	var d2 := FlowDataScript.Data.new()
+	var d1 := LoomDataScript.Data.new()
+	d1.registerStream("s1", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
+	d1.registerStream("s2", PackedInt32Array([10, 20, 30]), LoomDataScript.DataType.Int)
+	var d2 := LoomDataScript.Data.new()
 	# Existing stream first, then two new ones, so the new streams would be
 	# registered after s1 has already grown under the old ordering.
-	d2.registerStream("s1", PackedFloat32Array([4.0, 5.0]), FlowDataScript.DataType.Float)
-	d2.registerStream("s3", PackedStringArray(["a", "b"]), FlowDataScript.DataType.String)
-	d2.registerStream("s4", PackedVector3Array([Vector3.ONE, Vector3.UP]), FlowDataScript.DataType.Vector)
+	d2.registerStream("s1", PackedFloat32Array([4.0, 5.0]), LoomDataScript.DataType.Float)
+	d2.registerStream("s3", PackedStringArray(["a", "b"]), LoomDataScript.DataType.String)
+	d2.registerStream("s4", PackedVector3Array([Vector3.ONE, Vector3.UP]), LoomDataScript.DataType.Vector)
 	return _run_with_bulks([d1, d2])
 
 func test_new_stream_in_later_bulk_emits_no_length_warning() -> void:

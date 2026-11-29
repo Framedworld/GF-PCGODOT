@@ -1,29 +1,29 @@
 # random_color_test.gd
 class_name RandomColorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const RandomColorNode = preload("res://addons/flow_nodes_editor/nodes/random_color.gd")
-const RandomColorSettings = preload("res://addons/flow_nodes_editor/nodes/random_color_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const RandomColorNode = preload("res://addons/pcgodot/nodes/random_color.gd")
+const RandomColorSettings = preload("res://addons/pcgodot/nodes/random_color_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _run(input: FlowData.Data, settings: RandomColorSettings) -> RandomColorNode:
+func _run(input: LoomData.Data, settings: RandomColorSettings) -> RandomColorNode:
 	var node = RandomColorNode.new()
 	node.name = "random_color_test_node"
 	node.settings = settings
 	node.inputs = [input]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: RandomColorNode) -> FlowData.Data:
+func _output(node: RandomColorNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -54,7 +54,7 @@ func _make_settings_hsv(out_name: String = "color", seed: int = 42, h_min: float
 	return s
 
 func test_palette_mode_basic() -> void:
-	var in_data = _make_data("pos", PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("pos", PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0)]), LoomDataScript.DataType.Vector)
 	var s = _make_settings_palette("color", 1234)
 	var node = _run(in_data, s)
 	assert_str(node.err).is_empty()
@@ -66,7 +66,7 @@ func test_palette_mode_basic() -> void:
 
 func test_palette_mode_colors_from_palette() -> void:
 	var pos = PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0), Vector3(3,0,0), Vector3(4,0,0)])
-	var in_data = _make_data("pos", pos, FlowDataScript.DataType.Vector)
+	var in_data = _make_data("pos", pos, LoomDataScript.DataType.Vector)
 	var palette: Array[Color] = [Color(1, 0, 0, 1), Color(0, 1, 0, 1), Color(0, 0, 1, 1)]
 	var s = _make_settings_palette("color", 999)
 	s.palette = palette
@@ -87,7 +87,7 @@ func test_palette_mode_colors_from_palette() -> void:
 
 func test_hsv_mode_values_in_range() -> void:
 	var pos = PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0), Vector3(3,0,0)])
-	var in_data = _make_data("pos", pos, FlowDataScript.DataType.Vector)
+	var in_data = _make_data("pos", pos, LoomDataScript.DataType.Vector)
 	var s = _make_settings_hsv("color", 7777, 0.2, 0.8, 0.3, 0.9, 0.4, 0.95)
 	var node = _run(in_data, s)
 	assert_str(node.err).is_empty()
@@ -101,7 +101,7 @@ func test_hsv_mode_values_in_range() -> void:
 
 func test_hsv_mode_alpha_always_one() -> void:
 	var pos = PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0)])
-	var in_data = _make_data("pos", pos, FlowDataScript.DataType.Vector)
+	var in_data = _make_data("pos", pos, LoomDataScript.DataType.Vector)
 	var s = _make_settings_hsv("color", 1111)
 	var node = _run(in_data, s)
 	assert_str(node.err).is_empty()
@@ -114,7 +114,7 @@ func test_hsv_mode_alpha_always_one() -> void:
 
 func test_deterministic_with_seed() -> void:
 	var pos = PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0)])
-	var in_data1 = _make_data("pos", pos, FlowDataScript.DataType.Vector)
+	var in_data1 = _make_data("pos", pos, LoomDataScript.DataType.Vector)
 	var s1 = _make_settings_hsv("color", 55555)
 	var node1 = _run(in_data1, s1)
 	assert_str(node1.err).is_empty()
@@ -122,7 +122,7 @@ func test_deterministic_with_seed() -> void:
 	var stream1 = out1.findStream("color")
 	var result1 = PackedColorArray(stream1.container)
 
-	var in_data2 = _make_data("pos", pos, FlowDataScript.DataType.Vector)
+	var in_data2 = _make_data("pos", pos, LoomDataScript.DataType.Vector)
 	var s2 = _make_settings_hsv("color", 55555)
 	var node2 = _run(in_data2, s2)
 	assert_str(node2.err).is_empty()
@@ -134,9 +134,9 @@ func test_per_point_seed_stream_deterministic() -> void:
 	var pos = PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0)])
 	var seeds = PackedInt32Array([111, 222, 333])
 
-	var in_data1 = FlowDataScript.Data.new()
-	in_data1.registerStream("pos", pos, FlowDataScript.DataType.Vector)
-	in_data1.registerStream(FlowData.AttrSeed, seeds, FlowDataScript.DataType.Int)
+	var in_data1 = LoomDataScript.Data.new()
+	in_data1.registerStream("pos", pos, LoomDataScript.DataType.Vector)
+	in_data1.registerStream(LoomData.AttrSeed, seeds, LoomDataScript.DataType.Int)
 	var s1 = _make_settings_hsv("color", 9999)
 	var node1 = _run(in_data1, s1)
 	assert_str(node1.err).is_empty()
@@ -144,9 +144,9 @@ func test_per_point_seed_stream_deterministic() -> void:
 	var stream1 = out1.findStream("color")
 	var result1 = PackedColorArray(stream1.container)
 
-	var in_data2 = FlowDataScript.Data.new()
-	in_data2.registerStream("pos", pos, FlowDataScript.DataType.Vector)
-	in_data2.registerStream(FlowData.AttrSeed, seeds, FlowDataScript.DataType.Int)
+	var in_data2 = LoomDataScript.Data.new()
+	in_data2.registerStream("pos", pos, LoomDataScript.DataType.Vector)
+	in_data2.registerStream(LoomData.AttrSeed, seeds, LoomDataScript.DataType.Int)
 	var s2 = _make_settings_hsv("color", 9999)
 	var node2 = _run(in_data2, s2)
 	assert_str(node2.err).is_empty()
@@ -155,7 +155,7 @@ func test_per_point_seed_stream_deterministic() -> void:
 	assert_array(stream2.container).is_equal(result1)
 
 func test_single_point() -> void:
-	var in_data = _make_data("pos", PackedVector3Array([Vector3(0, 0, 0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("pos", PackedVector3Array([Vector3(0, 0, 0)]), LoomDataScript.DataType.Vector)
 	var s = _make_settings_palette("color", 1)
 	var node = _run(in_data, s)
 	assert_str(node.err).is_empty()
@@ -166,9 +166,9 @@ func test_single_point() -> void:
 	assert_int(stream.container.size()).is_equal(1)
 
 func test_preserves_existing_streams() -> void:
-	var in_data = FlowDataScript.Data.new()
-	in_data.registerStream("pos", PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0)]), FlowDataScript.DataType.Vector)
-	in_data.registerStream("weight", PackedFloat32Array([0.5, 0.8]), FlowDataScript.DataType.Float)
+	var in_data = LoomDataScript.Data.new()
+	in_data.registerStream("pos", PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0)]), LoomDataScript.DataType.Vector)
+	in_data.registerStream("weight", PackedFloat32Array([0.5, 0.8]), LoomDataScript.DataType.Float)
 	var s = _make_settings_palette("color", 42)
 	var node = _run(in_data, s)
 	assert_str(node.err).is_empty()
@@ -179,7 +179,7 @@ func test_preserves_existing_streams() -> void:
 	assert_object(out.findStream("color")).is_not_null()
 
 func test_custom_out_name() -> void:
-	var in_data = _make_data("pos", PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("pos", PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0)]), LoomDataScript.DataType.Vector)
 	var s = _make_settings_palette("my_custom_color", 42)
 	var node = _run(in_data, s)
 	assert_str(node.err).is_empty()

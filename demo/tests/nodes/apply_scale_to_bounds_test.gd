@@ -1,10 +1,10 @@
 # apply_scale_to_bounds_test.gd
 class_name ApplyScaleToBoundsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/apply_scale_to_bounds.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/apply_scale_to_bounds_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/apply_scale_to_bounds.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/apply_scale_to_bounds_settings.gd")
 
 func _exec(data, settings = null) -> Dictionary:
 	if settings == null:
@@ -37,8 +37,8 @@ func test_implicit_bounds_keep_world_box_and_reset_scale() -> void:
 func test_asymmetric_bounds_are_scaled_not_recentered() -> void:
 	var d = H.points([Vector3.ZERO])
 	d.getVector3Container("size")[0] = Vector3(2, 3, 1)
-	d.registerStream("bounds_min", PackedVector3Array([Vector3(0, -1, -2)]), FlowDataScript.DataType.Vector)
-	d.registerStream("bounds_max", PackedVector3Array([Vector3(4, 1, 1)]), FlowDataScript.DataType.Vector)
+	d.registerStream("bounds_min", PackedVector3Array([Vector3(0, -1, -2)]), LoomDataScript.DataType.Vector)
+	d.registerStream("bounds_max", PackedVector3Array([Vector3(4, 1, 1)]), LoomDataScript.DataType.Vector)
 	var out = _out(d)
 	assert_vector(out.getVector3Container("bounds_min")[0]).is_equal(Vector3(0, -3, -2))
 	assert_vector(out.getVector3Container("bounds_max")[0]).is_equal(Vector3(8, 3, 1))
@@ -48,18 +48,18 @@ func test_asymmetric_bounds_are_scaled_not_recentered() -> void:
 func test_negative_scale_swaps_min_and_max() -> void:
 	var d = H.points([Vector3.ZERO])
 	d.getVector3Container("size")[0] = Vector3(-2, 1, 1)
-	d.registerStream("bounds_min", PackedVector3Array([Vector3(-1, -1, -1)]), FlowDataScript.DataType.Vector)
-	d.registerStream("bounds_max", PackedVector3Array([Vector3(3, 1, 1)]), FlowDataScript.DataType.Vector)
+	d.registerStream("bounds_min", PackedVector3Array([Vector3(-1, -1, -1)]), LoomDataScript.DataType.Vector)
+	d.registerStream("bounds_max", PackedVector3Array([Vector3(3, 1, 1)]), LoomDataScript.DataType.Vector)
 	var out = _out(d)
 	assert_vector(out.getVector3Container("bounds_min")[0]).is_equal(Vector3(-6, -1, -1))
 	assert_vector(out.getVector3Container("bounds_max")[0]).is_equal(Vector3(2, 1, 1))
 
 func test_broadcast_bounds_and_size() -> void:
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3(5, 0, 0), Vector3(9, 0, 0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("size", PackedVector3Array([Vector3(2, 2, 2)]), FlowDataScript.DataType.Vector)
-	d.registerStream("bounds_min", PackedVector3Array([Vector3(-1, 0, -1)]), FlowDataScript.DataType.Vector)
-	d.registerStream("bounds_max", PackedVector3Array([Vector3(1, 2, 1)]), FlowDataScript.DataType.Vector)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3(5, 0, 0), Vector3(9, 0, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("size", PackedVector3Array([Vector3(2, 2, 2)]), LoomDataScript.DataType.Vector)
+	d.registerStream("bounds_min", PackedVector3Array([Vector3(-1, 0, -1)]), LoomDataScript.DataType.Vector)
+	d.registerStream("bounds_max", PackedVector3Array([Vector3(1, 2, 1)]), LoomDataScript.DataType.Vector)
 	var out = _out(d)
 	var bmin = out.getVector3Container("bounds_min")
 	var bmax = out.getVector3Container("bounds_max")
@@ -81,8 +81,8 @@ func test_reset_scale_off_keeps_size() -> void:
 	assert_vector(out.getVector3Container("bounds_max")[0]).is_equal(Vector3(1, 1, 1))
 
 func test_missing_size_counts_as_unit_scale() -> void:
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var out = _out(d)
 	assert_bool(out.hasStream("size")).is_false()
 	assert_vector(out.getVector3Container("bounds_min")[1]).is_equal(Vector3(-0.5, -0.5, -0.5))

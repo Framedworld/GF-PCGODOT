@@ -17,7 +17,7 @@ extends SceneTree
 ##
 ## FLOW_FP_FILTER: optional substring; only graph paths containing it run.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const GoldenTest = preload("res://tests/golden/golden_graphs_test.gd")
 
 class CaptureLogger extends Logger:
@@ -58,8 +58,8 @@ func _run() -> void:
 			count += _evaluate_scene(path)
 		else:
 			var res = ResourceLoader.load(path)
-			if res is FlowGraphResource:
-				var owner := FlowGraphNode3D.new()
+			if res is LoomGraphResource:
+				var owner := LoomGraphNode3D.new()
 				owner.name = "GoldenOwner"
 				root.add_child(owner)
 				_evaluate(path, res, owner, {})
@@ -76,10 +76,10 @@ func _evaluate_scene(path: String) -> int:
 		return 0
 	var scene_root : Node = packed.instantiate()
 	var flow_nodes := []
-	if scene_root is FlowGraphNode3D:
+	if scene_root is LoomGraphNode3D:
 		flow_nodes.append(scene_root)
 	for n in scene_root.find_children("*", "", true, false):
-		if n is FlowGraphNode3D:
+		if n is LoomGraphNode3D:
 			flow_nodes.append(n)
 	if flow_nodes.is_empty():
 		scene_root.free()
@@ -91,7 +91,7 @@ func _evaluate_scene(path: String) -> int:
 	root.add_child(scene_root)
 	var count := 0
 	for fn in flow_nodes:
-		var graph : FlowGraphResource = graphs[fn]
+		var graph : LoomGraphResource = graphs[fn]
 		fn.graph = graph
 		if graph == null:
 			continue
@@ -102,14 +102,14 @@ func _evaluate_scene(path: String) -> int:
 	return count
 
 
-func _evaluate(key: String, graph: FlowGraphResource, owner: FlowGraphNode3D, inputs: Dictionary) -> void:
-	var ctx := FlowData.EvaluationContext.new()
+func _evaluate(key: String, graph: LoomGraphResource, owner: LoomGraphNode3D, inputs: Dictionary) -> void:
+	var ctx := LoomData.EvaluationContext.new()
 	ctx.owner = owner
 	ctx.eval_id = 0
 	ctx.gedit_nodes_by_name = {}
 	ctx.runtime_params = {}
 	_logger.messages.clear()
-	var executor := FlowExecutor.new()
+	var executor := LoomExecutor.new()
 	if not executor.begin(graph, inputs, ctx, {}, 0):
 		print("%s: begin failed" % key)
 		return
@@ -134,7 +134,7 @@ func _evaluate(key: String, graph: FlowGraphResource, owner: FlowGraphNode3D, in
 
 
 func _data_bytes(data) -> PackedByteArray:
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		return var_to_bytes(str(data))
 	var out := PackedByteArray()
 	for stream_name in data.streams:
@@ -144,7 +144,7 @@ func _data_bytes(data) -> PackedByteArray:
 		if container is Array:
 			var tokens := PackedStringArray()
 			for v in container:
-				tokens.append(FlowNodeIO._snapshot_value_token(v) if v is Object else var_to_str(v))
+				tokens.append(LoomNodeIO._snapshot_value_token(v) if v is Object else var_to_str(v))
 			out.append_array(var_to_bytes(tokens))
 		else:
 			out.append_array(var_to_bytes(container))
@@ -152,7 +152,7 @@ func _data_bytes(data) -> PackedByteArray:
 	for attr_name in data.data_attrs:
 		var rec = data.data_attrs[attr_name]
 		var value = rec.get("value", null) if rec is Dictionary else rec
-		attrs.append("%s=%s" % [attr_name, FlowNodeIO._snapshot_value_token(value) if value is Object else var_to_str(value)])
+		attrs.append("%s=%s" % [attr_name, LoomNodeIO._snapshot_value_token(value) if value is Object else var_to_str(value)])
 	out.append_array(var_to_bytes([data.last_added_stream_name, data.tags, int(data.kind), attrs, data.shape.content_hash() if data.shape != null else 0]))
 	return out
 

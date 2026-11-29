@@ -1,2 +1,8 @@
-# Normalize EOL for all files that Git considers text files.
+# Text files are stored with LF line endings on every platform.
 * text=auto eol=lf
+
+# Binary assets are never converted or diffed as text.
+*.png binary
+*.jpg binary
+*.webp binary
+*.glb binary

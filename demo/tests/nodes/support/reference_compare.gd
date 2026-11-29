@@ -18,7 +18,7 @@ class CaptureLogger extends Logger:
 ## Raw bytes of a Data: stream keys, names, types and containers in order,
 ## last_added_stream_name, tags, kind and data attributes.
 static func data_bytes(data) -> PackedByteArray:
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		return var_to_bytes(str(data))
 	var out := PackedByteArray()
 	for key in data.streams:

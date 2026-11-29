@@ -10,15 +10,15 @@ extends SceneTree
 #   godot --headless --path . --script res://tests/headless_validation.gd
 #
 # Note: this validates that scripts COMPILE and scenes LOAD. Full graph
-# evaluation additionally needs the native GDExtension (GDRTree/GDKdTree) built
+# evaluation additionally needs the native GDExtension (LoomBoxIndex/LoomPointIndex) built
 # for the runner platform; that is covered by the build matrix in ci.yml.
 
 const SCRIPT_ROOTS : Array[String] = [
-	"res://addons/flow_nodes_editor",
+	"res://addons/pcgodot",
 ]
 const SCENE_ROOTS : Array[String] = [
 	"res://demos",
-	"res://scenes",
+	"res://tutorials",
 ]
 
 func _init() -> void:

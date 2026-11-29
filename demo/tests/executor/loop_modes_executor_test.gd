@@ -1,30 +1,30 @@
 # loop_modes_executor_test.gd
 # WP8 (docs/_round2/WP8.md): loop graphs in the executor's threaded mode and
-# with FlowOutputCache give the same results as the sequential uncached run,
+# with LoomOutputCache give the same results as the sequential uncached run,
 # and the loop / subgraph / get_loop_* editor hooks (getMeta, title, port
-# rebuild) follow their new settings through the FlowNodeWidget.
+# rebuild) follow their new settings through the LoomNodeWidget.
 class_name LoopModesExecutorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const LoopSettings = preload("res://addons/flow_nodes_editor/nodes/loop_settings.gd")
+const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
 
 
 func after_test() -> void:
-	FlowOutputCache.clear()
+	LoomOutputCache.clear()
 
 
 ## grid (4 x 4, "group" = index % 3 via math_op) -> three loops over the same
 ## seed-dependent body (Partitions + Collection, Chunks + Merge, Entries over
 ## the partitions) -> outputs.
-func _graph() -> FlowGraphResource:
-	var body : FlowGraphResource = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+func _graph() -> LoomGraphResource:
+	var body : LoomGraphResource = TestGraph.new() \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("rand", "attribute_random", {"attribute_name": "r", "min_value": 0.0, "max_value": 100.0, "random_seed": 3}) \
 		.node("idx", "get_loop_index", {"out_name": "it", "source": 1}) \
 		.node("key", "get_loop_key", {"out_name": "key"}) \
-		.node("w", "add_attribute", {"name": "w", "data_type": FlowData.DataType.Float, "cte_float": 0.0, "bindings": {"cte_float": "iteration_index"}}) \
+		.node("w", "add_attribute", {"name": "w", "data_type": LoomData.DataType.Float, "cte_float": 0.0, "bindings": {"cte_float": "iteration_index"}}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "rand", 0) \
 		.link("rand", 0, "idx", 0) \
@@ -41,7 +41,7 @@ func _graph() -> FlowGraphResource:
 		.node("chunks", "loop", loop_common.merged({"iteration_mode": LoopSettings.IterationMode.Chunks, "chunk_size": 5})) \
 		.node("split", "partition", {"attribute_name": "group"}) \
 		.node("entries", "loop", loop_common.merged({"iteration_mode": LoopSettings.IterationMode.Entries})) \
-		.node("after", "add_attribute", {"name": "after", "data_type": FlowData.DataType.Int, "cte_int": 1}) \
+		.node("after", "add_attribute", {"name": "after", "data_type": LoomData.DataType.Int, "cte_int": 1}) \
 		.node("merge", "merge") \
 		.node("out_parts", "output", {"name": "parts"}) \
 		.node("out_chunks", "output", {"name": "chunks"}) \
@@ -59,16 +59,16 @@ func _graph() -> FlowGraphResource:
 		.link("entries", 0, "out_entries", 0) \
 		.build()
 
-func _eval(graph: FlowGraphResource, seed: int, threaded: bool, cached: bool) -> Dictionary:
-	var ctx := FlowNodeIO.make_context(null, seed, {})
+func _eval(graph: LoomGraphResource, seed: int, threaded: bool, cached: bool) -> Dictionary:
+	var ctx := LoomNodeIO.make_context(null, seed, {})
 	if threaded:
-		ctx.set_meta(FlowExecutor.THREADED_META, true)
+		ctx.set_meta(LoomExecutor.THREADED_META, true)
 	if cached:
-		ctx.set_meta(FlowExecutor.OUTPUT_CACHE_META, true)
-	var result := FlowNodeIO.evaluate_collecting_errors(graph, {}, ctx)
+		ctx.set_meta(LoomExecutor.OUTPUT_CACHE_META, true)
+	var result := LoomNodeIO.evaluate_collecting_errors(graph, {}, ctx)
 	var summary := {}
 	for key in result.outputs:
-		summary[str(key)] = FlowNodeIO.snapshot_summarize_data(result.outputs[key])
+		summary[str(key)] = LoomNodeIO.snapshot_summarize_data(result.outputs[key])
 	summary["__errors"] = result.errors.map(func(e): return e.message)
 	return summary
 
@@ -80,42 +80,42 @@ func test_threaded_and_cached_runs_equal_the_sequential_run() -> void:
 		assert_array(reference["__errors"]).is_empty()
 		assert_int(reference.size()).is_equal(4)
 		assert_dict(_eval(graph, seed, true, false)).is_equal(reference)
-		FlowOutputCache.clear()
+		LoomOutputCache.clear()
 		assert_dict(_eval(graph, seed, false, true)).is_equal(reference)
 		# Warm cache: body nodes hit across iterations and evaluations.
 		assert_dict(_eval(graph, seed, false, true)).is_equal(reference)
-		assert_int(FlowOutputCache.hits).is_greater(0)
+		assert_int(LoomOutputCache.hits).is_greater(0)
 		assert_dict(_eval(graph, seed, true, true)).is_equal(reference)
 
 func test_the_loop_outputs_carry_the_iteration_streams() -> void:
-	var outputs := FlowNodeIO.evaluate(_graph(), {}, 5)
-	assert_array(FlowNodeIO.last_errors).is_empty()
+	var outputs := LoomNodeIO.evaluate(_graph(), {}, 5)
+	assert_array(LoomNodeIO.last_errors).is_empty()
 	# Merge of the Chunks loop: 16 points in 4 chunks (5, 5, 5, 1).
-	var chunks : FlowData.Data = outputs["chunks"]
+	var chunks : LoomData.Data = outputs["chunks"]
 	assert_int(chunks.size()).is_equal(16)
 	assert_array(Array(chunks.findStream("it").container)).is_equal([0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3])
 	assert_array(Array(chunks.findStream("w").container).slice(14)).is_equal([2.0, 3.0])
 	# Entries: three partition entries, keys are entry indices.
-	var entries : FlowData.Data = outputs["entries"]
+	var entries : LoomData.Data = outputs["entries"]
 	assert_int(entries.size()).is_equal(16)
 	assert_array(Array(entries.findStream("key").container).slice(0, 6)).is_equal([0, 0, 0, 0, 0, 0])
 
 
 # --- editor hooks -----------------------------------------------------------------------
 
-func _element(template: String) -> FlowNodeBase:
-	var element : FlowNodeBase = load(FlowNodeRegistry.get_node_script_path(template)).new()
+func _element(template: String) -> LoomNodeBase:
+	var element : LoomNodeBase = load(LoomNodeRegistry.get_node_script_path(template)).new()
 	element.node_template = template
 	element.name = "n_" + template
 	var meta := element.getMeta()
-	element.settings = meta.settings.new() if meta.has("settings") and meta.settings else NodeSettings.new()
+	element.settings = meta.settings.new() if meta.has("settings") and meta.settings else LoomNodeSettings.new()
 	return element
 
-func _body() -> FlowGraphResource:
+func _body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.in_param("acc", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.in_param("acc", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("out", "output", {"name": "result"}) \
 		.node("out_acc", "output", {"name": "acc"}) \
 		.link("in_item", 0, "out", 0) \
@@ -124,7 +124,7 @@ func _body() -> FlowGraphResource:
 func test_loop_widget_follows_mode_settings() -> void:
 	var element := _element("loop")
 	element.settings.graph = _body()
-	var widget := FlowNodeWidget.new()
+	var widget := LoomNodeWidget.new()
 	widget.element = element
 	widget.initFromScript()
 	widget.refreshFromSettings()
@@ -155,10 +155,10 @@ func test_loop_widget_follows_mode_settings() -> void:
 func test_subgraph_widget_rebuilds_ports_for_graph_attribute() -> void:
 	var element := _element("subgraph")
 	element.settings.graph = TestGraph.new() \
-		.in_param("x", FlowData.DataType.Float) \
+		.in_param("x", LoomData.DataType.Float) \
 		.node("out", "output", {"name": "result"}) \
 		.build()
-	var widget := FlowNodeWidget.new()
+	var widget := LoomNodeWidget.new()
 	widget.element = element
 	widget.initFromScript()
 	assert_int(widget.num_in_ports).is_equal(1)
@@ -188,12 +188,12 @@ func test_loop_settings_hide_unused_mode_options() -> void:
 	s.iteration_mode = LoopSettings.IterationMode.Entries
 	assert_bool(visible.call("key_attribute")).is_true()
 	# Hidden options are still saved.
-	assert_bool(FlowNodeIO.resource_to_dict(s).has("partition_attribute")).is_true()
+	assert_bool(LoomNodeIO.resource_to_dict(s).has("partition_attribute")).is_true()
 
 func test_get_loop_widgets_build() -> void:
 	for template in ["get_loop_index", "get_loop_key"]:
 		var element := _element(template)
-		var widget := FlowNodeWidget.new()
+		var widget := LoomNodeWidget.new()
 		widget.element = element
 		widget.initFromScript()
 		widget.refreshFromSettings()
@@ -203,6 +203,6 @@ func test_get_loop_widgets_build() -> void:
 
 func test_traits_of_the_loop_nodes() -> void:
 	for template in ["loop", "subgraph", "get_loop_index", "get_loop_key"]:
-		var traits := FlowNodeTraits.resolve(template)
+		var traits := LoomNodeTraits.resolve(template)
 		assert_bool(traits.main_thread).override_failure_message(template).is_true()
 		assert_bool(traits.cacheable).override_failure_message(template).is_false()

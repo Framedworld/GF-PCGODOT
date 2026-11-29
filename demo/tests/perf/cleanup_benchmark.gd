@@ -1,6 +1,6 @@
 extends SceneTree
 
-## FlowGraphNode3D.cleanup() benchmark (WP11 item 8). A script, not a test:
+## LoomGraphNode3D.cleanup() benchmark (WP11 item 8). A script, not a test:
 ## run from demo/ with
 ##
 ##   godot --headless --path . -s res://tests/perf/cleanup_benchmark.gd
@@ -8,8 +8,8 @@ extends SceneTree
 ## Optional environment: FLOW_BENCH_CELLS (default 200), FLOW_BENCH_POINTS_SIDE
 ## (default 5, so 25 spawned nodes per component).
 ##
-## Scenario: FLOW_BENCH_CELLS FlowGraphNode3D components under one parent (the
-## shape of FlowWorld3D cells), each generating grid -> spawn_nodes (Node3D per
+## Scenario: FLOW_BENCH_CELLS LoomGraphNode3D components under one parent (the
+## shape of LoomWorld3D cells), each generating grid -> spawn_nodes (Node3D per
 ## point) into its own subtree. Then every component is cleaned up in turn and
 ## the total and mean wall time of cleanup() are printed. Before WP11, each
 ## cleanup() also walked the parent's whole subtree (every sibling's content),
@@ -20,7 +20,7 @@ extends SceneTree
 ## total (median 4.95 ms per component); after 24.1 / 24.6 / 25.0 ms total
 ## (median 0.123 ms per component).
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 var _done := false
@@ -34,7 +34,7 @@ func _process(_delta : float) -> bool:
 func _run() -> void:
 	var cells := int(OS.get_environment("FLOW_BENCH_CELLS")) if OS.has_environment("FLOW_BENCH_CELLS") else 200
 	var side := int(OS.get_environment("FLOW_BENCH_POINTS_SIDE")) if OS.has_environment("FLOW_BENCH_POINTS_SIDE") else 5
-	var graph : FlowGraphResource = TestGraph.new() \
+	var graph : LoomGraphResource = TestGraph.new() \
 		.node("grid", "grid", {"x": side, "y": 1, "z": side}) \
 		.node("spawn", "spawn_nodes", {"node_class": "Node3D"}) \
 		.node("out", "output", {"name": "result"}) \
@@ -45,10 +45,10 @@ func _run() -> void:
 	parent.name = "World"
 	root.add_child(parent)
 	current_scene = parent
-	var components : Array[FlowGraphNode3D] = []
+	var components : Array[LoomGraphNode3D] = []
 	for i in range(cells):
-		var c := FlowGraphNode3D.new()
-		c.name = "FlowCell_%d" % i
+		var c := LoomGraphNode3D.new()
+		c.name = "LoomCell_%d" % i
 		c.graph = graph
 		parent.add_child(c)
 		components.append(c)

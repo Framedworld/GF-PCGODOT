@@ -1,13 +1,13 @@
 @tool
-# FROZEN COPY of res://addons/flow_nodes_editor/nodes/difference.gd at commit 17c4524 (before
+# FROZEN COPY of res://addons/pcgodot/nodes/difference.gd at commit 17c4524 (before
 # WP2 spatial data). Loaded lazily (this folder is .gdignore-d, like tests/evaluator/probe_nodes) by
 # tests/spatial/spatial_legacy_paths_test.gd to prove the
 # current node produces byte-identical output for point inputs and default
 # settings. Never edit; never register as a template.
-extends FlowNodeBase
+extends LoomNodeBase
 
-const DifferenceNodeSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
-const BoundsOverlap = preload("res://addons/flow_nodes_editor/bounds_overlap_util.gd")
+const DifferenceNodeSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
+const BoundsOverlap = preload("res://addons/pcgodot/bounds_overlap_util.gd")
 
 func _init():
 	meta_node = {
@@ -24,14 +24,14 @@ func getTitle() -> String:
 	var op_idx = clampi(settings.operation, 0, DifferenceNodeSettings.eOperation.keys().size() - 1)
 	return "Difference (%s)" % DifferenceNodeSettings.eOperation.keys()[op_idx]
 
-func _is_editor_missing_input_context(ctx : FlowData.EvaluationContext) -> bool:
+func _is_editor_missing_input_context(ctx : LoomData.EvaluationContext) -> bool:
 	return is_ownerless_preview(ctx)
 
 func _emit_empty_output() -> void:
-	set_output(0, FlowData.Data.new())
+	set_output(0, LoomData.Data.new())
 
-func _safe_sizes(data : FlowData.Data, expected_size : int, input_label : String) -> Dictionary:
-	var in_sizes = data.getVector3Container(FlowData.AttrSize)
+func _safe_sizes(data : LoomData.Data, expected_size : int, input_label : String) -> Dictionary:
+	var in_sizes = data.getVector3Container(LoomData.AttrSize)
 	var out_sizes := PackedVector3Array()
 
 	if in_sizes.size() == expected_size:
@@ -45,7 +45,7 @@ func _safe_sizes(data : FlowData.Data, expected_size : int, input_label : String
 	else:
 		return {
 			"ok": false,
-			"error": "Input %s has invalid %s size (%d, expected %d or 1)" % [input_label, FlowData.AttrSize, in_sizes.size(), expected_size],
+			"error": "Input %s has invalid %s size (%d, expected %d or 1)" % [input_label, LoomData.AttrSize, in_sizes.size(), expected_size],
 			"sizes": PackedVector3Array()
 		}
 
@@ -68,9 +68,9 @@ func _safe_sizes(data : FlowData.Data, expected_size : int, input_label : String
 # Build broadphase (center, half_extent) from effective bounds so the RTree
 # uses the same AABB as the narrowphase. Falls back to _safe_sizes when no
 # per-point bounds_min/bounds_max streams are present.
-func _broadphase_params(data : FlowData.Data, positions : PackedVector3Array) -> Dictionary:
+func _broadphase_params(data : LoomData.Data, positions : PackedVector3Array) -> Dictionary:
 	var n := positions.size()
-	var has_bounds := data.hasStream(FlowData.AttrBoundsMin) and data.hasStream(FlowData.AttrBoundsMax)
+	var has_bounds := data.hasStream(LoomData.AttrBoundsMin) and data.hasStream(LoomData.AttrBoundsMax)
 	if not has_bounds:
 		var sr := _safe_sizes(data, n, "")
 		if not sr.ok:
@@ -109,7 +109,7 @@ func _sanitize_indices(indices, max_size : int) -> PackedInt32Array:
 	out.sort()
 	return out
 
-func _append_data(out_data : FlowData.Data, in_data : FlowData.Data, offset : int) -> int:
+func _append_data(out_data : LoomData.Data, in_data : LoomData.Data, offset : int) -> int:
 	var in_size = in_data.size()
 	if in_size == 0:
 		return offset
@@ -117,7 +117,7 @@ func _append_data(out_data : FlowData.Data, in_data : FlowData.Data, offset : in
 	for stream_name in in_data.streams:
 		var stream : Dictionary = in_data.streams[stream_name]
 		if not out_data.hasStream(stream_name):
-			var container = FlowData.Data.newContainerOfType(stream.data_type)
+			var container = LoomData.Data.newContainerOfType(stream.data_type)
 			if container == null:
 				setError("Failed to allocate stream '%s'" % stream_name)
 				return -1
@@ -145,8 +145,8 @@ func _append_data(out_data : FlowData.Data, in_data : FlowData.Data, offset : in
 
 	return offset
 
-func _merge_data_sets(data_sets : Array) -> FlowData.Data:
-	var out_data := FlowData.Data.new()
+func _merge_data_sets(data_sets : Array) -> LoomData.Data:
+	var out_data := LoomData.Data.new()
 	var offset = 0
 	for data in data_sets:
 		if data == null:
@@ -162,7 +162,7 @@ func _resolve_union_overlap_source() -> int:
 		return DifferenceNodeSettings.eOverlapSource.FromA if settings.keep_a_on_union_overlap else DifferenceNodeSettings.eOverlapSource.FromB
 	return mode
 
-func _build_overlap_output(mode : int, in_dataA : FlowData.Data, in_dataB : FlowData.Data, a_overlap : PackedInt32Array, b_overlap : PackedInt32Array) -> FlowData.Data:
+func _build_overlap_output(mode : int, in_dataA : LoomData.Data, in_dataB : LoomData.Data, a_overlap : PackedInt32Array, b_overlap : PackedInt32Array) -> LoomData.Data:
 	match mode:
 		DifferenceNodeSettings.eOverlapSource.FromA:
 			return in_dataA.filter(a_overlap)
@@ -176,19 +176,19 @@ func _build_overlap_output(mode : int, in_dataA : FlowData.Data, in_dataB : Flow
 		_:
 			return in_dataA.filter(a_overlap)
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_dataA : FlowData.Data = get_input(0)
-	var in_dataB : FlowData.Data = get_input(1)
+func execute(ctx : LoomData.EvaluationContext):
+	var in_dataA : LoomData.Data = get_input(0)
+	var in_dataB : LoomData.Data = get_input(1)
 
 	if in_dataA == null:
 		if _is_editor_missing_input_context(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input A not found")
 		return
 	if in_dataB == null:
 		if _is_editor_missing_input_context(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input B not found")
 		return
@@ -214,10 +214,10 @@ func execute(ctx : FlowData.EvaluationContext):
 				_emit_empty_output()
 		return
 
-	var posA = in_dataA.getVector3Container(FlowData.AttrPosition)
-	var posB = in_dataB.getVector3Container(FlowData.AttrPosition)
+	var posA = in_dataA.getVector3Container(LoomData.AttrPosition)
+	var posB = in_dataB.getVector3Container(LoomData.AttrPosition)
 	if posA.size() != in_dataA.size() or posB.size() != in_dataB.size():
-		setError("Inputs A/B must provide %s with one entry per point" % FlowData.AttrPosition)
+		setError("Inputs A/B must provide %s with one entry per point" % LoomData.AttrPosition)
 		return
 	for i in range(posA.size()):
 		if not posA[i].is_finite():
@@ -230,7 +230,7 @@ func execute(ctx : FlowData.EvaluationContext):
 
 	# Use effective bounds (bounds_min/bounds_max when present, else size-derived)
 	# for both the broadphase RTree and the narrowphase so they stay consistent.
-	# Convert world AABB [min, max] → (center, half_extent) for GDRTree.add.
+	# Convert world AABB [min, max] → (center, half_extent) for the box index.
 	var bp_a := _broadphase_params(in_dataA, posA)
 	var bp_b := _broadphase_params(in_dataB, posB)
 	if not bp_a.ok:
@@ -240,15 +240,15 @@ func execute(ctx : FlowData.EvaluationContext):
 		setError(bp_b.error)
 		return
 
-	var tA = GDRTree.new()
-	var tB = GDRTree.new()
-	tA.add(bp_a.centers, bp_a.half_extents)
-	tB.add(bp_b.centers, bp_b.half_extents)
+	var tA = LoomAccel.box_index()
+	var tB = LoomAccel.box_index()
+	tA.insert(bp_a.centers, bp_a.half_extents)
+	tB.insert(bp_b.centers, bp_b.half_extents)
 
-	var a_only = _sanitize_indices(tA.overlaps(bp_b.centers, bp_b.half_extents, false).idxs_overlapped, in_dataA.size())
-	var a_overlap = _sanitize_indices(tA.overlaps(bp_b.centers, bp_b.half_extents, true).idxs_overlapped, in_dataA.size())
-	var b_only = _sanitize_indices(tB.overlaps(bp_a.centers, bp_a.half_extents, false).idxs_overlapped, in_dataB.size())
-	var b_overlap = _sanitize_indices(tB.overlaps(bp_a.centers, bp_a.half_extents, true).idxs_overlapped, in_dataB.size())
+	var a_only = _sanitize_indices(tA.query(bp_b.centers, bp_b.half_extents, false), in_dataA.size())
+	var a_overlap = _sanitize_indices(tA.query(bp_b.centers, bp_b.half_extents, true), in_dataA.size())
+	var b_only = _sanitize_indices(tB.query(bp_a.centers, bp_a.half_extents, false), in_dataB.size())
+	var b_overlap = _sanitize_indices(tB.query(bp_a.centers, bp_a.half_extents, true), in_dataB.size())
 
 	# Density-function attenuation only applies to the subtractive operations and
 	# only when not Binary. Binary (the default) preserves the legacy hard-remove
@@ -297,8 +297,8 @@ func execute(ctx : FlowData.EvaluationContext):
 # a narrowphase against the cutter boxes, computes a per-point overlap factor
 # (shaped by the kept point's steepness), and folds it into the `density` stream.
 # Culling is intentionally left to a downstream density_filter.
-func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Array, cutter_data : FlowData.Data, cutter_pos : PackedVector3Array, keep_overlap : PackedInt32Array, density_function : int) -> FlowData.Data:
-	var out_data : FlowData.Data = keep_data.duplicate()
+func _attenuate_difference(keep_data : LoomData.Data, keep_pos : PackedVector3Array, cutter_data : LoomData.Data, cutter_pos : PackedVector3Array, keep_overlap : PackedInt32Array, density_function : int) -> LoomData.Data:
+	var out_data : LoomData.Data = keep_data.duplicate()
 	var n := out_data.size()
 	if n == 0:
 		return out_data
@@ -316,7 +316,7 @@ func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Ar
 
 	# Ensure a density stream exists (missing density = 1.0, UE parity).
 	var densities : PackedFloat32Array
-	var dsrc = out_data.getContainerChecked(FlowData.AttrDensity, FlowData.DataType.Float)
+	var dsrc = out_data.getContainerChecked(LoomData.AttrDensity, LoomData.DataType.Float)
 	if dsrc != null and dsrc.size() == n:
 		densities = PackedFloat32Array(dsrc)
 	else:
@@ -350,7 +350,7 @@ func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Ar
 		var factor : float = BoundsOverlap.shape_factor(best_ratio, steepness[idx])
 		densities[idx] = BoundsOverlap.fold_density(densities[idx], factor, density_function, fn_min, fn_mul, fn_sub)
 
-	var err = out_data.registerStream(FlowData.AttrDensity, densities, FlowData.DataType.Float)
+	var err = out_data.registerStream(LoomData.AttrDensity, densities, LoomData.DataType.Float)
 	if err:
 		setError(err)
 		return out_data

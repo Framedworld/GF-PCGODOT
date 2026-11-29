@@ -16,8 +16,10 @@ export_credentials.cfg
 .mono/
 data_*/
 mono_crash.*.json
-demo/addons/flow_nodes_editor/native/src/*.obj
-demo/addons/flow_nodes_editor/native/src/*.os
+# Native libraries and the generated pcgodot.gdextension are build output (see SConstruct).
+demo/addons/pcgodot/bin/
+demo/addons/pcgodot/native/src/*.obj
+demo/addons/pcgodot/native/src/*.os
 demo/addons/editor_icon_previewer
 
 *.DS_Store
@@ -27,7 +29,6 @@ demo/addons/editor_icon_previewer
 
 # Local editor/tooling state
 .sconsign.dblite
-demo/addons/flow_nodes_editor/bin/~*.TMP
 demo/editor_screenshot.png
 demo/editor_screenshot.png.import
 demo/orchestrator_preview/
@@ -52,19 +53,13 @@ demo/addons/kaykit_dungeon_remastered/**
 !demo/addons/kaykit_dungeon_remastered/Assets/gltf/*.png
 !demo/addons/kaykit_dungeon_remastered/Assets/gltf/*.png.import
 
-# Godot may generate transient imports for documentation screenshots while editing.
-demo/addons/flow_nodes_editor/doc/*.png.import
-demo/addons/flow_nodes_editor/bin/~*.dll
 
 # GdUnit4 test reports (generated on every run)
 demo/reports/
 reports/
 
 # Native build intermediates (link-time artifacts — only the .dll is loaded at runtime)
-demo/addons/flow_nodes_editor/native/src/*.o
-demo/addons/flow_nodes_editor/bin/liblibflow.*.a
-demo/addons/flow_nodes_editor/bin/*.exp
-demo/addons/flow_nodes_editor/bin/*.lib
+demo/addons/pcgodot/native/src/*.o
 # Same artefacts anywhere in the tree (Windows temp copies of a loaded DLL, MSVC
 # import libraries/exports), e.g. when the addon is copied over a running editor.
 ~*.TMP
@@ -74,6 +69,5 @@ demo/addons/flow_nodes_editor/bin/*.lib
 
 # CI builds the Linux GDExtension fresh (only Windows/macOS binaries are shipped);
 # never commit the locally/CI-built Linux library or the godot-cpp build outputs.
-demo/addons/flow_nodes_editor/bin/libflow.linux.*.so
 godot-cpp/bin/
 godot-cpp/gen/

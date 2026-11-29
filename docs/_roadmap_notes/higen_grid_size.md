@@ -14,8 +14,8 @@ Two new files — no edits to any existing file:
 
 | File | Role |
 |---|---|
-| `demo/addons/flow_nodes_editor/nodes/grid_size_settings.gd` | `GridSizeNodeSettings` resource — exports `label` (String) and `cell_size` (float, auto-snapped to nearest power-of-two). Declares the reserved context key constant `CTX_KEY`. |
-| `demo/addons/flow_nodes_editor/nodes/grid_size.gd` | `grid_size` node — category "Control Flow", aliases ["Grid Size", "HiGen", "Partition"]. Pass-through (In → Out, data unchanged). Side-effect: writes `cell_size` onto `ctx.variables` under the reserved key. |
+| `demo/addons/pcgodot/nodes/grid_size_settings.gd` | `GridSizeNodeSettings` resource — exports `label` (String) and `cell_size` (float, auto-snapped to nearest power-of-two). Declares the reserved context key constant `CTX_KEY`. |
+| `demo/addons/pcgodot/nodes/grid_size.gd` | `grid_size` node — category "Control Flow", aliases ["Grid Size", "HiGen", "Partition"]. Pass-through (In → Out, data unchanged). Side-effect: writes `cell_size` onto `ctx.variables` under the reserved key. |
 
 The node is auto-discovered by the registry filename scan (no registry edit
 needed). It evaluates to a no-op from the graph output's perspective — data
@@ -79,7 +79,7 @@ a precise handoff spec for the scheduler worktree.
 
 ### Files to modify
 
-- `demo/addons/flow_nodes_editor/flow_node.gd` — `FlowGraphNode3D` class
+- `demo/addons/pcgodot/flow_node.gd` — `FlowGraphNode3D` class
   (which is actually in `flow_node.gd`; see the `class_name FlowGraphNode3D`
   declaration at the top of that file).
 
@@ -155,7 +155,7 @@ const _GRID_SIZE_CTX_KEY := "__grid_size__cell_size"
 `_make_ctx()` — factors out the ctx construction already in `execute()`:
 ```gdscript
 func _make_ctx() -> FlowData.EvaluationContext:
-    var ctx = load("res://addons/flow_nodes_editor/flow_data.gd").EvaluationContext.new()
+    var ctx = load("res://addons/pcgodot/flow_data.gd").EvaluationContext.new()
     ctx.owner = self
     ctx.eval_id = 0
     ctx.gedit_nodes_by_name = {}

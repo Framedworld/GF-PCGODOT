@@ -5,7 +5,7 @@
 # is printed by tools/conformance_report.gd and kept in docs/_round2/WP9.md.
 class_name NodeConformanceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Harness = preload("res://tests/executor/conformance/conformance_harness.gd")
 const Report = preload("res://tests/executor/conformance/conformance_report.gd")
 const Overrides = preload("res://tests/executor/conformance/conformance_overrides.gd")
@@ -16,9 +16,9 @@ static var _results : Array = []
 
 
 func before() -> void:
-	FlowOutputCache.clear()
+	LoomOutputCache.clear()
 	_results = Report.run_all()
-	FlowOutputCache.clear()
+	LoomOutputCache.clear()
 	# Spawners detach and queue_free what an earlier run spawned; let those go.
 	await get_tree().process_frame
 	await get_tree().process_frame

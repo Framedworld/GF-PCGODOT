@@ -1,11 +1,11 @@
 # world_manual_api_test.gd
-# WP5: FlowWorld3D manual control (generate_all / generate_bounds /
+# WP5: LoomWorld3D manual control (generate_all / generate_bounds /
 # generate_cell / cleanup_cell / cleanup_all / is_busy and signals), cell
 # components, spawned-content ownership and cleanup per cell, pooling,
 # owner-less evaluation of the same graph.
 class_name WorldManualApiTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const Util = preload("res://tests/world/support/world_test_util.gd")
 const OWNER_ERROR := "needs an owner node"
@@ -13,7 +13,7 @@ const OWNER_ERROR := "needs an owner node"
 const WB := AABB(Vector3(-16.0, -4.0, -16.0), Vector3(32.0, 8.0, 32.0))
 
 # Unbounded grid of 8x8 points (step 4), culled per 16 cell, spawned as meshes.
-func _spawn_graph() -> FlowGraphResource:
+func _spawn_graph() -> LoomGraphResource:
 	var b = TestGraph.new()
 	b.node("grid", "grid", {"x": 8, "y": 1, "z": 8, "step": Vector3(4, 1, 4), "origin": Vector3(-14, 0, -14)})
 	b.node("marker", "grid_size", {"cell_size": 16.0}).node("cull", "cull_points_outside_bounds")
@@ -21,7 +21,7 @@ func _spawn_graph() -> FlowGraphResource:
 	b.link("grid", 0, "marker", 0).link("marker", 0, "cull", 0).link("cull", 0, "spawn", 0).link("spawn", 0, "out", 0)
 	return b.build()
 
-func _world() -> FlowWorld3D:
+func _world() -> LoomWorld3D:
 	return auto_free(Util.make_world(self, _spawn_graph(), WB))
 
 func _spawned(comp : Node) -> Array:
@@ -31,7 +31,7 @@ func test_generate_all_creates_one_component_per_cell() -> void:
 	var world := _world()
 	var generated := []
 	var done := [0]
-	world.cell_generated.connect(func(level, coord): generated.append(FlowWorldCell.key_of(level, coord)))
+	world.cell_generated.connect(func(level, coord): generated.append(LoomWorldCell.key_of(level, coord)))
 	world.all_generated.connect(func(): done[0] += 1)
 	world.generate_all()
 	assert_int(done[0]).is_equal(1)
@@ -41,7 +41,7 @@ func test_generate_all_creates_one_component_per_cell() -> void:
 	var names := []
 	for child in world.get_children():
 		names.append(child.name)
-	assert_array(names).contains_exactly_in_any_order(["FlowCell_L0_0_0", "FlowCell_L16_-1_-1", "FlowCell_L16_0_-1", "FlowCell_L16_-1_0", "FlowCell_L16_0_0"])
+	assert_array(names).contains_exactly_in_any_order(["LoomCell_L0_0_0", "LoomCell_L16_-1_-1", "LoomCell_L16_0_-1", "LoomCell_L16_-1_0", "LoomCell_L16_0_0"])
 	assert_bool(world.is_busy()).is_false()
 	# 16 points per cell, each spawned under its own component.
 	for key in generated:
@@ -65,9 +65,9 @@ func test_generate_cell_generates_its_parents_and_reports_outputs() -> void:
 	var world := _world()
 	var outputs := world.generate_cell(16, Vector2i(0, -1))
 	assert_int(outputs["result"].size()).is_equal(16)
-	assert_int(world.get_cell_state(0, Vector2i.ZERO)).is_equal(FlowWorld3D.CellState.Generated)
-	assert_int(world.get_cell_state(16, Vector2i(0, -1))).is_equal(FlowWorld3D.CellState.Generated)
-	assert_int(world.get_cell_state(16, Vector2i(0, 0))).is_equal(FlowWorld3D.CellState.NONE)
+	assert_int(world.get_cell_state(0, Vector2i.ZERO)).is_equal(LoomWorld3D.CellState.Generated)
+	assert_int(world.get_cell_state(16, Vector2i(0, -1))).is_equal(LoomWorld3D.CellState.Generated)
+	assert_int(world.get_cell_state(16, Vector2i(0, 0))).is_equal(LoomWorld3D.CellState.NONE)
 	# A generated cell is returned as is unless forced.
 	var comp := world.get_cell_component(16, Vector2i(0, -1))
 	var count := [0]
@@ -92,7 +92,7 @@ func test_invalid_requests_are_reported() -> void:
 	assert_dict(world.generate_cell(32, Vector2i.ZERO)).is_empty()
 	assert_dict(world.generate_cell(16, Vector2i(5, 5))).is_empty()
 	assert_array(world.get_cells()).is_empty()
-	var empty := FlowWorld3D.new()
+	var empty := LoomWorld3D.new()
 	add_child(empty)
 	empty.generate_all()
 	assert_array(empty.get_cells()).is_empty()
@@ -102,14 +102,14 @@ func test_cleanup_cell_frees_only_its_content_and_pools_the_component() -> void:
 	var world := _world()
 	world.generate_all()
 	var cleaned := []
-	world.cell_cleaned_up.connect(func(level, coord): cleaned.append(FlowWorldCell.key_of(level, coord)))
+	world.cell_cleaned_up.connect(func(level, coord): cleaned.append(LoomWorldCell.key_of(level, coord)))
 	var doomed := world.get_cell_component(16, Vector2i(0, 0))
 	var doomed_content := _spawned(doomed)
 	var survivor := world.get_cell_component(16, Vector2i(-1, 0))
 	var survivor_content := _spawned(survivor)
 	world.cleanup_cell(16, Vector2i(0, 0))
 	assert_array(cleaned).is_equal([Vector3i(16, 0, 0)])
-	assert_int(world.get_cell_state(16, Vector2i(0, 0))).is_equal(FlowWorld3D.CellState.NONE)
+	assert_int(world.get_cell_state(16, Vector2i(0, 0))).is_equal(LoomWorld3D.CellState.NONE)
 	assert_object(doomed.get_parent()).is_null()
 	assert_int(world.get_pool_size()).is_equal(1)
 	assert_int(_spawned(doomed).size()).is_equal(0)
@@ -124,7 +124,7 @@ func test_cleanup_cell_frees_only_its_content_and_pools_the_component() -> void:
 	assert_int(world.components_created).is_equal(created)
 	assert_int(world.components_reused).is_equal(1)
 	assert_object(world.get_cell_component(16, Vector2i(0, 0))).is_same(doomed)
-	assert_str(String(doomed.name)).is_equal("FlowCell_L16_0_0")
+	assert_str(String(doomed.name)).is_equal("LoomCell_L16_0_0")
 	assert_int(_spawned(doomed).size()).is_greater(0)
 
 func test_cleanup_all_and_pool_bound() -> void:
@@ -143,9 +143,9 @@ func test_cleanup_all_and_pool_bound() -> void:
 func test_owner_less_evaluation_of_the_same_graph() -> void:
 	# Outside world generation the cull is a pass-through and the spawner
 	# reports the documented owner error and forwards its input.
-	var outputs := FlowNodeIO.evaluate(_spawn_graph())
+	var outputs := LoomNodeIO.evaluate(_spawn_graph())
 	assert_int(outputs["result"].size()).is_equal(64)
-	var messages := FlowNodeIO.last_errors.map(func(e): return e.message)
+	var messages := LoomNodeIO.last_errors.map(func(e): return e.message)
 	assert_int(messages.size()).is_equal(1)
 	assert_str(messages[0]).contains(OWNER_ERROR)
 

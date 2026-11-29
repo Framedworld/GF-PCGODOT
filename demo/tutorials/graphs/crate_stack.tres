@@ -1,0 +1,120 @@
+[gd_resource type="Resource" script_class="LoomGraphResource" format=4]
+
+[ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="1_0knbe"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="2_wwdim"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_615em"]
+albedo_color = Color(0.72, 0.5, 0.25, 1)
+roughness = 0.9
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_w3o55"]
+_surfaces = [{
+"aabb": AABB(-0.475, 0.025000006, -0.475, 0.95, 0.95000005, 0.95),
+"attribute_data": PackedByteArray("AAAAAAAAAACrqio/AAAAAKuqqj4AAAAAAACAPwAAAAAAAAAAAAAAP6uqKj8AAAA/q6qqPgAAAD8AAIA/AAAAP6uqqj4AAAAAAAAAAAAAAD+rqio/AAAAAKuqqj4AAAA/q6qqPgAAAD8AAAAAAACAP6uqKj8AAAA/q6qqPgAAgD+rqqo+AAAAP6uqKj8AAAA/q6oqPwAAAD8AAIA/AAAAP6uqqj4AAIA/q6oqPwAAgD+rqio/AACAPwAAgD8AAIA/"),
+"format": 34359742487,
+"index_count": 36,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUA"),
+"material": SubResource("StandardMaterial3D_615em"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("MzPzvpqZeT8zM/M+MzPzPpqZeT8zM/O+MzPzPpqZeT8zM/M+MzPzvpqZeT8zM/O+MzPzvtDMzDwzM/M+MzPzPtDMzDwzM/O+MzPzPtDMzDwzM/M+MzPzvtDMzDwzM/O+MzPzPpqZeT8zM/M+MzPzvpqZeT8zM/O+MzPzPpqZeT8zM/O+MzPzvpqZeT8zM/M+MzPzPtDMzDwzM/M+MzPzvtDMzDwzM/O+MzPzPtDMzDwzM/O+MzPzvtDMzDwzM/M+MzPzPpqZeT8zM/M+MzPzvtDMzDwzM/M+MzPzvpqZeT8zM/M+MzPzPtDMzDwzM/M+MzPzPpqZeT8zM/O+MzPzvtDMzDwzM/O+MzPzvpqZeT8zM/O+MzPzPtDMzDwzM/O+/3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+/")
+}]
+
+[sub_resource type="Resource" id="Resource_ieg80"]
+script = ExtResource("1_0knbe")
+name = "points"
+
+[sub_resource type="Resource" id="Resource_nbsvh"]
+script = ExtResource("1_0knbe")
+name = "layers"
+data_type = 1
+cte_int = 2
+
+[resource]
+resource_name = "crate_stack"
+script = ExtResource("2_wwdim")
+data = {
+"frames": [{
+"attached": Array[StringName]([&"id_0001_input"]),
+"name": &"id_0004_comment",
+"position": Vector2(-30, -70),
+"size": Vector2(360, 300),
+"tint_color": Color(0.2, 0.32, 0.5, 1),
+"title": "Inputs come from the graph's parameters (see the parameters list)"
+}, {
+"attached": Array[StringName]([&"id_0002_copy_points"]),
+"name": &"id_0005_comment",
+"position": Vector2(350, -70),
+"size": Vector2(360, 300),
+"tint_color": Color(0.45, 0.3, 0.15, 1),
+"title": "num_copies is bound to the \"layers\" parameter (Common Settings > bindings)"
+}, {
+"attached": Array[StringName]([&"id_0003_spawn_meshes"]),
+"name": &"id_0006_comment",
+"position": Vector2(730, -70),
+"size": Vector2(360, 300),
+"tint_color": Color(0.22, 0.42, 0.28, 1),
+"title": "Spawn"
+}],
+"links": [{
+"from_node": &"id_0001_input",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0002_copy_points",
+"to_port": 0
+}, {
+"from_node": &"id_0002_copy_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0003_spawn_meshes",
+"to_port": 0
+}],
+"min_pos": Vector2(0, 0),
+"nodes": [{
+"args_port": {},
+"name": &"id_0001_input",
+"position": Vector2(0, 0),
+"settings": {
+"data_type": 2,
+"name": "points",
+"random_seed": 1017,
+"title": "Input: points"
+},
+"show_disconnected_inputs": false,
+"template": "input"
+}, {
+"args_port": {},
+"name": &"id_0002_copy_points",
+"position": Vector2(380, 0),
+"settings": {
+"bindings": {
+"num_copies": "layers"
+},
+"mode": 0,
+"num_copies": 2,
+"random_seed": 1034,
+"title": "Copy Points (stack)",
+"translation": Vector3(0, 1, 0)
+},
+"show_disconnected_inputs": false,
+"template": "copy_points"
+}, {
+"args_port": {},
+"name": &"id_0003_spawn_meshes",
+"position": Vector2(760, 0),
+"settings": {
+"mesh": SubResource("ArrayMesh_w3o55"),
+"random_seed": 1051,
+"title": "Spawn Meshes",
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}],
+"type": "flow_graph_nodes",
+"version": 1
+}
+view_zoom = 0.7
+new_name_counter = 7
+in_params = Array[ExtResource("1_0knbe")]([SubResource("Resource_ieg80"), SubResource("Resource_nbsvh")])

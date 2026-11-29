@@ -1,0 +1,13 @@
+PCGODOT
+Copyright 2026 Framedworld
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product is a fork and substantial expansion of Godot Flow
+(https://github.com/yabadabu/godot_flow), copyright Juan Abadia (yabadabu)
+and the Godot Flow contributors, licensed under the Apache License,
+Version 2.0. Portions of the editor, the data model and a number of nodes
+originate from that project.
+
+The native acceleration library (native/src) and the bitmap assets in
+resources/ are original to PCGODOT and bundle no third-party code.

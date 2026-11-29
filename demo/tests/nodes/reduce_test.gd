@@ -1,12 +1,12 @@
 # reduce_test.gd
 class_name ReduceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ReduceNode = preload("res://addons/flow_nodes_editor/nodes/reduce.gd")
-const ReduceSettings = preload("res://addons/flow_nodes_editor/nodes/reduce_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ReduceNode = preload("res://addons/pcgodot/nodes/reduce.gd")
+const ReduceSettings = preload("res://addons/pcgodot/nodes/reduce_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> ReduceNode:
 	node.name = "test_reduce"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -34,7 +34,7 @@ func test_reduce_floats() -> void:
 	s.in_name = "values"
 	s.out_prefix = "values"
 	var node = _run([
-		_make_data("values", PackedFloat32Array([1.0, 3.0, 2.0, 5.0, 4.0]), FlowDataScript.DataType.Float)
+		_make_data("values", PackedFloat32Array([1.0, 3.0, 2.0, 5.0, 4.0]), LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -54,7 +54,7 @@ func test_reduce_ints() -> void:
 	s.in_name = "counts"
 	s.out_prefix = "counts"
 	var node = _run([
-		_make_data("counts", PackedInt32Array([10, 20, 30, 40]), FlowDataScript.DataType.Int)
+		_make_data("counts", PackedInt32Array([10, 20, 30, 40]), LoomDataScript.DataType.Int)
 	], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -78,7 +78,7 @@ func test_reduce_vectors() -> void:
 			Vector3(1.0, 2.0, 3.0),
 			Vector3(3.0, 0.0, 1.0),
 			Vector3(2.0, 4.0, 2.0)
-		]), FlowDataScript.DataType.Vector)
+		]), LoomDataScript.DataType.Vector)
 	], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -107,7 +107,7 @@ func test_single_element_float() -> void:
 	s.in_name = "v"
 	s.out_prefix = "v"
 	var node = _run([
-		_make_data("v", PackedFloat32Array([7.0]), FlowDataScript.DataType.Float)
+		_make_data("v", PackedFloat32Array([7.0]), LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -120,8 +120,8 @@ func test_empty_input_produces_empty_data() -> void:
 	var s = ReduceSettings.new()
 	s.in_name = "vals"
 	s.out_prefix = "vals"
-	var empty_data = FlowDataScript.Data.new()
-	empty_data.registerStream("vals", PackedFloat32Array([]), FlowDataScript.DataType.Float)
+	var empty_data = LoomDataScript.Data.new()
+	empty_data.registerStream("vals", PackedFloat32Array([]), LoomDataScript.DataType.Float)
 	var node = _run([empty_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -132,7 +132,7 @@ func test_out_prefix_default_from_in_name() -> void:
 	var s = ReduceSettings.new()
 	s.in_name = "my_attr"
 	var node = _run([
-		_make_data("my_attr", PackedFloat32Array([2.0, 4.0, 6.0]), FlowDataScript.DataType.Float)
+		_make_data("my_attr", PackedFloat32Array([2.0, 4.0, 6.0]), LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -144,7 +144,7 @@ func test_out_prefix_default_from_in_name() -> void:
 func test_error_missing_in_name() -> void:
 	var s = ReduceSettings.new()
 	var node = _run([
-		_make_data("vals", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+		_make_data("vals", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_not_empty()
 
@@ -158,7 +158,7 @@ func test_error_stream_not_found() -> void:
 	var s = ReduceSettings.new()
 	s.in_name = "nonexistent"
 	var node = _run([
-		_make_data("other", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+		_make_data("other", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_not_empty()
 
@@ -166,6 +166,6 @@ func test_error_unsupported_type_color() -> void:
 	var s = ReduceSettings.new()
 	s.in_name = "colors"
 	var node = _run([
-		_make_data("colors", PackedColorArray([Color.RED, Color.BLUE]), FlowDataScript.DataType.Color)
+		_make_data("colors", PackedColorArray([Color.RED, Color.BLUE]), LoomDataScript.DataType.Color)
 	], s)
 	assert_str(node.err).is_not_empty()

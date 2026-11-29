@@ -1,0 +1,123 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="1_5esih"]
+[ext_resource type="Resource" path="res://tutorials/graphs/crate_stack.tres" id="2_byl8h"]
+[ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="3_ian0u"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="4_n8cy1"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0yegm"]
+albedo_color = Color(0.25, 0.4, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_gkixd"]
+material = SubResource("StandardMaterial3D_0yegm")
+size = Vector2(26, 26)
+
+[sub_resource type="Resource" id="Resource_jy7u4"]
+script = ExtResource("4_n8cy1")
+data = {
+"frames": [{
+"attached": Array[StringName]([&"id_0001_grid", &"id_0002_subgraph", &"id_0003_grid", &"id_0004_subgraph"]),
+"name": &"id_0005_comment",
+"position": Vector2(-30, -70),
+"size": Vector2(740, 664),
+"tint_color": Color(0.2, 0.32, 0.5, 1),
+"title": "One subgraph, used twice"
+}],
+"links": [{
+"from_node": &"id_0001_grid",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0002_subgraph",
+"to_port": 0
+}, {
+"from_node": &"id_0003_grid",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0004_subgraph",
+"to_port": 0
+}],
+"min_pos": Vector2(0, 0),
+"nodes": [{
+"args_port": {},
+"name": &"id_0001_grid",
+"position": Vector2(0, 0),
+"settings": {
+"origin": Vector3(-8, 0, -2.25),
+"random_seed": 1017,
+"step": Vector3(1.5, 1, 1.5),
+"title": "Grid (left)",
+"x": 4,
+"y": 1,
+"z": 4
+},
+"show_disconnected_inputs": false,
+"template": "grid"
+}, {
+"args_port": {},
+"name": &"id_0002_subgraph",
+"position": Vector2(380, 0),
+"settings": {
+"graph": ExtResource("2_byl8h"),
+"param_overrides": {
+"layers": 1
+},
+"random_seed": 1034,
+"title": "Subgraph: crate_stack (layers = 1)"
+},
+"show_disconnected_inputs": false,
+"template": "subgraph"
+}, {
+"args_port": {},
+"name": &"id_0003_grid",
+"position": Vector2(0, 364),
+"settings": {
+"origin": Vector3(3.5, 0, -2.25),
+"random_seed": 1051,
+"step": Vector3(1.5, 1, 1.5),
+"title": "Grid (right)",
+"x": 4,
+"y": 1,
+"z": 4
+},
+"show_disconnected_inputs": false,
+"template": "grid"
+}, {
+"args_port": {},
+"name": &"id_0004_subgraph",
+"position": Vector2(380, 364),
+"settings": {
+"graph": ExtResource("2_byl8h"),
+"param_overrides": {
+"layers": 4
+},
+"random_seed": 1068,
+"title": "Subgraph: crate_stack (layers = 4)"
+},
+"show_disconnected_inputs": false,
+"template": "subgraph"
+}],
+"type": "flow_graph_nodes",
+"version": 1
+}
+view_zoom = 0.7
+new_name_counter = 6
+
+[node name="Tutorial06SubgraphsAndParameters" type="Node3D" unique_id=1464172113]
+editor_description = "Tutorial 6: subgraphs and parameters. tutorials/graphs/crate_stack.tres is a small graph with two parameters, \"points\" and \"layers\". This scene uses it twice with a different \"layers\" override on each Subgraph node. Double-click a Subgraph node to open it."
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=198165733]
+transform = Transform3D(1, 0, 0, 0, 0.87157553, 0.49026126, 0, -0.49026126, 0.87157553, 0, 10, 16)
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=696675002]
+transform = Transform3D(0.81915206, 0.43938506, -0.36868784, 0, 0.64278764, 0.76604444, 0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=72640156]
+mesh = SubResource("PlaneMesh_gkixd")
+
+[node name="PCG" type="Node3D" parent="." unique_id=665303014]
+script = ExtResource("1_5esih")
+graph = SubResource("Resource_jy7u4")
+refresh_inputs = Callable()

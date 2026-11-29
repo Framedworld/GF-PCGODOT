@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # Test fixture: a project-category node that pins its title colour with
 # `meta_node.hue`, so every node of the category shares one colour.
@@ -9,11 +9,11 @@ func _init():
 		"title" : "Ext Fixture Hued",
 		"category" : "My Project",
 		"hue" : 0.62,
-		"settings" : NodeSettings,
+		"settings" : LoomNodeSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Test fixture node with a project category hue.",
 	}
 
-func execute( _ctx : FlowData.EvaluationContext ):
-	set_output(0, FlowData.Data.new())
+func execute( _ctx : LoomData.EvaluationContext ):
+	set_output(0, LoomData.Data.new())

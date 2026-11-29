@@ -4,24 +4,24 @@
 # quality levels, numeric cast limits and merge promotion order.
 class_name R5PointNodesReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const AH = preload("res://tests/attributes/support/node_harness.gd")
-const FilterByIndex = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_index.gd")
-const Sampler = preload("res://addons/flow_nodes_editor/nodes/weighted_point_sampler.gd")
-const Hull = preload("res://addons/flow_nodes_editor/nodes/find_convex_hull_2d.gd")
-const Discard = preload("res://addons/flow_nodes_editor/nodes/discard_points_on_irregular_surface.gd")
-const QualityBranch = preload("res://addons/flow_nodes_editor/nodes/runtime_quality_branch.gd")
-const CreatePoints = preload("res://addons/flow_nodes_editor/nodes/create_points.gd")
-const CastNode = preload("res://addons/flow_nodes_editor/nodes/attribute_cast.gd")
-const CastSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_cast_settings.gd")
-const Ops = preload("res://addons/flow_nodes_editor/attributes/flow_attribute_ops.gd")
-const MergeAttrs = preload("res://addons/flow_nodes_editor/nodes/merge_attributes.gd")
-const MergeAttrsSettings = preload("res://addons/flow_nodes_editor/nodes/merge_attributes_settings.gd")
-const BitwiseNode = preload("res://addons/flow_nodes_editor/nodes/bitwise_op.gd")
-const BitwiseSettings = preload("res://addons/flow_nodes_editor/nodes/bitwise_op_settings.gd")
+const FilterByIndex = preload("res://addons/pcgodot/nodes/filter_data_by_index.gd")
+const Sampler = preload("res://addons/pcgodot/nodes/weighted_point_sampler.gd")
+const Hull = preload("res://addons/pcgodot/nodes/find_convex_hull_2d.gd")
+const Discard = preload("res://addons/pcgodot/nodes/discard_points_on_irregular_surface.gd")
+const QualityBranch = preload("res://addons/pcgodot/nodes/runtime_quality_branch.gd")
+const CreatePoints = preload("res://addons/pcgodot/nodes/create_points.gd")
+const CastNode = preload("res://addons/pcgodot/nodes/attribute_cast.gd")
+const CastSettings = preload("res://addons/pcgodot/nodes/attribute_cast_settings.gd")
+const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
+const MergeAttrs = preload("res://addons/pcgodot/nodes/merge_attributes.gd")
+const MergeAttrsSettings = preload("res://addons/pcgodot/nodes/merge_attributes_settings.gd")
+const BitwiseNode = preload("res://addons/pcgodot/nodes/bitwise_op.gd")
+const BitwiseSettings = preload("res://addons/pcgodot/nodes/bitwise_op_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
 # --- filter_data_by_index ------------------------------------------------------------
 
@@ -49,7 +49,7 @@ func test_index_syntax_edges() -> void:
 
 # --- weighted_point_sampler -------------------------------------------------------------
 
-func _cloud(n: int) -> FlowData.Data:
+func _cloud(n: int) -> LoomData.Data:
 	var positions := []
 	var weights := PackedFloat32Array()
 	for i in range(n):
@@ -140,11 +140,11 @@ func test_unknown_quality_name_falls_back_to_the_project_setting() -> void:
 # --- create_points -----------------------------------------------------------------------
 
 func test_create_points_local_without_owner_is_world_space() -> void:
-	var e := FlowPointEntry.new()
+	var e := LoomPointEntry.new()
 	e.position = Vector3(1, 2, 3)
 	e.rotation = Vector3(0, 45, 0)
 	var s = CreatePointsNodeSettings.new()
-	var entries : Array[FlowPointEntry] = [e]
+	var entries : Array[LoomPointEntry] = [e]
 	s.points = entries
 	s.coordinate_space = CreatePointsNodeSettings.eCoordinateSpace.Local
 	var r = H.exec(CreatePoints, s, [])

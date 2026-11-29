@@ -3,26 +3,26 @@
 # get_bounds and make_bounds (Shape mode). Scenes are built in code, headless.
 class_name SpatialSourceNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spatial/support/spatial_test_support.gd")
 
-const GetSplineData = preload("res://addons/flow_nodes_editor/nodes/get_spline_data.gd")
-const GetSplineDataSettings = preload("res://addons/flow_nodes_editor/nodes/get_spline_data_settings.gd")
-const GetSurfaceData = preload("res://addons/flow_nodes_editor/nodes/get_surface_data.gd")
-const GetSurfaceDataSettings = preload("res://addons/flow_nodes_editor/nodes/get_surface_data_settings.gd")
-const GetVolumeData = preload("res://addons/flow_nodes_editor/nodes/get_volume_data.gd")
-const GetVolumeDataSettings = preload("res://addons/flow_nodes_editor/nodes/get_volume_data_settings.gd")
-const ToPoint = preload("res://addons/flow_nodes_editor/nodes/to_point.gd")
-const ToPointSettings = preload("res://addons/flow_nodes_editor/nodes/to_point_settings.gd")
-const GetBounds = preload("res://addons/flow_nodes_editor/nodes/get_bounds.gd")
-const GetBoundsSettings = preload("res://addons/flow_nodes_editor/nodes/get_bounds_settings.gd")
-const MakeBounds = preload("res://addons/flow_nodes_editor/nodes/make_bounds.gd")
-const MakeBoundsSettings = preload("res://addons/flow_nodes_editor/nodes/make_bounds_settings.gd")
+const GetSplineData = preload("res://addons/pcgodot/nodes/get_spline_data.gd")
+const GetSplineDataSettings = preload("res://addons/pcgodot/nodes/get_spline_data_settings.gd")
+const GetSurfaceData = preload("res://addons/pcgodot/nodes/get_surface_data.gd")
+const GetSurfaceDataSettings = preload("res://addons/pcgodot/nodes/get_surface_data_settings.gd")
+const GetVolumeData = preload("res://addons/pcgodot/nodes/get_volume_data.gd")
+const GetVolumeDataSettings = preload("res://addons/pcgodot/nodes/get_volume_data_settings.gd")
+const ToPoint = preload("res://addons/pcgodot/nodes/to_point.gd")
+const ToPointSettings = preload("res://addons/pcgodot/nodes/to_point_settings.gd")
+const GetBounds = preload("res://addons/pcgodot/nodes/get_bounds.gd")
+const GetBoundsSettings = preload("res://addons/pcgodot/nodes/get_bounds_settings.gd")
+const MakeBounds = preload("res://addons/pcgodot/nodes/make_bounds.gd")
+const MakeBoundsSettings = preload("res://addons/pcgodot/nodes/make_bounds_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	add_child(_owner)
 
 func _grouped(node : Node, group : String, parent : Node = null) -> Node:
@@ -50,8 +50,8 @@ func test_get_spline_data_per_spline() -> void:
 	var outs := S.outputs(node)
 	assert_int(outs.size()).is_equal(2)
 	for d in outs:
-		assert_object(d.shape).is_instanceof(FlowSplineShape)
-		assert_int(d.kind).is_equal(FlowData.Kind.Spline)
+		assert_object(d.shape).is_instanceof(LoomSplineShape)
+		assert_int(d.kind).is_equal(LoomData.Kind.Spline)
 		assert_int(d.size()).is_equal(0)
 		assert_float(d.shape.half_width).is_equal(2.5)
 	assert_float(outs[0].get_data_attr("spline_length")).is_equal_approx(10.0, 1e-3)
@@ -81,7 +81,7 @@ func test_get_spline_data_fingerprint_tracks_curve_edits() -> void:
 	var s = GetSplineDataSettings.new()
 	s.group_name = "roads"
 	var node = S.run(GetSplineData, s, [], _owner)
-	var ctx := FlowDataScript.EvaluationContext.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
 	ctx.owner = _owner
 	var f1 = node.computeSceneFingerprint(ctx)
 	p.curve.add_point(Vector3(20, 0, 0))
@@ -119,8 +119,8 @@ func test_get_surface_data_meshes_and_heightmaps() -> void:
 	var node = S.run(GetSurfaceData, s, [], _owner)
 	var outs := S.outputs(node)
 	assert_int(outs.size()).is_equal(2)
-	assert_object(outs[0].shape).is_instanceof(FlowMeshSurface)
-	assert_object(outs[1].shape).is_instanceof(FlowHeightfieldSurface)
+	assert_object(outs[0].shape).is_instanceof(LoomMeshSurface)
+	assert_object(outs[1].shape).is_instanceof(LoomHeightfieldSurface)
 	assert_float(outs[0].shape.project(Vector3(1, 50, 1)).position.y).is_equal_approx(2.0, 1e-4)
 	assert_float(outs[1].shape.project_vertical(40.5, 0.5).position.y).is_equal_approx(1.5, 1e-4)
 	S.release(node)
@@ -128,8 +128,8 @@ func test_get_surface_data_meshes_and_heightmaps() -> void:
 	node = S.run(GetSurfaceData, s, [], _owner)
 	outs = S.outputs(node)
 	assert_int(outs.size()).is_equal(1)
-	assert_int(outs[0].kind).is_equal(FlowData.Kind.Surface)
-	assert_object(outs[0].shape).is_instanceof(FlowCompositeShape)
+	assert_int(outs[0].kind).is_equal(LoomData.Kind.Surface)
+	assert_object(outs[0].shape).is_instanceof(LoomCompositeShape)
 	assert_int(outs[0].get_data_attr("source_count")).is_equal(2)
 	S.release(node)
 
@@ -146,7 +146,7 @@ func test_get_surface_data_heightmap_image() -> void:
 	var node = S.run(GetSurfaceData, s, [], null)	# no scene needed
 	var d := S.output(node)
 	assert_str(node.err).is_empty()
-	assert_object(d.shape).is_instanceof(FlowHeightfieldSurface)
+	assert_object(d.shape).is_instanceof(LoomHeightfieldSurface)
 	assert_float(d.shape.project(Vector3(1, 0, 0)).position.y).is_equal_approx(7.5, 1e-4)
 	S.release(node)
 	s.heightmap_image = null
@@ -194,7 +194,7 @@ func test_get_volume_data_collision_shapes_area_csg_and_meshes() -> void:
 	var types := outs.map(func(d): return d.shape.get_type_name())
 	assert_array(types).contains(["Box Volume", "Sphere Volume", "Mesh Volume"])
 	var merged_shapes := outs.map(func(d): return d.shape)
-	var u := FlowCompositeShape.union_of(merged_shapes)
+	var u := LoomCompositeShape.union_of(merged_shapes)
 	for probe in [Vector3(0.9, 0, 0), Vector3(11.4, 0, 0), Vector3(20, 0.5, 0), Vector3(30.4, 0, 0), Vector3(41.9, 0, 0), Vector3(50.4, 0, 0)]:
 		assert_float(u.sample_density(probe)).override_failure_message(str(probe)).is_equal(1.0)
 	for probe in [Vector3(1.1, 0, 0), Vector3(5, 0, 0), Vector3(42.1, 0, 0)]:
@@ -203,7 +203,7 @@ func test_get_volume_data_collision_shapes_area_csg_and_meshes() -> void:
 	s.output_mode = GetVolumeDataSettings.eOutputMode.Merged
 	node = S.run(GetVolumeData, s, [], _owner)
 	assert_int(S.outputs(node).size()).is_equal(1)
-	assert_int(S.output(node).kind).is_equal(FlowData.Kind.Volume)
+	assert_int(S.output(node).kind).is_equal(LoomData.Kind.Volume)
 	S.release(node)
 
 func test_get_volume_data_steepness() -> void:
@@ -221,15 +221,15 @@ func test_get_volume_data_steepness() -> void:
 
 func test_to_point_every_kind() -> void:
 	var shapes := [
-		FlowSplineShape.new(S.line_curve(Vector3.ZERO, Vector3(10, 0, 0))),
-		FlowMeshSurface.from_meshes([S.plane_mesh()], [Transform3D.IDENTITY]),
-		FlowBoxVolume.new(Transform3D.IDENTITY, Vector3(2, 2, 2)),
-		FlowCompositeShape.new(FlowSpatial.Op.Intersection, FlowMeshSurface.from_meshes([S.plane_mesh()], [Transform3D.IDENTITY]), FlowSphereVolume.at(Vector3.ZERO, 3.0)),
+		LoomSplineShape.new(S.line_curve(Vector3.ZERO, Vector3(10, 0, 0))),
+		LoomMeshSurface.from_meshes([S.plane_mesh()], [Transform3D.IDENTITY]),
+		LoomBoxVolume.new(Transform3D.IDENTITY, Vector3(2, 2, 2)),
+		LoomCompositeShape.new(LoomSpatial.Op.Intersection, LoomMeshSurface.from_meshes([S.plane_mesh()], [Transform3D.IDENTITY]), LoomSphereVolume.at(Vector3.ZERO, 3.0)),
 	]
 	for shape in shapes:
 		var s = ToPointSettings.new()
 		s.points_per_square_meter = 1.0
-		var input := FlowDataScript.Data.from_shape(shape)
+		var input := LoomDataScript.Data.from_shape(shape)
 		input.tags = PackedStringArray(["keep"])
 		input.set_data_attr("level", 3)
 		var node = S.run(ToPoint, s, [input])
@@ -237,10 +237,10 @@ func test_to_point_every_kind() -> void:
 		assert_str(node.err).is_empty()
 		assert_int(d.size()).override_failure_message(shape.get_type_name()).is_greater(0)
 		assert_object(d.shape).is_null()
-		assert_int(d.kind).is_equal(FlowData.Kind.Points)
+		assert_int(d.kind).is_equal(LoomData.Kind.Points)
 		assert_array(Array(d.tags)).is_equal(["keep"])
 		assert_int(d.get_data_attr("level")).is_equal(3)
-		for p in d.getVector3Container(FlowData.AttrPosition):
+		for p in d.getVector3Container(LoomData.AttrPosition):
 			assert_bool(shape.sample_density(p) > 0.0).is_true()
 		S.release(node)
 
@@ -252,18 +252,18 @@ func test_to_point_passes_points_through_and_reports_caps() -> void:
 	var s = ToPointSettings.new()
 	s.voxel_size = Vector3(0.01, 0.01, 0.01)
 	s.max_candidates = 1000
-	node = S.run(ToPoint, s, [FlowDataScript.Data.from_shape(FlowBoxVolume.new(Transform3D.IDENTITY, Vector3(5, 5, 5)))])
+	node = S.run(ToPoint, s, [LoomDataScript.Data.from_shape(LoomBoxVolume.new(Transform3D.IDENTITY, Vector3(5, 5, 5)))])
 	assert_str(node.err).contains("voxel")
 	S.release(node)
 
 func test_to_point_is_seeded() -> void:
-	var shape := FlowMeshSurface.from_meshes([S.plane_mesh(20.0, 1)], [Transform3D.IDENTITY])
+	var shape := LoomMeshSurface.from_meshes([S.plane_mesh(20.0, 1)], [Transform3D.IDENTITY])
 	var s1 = ToPointSettings.new()
 	var s2 = ToPointSettings.new()
 	s2.random_seed = 777
-	var a = S.run(ToPoint, s1, [FlowDataScript.Data.from_shape(shape)])
-	var b = S.run(ToPoint, s1, [FlowDataScript.Data.from_shape(shape)])
-	var c = S.run(ToPoint, s2, [FlowDataScript.Data.from_shape(shape)])
+	var a = S.run(ToPoint, s1, [LoomDataScript.Data.from_shape(shape)])
+	var b = S.run(ToPoint, s1, [LoomDataScript.Data.from_shape(shape)])
+	var c = S.run(ToPoint, s2, [LoomDataScript.Data.from_shape(shape)])
 	assert_int(S.output(a).content_hash()).is_equal(S.output(b).content_hash())
 	assert_int(S.output(a).content_hash()).is_not_equal(S.output(c).content_hash())
 	for n in [a, b, c]:
@@ -272,12 +272,12 @@ func test_to_point_is_seeded() -> void:
 # --- get_bounds / make_bounds ----------------------------------------------------------------
 
 func test_get_bounds_of_shape_and_points() -> void:
-	var box := FlowBoxVolume.new(Transform3D(Basis.IDENTITY, Vector3(10, 0, 0)), Vector3(1, 2, 3))
-	var node = S.run(GetBounds, GetBoundsSettings.new(), [FlowDataScript.Data.from_shape(box)])
+	var box := LoomBoxVolume.new(Transform3D(Basis.IDENTITY, Vector3(10, 0, 0)), Vector3(1, 2, 3))
+	var node = S.run(GetBounds, GetBoundsSettings.new(), [LoomDataScript.Data.from_shape(box)])
 	var d := S.output(node)
 	assert_int(d.size()).is_equal(1)
-	assert_vector(d.getVector3Container(FlowData.AttrPosition)[0]).is_equal_approx(Vector3(10, 0, 0), Vector3.ONE * 1e-5)
-	assert_vector(d.getVector3Container(FlowData.AttrBoundsMax)[0]).is_equal_approx(Vector3(1, 2, 3), Vector3.ONE * 1e-5)
+	assert_vector(d.getVector3Container(LoomData.AttrPosition)[0]).is_equal_approx(Vector3(10, 0, 0), Vector3.ONE * 1e-5)
+	assert_vector(d.getVector3Container(LoomData.AttrBoundsMax)[0]).is_equal_approx(Vector3(1, 2, 3), Vector3.ONE * 1e-5)
 	assert_vector(d.get_data_attr("bounds_min")).is_equal_approx(Vector3(9, -2, -3), Vector3.ONE * 1e-5)
 	S.release(node)
 	node = S.run(GetBounds, GetBoundsSettings.new(), [S.points([Vector3(0, 0, 0), Vector3(4, 0, 0)])])
@@ -286,7 +286,7 @@ func test_get_bounds_of_shape_and_points() -> void:
 	var s = GetBoundsSettings.new()
 	s.output_mode = GetBoundsSettings.eOutputMode.Shape
 	node = S.run(GetBounds, s, [S.points([Vector3(0, 0, 0), Vector3(4, 0, 0)])])
-	assert_object(S.output(node).shape).is_instanceof(FlowBoxVolume)
+	assert_object(S.output(node).shape).is_instanceof(LoomBoxVolume)
 	assert_float(S.output(node).shape.sample_density(Vector3(2, 0, 0))).is_equal(1.0)
 	S.release(node)
 
@@ -298,7 +298,7 @@ func test_make_bounds_shape_mode() -> void:
 	var node = S.run(MakeBounds, s, [])
 	var d := S.output(node)
 	assert_int(d.size()).is_equal(0)
-	assert_int(d.kind).is_equal(FlowData.Kind.Volume)
+	assert_int(d.kind).is_equal(LoomData.Kind.Volume)
 	assert_float(d.shape.sample_density(Vector3(2.9, 0, 0))).is_equal(1.0)
 	assert_float(d.shape.sample_density(Vector3(3.1, 0, 0))).is_equal(0.0)
 	S.release(node)

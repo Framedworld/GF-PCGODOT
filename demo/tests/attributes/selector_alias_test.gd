@@ -1,14 +1,14 @@
 # selector_alias_test.gd
-# UE-style $Name selector aliases in FlowData.Data.findStream / registerStream.
+# UE-style $Name selector aliases in LoomData.Data.findStream / registerStream.
 # Aliases only add names: every pre-existing selector must resolve exactly as
 # before (checked at the end against a fixed set of selectors).
 class_name SelectorAliasTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
-func _points() -> FlowData.Data:
-	var D = FlowDataScript.DataType
-	var d := FlowDataScript.Data.new()
+func _points() -> LoomData.Data:
+	var D = LoomDataScript.DataType
+	var d := LoomDataScript.Data.new()
 	d.registerStream("position", PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), D.Vector)
 	d.registerStream("rotation", PackedVector3Array([Vector3(0, 90, 0), Vector3(10, 20, 30)]), D.Vector)
 	d.registerStream("size", PackedVector3Array([Vector3(2, 2, 2), Vector3(1, 3, 1)]), D.Vector)
@@ -21,7 +21,7 @@ func _points() -> FlowData.Data:
 	d.registerStream("custom", PackedFloat32Array([3.0, 4.0]), D.Float)
 	return d
 
-func _same(d: FlowData.Data, alias: String, canonical: String) -> void:
+func _same(d: LoomData.Data, alias: String, canonical: String) -> void:
 	var a = d.findStream(alias)
 	var c = d.findStream(canonical)
 	assert_object(a).override_failure_message("%s did not resolve" % alias).is_not_null()
@@ -57,27 +57,27 @@ func test_alias_helpers_used_by_value_readers() -> void:
 
 func test_writing_through_an_alias_writes_the_canonical_stream() -> void:
 	var d := _points()
-	assert_that(d.registerStream("$Density", PackedFloat32Array([0.1, 0.2]), FlowDataScript.DataType.Float)).is_null()
+	assert_that(d.registerStream("$Density", PackedFloat32Array([0.1, 0.2]), LoomDataScript.DataType.Float)).is_null()
 	assert_float(d.findStream("density").container[1]).is_equal_approx(0.2, 1e-6)
 	assert_bool(d.hasStream("$Density")).is_false()
 	# Canonical typing still applies through the alias.
-	assert_that(d.registerStream("$Density", PackedVector3Array([Vector3.ONE, Vector3.ONE]), FlowDataScript.DataType.Vector)).is_not_null()
+	assert_that(d.registerStream("$Density", PackedVector3Array([Vector3.ONE, Vector3.ONE]), LoomDataScript.DataType.Vector)).is_not_null()
 
 func test_a_literal_dollar_stream_wins_over_the_alias() -> void:
 	var d := _points()
-	d.registerStream("$Density", PackedFloat32Array([42.0, 43.0]), FlowDataScript.DataType.Float)
+	d.registerStream("$Density", PackedFloat32Array([42.0, 43.0]), LoomDataScript.DataType.Float)
 	# registerStream translated it to density (no literal stream existed yet)...
 	assert_float(d.findStream("density").container[0]).is_equal(42.0)
 	# ...but a stream that literally carries the name keeps resolving to itself.
-	d.streams["$Seed"] = { "name": "$Seed", "data_type": FlowDataScript.DataType.Float, "container": PackedFloat32Array([1.0, 2.0]) }
-	assert_int(d.findStream("$Seed").data_type).is_equal(FlowDataScript.DataType.Float)
+	d.streams["$Seed"] = { "name": "$Seed", "data_type": LoomDataScript.DataType.Float, "container": PackedFloat32Array([1.0, 2.0]) }
+	assert_int(d.findStream("$Seed").data_type).is_equal(LoomDataScript.DataType.Float)
 
 func test_unknown_alias_resolves_to_nothing() -> void:
 	var d := _points()
 	assert_object(d.findStream("$NotAnAlias")).is_null()
 	assert_object(d.container("$Steep")).is_null()
-	assert_str(FlowDataScript.resolveSelectorAlias("Density")).is_empty()
-	assert_str(FlowDataScript.resolveSelectorAlias("$Scale.z")).is_equal("size.z")
+	assert_str(LoomDataScript.resolveSelectorAlias("Density")).is_empty()
+	assert_str(LoomDataScript.resolveSelectorAlias("$Scale.z")).is_equal("size.z")
 
 func test_existing_selectors_are_unchanged() -> void:
 	var d := _points()

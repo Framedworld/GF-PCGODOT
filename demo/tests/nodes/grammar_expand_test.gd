@@ -1,27 +1,27 @@
 # grammar_expand_test.gd
 class_name GrammarExpandTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GrammarExpandNode = preload("res://addons/flow_nodes_editor/nodes/grammar_expand.gd")
-const GrammarExpandSettings = preload("res://addons/flow_nodes_editor/nodes/grammar_expand_settings.gd")
-const GrammarModuleResource = preload("res://addons/flow_nodes_editor/grammar_module_resource.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GrammarExpandNode = preload("res://addons/pcgodot/nodes/grammar_expand.gd")
+const GrammarExpandSettings = preload("res://addons/pcgodot/nodes/grammar_expand_settings.gd")
+const GrammarModuleResource = preload("res://addons/pcgodot/grammar_module_resource.gd")
 
-func _make_span_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array, lengths: PackedFloat32Array = PackedFloat32Array()) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_span_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array, lengths: PackedFloat32Array = PackedFloat32Array()) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	var n := positions.size()
 	d.addCommonStreams(n)
-	var spos = d.getVector3Container(FlowDataScript.AttrPosition)
-	var srot = d.getVector3Container(FlowDataScript.AttrRotation)
-	var ssize = d.getVector3Container(FlowDataScript.AttrSize)
+	var spos = d.getVector3Container(LoomDataScript.AttrPosition)
+	var srot = d.getVector3Container(LoomDataScript.AttrRotation)
+	var ssize = d.getVector3Container(LoomDataScript.AttrSize)
 	for i in range(n):
 		spos[i] = positions[i]
 		srot[i] = rotations[i]
 		ssize[i] = sizes[i]
 	if lengths.size() > 0:
-		d.registerStream("length", lengths, FlowDataScript.DataType.Float)
+		d.registerStream("length", lengths, LoomDataScript.DataType.Float)
 	return d
 
-func _make_single_span(length: float) -> FlowData.Data:
+func _make_single_span(length: float) -> LoomData.Data:
 	var pos := PackedVector3Array([Vector3(0, 0, 0)])
 	var rot := PackedVector3Array([Vector3.ZERO])
 	var sz := PackedVector3Array([Vector3(1.0, 1.0, length)])
@@ -50,15 +50,15 @@ func _run(inputs: Array, settings) -> GrammarExpandNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -71,8 +71,8 @@ func test_missing_input_sets_error() -> void:
 
 func test_input_without_required_streams_sets_error() -> void:
 	var s := _make_settings_with_modules("A*", [{"symbol": "A", "size": 1.0, "weight": 1.0, "mesh": null}])
-	var d := FlowDataScript.Data.new()
-	d.registerStream("random", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("random", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -167,10 +167,10 @@ func test_stretch_fit_positions_modules_along_span() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 	assert_int(out.size()).is_equal(2)
-	var spos = out.getVector3Container(FlowDataScript.AttrPosition)
+	var spos = out.getVector3Container(LoomDataScript.AttrPosition)
 	# modules laid out in decreasing Z (axis faces -Z with zero rotation)
 	assert_float(spos[0].z).is_greater(spos[1].z)
-	var ssize = out.getVector3Container(FlowDataScript.AttrSize)
+	var ssize = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_float(ssize[0].z).is_equal_approx(2.0, 0.001)
 	assert_float(ssize[1].z).is_equal_approx(2.0, 0.001)
 
@@ -183,11 +183,11 @@ func test_output_has_density_and_seed_streams() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var density_stream = out.findStream(FlowDataScript.AttrDensity)
+	var density_stream = out.findStream(LoomDataScript.AttrDensity)
 	assert_object(density_stream).is_not_null()
 	assert_int(density_stream.container.size()).is_equal(2)
 	assert_float(float(density_stream.container[0])).is_equal_approx(1.0, 0.001)
-	var seed_stream = out.findStream(FlowDataScript.AttrSeed)
+	var seed_stream = out.findStream(LoomDataScript.AttrSeed)
 	assert_object(seed_stream).is_not_null()
 	assert_int(seed_stream.container.size()).is_equal(2)
 
@@ -232,7 +232,7 @@ func test_cross_section_size_in_output() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var ssize = out.getVector3Container(FlowDataScript.AttrSize)
+	var ssize = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_float(ssize[0].x).is_equal_approx(3.0, 0.001)
 	assert_float(ssize[0].y).is_equal_approx(4.0, 0.001)
 

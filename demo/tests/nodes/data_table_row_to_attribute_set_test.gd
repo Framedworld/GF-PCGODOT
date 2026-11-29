@@ -1,12 +1,12 @@
 # data_table_row_to_attribute_set_test.gd
 class_name DataTableRowToAttributeSetTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DataTableRowToAttributeSetNode = preload("res://addons/flow_nodes_editor/nodes/data_table_row_to_attribute_set.gd")
-const DataTableRowToAttributeSetSettings = preload("res://addons/flow_nodes_editor/nodes/data_table_row_to_attribute_set_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DataTableRowToAttributeSetNode = preload("res://addons/pcgodot/nodes/data_table_row_to_attribute_set.gd")
+const DataTableRowToAttributeSetSettings = preload("res://addons/pcgodot/nodes/data_table_row_to_attribute_set_settings.gd")
 
-func _make_table(names: Array, values: Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_table(names: Array, values: Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	for i in range(names.size()):
 		d.registerStream(names[i], values[i][0], values[i][1])
 	return d
@@ -16,15 +16,15 @@ func _run(inputs: Array, settings) -> DataTableRowToAttributeSetNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -54,9 +54,9 @@ func test_row_index_selects_correct_row() -> void:
 	var s = _default_row_index_settings()
 	s.row_index = 1
 
-	var d := FlowDataScript.Data.new()
-	d.registerStream("value", PackedFloat32Array([10.0, 20.0, 30.0]), FlowDataScript.DataType.Float)
-	d.registerStream("label", PackedInt32Array([1, 2, 3]), FlowDataScript.DataType.Int)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("value", PackedFloat32Array([10.0, 20.0, 30.0]), LoomDataScript.DataType.Float)
+	d.registerStream("label", PackedInt32Array([1, 2, 3]), LoomDataScript.DataType.Int)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
@@ -75,8 +75,8 @@ func test_row_index_out_of_range_returns_empty() -> void:
 	var s = _default_row_index_settings()
 	s.row_index = 99
 
-	var d := FlowDataScript.Data.new()
-	d.registerStream("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
@@ -89,7 +89,7 @@ func test_row_index_out_of_range_returns_empty() -> void:
 func test_empty_input_passthrough() -> void:
 	var s = _default_row_index_settings()
 
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -102,11 +102,11 @@ func test_match_attribute_first_match_only() -> void:
 	s.include_all_matches = false
 	s.case_sensitive = false
 
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var names: Array[String] = ["banana", "apple", "cherry", "apple"]
 	var packed_names := PackedStringArray(names)
-	d.registerStream("name", packed_names, FlowDataScript.DataType.String)
-	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0, 4.0]), FlowDataScript.DataType.Float)
+	d.registerStream("name", packed_names, LoomDataScript.DataType.String)
+	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0, 4.0]), LoomDataScript.DataType.Float)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
@@ -124,10 +124,10 @@ func test_match_attribute_include_all_matches() -> void:
 	s.include_all_matches = true
 	s.case_sensitive = false
 
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var names: Array[String] = ["banana", "apple", "cherry", "apple"]
-	d.registerStream("name", PackedStringArray(names), FlowDataScript.DataType.String)
-	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0, 4.0]), FlowDataScript.DataType.Float)
+	d.registerStream("name", PackedStringArray(names), LoomDataScript.DataType.String)
+	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0, 4.0]), LoomDataScript.DataType.Float)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
@@ -145,10 +145,10 @@ func test_match_attribute_case_insensitive() -> void:
 	s.include_all_matches = false
 	s.case_sensitive = false
 
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var names: Array[String] = ["banana", "apple", "cherry"]
-	d.registerStream("name", PackedStringArray(names), FlowDataScript.DataType.String)
-	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	d.registerStream("name", PackedStringArray(names), LoomDataScript.DataType.String)
+	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
@@ -166,10 +166,10 @@ func test_match_attribute_case_sensitive_no_match() -> void:
 	s.include_all_matches = false
 	s.case_sensitive = true
 
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var names: Array[String] = ["banana", "apple", "cherry"]
-	d.registerStream("name", PackedStringArray(names), FlowDataScript.DataType.String)
-	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	d.registerStream("name", PackedStringArray(names), LoomDataScript.DataType.String)
+	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
@@ -185,8 +185,8 @@ func test_match_attribute_key_attribute_not_found_error() -> void:
 	s.key_attribute = "nonexistent"
 	s.key_value = "apple"
 
-	var d := FlowDataScript.Data.new()
-	d.registerStream("name", PackedStringArray(["apple", "banana"]), FlowDataScript.DataType.String)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("name", PackedStringArray(["apple", "banana"]), LoomDataScript.DataType.String)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
@@ -195,8 +195,8 @@ func test_row_index_first_row() -> void:
 	var s = _default_row_index_settings()
 	s.row_index = 0
 
-	var d := FlowDataScript.Data.new()
-	d.registerStream("value", PackedFloat32Array([100.0, 200.0, 300.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("value", PackedFloat32Array([100.0, 200.0, 300.0]), LoomDataScript.DataType.Float)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
@@ -214,9 +214,9 @@ func test_match_attribute_no_matches_returns_empty() -> void:
 	s.include_all_matches = true
 	s.case_sensitive = false
 
-	var d := FlowDataScript.Data.new()
-	d.registerStream("name", PackedStringArray(["apple", "banana", "cherry"]), FlowDataScript.DataType.String)
-	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("name", PackedStringArray(["apple", "banana", "cherry"]), LoomDataScript.DataType.String)
+	d.registerStream("score", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()

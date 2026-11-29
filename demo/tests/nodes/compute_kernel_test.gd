@@ -1,12 +1,12 @@
 # compute_kernel_test.gd
 class_name ComputeKernelTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ComputeKernelNode = preload("res://addons/flow_nodes_editor/nodes/compute_kernel.gd")
-const ComputeKernelSettings = preload("res://addons/flow_nodes_editor/nodes/compute_kernel_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ComputeKernelNode = preload("res://addons/pcgodot/nodes/compute_kernel.gd")
+const ComputeKernelSettings = preload("res://addons/pcgodot/nodes/compute_kernel_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -15,15 +15,15 @@ func _run(inputs: Array, s: ComputeKernelNodeSettings) -> ComputeKernelNode:
 	node.name = "ck_test"
 	node.settings = s
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: ComputeKernelNode) -> FlowData.Data:
+func _output(node: ComputeKernelNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -60,8 +60,8 @@ func test_null_input_sets_error() -> void:
 
 func test_empty_data_passes_through() -> void:
 	var s = _default_settings()
-	var d := FlowDataScript.Data.new()
-	d.registerStream("value", PackedFloat32Array(), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("value", PackedFloat32Array(), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -72,14 +72,14 @@ func test_empty_data_passes_through() -> void:
 func test_malformed_input_binding_sets_error() -> void:
 	var s = _default_settings()
 	s.input_bindings = PackedStringArray(["bad_format_no_colon"])
-	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
 func test_input_binding_non_int_index_sets_error() -> void:
 	var s = _default_settings()
 	s.input_bindings = PackedStringArray(["value:notanumber"])
-	var d = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -88,21 +88,21 @@ func test_input_binding_non_int_index_sets_error() -> void:
 func test_malformed_output_binding_sets_error() -> void:
 	var s = _default_settings()
 	s.output_bindings = PackedStringArray(["only_two:parts"])
-	var d = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
 func test_output_binding_unsupported_type_sets_error() -> void:
 	var s = _default_settings()
 	s.output_bindings = PackedStringArray(["1:result:int"])
-	var d = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
 func test_output_binding_non_int_index_sets_error() -> void:
 	var s = _default_settings()
 	s.output_bindings = PackedStringArray(["notanumber:result:float"])
-	var d = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -111,14 +111,14 @@ func test_output_binding_non_int_index_sets_error() -> void:
 func test_no_output_bindings_sets_error() -> void:
 	var s = _default_settings()
 	s.output_bindings = PackedStringArray()
-	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
 func test_only_empty_string_output_bindings_sets_error() -> void:
 	var s = _default_settings()
 	s.output_bindings = PackedStringArray(["   ", ""])
-	var d = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -127,7 +127,7 @@ func test_only_empty_string_output_bindings_sets_error() -> void:
 func test_missing_stream_in_input_binding_sets_error() -> void:
 	var s = _default_settings()
 	s.input_bindings = PackedStringArray(["does_not_exist:0"])
-	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -137,7 +137,7 @@ func test_empty_inline_shader_source_sets_error() -> void:
 	var s = _default_settings()
 	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.INLINE
 	s.shader_source = ""
-	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -145,7 +145,7 @@ func test_whitespace_only_inline_shader_source_sets_error() -> void:
 	var s = _default_settings()
 	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.INLINE
 	s.shader_source = "   \n\t  "
-	var d = _make_data("value", PackedFloat32Array([5.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([5.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -155,7 +155,7 @@ func test_file_mode_empty_path_sets_error() -> void:
 	var s = _default_settings()
 	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.FILE
 	s.shader_file_path = ""
-	var d = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -163,7 +163,7 @@ func test_file_mode_nonexistent_path_sets_error() -> void:
 	var s = _default_settings()
 	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.FILE
 	s.shader_file_path = "res://does_not_exist.glsl"
-	var d = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -174,7 +174,7 @@ func test_file_mode_nonexistent_path_sets_error() -> void:
 func test_graceful_fallback_preserves_input_streams() -> void:
 	var s = _default_settings()
 	s.shader_source = ""
-	var d = _make_data("value", PackedFloat32Array([3.0, 6.0, 9.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([3.0, 6.0, 9.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -187,7 +187,7 @@ func test_color_stream_input_binding_sets_error() -> void:
 	var s = _default_settings()
 	s.input_bindings = PackedStringArray(["col:0"])
 	s.output_bindings = PackedStringArray(["1:result:float"])
-	var d = _make_data("col", PackedColorArray([Color(1, 0, 0, 1)]), FlowDataScript.DataType.Color)
+	var d = _make_data("col", PackedColorArray([Color(1, 0, 0, 1)]), LoomDataScript.DataType.Color)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -201,7 +201,7 @@ func test_vec3_padded_packing_reaches_shader_stage() -> void:
 	s.input_bindings = PackedStringArray(["pos:0"])
 	s.output_bindings = PackedStringArray(["1:out_pos:vec3"])
 	s.shader_source = ""
-	var d = _make_data("pos", PackedVector3Array([Vector3(1, 2, 3)]), FlowDataScript.DataType.Vector)
+	var d = _make_data("pos", PackedVector3Array([Vector3(1, 2, 3)]), LoomDataScript.DataType.Vector)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -211,7 +211,7 @@ func test_vec3_tight_packing_reaches_shader_stage() -> void:
 	s.input_bindings = PackedStringArray(["pos:0"])
 	s.output_bindings = PackedStringArray(["1:out_pos:vec3"])
 	s.shader_source = ""
-	var d = _make_data("pos", PackedVector3Array([Vector3(4, 5, 6)]), FlowDataScript.DataType.Vector)
+	var d = _make_data("pos", PackedVector3Array([Vector3(4, 5, 6)]), LoomDataScript.DataType.Vector)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -221,7 +221,7 @@ func test_bind_point_count_false_still_validates_output_bindings() -> void:
 	var s = _default_settings()
 	s.bind_point_count = false
 	s.output_bindings = PackedStringArray()
-	var d = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -234,7 +234,7 @@ func test_whitespace_input_bindings_skipped() -> void:
 	s.input_bindings = PackedStringArray(["   ", ""])
 	s.output_bindings = PackedStringArray(["1:result:float"])
 	s.shader_source = ""
-	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -245,6 +245,6 @@ func test_int_stream_input_reaches_shader_stage() -> void:
 	s.input_bindings = PackedStringArray(["ids:0"])
 	s.output_bindings = PackedStringArray(["1:result:float"])
 	s.shader_source = ""
-	var d = _make_data("ids", PackedInt32Array([1, 2, 3]), FlowDataScript.DataType.Int)
+	var d = _make_data("ids", PackedInt32Array([1, 2, 3]), LoomDataScript.DataType.Int)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()

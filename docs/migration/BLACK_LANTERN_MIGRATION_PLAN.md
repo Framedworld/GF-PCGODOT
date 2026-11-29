@@ -1,4 +1,4 @@
-# Black Lantern Tactics: migration plan to the next PCGODOT (`flow_nodes_editor`) release
+# Black Lantern Tactics: migration plan to the next PCGODOT (`pcgodot`) release
 
 > **Revision note (company @ f6f62ddf, retargeted to `05e473af`).** The first version of this plan was
 > written against the `main` clone (`be55cb4`, 2026-06-10). The tree that matters is branch **`company`**.
@@ -30,7 +30,7 @@
 >   Things that no longer exist are marked as such.
 
 Target: Black Lantern branch `company` at **`05e473af`** (worktree `/home/user/black-lantern-company-05e473af`,
-called **BL** below). The migration moves its vendored `addons/flow_nodes_editor` (called **vendored**) to
+called **BL** below). The migration moves its vendored `addons/pcgodot` (called **vendored**) to
 the addon release that contains the P0 round described in [`../PCG_SYSTEM_REVIEW.md`](../PCG_SYSTEM_REVIEW.md)
 §3 and [`../RUNTIME_API_P0.md`](../RUNTIME_API_P0.md) (called **upstream**). The review branch
 `claude/pcg-system-review-4tpca9` head is `897d7a2`.
@@ -91,7 +91,7 @@ the fetched history.
 3. **The export blocker is fixed on `company`.** `bl_floor_data_to_style_context.gd:15` (and
    `bl_style_context_source.gd:5`, `bl_style_lab_source.gd:5`) preload
    `res://scripts/flow/BlackLanternStyleLabFloorDataBuilder.gd`. Nothing under `scripts/` or
-   `addons/flow_nodes_editor/nodes/` preloads `scripts/testing`, and `export_presets.cfg:11` still excludes
+   `addons/pcgodot/nodes/` preloads `scripts/testing`, and `export_presets.cfg:11` still excludes
    `scripts/testing/*`. One note: the `McpProbe` autoload (`project.godot:67`) names 13 `scripts/testing`
    regression suites as plain path strings (`scripts/debug/McpProbe.gd:37-65`) and loads them lazily
    (`:160`). That does not fail to parse, but those suites are absent in an exported build.
@@ -124,14 +124,14 @@ the fetched history.
 ```bash
 # upstream at the base the team names (cb064d0 exists: "Merge pull request #13", 2026-06-13)
 git -C GF-PCGODOT worktree add <scratch>/upstream_cb064d0 cb064d0
-diff -rq <scratch>/upstream_cb064d0/demo/addons/flow_nodes_editor black-lantern-company-05e473af/addons/flow_nodes_editor \
+diff -rq <scratch>/upstream_cb064d0/demo/addons/pcgodot black-lantern-company-05e473af/addons/pcgodot \
   | grep -v -E '\.uid|\.import|/bl_'
 #  -> 16 framework .gd files differ; only in BL: custom_grid_shader.gdshader, nodes/project_points{,_settings}.gd
 #     (plus 23 bl_* nodes + 23 settings). bin/ is identical to cb064d0 (incl. the .exp/.lib by-products).
 
 # which later upstream revision each differing file equals (0 = byte-identical)
 for f in <16 files>; do for r in cb064d0 980dc82 main 897d7a2; do
-  git show $r:demo/addons/flow_nodes_editor/$f | diff - ours/$f | grep -c '^[<>]'; done; done
+  git show $r:demo/addons/pcgodot/$f | diff - ours/$f | grep -c '^[<>]'; done; done
 
 # the team's own gate, run read-only (fetch removed) against the review head
 tools/graph_gen/flow_upstream_status.sh ~/GF-PCGODOT origin/claude/pcg-system-review-4tpca9
@@ -201,7 +201,7 @@ gone at `cb064d0`. What remains is upstream editor code that names BL:
 
 ### 1.4 Table C: upstream changes since `cb064d0` that can change BL output on re-baseline — class (ii)
 
-Source: `docs/DEPRECATIONS.md` §2, plus `git log cb064d0..897d7a2 -- demo/addons/flow_nodes_editor/nodes`
+Source: `docs/DEPRECATIONS.md` §2, plus `git log cb064d0..897d7a2 -- demo/addons/pcgodot/nodes`
 with each diff read for the templates BL uses. "Affected" comes from a template census over all 125
 `graphs/**/*.tres` on `05e473af` (both the `&"…"` and plain-string template forms).
 
@@ -339,7 +339,7 @@ Use counts are node/graph counts over `graphs/**/*.tres` on `05e473af`.
 | `bl_style_spec_to_points` | **none** | — | `:192` | |
 | `bl_sync_grid_cell` | **none** | — | `:52` | See Step 8 |
 
-All 23 preload their settings as `res://addons/flow_nodes_editor/nodes/bl_*_settings.gd`, and all settings
+All 23 preload their settings as `res://addons/pcgodot/nodes/bl_*_settings.gd`, and all settings
 scripts carry a `class_name BL…Settings`. The ten **none** rows are still referenced only by upstream's old
 editor tables (`search_add_node_popup.gd:19`, `flow_editor.gd:1472`), which the swap removes.
 
@@ -440,7 +440,7 @@ Verification: V-boot unchanged (no game code touched).
 *Needs: nothing from upstream. Each item is independent.*
 
 1. **Dead tools**: delete them (all unchanged since `be55cb4`).
-   - `scripts/tools/obb_sat_test.gd` loads `res://addons/flow_nodes_editor/gdr_tree_gd.gd` (`:8`), which
+   - `scripts/tools/obb_sat_test.gd` loads `res://addons/pcgodot/gdr_tree_gd.gd` (`:8`), which
      upstream removed (`DEPRECATIONS.md` §1).
    - `scripts/tools/loop_benchmark.gd` uses `FlowData.DataType.Vector3` (`:15`, never existed) and
      `settings.execution_mode` (`:61, :66`, not a `loop_settings` property in either version).
@@ -464,7 +464,7 @@ Verification: V-boot unchanged (no game code touched).
 4. **Export fix: already done on `company`.** `bl_floor_data_to_style_context.gd:15`,
    `bl_style_context_source.gd:5` and `bl_style_lab_source.gd:5` preload
    `res://scripts/flow/BlackLanternStyleLabFloorDataBuilder.gd`. Keep a check in the acceptance list:
-   `grep -rn "scripts/testing" scripts addons/flow_nodes_editor/nodes` must return only comments and
+   `grep -rn "scripts/testing" scripts addons/pcgodot/nodes` must return only comments and
    `scripts/debug/McpProbe.gd:38-64`. McpProbe names the regression suites as lazily loaded strings (`:160`),
    which is not a parse failure, but those suites are absent in exports. The empty
    `graphs/black_lantern/{decorators,styles,toolkit}` directories (`artifacts/loop1_audit_digest.md:215`)
@@ -489,7 +489,7 @@ Verification: V-boot. V-snapshot must be **identical** (0 changed): nothing that
    scans it for nodes. Shared helpers go to `res://scripts/flow/`.
 2. Rewrite each settings preload:
    ```bash
-   sed -i 's#res://addons/flow_nodes_editor/nodes/\(bl_\|project_points\)#res://scripts/pcg_nodes/\1#g' scripts/pcg_nodes/*.gd
+   sed -i 's#res://addons/pcgodot/nodes/\(bl_\|project_points\)#res://scripts/pcg_nodes/\1#g' scripts/pcg_nodes/*.gd
    ```
    Then fix `project_points.gd:17` to use `FlowNodeBase.editor_edited_scene_root()`
    (`GF-PCGODOT/.../node.gd:176`).
@@ -514,9 +514,9 @@ Verification: V-boot. V-snapshot must be **identical** (0 changed): nothing that
    `bl_zone_carver._stage_seed` becomes
    `var base := BLFlowSeed.graph_seed(ctx); return (base if base != 0 else settings.random_seed) + offset`.
    The others follow the same pattern. Do **not** use `effective_seed()` here (Step 4 explains why).
-5. **Swap the addon: delete, then copy.** Remove `addons/flow_nodes_editor/` except the BL `.uid` files of
+5. **Swap the addon: delete, then copy.** Remove `addons/pcgodot/` except the BL `.uid` files of
    scripts that BL resources reference (§1.1; keep them all if in doubt, as `FLOW_UPSTREAM_SYNC.md` §1 says).
-   Copy upstream `demo/addons/flow_nodes_editor/` in, including `bin/`. This drops `custom_grid_shader.gdshader`
+   Copy upstream `demo/addons/pcgodot/` in, including `bin/`. This drops `custom_grid_shader.gdshader`
    and the `bin/*.exp`/`*.lib` files, which a plain copy-over would leave behind. Take upstream's
    `flow_graph_edit.gd.uid` (`uid://cr8w0asb2kvr8`). That ends the "invalid UID" boot warning. **Do not
    re-apply any Table A patch.** `flow_upstream_status.sh` shows all six absorbed.
@@ -881,7 +881,7 @@ Procedure per row (`FLOW_UPSTREAM_SYNC.md` §4 steps 4–5):
 
 ### Step 6 — Style Lab and dock: public API instead of duck typing (g)
 
-*Needs: nothing new. BL's addon already has upstream's `_handles`/`_edit` (`addons/flow_nodes_editor/plugin.gd:276-279`,
+*Needs: nothing new. BL's addon already has upstream's `_handles`/`_edit` (`addons/pcgodot/plugin.gd:276-279`,
 from `1906c2b`, inside `cb064d0`). This step can start now.*
 
 Opening a graph is Godot's public API. The Style Lab's site mode already uses it
@@ -1090,14 +1090,14 @@ owner.
 - [ ] V-boot on at least two stops: styled-room count printed, `graph wrote N props` per styled room, no
       `placed NOTHING`, `Failed to resolve node script`, `Input B not connected`, `Stream name conflict`, `registerStream`
       refusal, or `FlowGraphNode3D: no graph resource assigned`. `StopSiteRegression` 1145/0.
-- [ ] `diff -rq <release>/demo/addons/flow_nodes_editor addons/flow_nodes_editor` lists only `.uid` files (and
+- [ ] `diff -rq <release>/demo/addons/pcgodot addons/pcgodot` lists only `.uid` files (and
       `.import`). No `bl_*`, `project_points*`, `custom_grid_shader*` or `bin/*.exp|*.lib` under `addons/`.
 - [ ] `ProjectSettings` `flow_nodes/node_directories == ["res://scripts/pcg_nodes"]`. Each of the 13 `bl_*`
       nodes shows under "Black Lantern" in the add-node menu with its hue. No "invalid UID" boot warning.
 - [ ] `grep -rn "CACHE_MODE_IGNORE" scripts tools` → only `BlackLanternStyleLab.gd:466, 954, 967`.
       `grep -rn --exclude-dir=pcg_golden "bind_room_filter\|EvaluationContext.new\|eval_id\|setResourceToEdit\|_find_flow_plugin\|_find_flow_dock" scripts tools addons/bl_style_lab_dock` → empty
       (the snapshot's guarded call goes once the pre-Step-3 baseline is retired).
-      `grep -rn "res://addons/flow_nodes_editor/nodes/\|res://scripts/testing/" scripts/pcg_nodes scripts/flow` → empty.
+      `grep -rn "res://addons/pcgodot/nodes/\|res://scripts/testing/" scripts/pcg_nodes scripts/flow` → empty.
 - [ ] All 17 room-filter graphs carry `"bindings": {"max_value": "room_id", "min_value": "room_id"}`.
       `validate_graphs.py` is clean. All 125 graphs are `"version": 2`, and the generator writes 2.
 - [ ] `export_presets.cfg:11` excludes `tools/*` and `output/*`. Windows export smoke test: a styled room has

@@ -3,11 +3,11 @@
 # node accumulates local transforms while walking.
 class_name ImportedSceneTransformsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const ImportedScene = preload("res://addons/flow_nodes_editor/nodes/points_from_imported_scene.gd")
-const Alembic = preload("res://addons/flow_nodes_editor/nodes/load_alembic_file.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/points_from_imported_scene_settings.gd")
+const ImportedScene = preload("res://addons/pcgodot/nodes/points_from_imported_scene.gd")
+const Alembic = preload("res://addons/pcgodot/nodes/load_alembic_file.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/points_from_imported_scene_settings.gd")
 
 const SCENE_PATH := "user://wp11_imported_scene_transforms.tscn"
 
@@ -80,7 +80,7 @@ func _tree_reference() -> Dictionary:
 		var aabb := mi.mesh.get_aabb()
 		ref[name] = {
 			"position": tr * (aabb.position + aabb.size * 0.5),
-			"rotation": FlowDataScript.basisToEuler(tr.basis),
+			"rotation": LoomDataScript.basisToEuler(tr.basis),
 			"size": aabb.size * tr.basis.get_scale().abs(),
 		}
 	holder.free()

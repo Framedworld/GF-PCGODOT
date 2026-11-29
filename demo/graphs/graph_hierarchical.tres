@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="FlowGraphResource" format=3]
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3]
 
-[ext_resource type="Script" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="1_nbrmj"]
-[ext_resource type="Script" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="2_lfvyj"]
+[ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="1_nbrmj"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="2_lfvyj"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4o7ne"]
 albedo_color = Color(0.16, 0.36, 0.12, 1)

@@ -1,19 +1,19 @@
 # apply_on_actor_test.gd
-# Apply On Actor against a live scene tree (FlowGraphNode3D owner added to the
+# Apply On Actor against a live scene tree (LoomGraphNode3D owner added to the
 # suite; targets are Node3D children of it).
 class_name ApplyOnActorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const ApplyOnActorNode = preload("res://addons/flow_nodes_editor/nodes/apply_on_actor.gd")
-const ApplyOnActorSettings = preload("res://addons/flow_nodes_editor/nodes/apply_on_actor_settings.gd")
+const ApplyOnActorNode = preload("res://addons/pcgodot/nodes/apply_on_actor.gd")
+const ApplyOnActorSettings = preload("res://addons/pcgodot/nodes/apply_on_actor_settings.gd")
 
 const GROUP := "flow_apply_on_actor_test_group"
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "ApplyOwner"
 	add_child(_owner)
 
@@ -28,7 +28,7 @@ func _target(target_name: String, in_group := false) -> Node3D:
 		t.add_to_group(GROUP)
 	return t
 
-func _points(positions: Array) -> FlowData.Data:
+func _points(positions: Array) -> LoomData.Data:
 	return TestGraph.points(positions)
 
 func _node_stream(nodes: Array) -> Array:
@@ -42,7 +42,7 @@ func _settings(mode: int) -> Resource:
 	s.target_mode = mode
 	return s
 
-func _make(s) -> FlowNodeBase:
+func _make(s) -> LoomNodeBase:
 	var node = ApplyOnActorNode.new()
 	node.name = "apply"
 	node.settings = s
@@ -71,8 +71,8 @@ func test_node_stream_targets_receive_transforms_and_attributes() -> void:
 	s.apply_transform_to_node3d = true
 	s.assign_attributes = {"visible": "shown"}
 	var input = _points([Vector3(1, 0, 0), Vector3(0, 0, 5)])
-	input.registerStream("node", _node_stream([t0, t1]), FlowData.DataType.NodePath)
-	input.registerStream("shown", PackedByteArray([0, 1]), FlowData.DataType.Bool)
+	input.registerStream("node", _node_stream([t0, t1]), LoomData.DataType.NodePath)
+	input.registerStream("shown", PackedByteArray([0, 1]), LoomData.DataType.Bool)
 	var node = _make(s)
 	_run(node, input)
 	assert_str(node.err).is_empty()
@@ -84,7 +84,7 @@ func test_node_stream_targets_receive_transforms_and_attributes() -> void:
 func test_output_passes_input_through() -> void:
 	var t0 = _target("T0")
 	var input = _points([Vector3.ZERO])
-	input.registerStream("node", _node_stream([t0]), FlowData.DataType.NodePath)
+	input.registerStream("node", _node_stream([t0]), LoomData.DataType.NodePath)
 	var node = _make(_settings(ApplyOnActorSettings.eTargetMode.FromNodeStream))
 	_run(node, input)
 	assert_object(node.generated_bulks[0][0]).is_same(input)
@@ -93,7 +93,7 @@ func test_transform_not_applied_unless_enabled() -> void:
 	var t0 = _target("T0")
 	t0.position = Vector3(7, 7, 7)
 	var input = _points([Vector3(1, 0, 0)])
-	input.registerStream("node", _node_stream([t0]), FlowData.DataType.NodePath)
+	input.registerStream("node", _node_stream([t0]), LoomData.DataType.NodePath)
 	var node = _make(_settings(ApplyOnActorSettings.eTargetMode.FromNodeStream))
 	_run(node, input)
 	assert_vector(t0.position).is_equal(Vector3(7, 7, 7))
@@ -127,8 +127,8 @@ func test_target_child_path_redirects_assignment() -> void:
 	s.target_child_path = NodePath("Child")
 	s.assign_attributes = {"visible": "shown"}
 	var input = _points([Vector3.ZERO])
-	input.registerStream("node", _node_stream([t0]), FlowData.DataType.NodePath)
-	input.registerStream("shown", PackedByteArray([0]), FlowData.DataType.Bool)
+	input.registerStream("node", _node_stream([t0]), LoomData.DataType.NodePath)
+	input.registerStream("shown", PackedByteArray([0]), LoomData.DataType.Bool)
 	var node = _make(s)
 	_run(node, input)
 	assert_bool(t0.get_node("Child").visible).is_false()
@@ -141,8 +141,8 @@ func test_short_attribute_stream_skips_out_of_range_points() -> void:
 	var s = _settings(ApplyOnActorSettings.eTargetMode.FromNodeStream)
 	s.assign_attributes = {"visible": "shown"}
 	var input = _points([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
-	input.registerStream("node", _node_stream([t0, t1, t2]), FlowData.DataType.NodePath)
-	input.registerStream("shown", PackedByteArray([0, 0]), FlowData.DataType.Bool)
+	input.registerStream("node", _node_stream([t0, t1, t2]), LoomData.DataType.NodePath)
+	input.registerStream("shown", PackedByteArray([0, 0]), LoomData.DataType.Bool)
 	var node = _make(s)
 	_run(node, input)
 	assert_bool(t0.visible).is_false()
@@ -158,14 +158,14 @@ func test_no_targets_is_an_error() -> void:
 
 func test_target_stream_of_wrong_type_is_an_error() -> void:
 	var input = _points([Vector3.ZERO])
-	input.registerStream("node", PackedStringArray(["T0"]), FlowData.DataType.String)
+	input.registerStream("node", PackedStringArray(["T0"]), LoomData.DataType.String)
 	var node = _make(_settings(ApplyOnActorSettings.eTargetMode.FromNodeStream))
 	_run(node, input)
 	assert_str(node.err).is_not_empty()
 
 func test_target_stream_without_live_nodes_is_an_error() -> void:
 	var input = _points([Vector3.ZERO])
-	input.registerStream("node", _node_stream([null]), FlowData.DataType.NodePath)
+	input.registerStream("node", _node_stream([null]), LoomData.DataType.NodePath)
 	var node = _make(_settings(ApplyOnActorSettings.eTargetMode.FromNodeStream))
 	_run(node, input)
 	# The specific "contains no live Node references" error is reported first
@@ -175,7 +175,7 @@ func test_target_stream_without_live_nodes_is_an_error() -> void:
 
 func test_empty_input_passes_through() -> void:
 	var node = _make(_settings(ApplyOnActorSettings.eTargetMode.FromNodeStream))
-	var input = FlowDataScript.Data.new()
+	var input = LoomDataScript.Data.new()
 	_run(node, input)
 	assert_object(node.generated_bulks[0][0]).is_same(input)
 

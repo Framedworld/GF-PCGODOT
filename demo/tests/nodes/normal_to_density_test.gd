@@ -1,24 +1,24 @@
 # normal_to_density_test.gd
 class_name NormalToDensityTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const NormalToDensityNode = preload("res://addons/flow_nodes_editor/nodes/normal_to_density.gd")
-const NormalToDensitySettings = preload("res://addons/flow_nodes_editor/nodes/normal_to_density_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const NormalToDensityNode = preload("res://addons/pcgodot/nodes/normal_to_density.gd")
+const NormalToDensitySettings = preload("res://addons/pcgodot/nodes/normal_to_density_settings.gd")
 
-func _make_data_with_normal(normals: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrNormal, normals, FlowDataScript.DataType.Vector)
+func _make_data_with_normal(normals: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrNormal, normals, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_data_with_rotation(rotations: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrRotation, rotations, FlowDataScript.DataType.Vector)
+func _make_data_with_rotation(rotations: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrRotation, rotations, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_data_with_normal_and_density(normals: PackedVector3Array, densities: PackedFloat32Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrNormal, normals, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrDensity, densities, FlowDataScript.DataType.Float)
+func _make_data_with_normal_and_density(normals: PackedVector3Array, densities: PackedFloat32Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrNormal, normals, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrDensity, densities, LoomDataScript.DataType.Float)
 	return d
 
 func _run(inputs: Array, settings) -> NormalToDensityNode:
@@ -26,15 +26,15 @@ func _run(inputs: Array, settings) -> NormalToDensityNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -55,7 +55,7 @@ func test_normal_pointing_up_against_up_gives_density_one() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(2)
 	assert_float(stream.container[0]).is_equal_approx(1.0, 0.001)
@@ -68,7 +68,7 @@ func test_normal_pointing_down_against_up_gives_density_zero() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_float(stream.container[0]).is_equal_approx(0.0, 0.001)
 
@@ -79,7 +79,7 @@ func test_rotation_fallback_used_when_no_normal_stream() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_float(stream.container[0]).is_equal_approx(1.0, 0.001)
 
@@ -89,14 +89,14 @@ func test_missing_input_gives_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_no_normal_no_rotation_gives_error() -> void:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3.ZERO]), FlowDataScript.DataType.Vector)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
 	var s = _make_settings()
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
 func test_empty_input_passes_through_empty_output() -> void:
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var s = _make_settings()
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
@@ -112,7 +112,7 @@ func test_density_mode_minimum_takes_lower_value() -> void:
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_float(stream.container[0]).is_equal_approx(0.3, 0.001)
 
 func test_density_mode_maximum_takes_higher_value() -> void:
@@ -123,7 +123,7 @@ func test_density_mode_maximum_takes_higher_value() -> void:
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_float(stream.container[0]).is_equal_approx(0.8, 0.001)
 
 func test_density_mode_add_clamps_to_one() -> void:
@@ -134,7 +134,7 @@ func test_density_mode_add_clamps_to_one() -> void:
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_float(stream.container[0]).is_equal_approx(1.0, 0.001)
 
 func test_density_mode_multiply_scales_density() -> void:
@@ -145,7 +145,7 @@ func test_density_mode_multiply_scales_density() -> void:
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_float(stream.container[0]).is_equal_approx(0.5, 0.001)
 
 func test_offset_shifts_alignment_result() -> void:
@@ -154,7 +154,7 @@ func test_offset_shifts_alignment_result() -> void:
 	var node = _run([_make_data_with_normal(normals)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_float(stream.container[0]).is_equal_approx(0.5, 0.001)
 
 func test_strength_applies_power_to_result() -> void:
@@ -163,7 +163,7 @@ func test_strength_applies_power_to_result() -> void:
 	var node = _run([_make_data_with_normal(normals)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_float(stream.container[0]).is_equal_approx(0.5, 0.01)
 
 func test_no_density_stream_defaults_to_one_for_multiply() -> void:
@@ -173,7 +173,7 @@ func test_no_density_stream_defaults_to_one_for_multiply() -> void:
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_float(stream.container[0]).is_equal_approx(1.0, 0.001)
 
 func test_large_array_processes_all_points() -> void:
@@ -186,7 +186,7 @@ func test_large_array_processes_all_points() -> void:
 	var node = _run([_make_data_with_normal(normals)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_int(stream.container.size()).is_equal(count)
 	for i in range(count):
 		assert_float(stream.container[i]).is_equal_approx(1.0, 0.001)

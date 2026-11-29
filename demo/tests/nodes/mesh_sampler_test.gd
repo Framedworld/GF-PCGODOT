@@ -1,19 +1,19 @@
 # mesh_sampler_test.gd
 class_name MeshSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MeshSamplerNode = preload("res://addons/flow_nodes_editor/nodes/mesh_sampler.gd")
-const SampleMeshSettings = preload("res://addons/flow_nodes_editor/nodes/sample_mesh_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MeshSamplerNode = preload("res://addons/pcgodot/nodes/mesh_sampler.gd")
+const SampleMeshSettings = preload("res://addons/pcgodot/nodes/sample_mesh_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
 ## Build a node-mesh input from one MeshInstance3D.
-func _make_mesh_input(mi: MeshInstance3D) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
+func _make_mesh_input(mi: MeshInstance3D) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
 	var nodes: Array[Node] = [mi]
-	d.registerStream("node", nodes, FlowDataScript.DataType.NodeMesh)
+	d.registerStream("node", nodes, LoomDataScript.DataType.NodeMesh)
 	return d
 
 ## Run the MeshSamplerNode and return it (caller must free).
@@ -24,8 +24,8 @@ func _run(mi: MeshInstance3D, settings) -> MeshSamplerNode:
 	node.settings = settings
 	var in_data = _make_mesh_input(mi)
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -33,7 +33,7 @@ func _run(mi: MeshInstance3D, settings) -> MeshSamplerNode:
 	return node
 
 ## Extract the first output Data block.
-func _output(node: MeshSamplerNode) -> FlowData.Data:
+func _output(node: MeshSamplerNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -52,8 +52,8 @@ func test_null_input_sets_error() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = [null]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -69,8 +69,8 @@ func test_use_num_samples_null_input_sets_error() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = [null]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -85,8 +85,8 @@ func test_one_per_vertex_null_input_sets_error() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = [null]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -109,16 +109,16 @@ func test_one_per_vertex_produces_8_points_for_box() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	# Deduplicated BoxMesh has exactly 8 unique corner vertices.
 	assert_int(positions.size()).is_equal(8)
 
 	# All mandatory streams must be present.
-	assert_object(out.findStream(FlowDataScript.AttrNormal)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrRotation)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSize)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrDensity)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSeed)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrNormal)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrRotation)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSize)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrDensity)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSeed)).is_not_null()
 
 	remove_child(mi)
 	mi.free()
@@ -139,11 +139,11 @@ func test_face_centers_produces_12_points_for_box() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(12)
 
 	# Face-center normals must all be unit-length (within tolerance).
-	var normals = out.getVector3Container(FlowDataScript.AttrNormal)
+	var normals = out.getVector3Container(LoomDataScript.AttrNormal)
 	assert_int(normals.size()).is_equal(12)
 	for i in range(normals.size()):
 		var n: Vector3 = normals[i]
@@ -169,12 +169,12 @@ func test_use_num_samples_exact_count() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(20)
 
 	# All positional stream sizes must match.
-	var normals = out.getVector3Container(FlowDataScript.AttrNormal)
-	var rotations = out.getVector3Container(FlowDataScript.AttrRotation)
+	var normals = out.getVector3Container(LoomDataScript.AttrNormal)
+	var rotations = out.getVector3Container(LoomDataScript.AttrRotation)
 	assert_int(normals.size()).is_equal(20)
 	assert_int(rotations.size()).is_equal(20)
 
@@ -201,7 +201,7 @@ func test_use_density_correct_point_count() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	# round(6.0 * 2.5) = 15
 	assert_int(positions.size()).is_equal(15)
 
@@ -225,7 +225,7 @@ func test_density_stream_is_filled_with_ones() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var density_stream = out.findStream(FlowDataScript.AttrDensity)
+	var density_stream = out.findStream(LoomDataScript.AttrDensity)
 	assert_object(density_stream).is_not_null()
 	var dc = density_stream.container
 	assert_int(dc.size()).is_equal(5)
@@ -253,7 +253,7 @@ func test_size_stream_matches_point_size_setting() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var size_stream = out.findStream(FlowDataScript.AttrSize)
+	var size_stream = out.findStream(LoomDataScript.AttrSize)
 	assert_object(size_stream).is_not_null()
 	var sc = size_stream.container
 	assert_int(sc.size()).is_equal(4)
@@ -285,7 +285,7 @@ func test_discard_hard_edges_reduces_count() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	# Points near the hard edges of the box are discarded — fewer than 50.
 	assert_bool(positions.size() < 50).is_true()
 
@@ -309,12 +309,12 @@ func test_all_stream_lengths_consistent() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
-	var rotations = out.getVector3Container(FlowDataScript.AttrRotation)
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
-	var normals_stream = out.findStream(FlowDataScript.AttrNormal)
-	var density_stream = out.findStream(FlowDataScript.AttrDensity)
-	var seed_stream = out.findStream(FlowDataScript.AttrSeed)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
+	var rotations = out.getVector3Container(LoomDataScript.AttrRotation)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
+	var normals_stream = out.findStream(LoomDataScript.AttrNormal)
+	var density_stream = out.findStream(LoomDataScript.AttrDensity)
+	var seed_stream = out.findStream(LoomDataScript.AttrSeed)
 
 	var n = positions.size()
 	assert_int(rotations.size()).is_equal(n)

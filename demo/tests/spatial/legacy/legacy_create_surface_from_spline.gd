@@ -1,18 +1,18 @@
 @tool
-# FROZEN COPY of res://addons/flow_nodes_editor/nodes/create_surface_from_spline.gd at commit 17c4524 (before
+# FROZEN COPY of res://addons/pcgodot/nodes/create_surface_from_spline.gd at commit 17c4524 (before
 # WP2 spatial data). Loaded lazily (this folder is .gdignore-d, like tests/evaluator/probe_nodes) by
 # tests/spatial/spatial_legacy_paths_test.gd to prove the
 # current node produces byte-identical output for point inputs and default
 # settings. Never edit; never register as a template.
-extends FlowNodeBase
+extends LoomNodeBase
 
-const CreateSurfaceFromSplineSettings = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_spline_settings.gd")
+const CreateSurfaceFromSplineSettings = preload("res://addons/pcgodot/nodes/create_surface_from_spline_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Create Surface From Spline",
 		"settings" : CreateSurfaceFromSplineSettings,
-		"ins" : [{ "label" : "Splines", "data_type" : FlowData.DataType.NodePath }],
+		"ins" : [{ "label" : "Splines", "data_type" : LoomData.DataType.NodePath }],
 		"outs" : [{ "label" : "Surfaces" }],
 		"tooltip" : "Creates one bounds-style surface point from each Path3D polygon/spline.\nOutput is an axis-aligned bounding-box point (rotation is always zero).",
 		"category" : "Spatial",
@@ -58,12 +58,12 @@ func _bounds(points : PackedVector3Array) -> AABB:
 		aabb.size.z = min_t
 	return aabb
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx, "Splines input")
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx, "Splines input")
 	if in_data == null:
 		return
 	var stream = in_data.findStream(settings.spline_stream_attribute)
-	if stream == null or stream.data_type != FlowData.DataType.NodePath:
+	if stream == null or stream.data_type != LoomData.DataType.NodePath:
 		setError("Input must provide a Path3D node stream named '%s'" % settings.spline_stream_attribute)
 		return
 
@@ -101,11 +101,11 @@ func execute(_ctx : FlowData.EvaluationContext):
 	if skipped > 0:
 		push_warning("Create Surface From Spline: %d entries were skipped (null, curve-less or empty Path3D)" % skipped)
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(positions.size())
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var orot := out.getVector3Container(FlowData.AttrRotation)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var orot := out.getVector3Container(LoomData.AttrRotation)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	# UE parity: unit scale; the surface AABB extent is recorded as bounds. The
 	# opt-in legacy bridge keeps size = extent (old size-as-scale) when requested.
 	var legacy : bool = settings.legacy_scale_from_extent
@@ -116,9 +116,9 @@ func execute(_ctx : FlowData.EvaluationContext):
 	if not legacy:
 		out.setSymmetricBounds(sizes)
 	if settings.out_area_attribute.strip_edges() != "":
-		out.registerStream(settings.out_area_attribute, areas, FlowData.DataType.Float)
+		out.registerStream(settings.out_area_attribute, areas, LoomData.DataType.Float)
 	if settings.out_perimeter_attribute.strip_edges() != "":
-		out.registerStream(settings.out_perimeter_attribute, perimeters, FlowData.DataType.Float)
+		out.registerStream(settings.out_perimeter_attribute, perimeters, LoomData.DataType.Float)
 	if settings.include_spline_ref and settings.out_spline_attribute.strip_edges() != "":
-		out.registerStream(settings.out_spline_attribute, refs, FlowData.DataType.NodePath)
+		out.registerStream(settings.out_spline_attribute, refs, LoomData.DataType.NodePath)
 	set_output(0, out)

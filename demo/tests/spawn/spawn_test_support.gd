@@ -2,17 +2,17 @@ extends RefCounted
 
 ## Shared helpers for the WP3 spawner suites (not a suite itself).
 ## A spawner element is run directly: inputs set, preExecute, execute, with a
-## live FlowGraphNode3D owner, exactly like tests/nodes/spawn_*_test.gd.
+## live LoomGraphNode3D owner, exactly like tests/nodes/spawn_*_test.gd.
 
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
-static func points(n : int, spacing := 1.0) -> FlowData.Data:
+static func points(n : int, spacing := 1.0) -> LoomData.Data:
 	var positions := []
 	for i in range(n):
 		positions.append(Vector3(i * spacing, 0, i * 2 * spacing))
 	return TestGraph.points(positions)
 
-static func run(node, input, owner, extra_inputs : Array = []) -> FlowData.EvaluationContext:
+static func run(node, input, owner, extra_inputs : Array = []) -> LoomData.EvaluationContext:
 	node.inputs = [input] + extra_inputs
 	var ctx = TestGraph.make_ctx(owner)
 	node.preExecute(ctx)
@@ -48,8 +48,8 @@ static func multimesh_readback_supported() -> bool:
 	mm.set_instance_transform(0, Transform3D(Basis.IDENTITY, Vector3(1, 2, 3)))
 	return mm.get_instance_transform(0).origin == Vector3(1, 2, 3)
 
-static func entry(mesh : Mesh, weight := 1.0) -> FlowMeshSpawnEntry:
-	var e := FlowMeshSpawnEntry.new()
+static func entry(mesh : Mesh, weight := 1.0) -> LoomMeshSpawnEntry:
+	var e := LoomMeshSpawnEntry.new()
 	e.mesh = mesh
 	e.weight = weight
 	return e

@@ -1,13 +1,13 @@
 # get_data_count_test.gd
 class_name GetDataCountTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GetDataCountNode = preload("res://addons/flow_nodes_editor/nodes/get_data_count.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GetDataCountNode = preload("res://addons/pcgodot/nodes/get_data_count.gd")
 # No separate settings file
 
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -23,8 +23,8 @@ func _run(inputs: Array, settings) -> GetDataCountNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -32,7 +32,7 @@ func _run(inputs: Array, settings) -> GetDataCountNode:
 	return node
 
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -44,7 +44,7 @@ func _output(node) -> FlowData.Data:
 func test_count_float_stream() -> void:
 	var s := _make_settings("count")
 	var node := _run([
-		_make_data("pts", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+		_make_data("pts", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_empty()
 	var out := _output(node)
@@ -57,7 +57,7 @@ func test_count_float_stream() -> void:
 func test_count_vector_stream() -> void:
 	var s := _make_settings("count")
 	var node := _run([
-		_make_data("pos", PackedVector3Array([Vector3.ONE, Vector3.ZERO, Vector3(1, 2, 3), Vector3(4, 5, 6)]), FlowDataScript.DataType.Vector)
+		_make_data("pos", PackedVector3Array([Vector3.ONE, Vector3.ZERO, Vector3(1, 2, 3), Vector3(4, 5, 6)]), LoomDataScript.DataType.Vector)
 	], s)
 	assert_str(node.err).is_empty()
 	var out := _output(node)
@@ -70,7 +70,7 @@ func test_count_vector_stream() -> void:
 func test_count_int_stream() -> void:
 	var s := _make_settings("count")
 	var node := _run([
-		_make_data("ids", PackedInt32Array([10, 20, 30, 40, 50]), FlowDataScript.DataType.Int)
+		_make_data("ids", PackedInt32Array([10, 20, 30, 40, 50]), LoomDataScript.DataType.Int)
 	], s)
 	assert_str(node.err).is_empty()
 	var out := _output(node)
@@ -83,7 +83,7 @@ func test_count_int_stream() -> void:
 func test_count_color_stream() -> void:
 	var s := _make_settings("count")
 	var node := _run([
-		_make_data("col", PackedColorArray([Color.RED, Color.GREEN]), FlowDataScript.DataType.Color)
+		_make_data("col", PackedColorArray([Color.RED, Color.GREEN]), LoomDataScript.DataType.Color)
 	], s)
 	assert_str(node.err).is_empty()
 	var out := _output(node)
@@ -96,7 +96,7 @@ func test_count_color_stream() -> void:
 func test_count_single_element() -> void:
 	var s := _make_settings("count")
 	var node := _run([
-		_make_data("val", PackedFloat32Array([42.0]), FlowDataScript.DataType.Float)
+		_make_data("val", PackedFloat32Array([42.0]), LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_empty()
 	var out := _output(node)
@@ -112,7 +112,7 @@ func test_count_large_array() -> void:
 		values.append(float(i))
 	var s := _make_settings("count")
 	var node := _run([
-		_make_data("big", values, FlowDataScript.DataType.Float)
+		_make_data("big", values, LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_empty()
 	var out := _output(node)
@@ -125,7 +125,7 @@ func test_count_large_array() -> void:
 func test_custom_output_stream_name() -> void:
 	var s := _make_settings("my_count")
 	var node := _run([
-		_make_data("pts", PackedFloat32Array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]), FlowDataScript.DataType.Float)
+		_make_data("pts", PackedFloat32Array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]), LoomDataScript.DataType.Float)
 	], s)
 	assert_str(node.err).is_empty()
 	var out := _output(node)

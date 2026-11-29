@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="FlowGraphResource" format=3 uid="uid://cjm6m6ynrpiag"]
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3 uid="uid://cjm6m6ynrpiag"]
 
 [ext_resource type="PackedScene" uid="uid://fpbhnjxaha5m" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/pillar.gltf.glb" id="1_wpk8e"]
 [ext_resource type="PackedScene" uid="uid://bd7upyffu0sxq" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/pillar_decorated.gltf.glb" id="2_eagv2"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="2_wws60"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="3_eagv2"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_wws60"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="3_eagv2"]
 
 [sub_resource type="Resource" id="Resource_xt2eb"]
 script = ExtResource("2_wws60")

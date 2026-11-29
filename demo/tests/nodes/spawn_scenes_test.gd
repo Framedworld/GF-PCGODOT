@@ -1,18 +1,18 @@
 # spawn_scenes_test.gd
-# Spawn Scenes against a live scene tree (FlowGraphNode3D owner added to the
+# Spawn Scenes against a live scene tree (LoomGraphNode3D owner added to the
 # suite). PackedScenes are built in code. Only the presence of the
 # "flow_owner" meta is asserted (value shape changes per RUNTIME_API_P0.md §5).
 class_name SpawnScenesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const SpawnScenesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_scenes.gd")
-const SpawnScenesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_scenes_settings.gd")
+const SpawnScenesNode = preload("res://addons/pcgodot/nodes/spawn_scenes.gd")
+const SpawnScenesSettings = preload("res://addons/pcgodot/nodes/spawn_scenes_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "SpawnOwner"
 	add_child(_owner)
 
@@ -31,7 +31,7 @@ func _scene(root_name: String, root_class := "Node3D") -> PackedScene:
 	root.free()
 	return packed
 
-func _points(n: int) -> FlowData.Data:
+func _points(n: int) -> LoomData.Data:
 	var positions := []
 	for i in range(n):
 		positions.append(Vector3(0, 0, i))
@@ -42,7 +42,7 @@ func _settings(scene: PackedScene = null) -> SpawnScenesSettings:
 	s.scene = scene
 	return s
 
-func _make(s, node_name := "spawner") -> FlowNodeBase:
+func _make(s, node_name := "spawner") -> LoomNodeBase:
 	var node = SpawnScenesNode.new()
 	node.name = node_name
 	node.settings = s
@@ -135,7 +135,7 @@ func test_int_selector_picks_variant_and_clamps() -> void:
 	s.scene_variants = [_scene_with_marker("a"), _scene_with_marker("b")] as Array[PackedScene]
 	s.scene_selector_attribute = "pick"
 	var input = _points(3)
-	input.registerStream("pick", PackedInt32Array([1, 0, 5]), FlowData.DataType.Int)
+	input.registerStream("pick", PackedInt32Array([1, 0, 5]), LoomData.DataType.Int)
 	var node = _make(s)
 	_run(node, input)
 	assert_array(_spawned().map(_variant_of)).is_equal(["b", "a", "b"])
@@ -155,7 +155,7 @@ func test_scene_attribute_selects_scene_per_point() -> void:
 	var s = _settings()
 	s.scene_attribute = "prefab"
 	var input = _points(3)
-	input.registerStream("prefab", Array([b, a, b], TYPE_OBJECT, "Resource", null), FlowData.DataType.Resource)
+	input.registerStream("prefab", Array([b, a, b], TYPE_OBJECT, "Resource", null), LoomData.DataType.Resource)
 	var node = _make(s)
 	_run(node, input)
 	assert_array(_spawned().map(_variant_of)).is_equal(["b", "a", "b"])
@@ -173,7 +173,7 @@ func test_assign_attributes_and_target_path() -> void:
 	s.assign_target_path = "Child"
 	s.assign_attributes = {"visible": "shown"}
 	var input = _points(2)
-	input.registerStream("shown", PackedByteArray([0, 1]), FlowData.DataType.Bool)
+	input.registerStream("shown", PackedByteArray([0, 1]), LoomData.DataType.Bool)
 	var node = _make(s)
 	_run(node, input)
 	var spawned = _spawned()
@@ -195,7 +195,7 @@ func test_no_scene_source_is_an_error() -> void:
 
 func test_empty_input_passes_through_without_spawning() -> void:
 	var node = _make(_settings(_scene("Crate")))
-	var input = FlowDataScript.Data.new()
+	var input = LoomDataScript.Data.new()
 	_run(node, input)
 	assert_object(node.generated_bulks[0][0]).is_same(input)
 	assert_int(_spawned().size()).is_equal(0)

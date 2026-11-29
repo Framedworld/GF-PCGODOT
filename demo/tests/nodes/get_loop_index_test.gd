@@ -1,12 +1,12 @@
 # get_loop_index_test.gd
 class_name GetLoopIndexTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GetLoopIndexNode = preload("res://addons/flow_nodes_editor/nodes/get_loop_index.gd")
-const GetLoopIndexSettings = preload("res://addons/flow_nodes_editor/nodes/get_loop_index_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GetLoopIndexNode = preload("res://addons/pcgodot/nodes/get_loop_index.gd")
+const GetLoopIndexSettings = preload("res://addons/pcgodot/nodes/get_loop_index_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> GetLoopIndexNode:
 	node.name = "test_get_loop_index"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -33,7 +33,7 @@ func test_default_start_index_zero() -> void:
 	var s = GetLoopIndexSettings.new()
 	s.out_name = "loop_index"
 	s.start_index = 0
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -49,7 +49,7 @@ func test_custom_start_index() -> void:
 	var s = GetLoopIndexSettings.new()
 	s.out_name = "idx"
 	s.start_index = 5
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0), Vector3(3,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0), Vector3(3,0,0)]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -66,7 +66,7 @@ func test_negative_start_index() -> void:
 	var s = GetLoopIndexSettings.new()
 	s.out_name = "loop_index"
 	s.start_index = -3
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -81,7 +81,7 @@ func test_single_point_input() -> void:
 	var s = GetLoopIndexSettings.new()
 	s.out_name = "loop_index"
 	s.start_index = 0
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -95,9 +95,9 @@ func test_input_streams_are_preserved() -> void:
 	var s = GetLoopIndexSettings.new()
 	s.out_name = "loop_index"
 	s.start_index = 0
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
-	in_data.registerStream("density", PackedFloat32Array([0.1, 0.9]), FlowDataScript.DataType.Float)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
+	in_data.registerStream("density", PackedFloat32Array([0.1, 0.9]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -117,7 +117,7 @@ func test_empty_output_name_produces_error() -> void:
 	var s = GetLoopIndexSettings.new()
 	s.out_name = ""
 	s.start_index = 0
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_not_empty()
 
@@ -125,7 +125,7 @@ func test_custom_output_name() -> void:
 	var s = GetLoopIndexSettings.new()
 	s.out_name = "my_custom_index"
 	s.start_index = 10
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -144,7 +144,7 @@ func test_large_input_sequential_values() -> void:
 	positions.resize(100)
 	for i in range(100):
 		positions[i] = Vector3(i, 0, 0)
-	var in_data = _make_data("position", positions, FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", positions, LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)

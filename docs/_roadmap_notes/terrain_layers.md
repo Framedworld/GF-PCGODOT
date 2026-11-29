@@ -7,8 +7,8 @@ Implements the generic path (b) from the PARITY_ROADMAP "Landscape paint-layer s
 **Category:** Sampler  
 **Aliases:** Get Landscape Data, Landscape Layers, Splat Sampler  
 **Files:**
-- `demo/addons/flow_nodes_editor/nodes/sample_terrain_layers.gd`
-- `demo/addons/flow_nodes_editor/nodes/sample_terrain_layers_settings.gd`
+- `demo/addons/pcgodot/nodes/sample_terrain_layers.gd`
+- `demo/addons/pcgodot/nodes/sample_terrain_layers_settings.gd`
 
 ### What it does
 

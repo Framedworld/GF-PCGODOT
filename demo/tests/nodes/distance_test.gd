@@ -1,13 +1,13 @@
 # distance_test.gd
 class_name DistanceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DistanceNode = preload("res://addons/flow_nodes_editor/nodes/distance.gd")
-const DistanceSettings = preload("res://addons/flow_nodes_editor/nodes/distance_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DistanceNode = preload("res://addons/pcgodot/nodes/distance.gd")
+const DistanceSettings = preload("res://addons/pcgodot/nodes/distance_settings.gd")
 
-func _make_vector_data(stream_name: String, vectors: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(stream_name, vectors, FlowDataScript.DataType.Vector)
+func _make_vector_data(stream_name: String, vectors: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(stream_name, vectors, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> DistanceNode:
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> DistanceNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -97,7 +97,7 @@ func test_empty_b_set_fills_with_ones() -> void:
 	s.out_name = "distance"
 
 	var pts_a := PackedVector3Array([Vector3(0, 0, 0), Vector3(1, 0, 0)])
-	var empty_b := FlowDataScript.Data.new()
+	var empty_b := LoomDataScript.Data.new()
 
 	var node = _run([
 		_make_vector_data("position", pts_a),

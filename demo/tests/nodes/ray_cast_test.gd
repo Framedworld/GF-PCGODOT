@@ -1,19 +1,19 @@
 # ray_cast_test.gd
 class_name RayCastTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const RayCastNode = preload("res://addons/flow_nodes_editor/nodes/ray_cast.gd")
-const RayCastSettings = preload("res://addons/flow_nodes_editor/nodes/ray_cast_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const RayCastNode = preload("res://addons/pcgodot/nodes/ray_cast.gd")
+const RayCastSettings = preload("res://addons/pcgodot/nodes/ray_cast_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
 # Builds a live owner with a 20x1x20 static floor centered at origin (top face at
 # y=0.5), lets physics register it, runs the node, then returns it. Caller frees.
 func _run_against_floor(in_data, settings) -> RayCastNode:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var floor_body = StaticBody3D.new()
 	var col = CollisionShape3D.new()
@@ -31,7 +31,7 @@ func _run_against_floor(in_data, settings) -> RayCastNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -44,15 +44,15 @@ func _run_no_scene(inputs: Array, settings) -> RayCastNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -70,7 +70,7 @@ func _settings() -> RayCastSettings:
 
 func test_ray_hits_floor() -> void:
 	var s = _settings()
-	var in_data = _make_data("position", PackedVector3Array([Vector3(0, 5, 0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3(0, 5, 0)]), LoomDataScript.DataType.Vector)
 	var node = await _run_against_floor(in_data, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -87,7 +87,7 @@ func test_ray_hits_floor() -> void:
 func test_ray_misses_returns_zero_hit() -> void:
 	var s = _settings()
 	# Point far outside the 20x20 floor footprint, casting down into empty space
-	var in_data = _make_data("position", PackedVector3Array([Vector3(1000, 5, 0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3(1000, 5, 0)]), LoomDataScript.DataType.Vector)
 	var node = await _run_against_floor(in_data, s)
 	assert_str(node.err).is_empty()
 	var hit = _output(node).findStream("hit")
@@ -100,6 +100,6 @@ func test_null_input_sets_error() -> void:
 
 func test_missing_position_stream_sets_error() -> void:
 	var s = _settings()
-	var d = _make_data("color", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("color", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_not_empty()

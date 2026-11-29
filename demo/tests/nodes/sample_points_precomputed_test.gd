@@ -7,16 +7,16 @@
 # graph seeds and bounds-carrying inputs must give byte-identical outputs.
 class_name SamplePointsPrecomputedTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/sample_points.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/sample_points.gd")
 const ReferenceScript = preload("res://tests/nodes/support/sample_points_reference.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/sample_points_settings.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/sample_points_settings.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
-static func _anchors(n : int, with_bounds : bool) -> FlowData.Data:
+static func _anchors(n : int, with_bounds : bool) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	var positions := []
@@ -78,4 +78,4 @@ func test_degenerate_groups_and_empty_input_match_the_reference() -> void:
 		_assert_same(input, [distribution, 0.5, [0], "grp", false, 1])
 		_assert_same(input, [distribution, 0.5, [-4, 3], "grp", false, 1])
 		_assert_same(input, [distribution, 0.5, [], "grp", false, 1])
-		_assert_same(FlowDataScript.Data.new(), [distribution, 0.5, [8], "", true, 1])
+		_assert_same(LoomDataScript.Data.new(), [distribution, 0.5, [8], "", true, 1])

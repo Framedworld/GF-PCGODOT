@@ -1,16 +1,16 @@
 # vector_trig_bitwise_test.gd
 class_name VectorTrigBitwiseOpTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const VectorNode = preload("res://addons/flow_nodes_editor/nodes/vector_op.gd")
-const VectorSettings = preload("res://addons/flow_nodes_editor/nodes/vector_op_settings.gd")
-const TrigNode = preload("res://addons/flow_nodes_editor/nodes/trig_op.gd")
-const TrigSettings = preload("res://addons/flow_nodes_editor/nodes/trig_op_settings.gd")
-const BitwiseNode = preload("res://addons/flow_nodes_editor/nodes/bitwise_op.gd")
-const BitwiseSettings = preload("res://addons/flow_nodes_editor/nodes/bitwise_op_settings.gd")
+const VectorNode = preload("res://addons/pcgodot/nodes/vector_op.gd")
+const VectorSettings = preload("res://addons/pcgodot/nodes/vector_op_settings.gd")
+const TrigNode = preload("res://addons/pcgodot/nodes/trig_op.gd")
+const TrigSettings = preload("res://addons/pcgodot/nodes/trig_op_settings.gd")
+const BitwiseNode = preload("res://addons/pcgodot/nodes/bitwise_op.gd")
+const BitwiseSettings = preload("res://addons/pcgodot/nodes/bitwise_op_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
 func _vec(op: int, a := "a", b := "b") -> Object:
 	var s = VectorSettings.new()
@@ -20,7 +20,7 @@ func _vec(op: int, a := "a", b := "b") -> Object:
 	s.out_name = "r"
 	return s
 
-func _vdata() -> FlowData.Data:
+func _vdata() -> LoomData.Data:
 	return H.data({
 		"a": [PackedVector3Array([Vector3(1, 0, 0), Vector3(3, 4, 0)]), D.Vector],
 		"b": [PackedVector3Array([Vector3(0, 1, 0), Vector3(1, 0, 0)]), D.Vector],

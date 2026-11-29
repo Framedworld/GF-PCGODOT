@@ -6,9 +6,9 @@ files were edited.
 
 New files:
 
-- `demo/addons/flow_nodes_editor/nodes/subdivide_segment.gd` (+ `_settings.gd`)
-- `demo/addons/flow_nodes_editor/nodes/grammar_expand.gd` (+ `_settings.gd`)
-- `demo/addons/flow_nodes_editor/grammar_module_resource.gd`
+- `demo/addons/pcgodot/nodes/subdivide_segment.gd` (+ `_settings.gd`)
+- `demo/addons/pcgodot/nodes/grammar_expand.gd` (+ `_settings.gd`)
+- `demo/addons/pcgodot/grammar_module_resource.gd`
   (`GrammarModuleResourceData`, the module-table resource — lives at the addon
   root, **not** under `nodes/`, so the node scanner does not register it as a node)
 

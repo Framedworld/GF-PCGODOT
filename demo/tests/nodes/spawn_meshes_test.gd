@@ -1,22 +1,22 @@
 # spawn_meshes_test.gd
-# Spawn Meshes against a live scene tree: a FlowGraphNode3D added to the test
+# Spawn Meshes against a live scene tree: a LoomGraphNode3D added to the test
 # suite acts as ctx.owner. Only the presence of the "flow_owner" meta is
 # asserted (its value shape is scheduled to change, see RUNTIME_API_P0.md §5).
 class_name SpawnMeshesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const SpawnMeshesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_meshes.gd")
-const SpawnMeshesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_meshes_settings.gd")
+const SpawnMeshesNode = preload("res://addons/pcgodot/nodes/spawn_meshes.gd")
+const SpawnMeshesSettings = preload("res://addons/pcgodot/nodes/spawn_meshes_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "SpawnOwner"
 	add_child(_owner)
 
-func _points(n: int) -> FlowData.Data:
+func _points(n: int) -> LoomData.Data:
 	var positions := []
 	for i in range(n):
 		positions.append(Vector3(i, 0, i * 2))
@@ -27,7 +27,7 @@ func _settings() -> SpawnMeshesSettings:
 	s.use_vertex_colors = true
 	return s
 
-func _make(s, node_name := "spawner") -> FlowNodeBase:
+func _make(s, node_name := "spawner") -> LoomNodeBase:
 	var node = SpawnMeshesNode.new()
 	node.name = node_name
 	node.settings = s
@@ -174,7 +174,7 @@ func test_int_selector_picks_variant_by_index_and_clamps() -> void:
 	s.mesh_variants = [a, b, c] as Array[Mesh]
 	s.mesh_selector_attribute = "variant"
 	var input = _points(5)
-	input.registerStream("variant", PackedInt32Array([2, 0, 2, 1, 9]), FlowData.DataType.Int)
+	input.registerStream("variant", PackedInt32Array([2, 0, 2, 1, 9]), LoomData.DataType.Int)
 	var node = _make(s)
 	_run(node, input)
 	var counts = _count_by_mesh(_spawned())
@@ -190,7 +190,7 @@ func test_float_selector_uses_weights() -> void:
 	s.mesh_variant_weights = [1.0, 1.0] as Array[float]
 	s.mesh_selector_attribute = "pick"
 	var input = _points(4)
-	input.registerStream("pick", PackedFloat32Array([0.0, 1.0, 0.4, 0.6]), FlowData.DataType.Float)
+	input.registerStream("pick", PackedFloat32Array([0.0, 1.0, 0.4, 0.6]), LoomData.DataType.Float)
 	var node = _make(s)
 	_run(node, input)
 	var counts = _count_by_mesh(_spawned())
@@ -202,7 +202,7 @@ func test_selector_of_wrong_type_is_an_error() -> void:
 	s.mesh_variants = [BoxMesh.new(), SphereMesh.new()] as Array[Mesh]
 	s.mesh_selector_attribute = "pick"
 	var input = _points(2)
-	input.registerStream("pick", PackedStringArray(["a", "b"]), FlowData.DataType.String)
+	input.registerStream("pick", PackedStringArray(["a", "b"]), LoomData.DataType.String)
 	var node = _make(s)
 	_run(node, input)
 	assert_str(node.err).contains("must be Int or Float")
@@ -214,7 +214,7 @@ func test_mesh_attribute_selects_mesh_per_point() -> void:
 	var a := BoxMesh.new()
 	var b := SphereMesh.new()
 	var input = _points(3)
-	input.registerStream("mesh", Array([a, b, a], TYPE_OBJECT, "Resource", null), FlowData.DataType.Resource)
+	input.registerStream("mesh", Array([a, b, a], TYPE_OBJECT, "Resource", null), LoomData.DataType.Resource)
 	var node = _make(s)
 	_run(node, input)
 	var counts = _count_by_mesh(_spawned())
@@ -233,7 +233,7 @@ func test_mesh_attribute_of_wrong_type_is_an_error() -> void:
 	var s = _settings()
 	s.mesh_attribute = "weight"
 	var input = _points(2)
-	input.registerStream("weight", PackedFloat32Array([1, 2]), FlowData.DataType.Float)
+	input.registerStream("weight", PackedFloat32Array([1, 2]), LoomData.DataType.Float)
 	var node = _make(s)
 	_run(node, input)
 	assert_str(node.err).contains("Resource")
@@ -241,7 +241,7 @@ func test_mesh_attribute_of_wrong_type_is_an_error() -> void:
 func test_color_attribute_is_applied_per_instance() -> void:
 	var s = _settings()
 	var input = _points(3)
-	input.registerStream("color", PackedColorArray([Color.RED, Color.GREEN, Color.BLUE]), FlowData.DataType.Color)
+	input.registerStream("color", PackedColorArray([Color.RED, Color.GREEN, Color.BLUE]), LoomData.DataType.Color)
 	var node = _make(s)
 	_run(node, input)
 	var mmi : MultiMeshInstance3D = _spawned()[0]
@@ -256,7 +256,7 @@ func test_color_attribute_is_applied_per_instance() -> void:
 func test_broadcast_color_applies_to_every_instance() -> void:
 	var s = _settings()
 	var input = _points(3)
-	input.registerStream("color", PackedColorArray([Color.YELLOW]), FlowData.DataType.Color)
+	input.registerStream("color", PackedColorArray([Color.YELLOW]), LoomData.DataType.Color)
 	var node = _make(s)
 	_run(node, input)
 	var mm : MultiMesh = _spawned()[0].multimesh
@@ -270,7 +270,7 @@ func test_colors_ignored_when_vertex_colors_disabled() -> void:
 	var s = _settings()
 	s.use_vertex_colors = false
 	var input = _points(2)
-	input.registerStream("color", PackedColorArray([Color.RED, Color.GREEN]), FlowData.DataType.Color)
+	input.registerStream("color", PackedColorArray([Color.RED, Color.GREEN]), LoomData.DataType.Color)
 	var node = _make(s)
 	_run(node, input)
 	var mmi : MultiMeshInstance3D = _spawned()[0]
@@ -280,7 +280,7 @@ func test_colors_ignored_when_vertex_colors_disabled() -> void:
 func test_color_attribute_size_mismatch_is_an_error() -> void:
 	var s = _settings()
 	var input = _points(3)
-	input.registerStream("color", PackedColorArray([Color.RED, Color.GREEN]), FlowData.DataType.Color)
+	input.registerStream("color", PackedColorArray([Color.RED, Color.GREEN]), LoomData.DataType.Color)
 	var node = _make(s)
 	_run(node, input)
 	assert_str(node.err).contains("color")
@@ -316,7 +316,7 @@ func test_no_mesh_source_is_an_error() -> void:
 
 func test_empty_input_passes_through_without_spawning() -> void:
 	var node = _make(_settings())
-	var input = FlowDataScript.Data.new()
+	var input = LoomDataScript.Data.new()
 	_run(node, input)
 	assert_object(_out(node)).is_same(input)
 	assert_int(_spawned().size()).is_equal(0)

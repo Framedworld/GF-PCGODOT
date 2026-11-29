@@ -1,17 +1,17 @@
 # points_from_scene_test.gd
 class_name PointsFromSceneTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointsFromSceneNode = preload("res://addons/flow_nodes_editor/nodes/points_from_scene.gd")
-const PointsFromSceneSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_scene_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointsFromSceneNode = preload("res://addons/pcgodot/nodes/points_from_scene.gd")
+const PointsFromSceneSettings = preload("res://addons/pcgodot/nodes/points_from_scene_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
 # Build an owner parented under this suite so its scan scope is 100% deterministic.
-func _make_owner() -> FlowGraphNode3D:
-	var owner_node = FlowGraphNode3D.new()
+func _make_owner() -> LoomGraphNode3D:
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	return owner_node
 
@@ -20,13 +20,13 @@ func _run(owner_node, settings) -> PointsFromSceneNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -42,14 +42,14 @@ func test_null_owner_reports_owner_error_without_crash() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = null
 	node.preExecute(ctx)
 	node.execute(ctx)
 	assert_str(node.err).contains("needs an owner node")
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(0)
 
@@ -60,7 +60,7 @@ func test_empty_owner_produces_zero_points() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(0)
 	owner_node.free()
@@ -74,7 +74,7 @@ func test_collects_node3d_children() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(3)
 	owner_node.free()
@@ -87,9 +87,9 @@ func test_output_streams_exist_position_rotation_size() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	assert_object(out.findStream(FlowData.AttrPosition)).is_not_null()
-	assert_object(out.findStream(FlowData.AttrRotation)).is_not_null()
-	assert_object(out.findStream(FlowData.AttrSize)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrPosition)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrRotation)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrSize)).is_not_null()
 	owner_node.free()
 
 func test_collects_nested_nodes_when_recursive() -> void:
@@ -104,7 +104,7 @@ func test_collects_nested_nodes_when_recursive() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	# both mid and nested are Node3D, so 2 points expected
-	assert_int(out.findStream(FlowData.AttrPosition).container.size()).is_equal(2)
+	assert_int(out.findStream(LoomData.AttrPosition).container.size()).is_equal(2)
 	owner_node.free()
 
 func test_non_recursive_only_direct_children() -> void:
@@ -121,7 +121,7 @@ func test_non_recursive_only_direct_children() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	# Only direct children: direct and mid (not nested)
-	assert_int(out.findStream(FlowData.AttrPosition).container.size()).is_equal(2)
+	assert_int(out.findStream(LoomData.AttrPosition).container.size()).is_equal(2)
 	owner_node.free()
 
 func test_filter_by_class_name() -> void:
@@ -138,7 +138,7 @@ func test_filter_by_class_name() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	assert_int(out.findStream(FlowData.AttrPosition).container.size()).is_equal(2)
+	assert_int(out.findStream(LoomData.AttrPosition).container.size()).is_equal(2)
 	owner_node.free()
 
 func test_group_filter() -> void:
@@ -154,7 +154,7 @@ func test_group_filter() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	assert_int(out.findStream(FlowData.AttrPosition).container.size()).is_equal(2)
+	assert_int(out.findStream(LoomData.AttrPosition).container.size()).is_equal(2)
 	owner_node.free()
 
 func test_name_filter_wildcard() -> void:
@@ -173,7 +173,7 @@ func test_name_filter_wildcard() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	assert_int(out.findStream(FlowData.AttrPosition).container.size()).is_equal(2)
+	assert_int(out.findStream(LoomData.AttrPosition).container.size()).is_equal(2)
 	owner_node.free()
 
 func test_import_metadata_creates_stream() -> void:
@@ -215,7 +215,7 @@ func test_size_to_bounds_creates_nonzero_size() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	assert_object(size_stream).is_not_null()
 	assert_int(size_stream.container.size()).is_equal(1)
 	# BoxMesh default is 1x1x1, so the bound-derived size must be > 0 on all axes
@@ -233,9 +233,9 @@ func test_output_point_count_matches_filtered_nodes() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var pos_stream = out.findStream(FlowData.AttrPosition)
-	var rot_stream = out.findStream(FlowData.AttrRotation)
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
+	var rot_stream = out.findStream(LoomData.AttrRotation)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	# All three standard streams must have the same count
 	assert_int(pos_stream.container.size()).is_equal(5)
 	assert_int(rot_stream.container.size()).is_equal(5)

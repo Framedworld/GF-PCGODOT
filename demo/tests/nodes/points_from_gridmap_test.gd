@@ -1,15 +1,15 @@
 # points_from_gridmap_test.gd
 class_name PointsFromGridmapTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointsFromGridmapNode = preload("res://addons/flow_nodes_editor/nodes/points_from_gridmap.gd")
-const PointsFromGridmapSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_gridmap_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointsFromGridmapNode = preload("res://addons/pcgodot/nodes/points_from_gridmap.gd")
+const PointsFromGridmapSettings = preload("res://addons/pcgodot/nodes/points_from_gridmap_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -23,10 +23,10 @@ func _make_mesh_library() -> MeshLibrary:
 	lib.set_item_mesh(0, BoxMesh.new())
 	return lib
 
-# Create a FlowGraphNode3D owner added to the test suite, with a GridMap child
+# Create a LoomGraphNode3D owner added to the test suite, with a GridMap child
 # that has `cell_count` cells placed at positions (i, 0, 0) with item 0.
-func _make_owner_with_gridmap(cell_count: int) -> FlowGraphNode3D:
-	var owner_node = FlowGraphNode3D.new()
+func _make_owner_with_gridmap(cell_count: int) -> LoomGraphNode3D:
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var gm = GridMap.new()
 	gm.mesh_library = _make_mesh_library()
@@ -40,7 +40,7 @@ func _run_with_owner(owner_node, settings) -> PointsFromGridmapNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -57,7 +57,7 @@ func test_null_owner_reports_owner_error_and_empty_output() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = null
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -65,7 +65,7 @@ func test_null_owner_reports_owner_error_and_empty_output() -> void:
 
 # owner with no GridMap child → no error, output is empty
 func test_no_gridmap_in_scene_produces_empty_output() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	# Add a plain Node3D (not a GridMap) to make sure it's ignored
 	owner_node.add_child(Node3D.new())
@@ -75,7 +75,7 @@ func test_no_gridmap_in_scene_produces_empty_output() -> void:
 	var out = _output(node)
 	# Output data is created; position stream must be size 0
 	if out != null:
-		var pos = out.getVector3Container(FlowData.AttrPosition)
+		var pos = out.getVector3Container(LoomData.AttrPosition)
 		assert_int(pos.size()).is_equal(0)
 	owner_node.free()
 
@@ -87,7 +87,7 @@ func test_three_cells_produce_three_points() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(pos.size()).is_equal(3)
 	owner_node.free()
 
@@ -102,7 +102,7 @@ func test_size_stream_matches_gridmap_cell_size() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var sizes = out.getVector3Container(FlowData.AttrSize)
+	var sizes = out.getVector3Container(LoomData.AttrSize)
 	assert_int(sizes.size()).is_equal(2)
 	for i in range(sizes.size()):
 		assert_bool(sizes[i].is_equal_approx(expected_size)).is_true()
@@ -173,7 +173,7 @@ func test_gridmap_ref_stream_present_when_enabled() -> void:
 
 # item_id_filter = 0 keeps only item-0 cells; item_id_filter = 1 keeps none
 func test_item_id_filter_excludes_non_matching_cells() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var gm = GridMap.new()
 	var lib = _make_mesh_library()
@@ -193,13 +193,13 @@ func test_item_id_filter_excludes_non_matching_cells() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(pos.size()).is_equal(2)
 	owner_node.free()
 
 # item_id_filter = -1 means no filter; all cells are kept
 func test_item_id_filter_minus_one_keeps_all_cells() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var gm = GridMap.new()
 	var lib = _make_mesh_library()
@@ -217,7 +217,7 @@ func test_item_id_filter_minus_one_keeps_all_cells() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(pos.size()).is_equal(2)
 	owner_node.free()
 
@@ -232,7 +232,7 @@ func test_y_offset_shifts_positions() -> void:
 	var node_base = _run_with_owner(owner_node, s_base)
 	assert_str(node_base.err).is_empty()
 	var out_base = _output(node_base)
-	var pos_base = out_base.getVector3Container(FlowData.AttrPosition)
+	var pos_base = out_base.getVector3Container(LoomData.AttrPosition)
 	var base_y : float = pos_base[0].y
 
 	# Run again with offset
@@ -241,13 +241,13 @@ func test_y_offset_shifts_positions() -> void:
 	var node_off = _run_with_owner(owner_node, s_off)
 	assert_str(node_off.err).is_empty()
 	var out_off = _output(node_off)
-	var pos_off = out_off.getVector3Container(FlowData.AttrPosition)
+	var pos_off = out_off.getVector3Container(LoomData.AttrPosition)
 	assert_float(pos_off[0].y).is_equal_approx(base_y + 5.0, 0.001)
 	owner_node.free()
 
 # gridmap_path set to a valid GridMap node → only that GridMap is used
 func test_gridmap_path_targets_specific_gridmap() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 
 	var gm_a = GridMap.new()
@@ -269,14 +269,14 @@ func test_gridmap_path_targets_specific_gridmap() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	# Only GridA's 2 cells, not GridB's 1 cell
 	assert_int(pos.size()).is_equal(2)
 	owner_node.free()
 
 # gridmap_path pointing to a non-existent node → error is set
 func test_gridmap_path_invalid_sets_error() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var s = PointsFromGridmapSettings.new()
 	s.gridmap_path = "NonExistentGrid"
@@ -306,9 +306,9 @@ func test_common_streams_have_consistent_sizes() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
-	var rot = out.getVector3Container(FlowData.AttrRotation)
-	var sz  = out.getVector3Container(FlowData.AttrSize)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
+	var rot = out.getVector3Container(LoomData.AttrRotation)
+	var sz  = out.getVector3Container(LoomData.AttrSize)
 	assert_int(pos.size()).is_equal(4)
 	assert_int(rot.size()).is_equal(4)
 	assert_int(sz.size()).is_equal(4)

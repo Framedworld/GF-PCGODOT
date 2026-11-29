@@ -1,20 +1,20 @@
 # point_to_attribute_set_test.gd
 class_name PointToAttributeSetTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointToAttributeSetNode = preload("res://addons/flow_nodes_editor/nodes/point_to_attribute_set.gd")
-const PointToAttributeSetSettings = preload("res://addons/flow_nodes_editor/nodes/point_to_attribute_set_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointToAttributeSetNode = preload("res://addons/pcgodot/nodes/point_to_attribute_set.gd")
+const PointToAttributeSetSettings = preload("res://addons/pcgodot/nodes/point_to_attribute_set_settings.gd")
 
-func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrRotation, rotations, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrSize, sizes, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrRotation, rotations, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_data_with_extra(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array, extra_name: String, extra_values: PackedFloat32Array) -> FlowData.Data:
+func _make_data_with_extra(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array, extra_name: String, extra_values: PackedFloat32Array) -> LoomData.Data:
 	var d := _make_point_data(positions, rotations, sizes)
-	d.registerStream(extra_name, extra_values, FlowDataScript.DataType.Float)
+	d.registerStream(extra_name, extra_values, LoomDataScript.DataType.Float)
 	return d
 
 func _run(inputs: Array, settings) -> PointToAttributeSetNode:
@@ -22,15 +22,15 @@ func _run(inputs: Array, settings) -> PointToAttributeSetNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -61,12 +61,12 @@ func test_plain_copy_when_drop_disabled() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrPosition)).is_true()
-	assert_bool(out.hasStream(FlowData.AttrRotation)).is_true()
-	assert_bool(out.hasStream(FlowData.AttrSize)).is_true()
-	assert_array(out.findStream(FlowData.AttrPosition).container).is_equal(positions)
-	assert_array(out.findStream(FlowData.AttrRotation).container).is_equal(rotations)
-	assert_array(out.findStream(FlowData.AttrSize).container).is_equal(sizes)
+	assert_bool(out.hasStream(LoomData.AttrPosition)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrRotation)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrSize)).is_true()
+	assert_array(out.findStream(LoomData.AttrPosition).container).is_equal(positions)
+	assert_array(out.findStream(LoomData.AttrRotation).container).is_equal(rotations)
+	assert_array(out.findStream(LoomData.AttrSize).container).is_equal(sizes)
 
 func test_drop_transforms_no_preserve() -> void:
 	var s = _make_default_settings()
@@ -80,9 +80,9 @@ func test_drop_transforms_no_preserve() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrPosition)).is_false()
-	assert_bool(out.hasStream(FlowData.AttrRotation)).is_false()
-	assert_bool(out.hasStream(FlowData.AttrSize)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrPosition)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrRotation)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrSize)).is_false()
 
 func test_drop_transforms_with_preserve() -> void:
 	var s = _make_default_settings()
@@ -94,9 +94,9 @@ func test_drop_transforms_with_preserve() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrPosition)).is_false()
-	assert_bool(out.hasStream(FlowData.AttrRotation)).is_false()
-	assert_bool(out.hasStream(FlowData.AttrSize)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrPosition)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrRotation)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrSize)).is_false()
 	assert_bool(out.hasStream(&"point_position")).is_true()
 	assert_bool(out.hasStream(&"point_rotation")).is_true()
 	assert_bool(out.hasStream(&"point_size")).is_true()
@@ -148,7 +148,7 @@ func test_single_point() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrPosition)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrPosition)).is_false()
 	assert_bool(out.hasStream(&"point_position")).is_true()
 	assert_array(out.findStream(&"point_position").container).is_equal(positions)
 
@@ -159,7 +159,7 @@ func test_empty_point_array() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrPosition)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrPosition)).is_false()
 	assert_bool(out.hasStream(&"point_position")).is_true()
 	assert_int(out.findStream(&"point_position").container.size()).is_equal(0)
 
@@ -174,7 +174,7 @@ func test_blank_attribute_name_skips_copy() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrPosition)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrPosition)).is_false()
 	assert_bool(out.hasStream(&"")).is_false()
 	assert_bool(out.hasStream(&"point_rotation")).is_true()
 	assert_bool(out.hasStream(&"point_size")).is_true()

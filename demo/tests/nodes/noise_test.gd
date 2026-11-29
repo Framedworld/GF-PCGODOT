@@ -1,18 +1,18 @@
 # noise_test.gd
 class_name NoiseTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const NoiseNode = preload("res://addons/flow_nodes_editor/nodes/noise.gd")
-const NoiseSettings = preload("res://addons/flow_nodes_editor/nodes/noise_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const NoiseNode = preload("res://addons/pcgodot/nodes/noise.gd")
+const NoiseSettings = preload("res://addons/pcgodot/nodes/noise_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _make_pos_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_pos_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> NoiseNode:
@@ -20,15 +20,15 @@ func _run(inputs: Array, settings) -> NoiseNode:
 	node.name = "test_noise"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -140,7 +140,7 @@ func test_add_mode_float() -> void:
 		Vector3(1.0, 1.0, 1.0),
 	])
 	var in_data = _make_pos_data(positions)
-	in_data.registerStream("density", PackedFloat32Array([0.5, 0.5]), FlowDataScript.DataType.Float)
+	in_data.registerStream("density", PackedFloat32Array([0.5, 0.5]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -234,7 +234,7 @@ func test_custom_sample_attribute() -> void:
 		Vector3(0.9, 0.8, 0.0),
 	])
 	var in_data = _make_pos_data(positions)
-	in_data.registerStream("uv", uv_coords, FlowDataScript.DataType.Vector)
+	in_data.registerStream("uv", uv_coords, LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)

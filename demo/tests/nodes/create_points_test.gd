@@ -1,11 +1,11 @@
 # create_points_test.gd
 class_name CreatePointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/create_points.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/create_points_settings.gd")
-const EntryScript = preload("res://addons/flow_nodes_editor/nodes/create_points_point_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/create_points.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/create_points_settings.gd")
+const EntryScript = preload("res://addons/pcgodot/nodes/create_points_point_settings.gd")
 
 func _entry(pos : Vector3, attrs : Dictionary = {}):
 	var e = EntryScript.new()
@@ -15,7 +15,7 @@ func _entry(pos : Vector3, attrs : Dictionary = {}):
 
 func _settings(entries : Array):
 	var s = SettingsScript.new()
-	var typed : Array[FlowPointEntry] = []
+	var typed : Array[LoomPointEntry] = []
 	for e in entries:
 		typed.append(e)
 	s.points = typed
@@ -62,7 +62,7 @@ func test_derived_seed_is_position_based_and_order_independent() -> void:
 	assert_int(a.value_at("seed", 0)).is_equal(b.value_at("seed", 1))
 	assert_int(a.value_at("seed", 1)).is_equal(b.value_at("seed", 0))
 	assert_int(a.value_at("seed", 0)).is_not_equal(a.value_at("seed", 1))
-	assert_int(a.value_at("seed", 0)).is_equal(FlowDataScript.point_seed(Vector3(1, 0, 0), 12345))
+	assert_int(a.value_at("seed", 0)).is_equal(LoomDataScript.point_seed(Vector3(1, 0, 0), 12345))
 
 func test_graph_seed_changes_derived_seeds_only() -> void:
 	var explicit = _entry(Vector3(1, 0, 0))
@@ -81,7 +81,7 @@ func test_attributes_union_defaults_and_numeric_promotion() -> void:
 	]))
 	assert_str(out.value_at("kind", 0)).is_equal("tree")
 	assert_str(out.value_at("kind", 1)).is_equal("")
-	assert_int(out.streams["weight"].data_type).is_equal(FlowDataScript.DataType.Float)
+	assert_int(out.streams["weight"].data_type).is_equal(LoomDataScript.DataType.Float)
 	assert_float(out.value_at("weight", 0)).is_equal(2.0)
 	assert_float(out.value_at("weight", 1)).is_equal(0.5)
 	assert_object(out.value_at("tint", 1)).is_equal(Color.RED)
@@ -106,7 +106,7 @@ func test_empty_list_and_null_entries() -> void:
 	assert_int(out.size()).is_equal(0)
 	assert_bool(out.hasStream("position")).is_true()
 	var s = SettingsScript.new()
-	var typed : Array[FlowPointEntry] = [null, _entry(Vector3.ONE)]
+	var typed : Array[LoomPointEntry] = [null, _entry(Vector3.ONE)]
 	s.points = typed
 	assert_int(_out(s).size()).is_equal(1)
 

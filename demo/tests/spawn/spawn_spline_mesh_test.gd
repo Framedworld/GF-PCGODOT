@@ -4,30 +4,30 @@
 # collision, ownership, pooling and the owner-less contract.
 class_name SpawnSplineMeshTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
-const SpawnSplineMeshNode = preload("res://addons/flow_nodes_editor/nodes/spawn_spline_mesh.gd")
-const SpawnSplineMeshSettingsScript = preload("res://addons/flow_nodes_editor/nodes/spawn_spline_mesh_settings.gd")
+const SpawnSplineMeshNode = preload("res://addons/pcgodot/nodes/spawn_spline_mesh.gd")
+const SpawnSplineMeshSettingsScript = preload("res://addons/pcgodot/nodes/spawn_spline_mesh_settings.gd")
 
 const EPS := 1e-3
 
-## Stand-in for a spline shape (WP2's FlowSplineShape): only the duck-typed
+## Stand-in for a spline shape (WP2's LoomSplineShape): only the duck-typed
 ## surface the extraction hook reads.
 class FakeSplineShape extends RefCounted:
 	var curve : Curve3D
 	var transform : Transform3D = Transform3D.IDENTITY
 	func get_kind() -> int:
-		return FlowData.Kind.Spline
+		return LoomData.Kind.Spline
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	FlowSplineBend.clear_cache()
-	_owner = auto_free(FlowGraphNode3D.new())
+	LoomSplineBend.clear_cache()
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "SpawnOwner"
 	add_child(_owner)
 
-func _make(node_name := "spline_spawner") -> FlowNodeBase:
+func _make(node_name := "spline_spawner") -> LoomNodeBase:
 	var node = SpawnSplineMeshNode.new()
 	node.name = node_name
 	node.settings = SpawnSplineMeshSettingsScript.new()
@@ -44,9 +44,9 @@ func _path(points : Array, at := Vector3.ZERO, closed := false) -> Path3D:
 	_owner.add_child(path)
 	return path
 
-func _splines(paths : Array) -> FlowData.Data:
-	var d := FlowData.Data.new()
-	d.registerStream("node", Array(paths, TYPE_OBJECT, "Node", null), FlowData.DataType.NodePath)
+func _splines(paths : Array) -> LoomData.Data:
+	var d := LoomData.Data.new()
+	d.registerStream("node", Array(paths, TYPE_OBJECT, "Node", null), LoomData.DataType.NodePath)
 	return d
 
 func _segments() -> Array:
@@ -122,7 +122,7 @@ func test_per_segment_entries_cycle() -> void:
 	var blue := S.entry(BoxMesh.new())
 	blue.material_override = StandardMaterial3D.new()
 	blue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.settings.mesh_entries = [red, blue] as Array[FlowMeshSpawnEntry]
+	node.settings.mesh_entries = [red, blue] as Array[LoomMeshSpawnEntry]
 	S.run(node, _splines([path]), _owner)
 	var segs = _segments()
 	assert_int(segs.size()).is_equal(3)
@@ -138,7 +138,7 @@ func test_weighted_segment_selection_is_deterministic() -> void:
 	a.material_override = StandardMaterial3D.new()
 	var b := S.entry(BoxMesh.new(), 0.0)
 	b.material_override = StandardMaterial3D.new()
-	node.settings.mesh_entries = [a, b] as Array[FlowMeshSpawnEntry]
+	node.settings.mesh_entries = [a, b] as Array[LoomMeshSpawnEntry]
 	node.settings.segment_selection = SpawnSplineMeshSettingsScript.eSegmentSelection.Weighted
 	S.run(node, _splines([path]), _owner)
 	for seg in _segments():
@@ -151,16 +151,16 @@ func test_bent_meshes_are_cached_across_runs() -> void:
 	var first : Mesh = _segments()[0].mesh
 	S.run(node, _splines([path]), _owner)
 	assert_object(_segments()[0].mesh).is_same(first)
-	assert_int(FlowSplineBend.cache_hits).is_equal(1)
+	assert_int(LoomSplineBend.cache_hits).is_equal(1)
 
 func test_segment_collision_from_the_bent_mesh() -> void:
 	var path := _path([Vector3.ZERO, Vector3(0, 0, 4)])
 	var node = _make()
 	var e := S.entry(BoxMesh.new())
-	e.collision_mode = FlowMeshSpawnEntry.eCollisionMode.Trimesh
-	e.collision_bodies = FlowMeshSpawnEntry.eCollisionBodies.PerInstance
+	e.collision_mode = LoomMeshSpawnEntry.eCollisionMode.Trimesh
+	e.collision_bodies = LoomMeshSpawnEntry.eCollisionBodies.PerInstance
 	e.collision_layer = 2
-	node.settings.mesh_entries = [e] as Array[FlowMeshSpawnEntry]
+	node.settings.mesh_entries = [e] as Array[LoomMeshSpawnEntry]
 	S.run(node, _splines([path]), _owner)
 	var seg : MeshInstance3D = _segments()[0]
 	assert_int(seg.get_child_count()).is_equal(1)

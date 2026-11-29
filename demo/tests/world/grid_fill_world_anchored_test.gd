@@ -1,13 +1,13 @@
 # WP11 item 9: grid_fill_bounds' opt-in world_anchored setting places cells on
 # world multiples of cell_size, so the sampler is partition-invariant under
-# FlowWorld3D (same harness as world_generation_test's invariance test).
+# LoomWorld3D (same harness as world_generation_test's invariance test).
 class_name GridFillWorldAnchoredTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const Util = preload("res://tests/world/support/world_test_util.gd")
-const GridFill = preload("res://addons/flow_nodes_editor/nodes/grid_fill_bounds.gd")
-const GridFillSettings = preload("res://addons/flow_nodes_editor/nodes/grid_fill_bounds_settings.gd")
+const GridFill = preload("res://addons/pcgodot/nodes/grid_fill_bounds.gd")
+const GridFillSettings = preload("res://addons/pcgodot/nodes/grid_fill_bounds_settings.gd")
 
 const WB := AABB(Vector3(-40.0, -10.0, -40.0), Vector3(80.0, 30.0, 80.0))
 
@@ -15,7 +15,7 @@ func test_world_anchored_grid_fill_is_partition_invariant() -> void:
 	for seed in [0, 4711]:
 		var graph := Util.scatter_graph("grid_fill_anchored", 32)
 		var mono := Util.monolithic(graph, WB, ["bounds"], "result", seed)
-		var world : FlowWorld3D = auto_free(Util.make_world(self, graph, WB, seed))
+		var world : LoomWorld3D = auto_free(Util.make_world(self, graph, WB, seed))
 		world.generate_all()
 		var parts := Util.cell_outputs(world, 32)
 		assert_int(parts.size()).is_equal(16)

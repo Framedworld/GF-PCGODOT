@@ -2,14 +2,14 @@
 # merge_attributes (merge_entries + through the evaluator) and gather.
 class_name MergeAttributesGatherTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const MergeAttrNode = preload("res://addons/flow_nodes_editor/nodes/merge_attributes.gd")
-const MergeAttrSettings = preload("res://addons/flow_nodes_editor/nodes/merge_attributes_settings.gd")
-const GatherNode = preload("res://addons/flow_nodes_editor/nodes/gather.gd")
+const MergeAttrNode = preload("res://addons/pcgodot/nodes/merge_attributes.gd")
+const MergeAttrSettings = preload("res://addons/pcgodot/nodes/merge_attributes_settings.gd")
+const GatherNode = preload("res://addons/pcgodot/nodes/gather.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
 func test_append_unions_attributes_and_promotes_numeric_types() -> void:
 	var a = H.data({"v": [PackedInt32Array([1, 2]), D.Int], "name": [PackedStringArray(["a", "b"]), D.String]})
@@ -20,7 +20,7 @@ func test_append_unions_attributes_and_promotes_numeric_types() -> void:
 	b.set_data_attr("level", 2)
 	var r = MergeAttrNode.merge_entries([a, b], MergeAttrSettings.eMode.Append, true)
 	assert_bool(r.ok).is_true()
-	var out : FlowData.Data = r.data
+	var out : LoomData.Data = r.data
 	assert_int(out.size()).is_equal(3)
 	assert_int(H.dtype(out, "v")).is_equal(D.Double)
 	assert_array(H.values(out, "v")).is_equal([1.0, 2.0, 0.5])
@@ -48,7 +48,7 @@ func test_append_int_and_int64_gives_int64() -> void:
 
 func test_by_index_joins_columns() -> void:
 	var a = H.data({"x": [PackedFloat32Array([1, 2]), D.Float]})
-	var xf = FlowDataScript.Data.newContainerOfType(D.Transform)
+	var xf = LoomDataScript.Data.newContainerOfType(D.Transform)
 	xf.append(Transform3D.IDENTITY)
 	var b = H.data({"t": [xf, D.Transform], "x": [PackedFloat32Array([9]), D.Float]})
 	var r = MergeAttrNode.merge_entries([a, b], MergeAttrSettings.eMode.ByIndex, true)
@@ -60,7 +60,7 @@ func test_by_index_joins_columns() -> void:
 	var c = H.data({"y": [PackedFloat32Array([1, 2, 3]), D.Float]})
 	assert_bool(MergeAttrNode.merge_entries([a, c], MergeAttrSettings.eMode.ByIndex, true).ok).is_false()
 
-func _feed_graph(final_template: String, final_settings: Dictionary) -> FlowGraphResource:
+func _feed_graph(final_template: String, final_settings: Dictionary) -> LoomGraphResource:
 	return TestGraph.new() \
 		.in_param("a", D.Float) \
 		.in_param("b", D.Float) \
@@ -87,16 +87,16 @@ func _inputs() -> Dictionary:
 
 func test_gather_forwards_entries_in_order_and_ignores_dependency_pin() -> void:
 	var graph = _feed_graph("merge", {})
-	var outputs = FlowNodeIO.evaluate_graph(graph, _inputs(), TestGraph.make_ctx(), {}, 0)
-	var result : FlowData.Data = outputs.get("result")
+	var outputs = LoomNodeIO.evaluate_graph(graph, _inputs(), TestGraph.make_ctx(), {}, 0)
+	var result : LoomData.Data = outputs.get("result")
 	assert_object(result).is_not_null()
 	# a then b, never the dependency-only c
 	assert_array(H.values(result, "v")).is_equal([1.0, 2.0, 3.0])
 
 func test_gather_then_merge_attributes() -> void:
 	var graph = _feed_graph("merge_attributes", {})
-	var outputs = FlowNodeIO.evaluate_graph(graph, _inputs(), TestGraph.make_ctx(), {}, 0)
-	var result : FlowData.Data = outputs.get("result")
+	var outputs = LoomNodeIO.evaluate_graph(graph, _inputs(), TestGraph.make_ctx(), {}, 0)
+	var result : LoomData.Data = outputs.get("result")
 	assert_object(result).is_not_null()
 	assert_array(H.values(result, "v")).is_equal([1.0, 2.0, 3.0])
 	assert_int(H.dtype(result, "w")).is_equal(D.Int64)
@@ -105,8 +105,8 @@ func test_gather_then_merge_attributes() -> void:
 
 func test_gather_keeps_each_entry_separate() -> void:
 	var node = GatherNode.new()
-	node.settings = NodeSettings.new()
-	var ctx = FlowDataScript.EvaluationContext.new()
+	node.settings = LoomNodeSettings.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	node.preExecute(ctx)
 	var ins = _inputs()
 	for entry in [ins.a, ins.b]:

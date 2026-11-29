@@ -7,11 +7,13 @@
 ## names, Data tags/data_attrs/kind) is deliberately ignored.
 extends RefCounted
 
-const GRAPH_DIRS := ["res://graphs", "res://demos"]
-const ROOT_GRAPHS := ["res://graph00.tres", "res://graph01.tres", "res://graph02_curves.tres"]
+const GRAPH_DIRS := ["res://graphs", "res://demos", "res://tutorials", "res://tutorials/graphs"]
+## Directories whose .tscn scenes are instantiated and evaluated.
+const SCENE_DIRS := ["res://demos", "res://tutorials"]
+const ROOT_GRAPHS := []
 
 
-## Standalone FlowGraphResource files, keyed by path -> FlowGraphResource.
+## Standalone LoomGraphResource files, keyed by path -> LoomGraphResource.
 static func collect_graph_resources() -> Dictionary:
 	var result := {}
 	var tres_paths : Array = ROOT_GRAPHS.duplicate()
@@ -23,36 +25,37 @@ static func collect_graph_resources() -> Dictionary:
 		if not ResourceLoader.exists(path):
 			continue
 		var res = ResourceLoader.load(path)
-		if res is FlowGraphResource:
+		if res is LoomGraphResource:
 			result[path] = res
 	return result
 
 
-## Demo scenes that contain at least one FlowGraphNode3D with a graph.
+## Demo scenes that contain at least one LoomGraphNode3D with a graph.
 static func collect_demo_scenes() -> PackedStringArray:
 	var result := PackedStringArray()
-	for file in DirAccess.get_files_at("res://demos"):
-		if not file.ends_with(".tscn"):
-			continue
-		var scene_path := "res://demos".path_join(file)
-		var packed = ResourceLoader.load(scene_path)
-		if not (packed is PackedScene):
-			continue
-		var state : SceneState = packed.get_state()
-		var has_graph := false
-		for node_idx in range(state.get_node_count()):
-			for prop_idx in range(state.get_node_property_count(node_idx)):
-				if state.get_node_property_value(node_idx, prop_idx) is FlowGraphResource:
-					has_graph = true
-		if has_graph:
-			result.append(scene_path)
+	for dir in SCENE_DIRS:
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".tscn"):
+				continue
+			var scene_path : String = dir.path_join(file)
+			var packed = ResourceLoader.load(scene_path)
+			if not (packed is PackedScene):
+				continue
+			var state : SceneState = packed.get_state()
+			var has_graph := false
+			for node_idx in range(state.get_node_count()):
+				for prop_idx in range(state.get_node_property_count(node_idx)):
+					if state.get_node_property_value(node_idx, prop_idx) is LoomGraphResource:
+						has_graph = true
+			if has_graph:
+				result.append(scene_path)
 	return result
 
 
-## Every FlowGraphNode3D under `root`, in tree order.
+## Every LoomGraphNode3D under `root`, in tree order.
 static func find_flow_nodes(root : Node) -> Array:
 	var found := []
-	if root is FlowGraphNode3D:
+	if root is LoomGraphNode3D:
 		found.append(root)
 	for child in root.get_children():
 		found.append_array(find_flow_nodes(child))
@@ -75,12 +78,12 @@ static func strip_generated(root : Node) -> void:
 ## directly. Many demo graphs end in debug-draw or spawner nodes whose data is
 ## otherwise invisible; this makes every intermediate stream count.
 ## Returns { "outputs": Dictionary, "nodes": PackedByteArray }.
-static func evaluate_with_node_hashes(graph : FlowGraphResource, args : Dictionary, ctx) -> Dictionary:
-	var state : Dictionary = FlowNodeIO._build_evaluation_state(graph, args, ctx, {}, 0)
+static func evaluate_with_node_hashes(graph : LoomGraphResource, args : Dictionary, ctx) -> Dictionary:
+	var state : Dictionary = LoomNodeIO._build_evaluation_state(graph, args, ctx, {}, 0)
 	if state.is_empty():
 		return { "outputs": {}, "nodes": PackedByteArray() }
 	for node in state["ordered_nodes"]:
-		FlowNodeIO._execute_single_node(node, state["instances"], state["graph"], state["ctx"])
+		LoomNodeIO._execute_single_node(node, state["instances"], state["graph"], state["ctx"])
 	var hctx := HashingContext.new()
 	hctx.start(HashingContext.HASH_SHA256)
 	var names : Array = state["instances"].keys()
@@ -94,7 +97,7 @@ static func evaluate_with_node_hashes(graph : FlowGraphResource, args : Dictiona
 				hctx.update(("bulk:%d:%d|" % [bulk_idx, port_idx]).to_utf8_buffer())
 				_hash_data(hctx, bulk[port_idx])
 	var nodes_hash := hctx.finish()
-	var outputs : Dictionary = FlowNodeIO._finalize_evaluation(state)
+	var outputs : Dictionary = LoomNodeIO._finalize_evaluation(state)
 	return { "outputs": outputs, "nodes": nodes_hash }
 
 
@@ -110,7 +113,7 @@ static func hash_outputs(outputs : Dictionary) -> PackedByteArray:
 
 
 static func _hash_data(ctx : HashingContext, data) -> void:
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		ctx.update(("value:%s|" % type_string(typeof(data))).to_utf8_buffer())
 		return
 	var stream_names : Array = data.streams.keys()

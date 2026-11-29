@@ -1,15 +1,15 @@
 # load_data_table_test.gd
 class_name LoadDataTableTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const LoadDataTableNode = preload("res://addons/flow_nodes_editor/nodes/load_data_table.gd")
-const LoadDataTableSettings = preload("res://addons/flow_nodes_editor/nodes/load_data_table_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoadDataTableNode = preload("res://addons/pcgodot/nodes/load_data_table.gd")
+const LoadDataTableSettings = preload("res://addons/pcgodot/nodes/load_data_table_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -20,8 +20,8 @@ func _run(settings) -> LoadDataTableNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)

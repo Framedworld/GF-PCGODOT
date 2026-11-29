@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://addons/flow_nodes_editor/world/flow_world_3d.gd" id="1_world"]
+[ext_resource type="Script" path="res://addons/pcgodot/world/flow_world_3d.gd" id="1_world"]
 [ext_resource type="Resource" path="res://graphs/graph_hierarchical.tres" id="2_nd00s"]
-[ext_resource type="Script" path="res://addons/flow_nodes_editor/world/flow_generation_source.gd" id="3_source"]
+[ext_resource type="Script" path="res://addons/pcgodot/world/flow_generation_source.gd" id="3_source"]
 [ext_resource type="Script" path="res://demos/demo_hierarchical_orbit.gd" id="4_orbit"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
@@ -37,7 +37,7 @@ ambient_light_source = 3
 [node name="Ground" type="MeshInstance3D" parent="." unique_id=129733072 groups=["hier_ground"]]
 mesh = SubResource("PlaneMesh_ground")
 
-[node name="FlowWorld3D" type="Node3D" parent="." unique_id=1066708196]
+[node name="LoomWorld3D" type="Node3D" parent="." unique_id=1066708196]
 script = ExtResource("1_world")
 graph = ExtResource("2_nd00s")
 world_bounds = AABB(-128, -16, -128, 256, 32, 256)
@@ -47,7 +47,7 @@ generation_radius = {
 16: 40.0,
 64: 96.0
 }
-metadata/_custom_type_script = "res://addons/flow_nodes_editor/world/flow_world_3d.gd"
+metadata/_custom_type_script = "res://addons/pcgodot/world/flow_world_3d.gd"
 
 [node name="Orbit" type="Node3D" parent="." unique_id=1056177156]
 script = ExtResource("4_orbit")

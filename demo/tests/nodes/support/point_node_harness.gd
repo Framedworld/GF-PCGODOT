@@ -2,9 +2,9 @@ extends RefCounted
 
 ## Shared helpers for the point and geometry node suites (WP4b). Drives a node
 ## script the way the evaluator does for one bulk: preExecute, set inputs,
-## execute. Works whether FlowNodeBase is a Node or a RefCounted element.
+## execute. Works whether LoomNodeBase is a Node or a RefCounted element.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 ## Instances `node_script` with `settings`, runs one bulk with `inputs` and
 ## returns the node. `ctx` defaults to a context with no owner (not a preview),
@@ -45,7 +45,7 @@ static func run_bulk(node, inputs : Array, ctx) -> void:
 	node.execute(ctx)
 
 static func make_ctx(owner : Node3D = null, seed : int = 0, params : Dictionary = {}):
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner
 	ctx.seed = seed
 	ctx.gedit_nodes_by_name = {}
@@ -72,9 +72,9 @@ static func dispose(node) -> void:
 ## Point Data with position, rotation (zero), size (one) and any extra streams
 ## given as name -> packed container.
 static func points(positions : Array, extra : Dictionary = {}):
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	d.addCommonStreams(positions.size())
-	var pos : PackedVector3Array = d.getContainerChecked("position", FlowDataScript.DataType.Vector)
+	var pos : PackedVector3Array = d.getContainerChecked("position", LoomDataScript.DataType.Vector)
 	for i in range(positions.size()):
 		pos[i] = positions[i]
 	for key in extra:

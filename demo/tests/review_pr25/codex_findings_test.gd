@@ -4,31 +4,31 @@
 # capacity. Each test failed before its fix.
 class_name CodexFindingsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const LoopNode = preload("res://addons/flow_nodes_editor/nodes/loop.gd")
-const LoopSettings = preload("res://addons/flow_nodes_editor/nodes/loop_settings.gd")
-const SelectNode = preload("res://addons/flow_nodes_editor/nodes/attribute_select.gd")
-const SelectSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_select_settings.gd")
-const SetToPointNode = preload("res://addons/flow_nodes_editor/nodes/attribute_set_to_point.gd")
-const SetToPointSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_set_to_point_settings.gd")
+const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
+const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
+const SelectNode = preload("res://addons/pcgodot/nodes/attribute_select.gd")
+const SelectSettings = preload("res://addons/pcgodot/nodes/attribute_select_settings.gd")
+const SetToPointNode = preload("res://addons/pcgodot/nodes/attribute_set_to_point.gd")
+const SetToPointSettings = preload("res://addons/pcgodot/nodes/attribute_set_to_point_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
 # --- Get Loop Key keeps the partition attribute's declared type --------------------
 
-func _key_body() -> FlowGraphResource:
+func _key_body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("key", "get_loop_key", {"out_name": "key"}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "key", 0) \
 		.link("key", 0, "out", 0) \
 		.build()
 
-func _run_partition_loop(d: FlowData.Data, attribute: String) -> FlowData.Data:
+func _run_partition_loop(d: LoomData.Data, attribute: String) -> LoomData.Data:
 	var node := LoopNode.new()
 	node.name = "test_loop"
 	node.node_template = "loop"
@@ -41,7 +41,7 @@ func _run_partition_loop(d: FlowData.Data, attribute: String) -> FlowData.Data:
 	s.output_mode = LoopSettings.OutputMode.Merge
 	node.settings = s
 	var ctx := TestGraph.make_ctx()
-	var src := FlowNodeBase.new()
+	var src := LoomNodeBase.new()
 	src.name = &"src"
 	src.generated_bulks.append([d])
 	src.num_generated_bulks = 1
@@ -149,20 +149,20 @@ func test_attribute_select_with_only_nan_keys_picks_the_first_entry() -> void:
 		assert_str(r.err).is_empty()
 		assert_array(r.idx).is_equal([0])
 
-# --- FlowOutputCache: a negative capacity must not hang eviction --------------------
+# --- LoomOutputCache: a negative capacity must not hang eviction --------------------
 
 func test_output_cache_with_a_negative_capacity_does_not_hang() -> void:
-	var saved := FlowOutputCache.max_entries
-	FlowOutputCache.clear()
-	FlowOutputCache.max_entries = -5
-	var graph : FlowGraphResource = TestGraph.new() \
+	var saved := LoomOutputCache.max_entries
+	LoomOutputCache.clear()
+	LoomOutputCache.max_entries = -5
+	var graph : LoomGraphResource = TestGraph.new() \
 		.node("grid", "grid", {"x": 2, "y": 1, "z": 1}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("grid", 0, "out", 0) \
 		.build()
-	var ctx := FlowNodeIO.make_context(null, 0, {})
-	ctx.set_meta(FlowExecutor.OUTPUT_CACHE_META, true)
-	var result := FlowNodeIO.evaluate_collecting_errors(graph, {}, ctx)
-	FlowOutputCache.max_entries = saved
-	FlowOutputCache.clear()
+	var ctx := LoomNodeIO.make_context(null, 0, {})
+	ctx.set_meta(LoomExecutor.OUTPUT_CACHE_META, true)
+	var result := LoomNodeIO.evaluate_collecting_errors(graph, {}, ctx)
+	LoomOutputCache.max_entries = saved
+	LoomOutputCache.clear()
 	assert_bool(result.outputs.has("result")).is_true()

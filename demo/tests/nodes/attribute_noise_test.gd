@@ -1,29 +1,29 @@
 # attribute_noise_test.gd
 class_name AttributeNoiseTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const AttributeNoiseNode = preload("res://addons/flow_nodes_editor/nodes/attribute_noise.gd")
-const AttributeNoiseSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_noise_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const AttributeNoiseNode = preload("res://addons/pcgodot/nodes/attribute_noise.gd")
+const AttributeNoiseSettings = preload("res://addons/pcgodot/nodes/attribute_noise_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _run(input: FlowData.Data, s: AttributeNoiseNodeSettings) -> AttributeNoiseNode:
+func _run(input: LoomData.Data, s: AttributeNoiseNodeSettings) -> AttributeNoiseNode:
 	var node = AttributeNoiseNode.new()
 	node.name = "test_attr_noise"
 	node.settings = s
 	node.inputs = [input]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: AttributeNoiseNode) -> FlowData.Data:
+func _output(node: AttributeNoiseNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -38,8 +38,8 @@ func test_set_mode_creates_attribute() -> void:
 	s.noise_min = 0.5
 	s.noise_max = 0.5
 	s.clamp_result = false
-	var input = FlowDataScript.Data.new()
-	input.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2, 0, 0)]), FlowDataScript.DataType.Vector)
+	var input = LoomDataScript.Data.new()
+	input.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2, 0, 0)]), LoomDataScript.DataType.Vector)
 	var node = _run(input, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -64,14 +64,14 @@ func test_noise_is_position_deterministic_without_seed_stream() -> void:
 	var pb := Vector3(4, 5, 6)
 	var pc := Vector3(7, 8, 9)
 
-	var in1 = FlowDataScript.Data.new()
-	in1.registerStream("position", PackedVector3Array([pa, pb, pc]), FlowDataScript.DataType.Vector)
+	var in1 = LoomDataScript.Data.new()
+	in1.registerStream("position", PackedVector3Array([pa, pb, pc]), LoomDataScript.DataType.Vector)
 	var n1 = _run(in1, s)
 	var v1 = _output(n1).findStream("value").container
 
 	# Same positions, different order.
-	var in2 = FlowDataScript.Data.new()
-	in2.registerStream("position", PackedVector3Array([pc, pa, pb]), FlowDataScript.DataType.Vector)
+	var in2 = LoomDataScript.Data.new()
+	in2.registerStream("position", PackedVector3Array([pc, pa, pb]), LoomDataScript.DataType.Vector)
 	var n2 = _run(in2, s)
 	var v2 = _output(n2).findStream("value").container
 
@@ -88,7 +88,7 @@ func test_add_mode_with_existing_float_attribute() -> void:
 	s.noise_min = 0.1
 	s.noise_max = 0.1
 	s.clamp_result = false
-	var input = _make_data("density", PackedFloat32Array([0.5, 0.3, 0.8]), FlowDataScript.DataType.Float)
+	var input = _make_data("density", PackedFloat32Array([0.5, 0.3, 0.8]), LoomDataScript.DataType.Float)
 	var node = _run(input, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -106,7 +106,7 @@ func test_multiply_mode_with_existing_float_attribute() -> void:
 	s.noise_min = 0.5
 	s.noise_max = 0.5
 	s.clamp_result = false
-	var input = _make_data("density", PackedFloat32Array([0.4, 1.0, 0.0]), FlowDataScript.DataType.Float)
+	var input = _make_data("density", PackedFloat32Array([0.4, 1.0, 0.0]), LoomDataScript.DataType.Float)
 	var node = _run(input, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -123,7 +123,7 @@ func test_minimum_and_maximum_modes() -> void:
 	s.noise_min = 0.6
 	s.noise_max = 0.6
 	s.clamp_result = false
-	var input = _make_data("density", PackedFloat32Array([0.3, 0.9]), FlowDataScript.DataType.Float)
+	var input = _make_data("density", PackedFloat32Array([0.3, 0.9]), LoomDataScript.DataType.Float)
 
 	s.mode = AttributeNoiseSettings.eMode.Minimum
 	var node = _run(input, s)
@@ -149,7 +149,7 @@ func test_invert_source_flag() -> void:
 	s.noise_max = 0.0
 	s.invert_source = true
 	s.clamp_result = false
-	var input = _make_data("density", PackedFloat32Array([0.3, 0.7]), FlowDataScript.DataType.Float)
+	var input = _make_data("density", PackedFloat32Array([0.3, 0.7]), LoomDataScript.DataType.Float)
 	var node = _run(input, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -166,7 +166,7 @@ func test_clamp_result_flag() -> void:
 	s.noise_min = 0.8
 	s.noise_max = 0.8
 	s.clamp_result = true
-	var input = _make_data("density", PackedFloat32Array([0.5, 0.1]), FlowDataScript.DataType.Float)
+	var input = _make_data("density", PackedFloat32Array([0.5, 0.1]), LoomDataScript.DataType.Float)
 	var node = _run(input, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -183,14 +183,14 @@ func test_int_source_attribute_is_converted_to_float() -> void:
 	s.noise_min = 0.0
 	s.noise_max = 0.0
 	s.clamp_result = false
-	var input = _make_data("my_int_attr", PackedInt32Array([2, 5]), FlowDataScript.DataType.Int)
+	var input = _make_data("my_int_attr", PackedInt32Array([2, 5]), LoomDataScript.DataType.Int)
 	var node = _run(input, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
 	var stream = out.findStream("my_int_attr")
 	assert_object(stream).is_not_null()
-	assert_int(stream.data_type).is_equal(FlowDataScript.DataType.Float)
+	assert_int(stream.data_type).is_equal(LoomDataScript.DataType.Float)
 	assert_float(stream.container[0]).is_equal_approx(2.0, 0.0001)
 	assert_float(stream.container[1]).is_equal_approx(5.0, 0.0001)
 
@@ -202,8 +202,8 @@ func test_missing_attribute_defaults_for_density_and_custom() -> void:
 
 	s.target_attribute = "density"
 	s.mode = AttributeNoiseSettings.eMode.Add
-	var input = FlowDataScript.Data.new()
-	input.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var input = LoomDataScript.Data.new()
+	input.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var node = _run(input, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -215,8 +215,8 @@ func test_missing_attribute_defaults_for_density_and_custom() -> void:
 
 	s.target_attribute = "custom_attr"
 	s.mode = AttributeNoiseSettings.eMode.Add
-	var input2 = FlowDataScript.Data.new()
-	input2.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var input2 = LoomDataScript.Data.new()
+	input2.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	node = _run(input2, s)
 	assert_str(node.err).is_empty()
 	out = _output(node)
@@ -232,7 +232,7 @@ func test_empty_input_passes_through() -> void:
 	s.mode = AttributeNoiseSettings.eMode.Set
 	s.noise_min = 0.5
 	s.noise_max = 0.5
-	var input = FlowDataScript.Data.new()
+	var input = LoomDataScript.Data.new()
 	var node = _run(input, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -245,8 +245,8 @@ func test_missing_input_error() -> void:
 	node.name = "test_attr_noise_missing"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -257,7 +257,7 @@ func test_empty_target_attribute_error() -> void:
 	var s = AttributeNoiseSettings.new()
 	s.target_attribute = "   "
 	s.mode = AttributeNoiseSettings.eMode.Set
-	var input = _make_data("density", PackedFloat32Array([0.5]), FlowDataScript.DataType.Float)
+	var input = _make_data("density", PackedFloat32Array([0.5]), LoomDataScript.DataType.Float)
 	var node = _run(input, s)
 	assert_str(node.err).is_not_empty()
 
@@ -267,7 +267,7 @@ func test_non_numeric_attribute_type_error() -> void:
 	s.mode = AttributeNoiseSettings.eMode.Set
 	s.noise_min = 0.5
 	s.noise_max = 0.5
-	var input = _make_data("tag", PackedStringArray(["hello"]), FlowDataScript.DataType.String)
+	var input = _make_data("tag", PackedStringArray(["hello"]), LoomDataScript.DataType.String)
 	var node = _run(input, s)
 	assert_str(node.err).is_not_empty()
 
@@ -280,13 +280,13 @@ func test_deterministic_with_seed_stream() -> void:
 	s.clamp_result = false
 	s.random_seed = 42
 
-	var input1 = FlowDataScript.Data.new()
-	input1.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2, 0, 0)]), FlowDataScript.DataType.Vector)
-	input1.registerStream(FlowData.AttrSeed, PackedInt32Array([100, 200, 300]), FlowDataScript.DataType.Int)
+	var input1 = LoomDataScript.Data.new()
+	input1.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2, 0, 0)]), LoomDataScript.DataType.Vector)
+	input1.registerStream(LoomData.AttrSeed, PackedInt32Array([100, 200, 300]), LoomDataScript.DataType.Int)
 
-	var input2 = FlowDataScript.Data.new()
-	input2.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2, 0, 0)]), FlowDataScript.DataType.Vector)
-	input2.registerStream(FlowData.AttrSeed, PackedInt32Array([100, 200, 300]), FlowDataScript.DataType.Int)
+	var input2 = LoomDataScript.Data.new()
+	input2.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2, 0, 0)]), LoomDataScript.DataType.Vector)
+	input2.registerStream(LoomData.AttrSeed, PackedInt32Array([100, 200, 300]), LoomDataScript.DataType.Int)
 
 	var node1 = _run(input1, s)
 	var node2 = _run(input2, s)

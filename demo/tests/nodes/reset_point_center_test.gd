@@ -1,12 +1,12 @@
 # reset_point_center_test.gd
 class_name ResetPointCenterTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/reset_point_center.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/reset_point_center_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/reset_point_center.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/reset_point_center_settings.gd")
 
-const VEC := FlowDataScript.DataType.Vector
+const VEC := LoomDataScript.DataType.Vector
 
 func _out(data, loc : Vector3 = Vector3(0.5, 0.5, 0.5)):
 	var s = SettingsScript.new()
@@ -37,7 +37,7 @@ func test_world_box_is_preserved() -> void:
 
 func test_empty_and_missing_streams() -> void:
 	assert_int(_out(H.points([])).size()).is_equal(0)
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	d.registerStream("size", PackedVector3Array([Vector3.ONE]), VEC)
 	var r := H.exec(NodeScript, SettingsScript.new(), [d])
 	assert_str(r.err).contains("position")

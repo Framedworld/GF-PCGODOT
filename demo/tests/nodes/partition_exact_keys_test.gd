@@ -7,15 +7,15 @@
 # including floats (still grouped by their string form) and tracing.
 class_name PartitionExactKeysTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/partition.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/partition.gd")
 const ReferenceScript = preload("res://tests/nodes/support/partition_reference.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
-static func _make_input(n : int) -> FlowData.Data:
+static func _make_input(n : int) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 17
 	var positions := []

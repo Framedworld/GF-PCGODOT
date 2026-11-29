@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bwrdussr45srx"]
 
-[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/flow_nodes_editor/flow_node.gd" id="1_sv1gj"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="2_7xpo0"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="4_om314"]
-[ext_resource type="Script" uid="uid://bp5gyuskgmte4" path="res://addons/flow_nodes_editor/terrain_layer_entry.gd" id="5_tle01"]
+[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/pcgodot/flow_node.gd" id="1_sv1gj"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="2_7xpo0"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="4_om314"]
+[ext_resource type="Script" uid="uid://bp5gyuskgmte4" path="res://addons/pcgodot/terrain_layer_entry.gd" id="5_tle01"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_mask"]
 frequency = 0.08
@@ -141,7 +141,7 @@ metadata/_custom_type_script = "uid://j6vjeb5cjjoy"
 
 [node name="DemoTerrainLayers" type="Node3D"]
 
-[node name="FlowGraphNode3D" type="Node3D" parent="."]
+[node name="LoomGraphNode3D" type="Node3D" parent="."]
 script = ExtResource("1_sv1gj")
 graph = SubResource("Resource_odxoa")
 refresh_inputs = Callable()

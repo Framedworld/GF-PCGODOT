@@ -1,12 +1,12 @@
 # flow_data_types_test.gd
-# Walks EVERY FlowData.DataType value through the Data container API:
+# Walks EVERY LoomData.DataType value through the Data container API:
 # newContainerOfType, writeValue, registerStream, filter (filteredStream),
 # cloneStream, duplicate, merge-like append, emptyLike, per-data attributes
 # and content_hash. A DataType added without a sample here fails
 # test_every_data_type_has_a_sample, so the walk cannot silently skip a type.
-class_name FlowDataTypesTest extends GdUnitTestSuite
+class_name LoomDataTypesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 var _nodes : Array = []
 
@@ -30,7 +30,7 @@ func _node(node_name: String) -> Node3D:
 ## Three distinct values per type, plus the container class newContainerOfType
 ## must return and the type _inferContainerType must report.
 func _samples() -> Dictionary:
-	var D = FlowDataScript.DataType
+	var D = LoomDataScript.DataType
 	var r1 := Resource.new()
 	var r2 := Resource.new()
 	var r3 := Resource.new()
@@ -54,31 +54,31 @@ func _samples() -> Dictionary:
 
 func _all_types() -> Array:
 	var out := []
-	for v in FlowDataScript.DataType.values():
-		if v != FlowDataScript.DataType.Invalid:
+	for v in LoomDataScript.DataType.values():
+		if v != LoomDataScript.DataType.Invalid:
 			out.append(v)
 	return out
 
 func _label(t: int) -> String:
-	return String(FlowDataScript.DataType.find_key(t))
+	return String(LoomDataScript.DataType.find_key(t))
 
 func _stored(value, t: int):
 	# What reading the container back gives for `value` written as `t`.
-	if t == FlowDataScript.DataType.Bool:
+	if t == LoomDataScript.DataType.Bool:
 		return 1 if value else 0
-	if t == FlowDataScript.DataType.Quaternion:
-		return FlowDataScript.quatToVec4(value)
+	if t == LoomDataScript.DataType.Quaternion:
+		return LoomDataScript.quatToVec4(value)
 	return value
 
 func _filled(t: int, values: Array):
-	var c = FlowDataScript.Data.newContainerOfType(t)
+	var c = LoomDataScript.Data.newContainerOfType(t)
 	c.resize(values.size())
 	for i in range(values.size()):
-		FlowDataScript.Data.writeValue(c, i, values[i], t)
+		LoomDataScript.Data.writeValue(c, i, values[i], t)
 	return c
 
 func _assert_container(container, t: int, expected: Array, context: String) -> void:
-	assert_bool(FlowDataScript.Data.containerMatchesType(container, t)).override_failure_message(
+	assert_bool(LoomDataScript.Data.containerMatchesType(container, t)).override_failure_message(
 		"%s: container %s does not match %s" % [context, type_string(typeof(container)), _label(t)]).is_true()
 	assert_int(container.size()).override_failure_message("%s: size" % context).is_equal(expected.size())
 	for i in range(expected.size()):
@@ -87,7 +87,7 @@ func _assert_container(container, t: int, expected: Array, context: String) -> v
 
 
 func test_enum_values_are_stable() -> void:
-	var D = FlowDataScript.DataType
+	var D = LoomDataScript.DataType
 	assert_int(D.Quaternion).is_equal(9)
 	assert_int(D.Vector2).is_equal(10)
 	assert_int(D.Vector4).is_equal(11)
@@ -112,7 +112,7 @@ func test_new_container_write_and_infer() -> void:
 		var c = _filled(t, values)
 		assert_object(c).override_failure_message("newContainerOfType(%s)" % _label(t)).is_not_null()
 		_assert_container(c, t, values, "write")
-		assert_int(FlowDataScript.Data._inferContainerType(FlowDataScript.Data.newContainerOfType(t))).override_failure_message(
+		assert_int(LoomDataScript.Data._inferContainerType(LoomDataScript.Data.newContainerOfType(t))).override_failure_message(
 			"infer %s" % _label(t)).is_equal(samples[t].infer)
 	_free_nodes()
 
@@ -120,7 +120,7 @@ func test_register_filter_clone_duplicate_empty_like() -> void:
 	var samples := _samples()
 	for t in _all_types():
 		var values : Array = samples[t].values
-		var d := FlowDataScript.Data.new()
+		var d := LoomDataScript.Data.new()
 		var err = d.registerStream("attr", _filled(t, values), t)
 		assert_that(err).override_failure_message("register %s: %s" % [_label(t), str(err)]).is_null()
 		assert_int(d.findStream("attr").data_type).is_equal(t)
@@ -131,8 +131,8 @@ func test_register_filter_clone_duplicate_empty_like() -> void:
 		_assert_container(f.findStream("attr").container, t, [values[2], values[0]], "filter " + _label(t))
 
 		# filter keeps a broadcast (length-1) stream as is
-		var b := FlowDataScript.Data.new()
-		b.registerStream("many", _filled(FlowDataScript.DataType.Int, [1, 2, 3]), FlowDataScript.DataType.Int)
+		var b := LoomDataScript.Data.new()
+		b.registerStream("many", _filled(LoomDataScript.DataType.Int, [1, 2, 3]), LoomDataScript.DataType.Int)
 		b.registerStream("one", _filled(t, [values[1]]), t)
 		_assert_container(b.filter(PackedInt32Array([0, 2])).findStream("one").container, t, [values[1]], "broadcast " + _label(t))
 
@@ -140,7 +140,7 @@ func test_register_filter_clone_duplicate_empty_like() -> void:
 		var dup := d.duplicate()
 		_assert_container(dup.findStream("attr").container, t, values, "duplicate " + _label(t))
 		assert_int(dup.content_hash()).override_failure_message("duplicate hash %s" % _label(t)).is_equal(d.content_hash())
-		FlowDataScript.Data.writeValue(dup.findStream("attr").container, 0, values[1], t)
+		LoomDataScript.Data.writeValue(dup.findStream("attr").container, 0, values[1], t)
 		_assert_container(d.findStream("attr").container, t, values, "duplicate independence " + _label(t))
 		assert_int(dup.content_hash()).override_failure_message("hash must change %s" % _label(t)).is_not_equal(d.content_hash())
 
@@ -148,7 +148,7 @@ func test_register_filter_clone_duplicate_empty_like() -> void:
 		var original = d.findStream("attr").container
 		var cloned = d.cloneStream("attr")
 		_assert_container(cloned, t, values, "clone " + _label(t))
-		FlowDataScript.Data.writeValue(cloned, 0, values[1], t)
+		LoomDataScript.Data.writeValue(cloned, 0, values[1], t)
 		_assert_container(original, t, values, "clone independence " + _label(t))
 
 		# emptyLike: same schema, no rows
@@ -165,11 +165,11 @@ func test_merge_like_append() -> void:
 		var values : Array = samples[t].values
 		var a = _filled(t, values)
 		var b = _filled(t, [values[2]])
-		var out = FlowDataScript.Data.newContainerOfType(t)
+		var out = LoomDataScript.Data.newContainerOfType(t)
 		out.append_array(a)
 		out.append_array(b)
 		_assert_container(out, t, values + [values[2]], "append " + _label(t))
-		var d := FlowDataScript.Data.new()
+		var d := LoomDataScript.Data.new()
 		assert_that(d.registerStream("merged", out, t)).is_null()
 	_free_nodes()
 
@@ -177,7 +177,7 @@ func test_per_data_attribute_round_trip() -> void:
 	var samples := _samples()
 	for t in _all_types():
 		var value = samples[t].values[1]
-		var d := FlowDataScript.Data.new()
+		var d := LoomDataScript.Data.new()
 		d.set_data_attr("v", value, t)
 		var s = d.findStream("@data.v")
 		assert_object(s).override_failure_message("@data %s" % _label(t)).is_not_null()
@@ -186,7 +186,7 @@ func test_per_data_attribute_round_trip() -> void:
 	_free_nodes()
 
 func test_extended_types_refuse_mismatched_containers() -> void:
-	var D = FlowDataScript.DataType
+	var D = LoomDataScript.DataType
 	var cases := [
 		[D.Vector2, PackedVector3Array([Vector3.ONE])],
 		[D.Vector4, PackedColorArray([Color.RED])],
@@ -200,45 +200,45 @@ func test_extended_types_refuse_mismatched_containers() -> void:
 		[D.Vector, PackedVector2Array([Vector2.ONE])],
 	]
 	for c in cases:
-		var d := FlowDataScript.Data.new()
+		var d := LoomDataScript.Data.new()
 		var err = d.registerStream("bad", c[1], c[0])
 		assert_that(err).override_failure_message("%s with %s must be refused" % [_label(c[0]), type_string(typeof(c[1]))]).is_not_null()
 		assert_bool(d.hasStream("bad")).is_false()
 
 func test_vector4_must_be_explicit() -> void:
-	var D = FlowDataScript.DataType
-	var d := FlowDataScript.Data.new()
+	var D = LoomDataScript.DataType
+	var d := LoomDataScript.Data.new()
 	d.registerStream("q", PackedVector4Array([Vector4(0, 0, 0, 1)]))
 	assert_int(d.findStream("q").data_type).is_equal(D.Quaternion)
 	d.registerStream("v4", PackedVector4Array([Vector4(1, 2, 3, 4)]), D.Vector4)
 	assert_int(d.findStream("v4").data_type).is_equal(D.Vector4)
 
 func test_untyped_transform_array_is_accepted_when_all_elements_are_transforms() -> void:
-	var d := FlowDataScript.Data.new()
-	assert_that(d.registerStream("xf", [Transform3D.IDENTITY], FlowDataScript.DataType.Transform)).is_null()
+	var d := LoomDataScript.Data.new()
+	assert_that(d.registerStream("xf", [Transform3D.IDENTITY], LoomDataScript.DataType.Transform)).is_null()
 
 func test_precision_is_kept() -> void:
-	var D = FlowDataScript.DataType
-	var d := FlowDataScript.Data.new()
+	var D = LoomDataScript.DataType
+	var d := LoomDataScript.Data.new()
 	d.registerStream("big", PackedInt64Array([1 << 40]), D.Int64)
 	d.registerStream("dbl", PackedFloat64Array([0.1 + 1e-12]), D.Double)
 	assert_int(d.first("big")).is_equal(1 << 40)
 	assert_bool(d.first("dbl") == 0.1 + 1e-12).is_true()
 
 func test_scalar_and_value_inference_for_new_types() -> void:
-	var D = FlowDataScript.DataType
-	assert_int(FlowDataScript.Data.scalar("uv", Vector2(1, 2)).findStream("uv").data_type).is_equal(D.Vector2)
-	assert_int(FlowDataScript.Data.scalar("xf", Transform3D.IDENTITY).findStream("xf").data_type).is_equal(D.Transform)
-	assert_int(FlowDataScript.Data.scalar("d", 1.5, D.Double).findStream("d").data_type).is_equal(D.Double)
+	var D = LoomDataScript.DataType
+	assert_int(LoomDataScript.Data.scalar("uv", Vector2(1, 2)).findStream("uv").data_type).is_equal(D.Vector2)
+	assert_int(LoomDataScript.Data.scalar("xf", Transform3D.IDENTITY).findStream("xf").data_type).is_equal(D.Transform)
+	assert_int(LoomDataScript.Data.scalar("d", 1.5, D.Double).findStream("d").data_type).is_equal(D.Double)
 	# Vector4 values still infer as Quaternion (unchanged).
-	assert_int(FlowDataScript.Data.scalar("q", Vector4(0, 0, 0, 1)).findStream("q").data_type).is_equal(D.Quaternion)
+	assert_int(LoomDataScript.Data.scalar("q", Vector4(0, 0, 0, 1)).findStream("q").data_type).is_equal(D.Quaternion)
 	# Canonical numeric names accept the wide numeric types through scalar().
-	assert_int(FlowDataScript.canonical_numeric_type("density", D.Double)).is_equal(D.Float)
-	assert_int(FlowDataScript.canonical_numeric_type("seed", D.Int64)).is_equal(D.Int)
+	assert_int(LoomDataScript.canonical_numeric_type("density", D.Double)).is_equal(D.Float)
+	assert_int(LoomDataScript.canonical_numeric_type("seed", D.Int64)).is_equal(D.Int)
 
 func test_component_access_on_vector2_and_vector4() -> void:
-	var D = FlowDataScript.DataType
-	var d := FlowDataScript.Data.new()
+	var D = LoomDataScript.DataType
+	var d := LoomDataScript.Data.new()
 	d.registerStream("uv", PackedVector2Array([Vector2(1, 2), Vector2(3, 4)]), D.Vector2)
 	d.registerStream("v4", PackedVector4Array([Vector4(1, 2, 3, 4), Vector4(5, 6, 7, 8)]), D.Vector4)
 	assert_array(Array(d.findStream("uv.y").container)).is_equal([2.0, 4.0])

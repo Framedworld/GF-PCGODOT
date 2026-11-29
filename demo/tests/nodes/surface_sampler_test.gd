@@ -1,9 +1,9 @@
 # surface_sampler_test.gd
 class_name SurfaceSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SurfaceSamplerNode = preload("res://addons/flow_nodes_editor/nodes/surface_sampler.gd")
-const SurfaceSamplerSettings = preload("res://addons/flow_nodes_editor/nodes/surface_sampler_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SurfaceSamplerNode = preload("res://addons/pcgodot/nodes/surface_sampler.gd")
+const SurfaceSamplerSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -14,15 +14,15 @@ func _run(inputs: Array, settings) -> SurfaceSamplerNode:
 	node.name = "test_surface_sampler"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: SurfaceSamplerNode) -> FlowData.Data:
+func _output(node: SurfaceSamplerNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -30,22 +30,22 @@ func _output(node: SurfaceSamplerNode) -> FlowData.Data:
 		return null
 	return bulk[0]
 
-# Build a minimal TRS FlowData with one region.
-func _make_trs_input(center: Vector3, size: Vector3, euler: Vector3) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
-	d.registerStream(FlowDataScript.AttrPosition, PackedVector3Array([center]), FlowDataScript.DataType.Vector)
-	d.registerStream(FlowDataScript.AttrRotation, PackedVector3Array([euler]), FlowDataScript.DataType.Vector)
-	d.registerStream(FlowDataScript.AttrSize, PackedVector3Array([size]), FlowDataScript.DataType.Vector)
+# Build a minimal TRS LoomData with one region.
+func _make_trs_input(center: Vector3, size: Vector3, euler: Vector3) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
+	d.registerStream(LoomDataScript.AttrPosition, PackedVector3Array([center]), LoomDataScript.DataType.Vector)
+	d.registerStream(LoomDataScript.AttrRotation, PackedVector3Array([euler]), LoomDataScript.DataType.Vector)
+	d.registerStream(LoomDataScript.AttrSize, PackedVector3Array([size]), LoomDataScript.DataType.Vector)
 	return d
 
 # Build a "node" stream input carrying the given MeshInstance3D objects.
 # Caller owns the MeshInstance3Ds and must free them.
-func _make_node_stream_input(meshes: Array) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
+func _make_node_stream_input(meshes: Array) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
 	var container = []
 	for m in meshes:
 		container.append(m)
-	d.registerStream("node", container, FlowDataScript.DataType.String)
+	d.registerStream("node", container, LoomDataScript.DataType.String)
 	return d
 
 # ---------------------------------------------------------------------------
@@ -58,7 +58,7 @@ func test_null_input_sets_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_empty_input_returns_empty_output() -> void:
-	var in_data = FlowDataScript.Data.new()
+	var in_data = LoomDataScript.Data.new()
 	var s = SurfaceSamplerSettings.new()
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
@@ -68,17 +68,17 @@ func test_empty_input_returns_empty_output() -> void:
 
 func test_input_with_no_trs_and_no_node_stream_sets_error() -> void:
 	# Data has a stream, but it is neither a TRS bundle nor a "node" stream.
-	var d = FlowDataScript.Data.new()
-	d.registerStream("something_else", PackedVector3Array([Vector3.ZERO]), FlowDataScript.DataType.Vector)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("something_else", PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
 	var s = SurfaceSamplerSettings.new()
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
 func test_node_stream_with_no_valid_mesh_instances_sets_error() -> void:
 	# A "node" stream whose entries are not MeshInstance3D with a mesh → error.
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	var not_a_mesh := Node3D.new()
-	d.registerStream("node", [not_a_mesh], FlowDataScript.DataType.String)
+	d.registerStream("node", [not_a_mesh], LoomDataScript.DataType.String)
 	var s = SurfaceSamplerSettings.new()
 	var node = _run([d], s)
 	# The test owns the out-of-tree Node3D; free it so no orphan outlives the
@@ -99,7 +99,7 @@ func test_trs_point_count_equals_num_points() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(7)
 
 func test_trs_two_regions_doubles_point_count() -> void:
@@ -107,21 +107,21 @@ func test_trs_two_regions_doubles_point_count() -> void:
 	var s = SurfaceSamplerSettings.new()
 	s.num_points = 5
 	s.point_size = Vector3.ONE
-	var d = FlowDataScript.Data.new()
-	d.registerStream(FlowDataScript.AttrPosition,
+	var d = LoomDataScript.Data.new()
+	d.registerStream(LoomDataScript.AttrPosition,
 		PackedVector3Array([Vector3.ZERO, Vector3(100, 0, 0)]),
-		FlowDataScript.DataType.Vector)
-	d.registerStream(FlowDataScript.AttrRotation,
+		LoomDataScript.DataType.Vector)
+	d.registerStream(LoomDataScript.AttrRotation,
 		PackedVector3Array([Vector3.ZERO, Vector3.ZERO]),
-		FlowDataScript.DataType.Vector)
-	d.registerStream(FlowDataScript.AttrSize,
+		LoomDataScript.DataType.Vector)
+	d.registerStream(LoomDataScript.AttrSize,
 		PackedVector3Array([Vector3(2, 2, 2), Vector3(2, 2, 2)]),
-		FlowDataScript.DataType.Vector)
+		LoomDataScript.DataType.Vector)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(10)
 
 # ---------------------------------------------------------------------------
@@ -136,9 +136,9 @@ func test_trs_output_has_position_rotation_size_streams() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrPosition)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrRotation)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSize)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrPosition)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrRotation)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSize)).is_not_null()
 
 func test_trs_output_has_density_and_seed_streams() -> void:
 	var s = SurfaceSamplerSettings.new()
@@ -148,8 +148,8 @@ func test_trs_output_has_density_and_seed_streams() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrDensity)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSeed)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrDensity)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSeed)).is_not_null()
 
 # ---------------------------------------------------------------------------
 # TRS path: density values are always 1.0
@@ -162,7 +162,7 @@ func test_trs_density_stream_all_ones() -> void:
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var density_stream = out.findStream(FlowDataScript.AttrDensity)
+	var density_stream = out.findStream(LoomDataScript.AttrDensity)
 	assert_object(density_stream).is_not_null()
 	var density = density_stream.container
 	assert_int(density.size()).is_equal(5)
@@ -181,7 +181,7 @@ func test_trs_point_size_written_to_size_stream() -> void:
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var size_stream = out.findStream(FlowDataScript.AttrSize)
+	var size_stream = out.findStream(LoomDataScript.AttrSize)
 	assert_object(size_stream).is_not_null()
 	var sizes = size_stream.container
 	assert_int(sizes.size()).is_equal(3)
@@ -201,7 +201,7 @@ func test_trs_region_rotation_propagated() -> void:
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var rot_stream = out.findStream(FlowDataScript.AttrRotation)
+	var rot_stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	var rotations = rot_stream.container
 	assert_int(rotations.size()).is_equal(4)
@@ -224,7 +224,7 @@ func test_trs_points_inside_region_aabb() -> void:
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var pos_stream = out.findStream(FlowDataScript.AttrPosition)
+	var pos_stream = out.findStream(LoomDataScript.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	var positions = pos_stream.container
 	assert_int(positions.size()).is_equal(20)
@@ -255,8 +255,8 @@ func test_trs_same_seed_deterministic() -> void:
 
 	assert_str(node1.err).is_empty()
 	assert_str(node2.err).is_empty()
-	var pos1 = _output(node1).findStream(FlowDataScript.AttrPosition).container
-	var pos2 = _output(node2).findStream(FlowDataScript.AttrPosition).container
+	var pos1 = _output(node1).findStream(LoomDataScript.AttrPosition).container
+	var pos2 = _output(node2).findStream(LoomDataScript.AttrPosition).container
 	assert_int(pos1.size()).is_equal(pos2.size())
 	for i in range(pos1.size()):
 		assert_bool(pos1[i].is_equal_approx(pos2[i])).is_true()
@@ -280,8 +280,8 @@ func test_trs_different_seeds_different_results() -> void:
 	var node2 = _run([in_data2], s2)
 	assert_str(node1.err).is_empty()
 	assert_str(node2.err).is_empty()
-	var pos1 = _output(node1).findStream(FlowDataScript.AttrPosition).container
-	var pos2 = _output(node2).findStream(FlowDataScript.AttrPosition).container
+	var pos1 = _output(node1).findStream(LoomDataScript.AttrPosition).container
+	var pos2 = _output(node2).findStream(LoomDataScript.AttrPosition).container
 	# At least one position must differ
 	var any_differ = false
 	for i in range(pos1.size()):
@@ -305,7 +305,7 @@ func test_node_stream_produces_correct_point_count() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(6)
 	mi.free()
 
@@ -320,7 +320,7 @@ func test_node_stream_two_meshes_doubles_point_count() -> void:
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(8)
 	mi1.free()
 	mi2.free()
@@ -336,7 +336,7 @@ func test_node_stream_skips_entry_without_mesh() -> void:
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	# Only the valid mesh contributes: 1 × 3 = 3
 	assert_int(positions.size()).is_equal(3)
 	mi_valid.free()
@@ -351,8 +351,8 @@ func test_node_stream_has_density_and_seed_streams() -> void:
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	assert_object(out.findStream(FlowDataScript.AttrDensity)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSeed)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrDensity)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSeed)).is_not_null()
 	mi.free()
 
 func test_node_stream_points_inside_default_box_mesh_aabb() -> void:
@@ -367,7 +367,7 @@ func test_node_stream_points_inside_default_box_mesh_aabb() -> void:
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(20)
 	for i in range(positions.size()):
 		var p = positions[i]
@@ -391,7 +391,7 @@ func test_node_stream_non_mesh_instance_entries_skipped() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	# Only the valid MeshInstance3D contributes: 1 × 3 = 3
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(3)
 	n3d.free()
 	mi.free()

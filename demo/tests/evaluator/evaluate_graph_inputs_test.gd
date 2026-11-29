@@ -1,5 +1,5 @@
 # evaluate_graph_inputs_test.gd
-# Graph-input feeding in FlowNodeIO._build_evaluation_state: primitive
+# Graph-input feeding in LoomNodeIO._build_evaluation_state: primitive
 # coercion (_coerce_input_data), what the input feed carries across the graph
 # boundary (streams, data_attrs, kind, tags) and graph-default fallback.
 class_name EvaluateGraphInputsTest extends GdUnitTestSuite
@@ -22,7 +22,7 @@ func _log_entry(node_name: String) -> Dictionary:
 	return {}
 
 ## graph: input_<name> -> probe (final). Returns the Data the probe received.
-func _feed_specific(param_name: String, data_type: int, value, default_value = null) -> FlowData.Data:
+func _feed_specific(param_name: String, data_type: int, value, default_value = null) -> LoomData.Data:
 	var graph = TestGraph.new() \
 		.in_param(param_name, data_type, default_value) \
 		.node("in", "input_" + param_name, {"name": param_name, "data_type": data_type}) \
@@ -32,23 +32,23 @@ func _feed_specific(param_name: String, data_type: int, value, default_value = n
 	var inputs := {}
 	if value != null:
 		inputs[param_name] = value
-	FlowNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
+	LoomNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
 	return _log_entry("sink").get("a_data")
 
 ## graph: generic multi-port "input" node with params a, b -> probe (a on A, b on B).
 func _feed_multiport(inputs: Dictionary) -> Dictionary:
 	var graph = TestGraph.new() \
-		.in_param("a", FlowData.DataType.Float, 1.5) \
-		.in_param("b", FlowData.DataType.Int, 7) \
+		.in_param("a", LoomData.DataType.Float, 1.5) \
+		.in_param("b", LoomData.DataType.Int, 7) \
 		.node("ins", "input", {"name": "in_val"}) \
 		.node("sink", "test_probe_final") \
 		.link("ins", 0, "sink", 0) \
 		.link("ins", 1, "sink", 1) \
 		.build()
-	FlowNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
+	LoomNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
 	return _log_entry("sink")
 
-func _first(data: FlowData.Data, stream_name: String):
+func _first(data: LoomData.Data, stream_name: String):
 	var s = data.findStream(stream_name)
 	if s == null or s.container.size() == 0:
 		return null
@@ -58,109 +58,109 @@ func _first(data: FlowData.Data, stream_name: String):
 # --- _coerce_input_data (direct) -----------------------------------------------
 
 func test_coerce_wraps_float() -> void:
-	var d = FlowNodeIO._coerce_input_data(2.5, "x")
+	var d = LoomNodeIO._coerce_input_data(2.5, "x")
 	assert_object(d).is_not_null()
-	assert_int(d.findStream("x").data_type).is_equal(FlowData.DataType.Float)
+	assert_int(d.findStream("x").data_type).is_equal(LoomData.DataType.Float)
 	assert_float(d.findStream("x").container[0]).is_equal(2.5)
 	assert_int(d.size()).is_equal(1)
 
 func test_coerce_wraps_int() -> void:
-	var d = FlowNodeIO._coerce_input_data(42, "x")
-	assert_int(d.findStream("x").data_type).is_equal(FlowData.DataType.Int)
+	var d = LoomNodeIO._coerce_input_data(42, "x")
+	assert_int(d.findStream("x").data_type).is_equal(LoomData.DataType.Int)
 	assert_bool(d.findStream("x").container is PackedInt32Array).is_true()
 	assert_int(d.findStream("x").container[0]).is_equal(42)
 
 func test_coerce_wraps_bool_as_byte() -> void:
-	var d = FlowNodeIO._coerce_input_data(true, "flag")
-	assert_int(d.findStream("flag").data_type).is_equal(FlowData.DataType.Bool)
+	var d = LoomNodeIO._coerce_input_data(true, "flag")
+	assert_int(d.findStream("flag").data_type).is_equal(LoomData.DataType.Bool)
 	assert_bool(d.findStream("flag").container is PackedByteArray).is_true()
 	assert_int(d.findStream("flag").container[0]).is_equal(1)
 
 func test_coerce_wraps_string() -> void:
-	var d = FlowNodeIO._coerce_input_data("hello", "label")
-	assert_int(d.findStream("label").data_type).is_equal(FlowData.DataType.String)
+	var d = LoomNodeIO._coerce_input_data("hello", "label")
+	assert_int(d.findStream("label").data_type).is_equal(LoomData.DataType.String)
 	assert_str(d.findStream("label").container[0]).is_equal("hello")
 
 func test_coerce_wraps_vector3() -> void:
-	var d = FlowNodeIO._coerce_input_data(Vector3(1, 2, 3), "offset")
-	assert_int(d.findStream("offset").data_type).is_equal(FlowData.DataType.Vector)
+	var d = LoomNodeIO._coerce_input_data(Vector3(1, 2, 3), "offset")
+	assert_int(d.findStream("offset").data_type).is_equal(LoomData.DataType.Vector)
 	assert_vector(d.findStream("offset").container[0]).is_equal(Vector3(1, 2, 3))
 
 func test_coerce_wraps_color() -> void:
-	var d = FlowNodeIO._coerce_input_data(Color(0.25, 0.5, 0.75, 1.0), "tint")
-	assert_int(d.findStream("tint").data_type).is_equal(FlowData.DataType.Color)
+	var d = LoomNodeIO._coerce_input_data(Color(0.25, 0.5, 0.75, 1.0), "tint")
+	assert_int(d.findStream("tint").data_type).is_equal(LoomData.DataType.Color)
 	assert_bool(d.findStream("tint").container is PackedColorArray).is_true()
 	assert_that(d.findStream("tint").container[0]).is_equal(Color(0.25, 0.5, 0.75, 1.0))
 
 func test_coerce_keeps_falsy_primitives() -> void:
-	assert_float(FlowNodeIO._coerce_input_data(0.0, "f").findStream("f").container[0]).is_equal(0.0)
-	assert_int(FlowNodeIO._coerce_input_data(0, "i").findStream("i").container[0]).is_equal(0)
-	assert_int(FlowNodeIO._coerce_input_data(false, "b").findStream("b").container[0]).is_equal(0)
-	assert_str(FlowNodeIO._coerce_input_data("", "s").findStream("s").container[0]).is_equal("")
+	assert_float(LoomNodeIO._coerce_input_data(0.0, "f").findStream("f").container[0]).is_equal(0.0)
+	assert_int(LoomNodeIO._coerce_input_data(0, "i").findStream("i").container[0]).is_equal(0)
+	assert_int(LoomNodeIO._coerce_input_data(false, "b").findStream("b").container[0]).is_equal(0)
+	assert_str(LoomNodeIO._coerce_input_data("", "s").findStream("s").container[0]).is_equal("")
 
 func test_coerce_passes_data_through_unchanged() -> void:
 	var d = TestGraph.float_data("v", [1.0, 2.0])
-	assert_object(FlowNodeIO._coerce_input_data(d, "v")).is_same(d)
+	assert_object(LoomNodeIO._coerce_input_data(d, "v")).is_same(d)
 
 func test_coerce_null_is_null() -> void:
-	assert_object(FlowNodeIO._coerce_input_data(null, "x")).is_null()
+	assert_object(LoomNodeIO._coerce_input_data(null, "x")).is_null()
 
 func test_coerce_unsupported_type_is_null() -> void:
 	# Dictionaries and StringName are not wrappable today. Vector2 is since WP7
 	# (editor_type_plumbing_test.gd covers it and the other extended values).
-	assert_object(FlowNodeIO._coerce_input_data({"a": 1}, "x")).is_null()
-	assert_object(FlowNodeIO._coerce_input_data(&"name", "x")).is_null()
+	assert_object(LoomNodeIO._coerce_input_data({"a": 1}, "x")).is_null()
+	assert_object(LoomNodeIO._coerce_input_data(&"name", "x")).is_null()
 
 
 # --- primitive feeds through evaluate_graph ------------------------------------
 
 func test_float_primitive_feeds_input_node() -> void:
-	var d = _feed_specific("speed", FlowData.DataType.Float, 3.25)
+	var d = _feed_specific("speed", LoomData.DataType.Float, 3.25)
 	assert_float(_first(d, "speed")).is_equal(3.25)
 
 func test_int_primitive_feeds_input_node() -> void:
-	var d = _feed_specific("count", FlowData.DataType.Int, 9)
+	var d = _feed_specific("count", LoomData.DataType.Int, 9)
 	assert_int(_first(d, "count")).is_equal(9)
-	assert_int(d.findStream("count").data_type).is_equal(FlowData.DataType.Int)
+	assert_int(d.findStream("count").data_type).is_equal(LoomData.DataType.Int)
 
 func test_bool_primitive_feeds_input_node() -> void:
-	var d = _feed_specific("enabled", FlowData.DataType.Bool, true)
+	var d = _feed_specific("enabled", LoomData.DataType.Bool, true)
 	assert_int(_first(d, "enabled")).is_equal(1)
 
 func test_string_primitive_feeds_input_node() -> void:
-	var d = _feed_specific("label", FlowData.DataType.String, "north")
+	var d = _feed_specific("label", LoomData.DataType.String, "north")
 	assert_str(_first(d, "label")).is_equal("north")
 
 func test_vector3_primitive_feeds_input_node() -> void:
-	var d = _feed_specific("offset", FlowData.DataType.Vector, Vector3(0, 1, 0))
+	var d = _feed_specific("offset", LoomData.DataType.Vector, Vector3(0, 1, 0))
 	assert_vector(_first(d, "offset")).is_equal(Vector3(0, 1, 0))
 
 func test_color_primitive_feeds_input_node() -> void:
-	var d = _feed_specific("tint", FlowData.DataType.Color, Color.RED)
+	var d = _feed_specific("tint", LoomData.DataType.Color, Color.RED)
 	assert_that(_first(d, "tint")).is_equal(Color.RED)
 
 func test_primitive_type_comes_from_the_value_not_the_param() -> void:
 	# Current behaviour: an int fed into a Float parameter arrives as an Int stream.
-	var d = _feed_specific("speed", FlowData.DataType.Float, 3)
-	assert_int(d.findStream("speed").data_type).is_equal(FlowData.DataType.Int)
+	var d = _feed_specific("speed", LoomData.DataType.Float, 3)
+	assert_int(d.findStream("speed").data_type).is_equal(LoomData.DataType.Int)
 
 func test_unfed_specific_input_uses_graph_default() -> void:
-	var d = _feed_specific("speed", FlowData.DataType.Float, null, 0.75)
+	var d = _feed_specific("speed", LoomData.DataType.Float, null, 0.75)
 	assert_float(_first(d, "speed")).is_equal(0.75)
 
 
 # --- Data feeds: what crosses the boundary -------------------------------------
 
-func _rich_data() -> FlowData.Data:
+func _rich_data() -> LoomData.Data:
 	var d := TestGraph.points([Vector3(1, 0, 0), Vector3(2, 0, 0)])
-	d.registerStream("weight", PackedFloat32Array([0.1, 0.9]), FlowData.DataType.Float)
-	d.registerStream("@data.room_id", PackedInt32Array([17]), FlowData.DataType.Int)
-	d.kind = FlowData.Kind.Spline
+	d.registerStream("weight", PackedFloat32Array([0.1, 0.9]), LoomData.DataType.Float)
+	d.registerStream("@data.room_id", PackedInt32Array([17]), LoomData.DataType.Int)
+	d.kind = LoomData.Kind.Spline
 	d.tags = PackedStringArray(["hall", "north"])
 	return d
 
 func test_input_feed_registers_streams_and_aliases_main_stream_under_input_name() -> void:
-	var d = _feed_specific("pts", FlowData.DataType.Vector, _rich_data())
+	var d = _feed_specific("pts", LoomData.DataType.Vector, _rich_data())
 	assert_object(d.findStream("position")).is_not_null()
 	assert_object(d.findStream("weight")).is_not_null()
 	# The last-added stream ("weight") is also exposed as the input name.
@@ -168,14 +168,14 @@ func test_input_feed_registers_streams_and_aliases_main_stream_under_input_name(
 	assert_array(Array(d.findStream("pts").container)).is_equal(Array(d.findStream("weight").container))
 
 func test_input_feed_carries_data_attrs_and_kind() -> void:
-	var d = _feed_specific("pts", FlowData.DataType.Vector, _rich_data())
+	var d = _feed_specific("pts", LoomData.DataType.Vector, _rich_data())
 	assert_bool(d.data_attrs.has("room_id")).is_true()
 	assert_int(d.data_attrs["room_id"].value).is_equal(17)
-	assert_int(d.kind).is_equal(FlowData.Kind.Spline)
+	assert_int(d.kind).is_equal(LoomData.Kind.Spline)
 
 func test_input_feed_is_a_new_data_sharing_containers() -> void:
 	var src = _rich_data()
-	var d = _feed_specific("pts", FlowData.DataType.Vector, src)
+	var d = _feed_specific("pts", LoomData.DataType.Vector, src)
 	assert_object(d).is_not_same(src)
 	assert_int(d.size()).is_equal(2)
 
@@ -185,7 +185,7 @@ func test_input_feed_is_a_new_data_sharing_containers() -> void:
 func test_input_feed_carries_tags() -> void:
 	# Tags cross the graph-input boundary along with data_attrs and kind
 	# (RUNTIME_API_P0 §3); both feed branches must carry them.
-	var specific = _feed_specific("pts", FlowData.DataType.Vector, _rich_data())
+	var specific = _feed_specific("pts", LoomData.DataType.Vector, _rich_data())
 	assert_array(Array(specific.tags)).is_equal(["hall", "north"])
 	Probe.reset_probe_state()
 	var multi = _feed_multiport({"a": _rich_data()})
@@ -195,7 +195,7 @@ func test_input_feed_carries_tags() -> void:
 func test_multiport_input_carries_data_attrs_and_kind() -> void:
 	var entry = _feed_multiport({"a": _rich_data()})
 	var a = entry.a_data
-	assert_int(a.kind).is_equal(FlowData.Kind.Spline)
+	assert_int(a.kind).is_equal(LoomData.Kind.Spline)
 	assert_int(a.data_attrs["room_id"].value).is_equal(17)
 	assert_object(a.findStream("a")).is_not_null()
 

@@ -1,11 +1,11 @@
 # filter_data_by_index_test.gd
 class_name FilterDataByIndexTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_index.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_index_settings.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/filter_data_by_index.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/filter_data_by_index_settings.gd")
 
 func _settings(spec : String, mode : int = 0, invert : bool = false):
 	var s = SettingsScript.new()
@@ -17,7 +17,7 @@ func _settings(spec : String, mode : int = 0, invert : bool = false):
 func _ids(data) -> Array:
 	return Array(data.container("id")) if data != null and data.hasStream("id") else []
 
-func _line(count : int) -> FlowData.Data:
+func _line(count : int) -> LoomData.Data:
 	var pts := []
 	var ids := PackedInt32Array()
 	for i in range(count):
@@ -113,7 +113,7 @@ func test_graph_partitions_filtered_by_entry_index() -> void:
 		.link("keep", 0, "out_keep", 0) \
 		.link("rest", 0, "out_rest", 0) \
 		.build()
-	var outputs = FlowNodeIO.evaluate(graph)
-	assert_array(FlowNodeIO.last_errors).is_empty()
+	var outputs = LoomNodeIO.evaluate(graph)
+	assert_array(LoomNodeIO.last_errors).is_empty()
 	assert_int(outputs["kept"].size()).is_equal(2)
 	assert_int(outputs["rest"].size()).is_equal(2)

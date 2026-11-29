@@ -2,9 +2,9 @@ extends RefCounted
 
 ## Helpers for the WP2 spatial node tests: run one node element on inputs,
 ## collect its bulks, compare Data byte for byte, build small scenes.
-## Works whether FlowNodeBase is a Node (today) or a RefCounted element.
+## Works whether LoomNodeBase is a Node (today) or a RefCounted element.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const LEGACY_DIR := "res://tests/spatial/legacy"
 
 ## Runs `script` (a node script) with `settings` on `inputs`. `owner` becomes
@@ -16,7 +16,7 @@ static func run(script, settings, inputs : Array, owner : Node3D = null, graph_s
 		node.node_template = template
 	node.settings = settings
 	node.inputs = inputs
-	var ctx := FlowDataScript.EvaluationContext.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner
 	ctx.seed = graph_seed
 	ctx.gedit_nodes_by_name = {}
@@ -35,7 +35,7 @@ static func outputs(node, port : int = 0) -> Array:
 		out.append(bulk[port] if port < bulk.size() else null)
 	return out
 
-static func output(node, port : int = 0, bulk : int = 0) -> FlowData.Data:
+static func output(node, port : int = 0, bulk : int = 0) -> LoomData.Data:
 	var all := outputs(node, port)
 	return all[bulk] if bulk < all.size() else null
 
@@ -45,7 +45,7 @@ static func legacy(name : String):
 
 ## Exact equality of two Data: stream order, names, types, containers (==, so
 ## float bits must match), last stream, tags, data attributes, kind and shape.
-static func same_data(a : FlowData.Data, b : FlowData.Data) -> bool:
+static func same_data(a : LoomData.Data, b : LoomData.Data) -> bool:
 	if a == null or b == null:
 		return a == b
 	if a.streams.keys() != b.streams.keys():
@@ -75,11 +75,11 @@ static func same_node_output(a, b) -> bool:
 				return false
 	return true
 
-static func points(positions : Array, sizes : Array = []) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+static func points(positions : Array, sizes : Array = []) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.addCommonStreams(positions.size())
-	var pos := d.getVector3Container(FlowData.AttrPosition)
-	var siz := d.getVector3Container(FlowData.AttrSize)
+	var pos := d.getVector3Container(LoomData.AttrPosition)
+	var siz := d.getVector3Container(LoomData.AttrSize)
 	for i in positions.size():
 		pos[i] = positions[i]
 		if i < sizes.size():

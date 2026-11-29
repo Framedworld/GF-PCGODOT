@@ -1,9 +1,9 @@
 # points_from_tilemap_test.gd
 class_name PointsFromTilemapTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointsFromTilemapNode = preload("res://addons/flow_nodes_editor/nodes/points_from_tilemap.gd")
-const PointsFromTilemapSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_tilemap_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointsFromTilemapNode = preload("res://addons/pcgodot/nodes/points_from_tilemap.gd")
+const PointsFromTilemapSettings = preload("res://addons/pcgodot/nodes/points_from_tilemap_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -24,12 +24,12 @@ func _default_settings() -> PointsFromTilemapSettings:
 	s.alternative_id_filter = -1
 	return s
 
-# Build a FlowGraphNode3D owner that contains one TileMapLayer with the given
+# Build a LoomGraphNode3D owner that contains one TileMapLayer with the given
 # cells pre-populated.  source_id is passed to set_cell so get_used_cells()
 # returns those coords.  Returns [owner, layer] so the caller can configure
 # the layer further before running (and so it knows what to free).
 func _make_owner_with_layer(cells: Array) -> Array:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var layer = TileMapLayer.new()
 	owner_node.add_child(layer)
@@ -43,13 +43,13 @@ func _run(owner_node, settings) -> PointsFromTilemapNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -65,7 +65,7 @@ func test_null_owner_reports_owner_error_and_empty_output() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = null
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -84,7 +84,7 @@ func test_invalid_tilemap_path_sets_error() -> void:
 
 func test_no_tilemaplayer_in_scene_returns_empty_no_error() -> void:
 	# Owner has only plain Node3D children — no TileMapLayer
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	owner_node.add_child(Node3D.new())
 	var s = _default_settings()
@@ -318,7 +318,7 @@ func test_layer_ref_stream_present_when_include_layer_ref_true() -> void:
 # ---------------------------------------------------------------------------
 
 func test_valid_tilemap_path_finds_single_layer() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var layer = TileMapLayer.new()
 	layer.name = "MyLayer"
@@ -336,7 +336,7 @@ func test_valid_tilemap_path_finds_single_layer() -> void:
 	owner_node.free()
 
 func test_tilemap_path_to_non_tilemaplayer_node_sets_error() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var plain = Node3D.new()
 	plain.name = "NotALayer"
@@ -352,7 +352,7 @@ func test_tilemap_path_to_non_tilemaplayer_node_sets_error() -> void:
 # ---------------------------------------------------------------------------
 
 func test_two_layers_points_are_accumulated() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var layer1 = TileMapLayer.new()
 	owner_node.add_child(layer1)

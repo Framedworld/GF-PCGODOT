@@ -1,12 +1,12 @@
 # points_from_imported_scene_test.gd
 class_name PointsFromImportedSceneTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointsFromImportedSceneNode = preload("res://addons/flow_nodes_editor/nodes/points_from_imported_scene.gd")
-const PointsFromImportedSceneSettings = preload("res://addons/flow_nodes_editor/nodes/points_from_imported_scene_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointsFromImportedSceneNode = preload("res://addons/pcgodot/nodes/points_from_imported_scene.gd")
+const PointsFromImportedSceneSettings = preload("res://addons/pcgodot/nodes/points_from_imported_scene_settings.gd")
 
 # Real BoxMesh asset committed in the repo — used as a headless Mesh fixture.
-const MESH_PATH = "res://addons/flow_nodes_editor/resources/unit_cube.tres"
+const MESH_PATH = "res://addons/pcgodot/resources/unit_cube.tres"
 
 func _make_settings(path: String = "") -> PointsFromImportedSceneSettings:
 	var s = PointsFromImportedSceneSettings.new()
@@ -18,15 +18,15 @@ func _run(s: PointsFromImportedSceneSettings) -> PointsFromImportedSceneNode:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: PointsFromImportedSceneNode) -> FlowData.Data:
+func _output(node: PointsFromImportedSceneNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -67,7 +67,7 @@ func test_mesh_resource_produces_one_point() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowData.AttrPosition)
+	var positions = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(positions.size()).is_equal(1)
 
 func test_mesh_resource_center_at_aabb_center() -> void:
@@ -79,7 +79,7 @@ func test_mesh_resource_center_at_aabb_center() -> void:
 	var node = _run(s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var positions = out.getVector3Container(FlowData.AttrPosition)
+	var positions = out.getVector3Container(LoomData.AttrPosition)
 	assert_bool(positions[0].is_equal_approx(Vector3.ZERO)).is_true()
 
 func test_mesh_resource_rotation_is_zero() -> void:
@@ -91,7 +91,7 @@ func test_mesh_resource_rotation_is_zero() -> void:
 	var node = _run(s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var rotations = out.getVector3Container(FlowData.AttrRotation)
+	var rotations = out.getVector3Container(LoomData.AttrRotation)
 	assert_bool(rotations[0].is_equal_approx(Vector3.ZERO)).is_true()
 
 func test_mesh_resource_size_from_bounds() -> void:
@@ -104,7 +104,7 @@ func test_mesh_resource_size_from_bounds() -> void:
 	var node = _run(s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var sizes = out.getVector3Container(FlowData.AttrSize)
+	var sizes = out.getVector3Container(LoomData.AttrSize)
 	assert_bool(sizes[0].is_equal_approx(Vector3.ONE)).is_true()
 
 func test_mesh_resource_size_uses_fallback_when_bounds_disabled() -> void:
@@ -118,7 +118,7 @@ func test_mesh_resource_size_uses_fallback_when_bounds_disabled() -> void:
 	var node = _run(s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var sizes = out.getVector3Container(FlowData.AttrSize)
+	var sizes = out.getVector3Container(LoomData.AttrSize)
 	assert_bool(sizes[0].is_equal_approx(fallback)).is_true()
 
 func test_mesh_resource_include_mesh_resource_stream() -> void:
@@ -188,9 +188,9 @@ func test_mesh_resource_all_optional_streams_disabled() -> void:
 	var node = _run(s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	assert_bool(out.hasStream(FlowData.AttrPosition)).is_true()
-	assert_bool(out.hasStream(FlowData.AttrRotation)).is_true()
-	assert_bool(out.hasStream(FlowData.AttrSize)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrPosition)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrRotation)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrSize)).is_true()
 	assert_bool(out.hasStream("mesh")).is_false()
 	assert_bool(out.hasStream("source_node_name")).is_false()
 	assert_bool(out.hasStream("source_path")).is_false()

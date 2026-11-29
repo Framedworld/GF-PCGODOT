@@ -1,16 +1,16 @@
 # math_op_test.gd
 class_name MathOpTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const MathOpNode = preload("res://addons/flow_nodes_editor/nodes/math_op.gd")
-const MathOpSettings = preload("res://addons/flow_nodes_editor/nodes/math_op_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const MathOpNode = preload("res://addons/pcgodot/nodes/math_op.gd")
+const MathOpSettings = preload("res://addons/pcgodot/nodes/math_op_settings.gd")
 
-func _create_data_with_stream(stream_name: String, values, data_type: int) -> FlowData.Data:
-	var data := FlowDataScript.Data.new()
+func _create_data_with_stream(stream_name: String, values, data_type: int) -> LoomData.Data:
+	var data := LoomDataScript.Data.new()
 	data.registerStream(stream_name, values, data_type)
 	return data
 
-func _run_math_op(in_dataA: FlowData.Data, in_dataB: FlowData.Data, operation: int, in_nameA: String = "A", in_nameB: String = "B", out_name: String = "Result", constant_b: String = "") -> MathOpNode:
+func _run_math_op(in_dataA: LoomData.Data, in_dataB: LoomData.Data, operation: int, in_nameA: String = "A", in_nameB: String = "B", out_name: String = "Result", constant_b: String = "") -> MathOpNode:
 	var node = MathOpNode.new()
 	node.name = "math_op_test_node"
 	node.settings = MathOpSettings.new()
@@ -27,9 +27,9 @@ func _run_math_op(in_dataA: FlowData.Data, in_dataB: FlowData.Data, operation: i
 	node.inputs[0] = in_dataA
 	node.inputs[1] = in_dataB
 	
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	# Instantiate dummy owner to prevent null owner checks causing early exits
-	var dummy_owner = FlowGraphNode3D.new()
+	var dummy_owner = LoomGraphNode3D.new()
 	ctx.owner = dummy_owner
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -37,7 +37,7 @@ func _run_math_op(in_dataA: FlowData.Data, in_dataB: FlowData.Data, operation: i
 	dummy_owner.free()
 	return node
 
-func _get_output_data(node: MathOpNode) -> FlowData.Data:
+func _get_output_data(node: MathOpNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -46,8 +46,8 @@ func _get_output_data(node: MathOpNode) -> FlowData.Data:
 	return bulk[0]
 
 func test_float_binary_ops() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([2.5, 3.0, 5.5, 2.0]), FlowDataScript.DataType.Float)
-	var in_dataB = _create_data_with_stream("B", PackedFloat32Array([1.5, 1.5, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([2.5, 3.0, 5.5, 2.0]), LoomDataScript.DataType.Float)
+	var in_dataB = _create_data_with_stream("B", PackedFloat32Array([1.5, 1.5, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	
 	# Add
 	var node = _run_math_op(in_dataA, in_dataB, MathOpSettings.eOperation.Add)
@@ -115,7 +115,7 @@ func test_float_binary_ops() -> void:
 	assert_array(stream.container).is_equal(PackedFloat32Array([2.5, 3.0, 5.5, 3.0]))
 
 func test_float_single_argument_ops() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([-2.5, 2.5, -0.5, 4.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([-2.5, 2.5, -0.5, 4.0]), LoomDataScript.DataType.Float)
 	
 	# Negate
 	var node = _run_math_op(in_dataA, null, MathOpSettings.eOperation.Negate)
@@ -188,9 +188,9 @@ func test_float_single_argument_ops() -> void:
 	assert_array(stream.container).is_equal(PackedFloat32Array([0.0, sqrt(2.5), 0.0, 2.0]))
 
 func test_vector_ops() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedVector3Array([Vector3(1, 2, 3), Vector3(-1, 0, 1)]), FlowDataScript.DataType.Vector)
-	var in_dataB = _create_data_with_stream("B", PackedVector3Array([Vector3(4, 5, 6), Vector3(2, 2, 2)]), FlowDataScript.DataType.Vector)
-	var in_dataB_float = _create_data_with_stream("B", PackedFloat32Array([2.0, 3.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedVector3Array([Vector3(1, 2, 3), Vector3(-1, 0, 1)]), LoomDataScript.DataType.Vector)
+	var in_dataB = _create_data_with_stream("B", PackedVector3Array([Vector3(4, 5, 6), Vector3(2, 2, 2)]), LoomDataScript.DataType.Vector)
+	var in_dataB_float = _create_data_with_stream("B", PackedFloat32Array([2.0, 3.0]), LoomDataScript.DataType.Float)
 
 	# Vector vs Vector Add
 	var node = _run_math_op(in_dataA, in_dataB, MathOpSettings.eOperation.Add)
@@ -235,7 +235,7 @@ func test_vector_ops() -> void:
 	assert_array(stream.container).is_equal(PackedVector3Array([Vector3(0.5, 1.0, 1.5), Vector3(-1.0/3.0, 0.0, 1.0/3.0)]))
 
 func test_vector_single_argument_ops() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedVector3Array([Vector3(1, -2, 3), Vector3(-0.5, 0.5, 1.5)]), FlowDataScript.DataType.Vector)
+	var in_dataA = _create_data_with_stream("A", PackedVector3Array([Vector3(1, -2, 3), Vector3(-0.5, 0.5, 1.5)]), LoomDataScript.DataType.Vector)
 
 	# Negate
 	var node = _run_math_op(in_dataA, null, MathOpSettings.eOperation.Negate)
@@ -259,9 +259,9 @@ func test_vector_single_argument_ops() -> void:
 	assert_array(stream.container).is_equal(PackedVector3Array([Vector3(1, 0, 1), Vector3(0, 0.5, 1)]))
 
 func test_color_ops() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedColorArray([Color(0.75, 0.75, 0.75, 0.75)]), FlowDataScript.DataType.Color)
-	var in_dataB = _create_data_with_stream("B", PackedColorArray([Color(0.25, 0.25, 0.25, 0.25)]), FlowDataScript.DataType.Color)
-	var in_dataB_float = _create_data_with_stream("B", PackedFloat32Array([2.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedColorArray([Color(0.75, 0.75, 0.75, 0.75)]), LoomDataScript.DataType.Color)
+	var in_dataB = _create_data_with_stream("B", PackedColorArray([Color(0.25, 0.25, 0.25, 0.25)]), LoomDataScript.DataType.Color)
+	var in_dataB_float = _create_data_with_stream("B", PackedFloat32Array([2.0]), LoomDataScript.DataType.Float)
 
 	# Color vs Color Add
 	var node = _run_math_op(in_dataA, in_dataB, MathOpSettings.eOperation.Add)
@@ -306,8 +306,8 @@ func test_color_ops() -> void:
 	assert_array(stream.container).is_equal(PackedColorArray([Color(1.5, 1.5, 1.5, 1.5)]))
 
 func test_int_ops() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedInt32Array([10, -5]), FlowDataScript.DataType.Int)
-	var in_dataB = _create_data_with_stream("B", PackedInt32Array([3, 2]), FlowDataScript.DataType.Int)
+	var in_dataA = _create_data_with_stream("A", PackedInt32Array([10, -5]), LoomDataScript.DataType.Int)
+	var in_dataB = _create_data_with_stream("B", PackedInt32Array([3, 2]), LoomDataScript.DataType.Int)
 
 	# Int Add
 	var node = _run_math_op(in_dataA, in_dataB, MathOpSettings.eOperation.Add)
@@ -359,7 +359,7 @@ func test_int_ops() -> void:
 	assert_array(stream.container).is_equal(PackedInt32Array([10, 2]))
 
 func test_constant_b_fallback() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([2.5, 3.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([2.5, 3.0]), LoomDataScript.DataType.Float)
 
 	# B is not connected, but settings.in_nameB = "5.0" (valid float string)
 	var node = _run_math_op(in_dataA, null, MathOpSettings.eOperation.Add, "A", "", "Result", "5.0")
@@ -369,8 +369,8 @@ func test_constant_b_fallback() -> void:
 	assert_array(stream.container).is_equal(PackedFloat32Array([7.5, 8.0]))
 
 func test_broadcast_b() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([2.5, 3.0, 4.0]), FlowDataScript.DataType.Float)
-	var in_dataB = _create_data_with_stream("B", PackedFloat32Array([2.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([2.5, 3.0, 4.0]), LoomDataScript.DataType.Float)
+	var in_dataB = _create_data_with_stream("B", PackedFloat32Array([2.0]), LoomDataScript.DataType.Float)
 
 	# Multiply where B has only 1 element
 	var node = _run_math_op(in_dataA, in_dataB, MathOpSettings.eOperation.Multiply)
@@ -380,8 +380,8 @@ func test_broadcast_b() -> void:
 	assert_array(stream.container).is_equal(PackedFloat32Array([5.0, 6.0, 8.0]))
 
 func test_zero_division_modulo_errors() -> void:
-	var in_dataA_float = _create_data_with_stream("A", PackedFloat32Array([2.5]), FlowDataScript.DataType.Float)
-	var in_dataB_float_zero = _create_data_with_stream("B", PackedFloat32Array([0.0]), FlowDataScript.DataType.Float)
+	var in_dataA_float = _create_data_with_stream("A", PackedFloat32Array([2.5]), LoomDataScript.DataType.Float)
+	var in_dataB_float_zero = _create_data_with_stream("B", PackedFloat32Array([0.0]), LoomDataScript.DataType.Float)
 
 	# Float divide by zero
 	var node = _run_math_op(in_dataA_float, in_dataB_float_zero, MathOpSettings.eOperation.Divide)
@@ -392,31 +392,31 @@ func test_zero_division_modulo_errors() -> void:
 	assert_str(node.err).is_equal("Modulo by zero")
 
 	# Int modulo by zero
-	var in_dataA_int = _create_data_with_stream("A", PackedInt32Array([5]), FlowDataScript.DataType.Int)
-	var in_dataB_int_zero = _create_data_with_stream("B", PackedInt32Array([0]), FlowDataScript.DataType.Int)
+	var in_dataA_int = _create_data_with_stream("A", PackedInt32Array([5]), LoomDataScript.DataType.Int)
+	var in_dataB_int_zero = _create_data_with_stream("B", PackedInt32Array([0]), LoomDataScript.DataType.Int)
 	node = _run_math_op(in_dataA_int, in_dataB_int_zero, MathOpSettings.eOperation.ModuloInt)
 	assert_str(node.err).is_equal("Modulo by zero")
 
 	# Vector divide by zero
-	var in_dataA_vec = _create_data_with_stream("A", PackedVector3Array([Vector3(1, 2, 3)]), FlowDataScript.DataType.Vector)
-	var in_dataB_vec_zero = _create_data_with_stream("B", PackedVector3Array([Vector3(1, 0, 1)]), FlowDataScript.DataType.Vector)
+	var in_dataA_vec = _create_data_with_stream("A", PackedVector3Array([Vector3(1, 2, 3)]), LoomDataScript.DataType.Vector)
+	var in_dataB_vec_zero = _create_data_with_stream("B", PackedVector3Array([Vector3(1, 0, 1)]), LoomDataScript.DataType.Vector)
 	node = _run_math_op(in_dataA_vec, in_dataB_vec_zero, MathOpSettings.eOperation.Divide)
 	assert_str(node.err).is_equal("Division by zero")
 
 func test_incompatible_types_error() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([2.5]), FlowDataScript.DataType.Float)
-	var in_dataB = _create_data_with_stream("B", PackedVector3Array([Vector3(1, 2, 3)]), FlowDataScript.DataType.Vector)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([2.5]), LoomDataScript.DataType.Float)
+	var in_dataB = _create_data_with_stream("B", PackedVector3Array([Vector3(1, 2, 3)]), LoomDataScript.DataType.Vector)
 
 	var node = _run_math_op(in_dataA, in_dataB, MathOpSettings.eOperation.Add)
 	assert_str(node.err).contains("incompatible/unsupported data types")
 
 func test_single_argument_unsupported_type() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedStringArray(["hello"]), FlowDataScript.DataType.String)
+	var in_dataA = _create_data_with_stream("A", PackedStringArray(["hello"]), LoomDataScript.DataType.String)
 	var node = _run_math_op(in_dataA, null, MathOpSettings.eOperation.Negate)
 	assert_str(node.err).contains("unsupported data type for single-argument operation")
 
 func test_vector_single_arg_unsupported() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedVector3Array([Vector3(1, 2, 3)]), FlowDataScript.DataType.Vector)
+	var in_dataA = _create_data_with_stream("A", PackedVector3Array([Vector3(1, 2, 3)]), LoomDataScript.DataType.Vector)
 	var node = _run_math_op(in_dataA, null, MathOpSettings.eOperation.Floor)
 	assert_str(node.err).contains("not supported as single-argument yet")
 
@@ -427,8 +427,8 @@ func test_input_a_missing() -> void:
 	node.settings.in_nameA = "A"
 	node.settings.out_name = "Result"
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy_owner = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy_owner = LoomGraphNode3D.new()
 	ctx.owner = dummy_owner
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -436,6 +436,6 @@ func test_input_a_missing() -> void:
 	dummy_owner.free()
 
 func test_stream_a_not_found() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run_math_op(in_dataA, null, MathOpSettings.eOperation.Negate, "NonExistent")
 	assert_str(node.err).contains("Input A NonExistent not found")

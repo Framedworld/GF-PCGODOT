@@ -1,7 +1,7 @@
 # Attribute domains, `kind` marker, and stream-length validation
 
 Implementation notes for three PARITY_ROADMAP items, all landed in
-`demo/addons/flow_nodes_editor/flow_data.gd` plus a few nodes. Every change is
+`demo/addons/pcgodot/flow_data.gd` plus a few nodes. Every change is
 designed to be a no-op for existing `.tres` data and graphs.
 
 ## 1. Attribute domains (`@Data` / `@Points`)

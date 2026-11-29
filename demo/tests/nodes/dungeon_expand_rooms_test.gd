@@ -1,20 +1,20 @@
 # dungeon_expand_rooms_test.gd
 class_name DungeonExpandRoomsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DungeonExpandRoomsNode = preload("res://addons/flow_nodes_editor/nodes/dungeon_expand_rooms.gd")
-const DungeonExpandRoomsSettings = preload("res://addons/flow_nodes_editor/nodes/dungeon_expand_rooms_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DungeonExpandRoomsNode = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms.gd")
+const DungeonExpandRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms_settings.gd")
 
-func _make_room_data(centers: PackedVector3Array, widths: PackedInt32Array, heights: PackedInt32Array, room_ids: PackedInt32Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_room_data(centers: PackedVector3Array, widths: PackedInt32Array, heights: PackedInt32Array, room_ids: PackedInt32Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	var n := centers.size()
 	d.addCommonStreams(n)
-	var spos = d.getVector3Container(FlowDataScript.AttrPosition)
+	var spos = d.getVector3Container(LoomDataScript.AttrPosition)
 	for i in range(n):
 		spos[i] = centers[i]
-	d.registerStream("RoomWidth", widths, FlowDataScript.DataType.Int)
-	d.registerStream("RoomHeight", heights, FlowDataScript.DataType.Int)
-	d.registerStream("RoomID", room_ids, FlowDataScript.DataType.Int)
+	d.registerStream("RoomWidth", widths, LoomDataScript.DataType.Int)
+	d.registerStream("RoomHeight", heights, LoomDataScript.DataType.Int)
+	d.registerStream("RoomID", room_ids, LoomDataScript.DataType.Int)
 	return d
 
 func _run(inputs: Array, settings) -> DungeonExpandRoomsNode:
@@ -22,15 +22,15 @@ func _run(inputs: Array, settings) -> DungeonExpandRoomsNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -63,7 +63,7 @@ func test_single_tile_room() -> void:
 	assert_object(out).is_not_null()
 	# rw*rh = 1*1 = 1 tile
 	assert_int(out.size()).is_equal(1)
-	var spos = out.getVector3Container(FlowDataScript.AttrPosition)
+	var spos = out.getVector3Container(LoomDataScript.AttrPosition)
 	# rx = round(0/2) - int(1/2) = 0 - 0 = 0 ; same for ry -> tile at origin
 	assert_array(spos).is_equal(PackedVector3Array([Vector3(0.0, 0, 0.0)]))
 
@@ -79,7 +79,7 @@ func test_single_room_tile_positions_correct() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 	assert_int(out.size()).is_equal(4)
-	var spos = out.getVector3Container(FlowDataScript.AttrPosition)
+	var spos = out.getVector3Container(LoomDataScript.AttrPosition)
 	# rx = round(0/2) - int(2/2) = -1 ; ry = -1
 	# tiles: (rx+dx)*2, 0, (ry+dy)*2 for dy,dx in 0..1
 	var expected := PackedVector3Array([
@@ -103,7 +103,7 @@ func test_offset_center_room_positions() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 	assert_int(out.size()).is_equal(4)
-	var spos = out.getVector3Container(FlowDataScript.AttrPosition)
+	var spos = out.getVector3Container(LoomDataScript.AttrPosition)
 	# rx = 5 - int(2/2) = 4 ; ry = 3 - int(2/2) = 2
 	var expected := PackedVector3Array([
 		Vector3(8.0, 0, 4.0),
@@ -179,10 +179,10 @@ func test_custom_cell_size() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 	assert_int(out.size()).is_equal(4)
-	var spos = out.getVector3Container(FlowDataScript.AttrPosition)
+	var spos = out.getVector3Container(LoomDataScript.AttrPosition)
 	# Adjacent tiles are one cell_size apart along x
 	assert_float(spos[1].x - spos[0].x).is_equal_approx(4.0, 0.001)
-	var ssz = out.getVector3Container(FlowDataScript.AttrSize)
+	var ssz = out.getVector3Container(LoomDataScript.AttrSize)
 	# Each tile is sized (cell_size, 1, cell_size)
 	assert_float(ssz[0].x).is_equal_approx(4.0, 0.001)
 	assert_float(ssz[0].z).is_equal_approx(4.0, 0.001)
@@ -191,7 +191,7 @@ func test_custom_cell_size() -> void:
 func test_empty_input_returns_empty_output() -> void:
 	var s := DungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -201,7 +201,7 @@ func test_empty_input_returns_empty_output() -> void:
 func test_missing_room_streams_sets_error() -> void:
 	var s := DungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	d.addCommonStreams(1)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()

@@ -1,15 +1,15 @@
 # attribute_cast_test.gd
 class_name AttributeCastNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const Ops = preload("res://addons/flow_nodes_editor/attributes/flow_attribute_ops.gd")
-const CastNode = preload("res://addons/flow_nodes_editor/nodes/attribute_cast.gd")
-const CastSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_cast_settings.gd")
+const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
+const CastNode = preload("res://addons/pcgodot/nodes/attribute_cast.gd")
+const CastSettings = preload("res://addons/pcgodot/nodes/attribute_cast_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
-func _cast(d: FlowData.Data, input: String, to_type: int, configure: Callable = Callable()) -> Dictionary:
+func _cast(d: LoomData.Data, input: String, to_type: int, configure: Callable = Callable()) -> Dictionary:
 	var s = CastSettings.new()
 	s.input_attribute = input
 	s.output_type = to_type
@@ -89,7 +89,7 @@ func test_euler_quaternion_and_transform_conversions() -> void:
 	assert_int(H.dtype(q.out, "out")).is_equal(D.Quaternion)
 	var stored : Vector4 = H.values(q.out, "out")[0]
 	var expected := Quaternion(Vector3.UP, PI / 2)
-	assert_float(absf(FlowDataScript.vec4ToQuat(stored).dot(expected))).is_equal_approx(1.0, 1e-5)
+	assert_float(absf(LoomDataScript.vec4ToQuat(stored).dot(expected))).is_equal_approx(1.0, 1e-5)
 	# Quaternion back to Euler degrees
 	var back = _cast(q.out, "out", D.Vector, func(s): s.output_attribute = "euler")
 	assert_float(H.values(back.out, "euler")[0].y).is_equal_approx(90.0, 1e-3)
@@ -137,7 +137,7 @@ func test_every_type_to_string_and_back_to_itself() -> void:
 		D.Vector2: PackedVector2Array([Vector2(1, 2)]), D.Vector4: PackedVector4Array([Vector4(1, 2, 3, 4)]),
 		D.Int64: PackedInt64Array([1 << 40]), D.Double: PackedFloat64Array([0.1]),
 	}
-	var xf = FlowDataScript.Data.newContainerOfType(D.Transform)
+	var xf = LoomDataScript.Data.newContainerOfType(D.Transform)
 	xf.append(Transform3D.IDENTITY)
 	samples[D.Transform] = xf
 	for t in samples:

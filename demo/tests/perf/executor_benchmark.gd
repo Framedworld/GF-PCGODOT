@@ -8,7 +8,7 @@ extends SceneTree
 ## Optional environment: FLOW_BENCH_REPEATS (default 200), FLOW_BENCH_SUB_REPEATS
 ## (default 50).
 ##
-## Scenarios (owner-less FlowNodeIO.evaluate, the runtime path):
+## Scenarios (owner-less LoomNodeIO.evaluate, the runtime path):
 ##   A. a 47-node graph of trivial nodes (grid, add_attribute, math_op,
 ##      expression, density_filter, merge, output) over 50 points, evaluated
 ##      FLOW_BENCH_REPEATS times;
@@ -16,7 +16,7 @@ extends SceneTree
 ##      "dress pass" shape), evaluated FLOW_BENCH_SUB_REPEATS times.
 ## Each scenario reports the mean wall time per evaluation. When the round-2
 ## executor is present, A and B are also measured in threaded mode and with
-## FlowOutputCache on, and a third scenario shows threaded mode on compute-bound
+## LoomOutputCache on, and a third scenario shows threaded mode on compute-bound
 ## branches:
 ##   C. grid of 900 points -> 4 independent branches (jitter, relax x5) -> merge,
 ##      sequential vs threaded.
@@ -26,7 +26,7 @@ extends SceneTree
 ## evaluator no longer exists after the change. Re-measure them by checking out
 ## that commit and running this script.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const BEFORE_NOTE := "base commit 17c4524 (pre-round evaluator), Godot 4.6 headless, 4-core Xeon 2.8 GHz build container; median of 4 runs"
 ## Mean ms per evaluation measured on the pre-round code; -1 = not recorded.
@@ -65,13 +65,13 @@ func _initialize() -> void:
 	print("B. same graph as subgraph x4, %d evaluations" % sub_repeats)
 	_report(BEFORE_B_MS, b_ms)
 
-	if ResourceLoader.exists("res://addons/flow_nodes_editor/executor/flow_executor.gd"):
-		var executor_class = load("res://addons/flow_nodes_editor/executor/flow_executor.gd")
+	if ResourceLoader.exists("res://addons/pcgodot/executor/flow_executor.gd"):
+		var executor_class = load("res://addons/pcgodot/executor/flow_executor.gd")
 		var pooled_before : int = executor_class.pooled_element_count
 		var a_threaded := _measure(graph, repeats, false, true)
 		var b_threaded := _measure(parent, sub_repeats, false, true)
 		print("")
-		print("Threaded mode (FlowGraphNode3D.threaded, %d worker threads available):" % OS.get_processor_count())
+		print("Threaded mode (LoomGraphNode3D.threaded, %d worker threads available):" % OS.get_processor_count())
 		print("A.")
 		_report(BEFORE_A_MS, a_threaded)
 		print("B.")
@@ -92,7 +92,7 @@ func _initialize() -> void:
 		var b_cached := _measure(parent, sub_repeats, true)
 		var hits_b : int = cache.hits
 		print("")
-		print("With FlowOutputCache on (same inputs every run, so every cacheable node hits after the first run):")
+		print("With LoomOutputCache on (same inputs every run, so every cacheable node hits after the first run):")
 		print("A. (%d hits)" % hits_a)
 		_report(BEFORE_A_MS, a_cached)
 		print("B. (%d hits)" % hits_b)
@@ -122,15 +122,15 @@ func _report(before_ms: float, after_ms: float) -> void:
 
 
 func _output_cache_class():
-	var path := "res://addons/flow_nodes_editor/executor/flow_output_cache.gd"
+	var path := "res://addons/pcgodot/executor/flow_output_cache.gd"
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path)
 
 
-## Mean wall time in ms per FlowNodeIO.evaluate(graph). Warm-up runs first so
+## Mean wall time in ms per LoomNodeIO.evaluate(graph). Warm-up runs first so
 ## script compilation and first-use caches are not counted.
-func _measure(graph: FlowGraphResource, repeats: int, output_cache := false, threaded := false) -> float:
+func _measure(graph: LoomGraphResource, repeats: int, output_cache := false, threaded := false) -> float:
 	var params := {}
 	if output_cache:
 		params["flow_output_cache"] = true
@@ -144,26 +144,26 @@ func _measure(graph: FlowGraphResource, repeats: int, output_cache := false, thr
 	return float(Time.get_ticks_usec() - start) / 1000.0 / float(maxi(repeats, 1))
 
 
-## Owner-less FlowNodeIO.evaluate; the executor options are the context meta
-## FlowGraphNode3D.threaded / output_cache set (FlowExecutor.THREADED_META,
+## Owner-less LoomNodeIO.evaluate; the executor options are the context meta
+## LoomGraphNode3D.threaded / output_cache set (LoomExecutor.THREADED_META,
 ## OUTPUT_CACHE_META).
-func _evaluate(graph: FlowGraphResource, params: Dictionary) -> Dictionary:
+func _evaluate(graph: LoomGraphResource, params: Dictionary) -> Dictionary:
 	if params.is_empty():
-		return FlowNodeIO.evaluate(graph)
-	var ctx := FlowNodeIO.make_context(null, 0, {})
+		return LoomNodeIO.evaluate(graph)
+	var ctx := LoomNodeIO.make_context(null, 0, {})
 	for option in params:
 		ctx.set_meta(StringName(option), true)
-	return FlowNodeIO.evaluate_collecting_errors(graph, {}, ctx).outputs
+	return LoomNodeIO.evaluate_collecting_errors(graph, {}, ctx).outputs
 
 
-func _sanity_check(graph: FlowGraphResource, parent: FlowGraphResource) -> void:
-	var out := FlowNodeIO.evaluate(graph)
+func _sanity_check(graph: LoomGraphResource, parent: LoomGraphResource) -> void:
+	var out := LoomNodeIO.evaluate(graph)
 	var merged = out.get("result", null)
-	assert(merged is FlowData.Data)
-	print("executor_benchmark: A output points = %d, errors = %d" % [merged.size(), FlowNodeIO.last_errors.size()])
-	var pout := FlowNodeIO.evaluate(parent)
+	assert(merged is LoomData.Data)
+	print("executor_benchmark: A output points = %d, errors = %d" % [merged.size(), LoomNodeIO.last_errors.size()])
+	var pout := LoomNodeIO.evaluate(parent)
 	var pmerged = pout.get("result", null)
-	print("executor_benchmark: B output points = %d, errors = %d" % [pmerged.size() if pmerged is FlowData.Data else -1, FlowNodeIO.last_errors.size()])
+	print("executor_benchmark: B output points = %d, errors = %d" % [pmerged.size() if pmerged is LoomData.Data else -1, LoomNodeIO.last_errors.size()])
 
 
 # --- graph construction --------------------------------------------------------------
@@ -187,8 +187,8 @@ func _link(from_node: String, from_port: int, to_node: String, to_port: int) -> 
 		"keep_alive": false,
 	})
 
-func _graph_from_parts(out_params: Array = []) -> FlowGraphResource:
-	var graph := FlowGraphResource.new()
+func _graph_from_parts(out_params: Array = []) -> LoomGraphResource:
+	var graph := LoomGraphResource.new()
 	graph.data = {
 		"type": "flow_graph_nodes",
 		"version": 1,
@@ -202,7 +202,7 @@ func _graph_from_parts(out_params: Array = []) -> FlowGraphResource:
 	return graph
 
 ## grid -> 4 branches of 11 trivial nodes -> merge -> output = 47 nodes.
-func build_graph() -> FlowGraphResource:
+func build_graph() -> LoomGraphResource:
 	_node("grid", "grid", { "x": POINTS_X, "y": 1, "z": POINTS_Z, "random_seed": 7 })
 	_node("merge", "merge")
 	_node("out", "output", { "name": "result" })
@@ -213,7 +213,7 @@ func build_graph() -> FlowGraphResource:
 			var node_name := "b%d_%02d" % [b, stage]
 			match stage % 4:
 				0:
-					_node(node_name, "add_attribute", { "name": "w%d" % stage, "data_type": FlowData.DataType.Float, "cte_float": 0.25 * float(b + 1) })
+					_node(node_name, "add_attribute", { "name": "w%d" % stage, "data_type": LoomData.DataType.Float, "cte_float": 0.25 * float(b + 1) })
 				1:
 					_node(node_name, "math_op", { "operation": 1, "in_nameA": "density", "in_nameB": "w%d" % (stage - 1), "out_name": "density" })
 				2:
@@ -230,7 +230,7 @@ func build_graph() -> FlowGraphResource:
 	return _graph_from_parts()
 
 ## grid (900 points) -> 4 branches (transform_points jitter -> relax) -> merge.
-func build_heavy_graph() -> FlowGraphResource:
+func build_heavy_graph() -> LoomGraphResource:
 	_node("grid", "grid", { "x": 30, "y": 1, "z": 30 })
 	_node("merge", "merge")
 	_node("out", "output", { "name": "result" })
@@ -246,7 +246,7 @@ func build_heavy_graph() -> FlowGraphResource:
 	return _graph_from_parts()
 
 ## `count` subgraph nodes running `inner`, merged into one output.
-func build_subgraph_parent(inner: FlowGraphResource, count: int) -> FlowGraphResource:
+func build_subgraph_parent(inner: LoomGraphResource, count: int) -> LoomGraphResource:
 	_node("merge", "merge")
 	_node("out", "output", { "name": "result" })
 	for i in range(count):

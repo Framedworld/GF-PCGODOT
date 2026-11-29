@@ -1,20 +1,20 @@
 # physics_overlap_query_test.gd
 class_name PhysicsOverlapQueryTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PhysicsOverlapQueryNode = preload("res://addons/flow_nodes_editor/nodes/physics_overlap_query.gd")
-const PhysicsOverlapQuerySettings = preload("res://addons/flow_nodes_editor/nodes/physics_overlap_query_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PhysicsOverlapQueryNode = preload("res://addons/pcgodot/nodes/physics_overlap_query.gd")
+const PhysicsOverlapQuerySettings = preload("res://addons/pcgodot/nodes/physics_overlap_query_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-func _make_pos_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
+func _make_pos_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -51,7 +51,7 @@ func _add_floor(owner_node: Node3D) -> StaticBody3D:
 
 # Build owner + floor, await two physics frames, run node, return it. Caller frees.
 func _run_with_floor(in_data, settings) -> PhysicsOverlapQueryNode:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	_add_floor(owner_node)
 
@@ -62,7 +62,7 @@ func _run_with_floor(in_data, settings) -> PhysicsOverlapQueryNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -76,8 +76,8 @@ func _run_no_scene(inputs: Array, settings) -> PhysicsOverlapQueryNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -100,14 +100,14 @@ func test_no_scene_root_sets_error() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = [d]
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = null
 	node.preExecute(ctx)
 	node.execute(ctx)
 	assert_str(node.err).is_not_empty()
 
 func test_non_node3d_owner_sets_error() -> void:
-	# ctx.owner is typed FlowGraphNode3D (a Node3D); assigning a plain Node is invalid.
+	# ctx.owner is typed LoomGraphNode3D (a Node3D); assigning a plain Node is invalid.
 	# Leave owner as null so the node hits the "No scene root" error path instead.
 	var s = _default_settings()
 	var d = _make_pos_data(PackedVector3Array([Vector3.ZERO]))
@@ -115,8 +115,8 @@ func test_non_node3d_owner_sets_error() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = [d]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	# ctx.owner typed as FlowGraphNode3D — cannot assign plain Node; leave null to trigger error
+	var ctx = LoomDataScript.EvaluationContext.new()
+	# ctx.owner typed as LoomGraphNode3D — cannot assign plain Node; leave null to trigger error
 	node.preExecute(ctx)
 	node.execute(ctx)
 	assert_str(node.err).is_not_empty()
@@ -124,8 +124,8 @@ func test_non_node3d_owner_sets_error() -> void:
 func test_missing_position_stream_sets_error() -> void:
 	var s = _default_settings()
 	s.position_attribute = "position"
-	var d = FlowDataScript.Data.new()
-	d.registerStream("other", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("other", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run_no_scene([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -134,19 +134,19 @@ func test_wrong_stream_type_sets_error() -> void:
 	# (Not "position" itself: that canonical name only registers as Vector.)
 	var s = _default_settings()
 	s.position_attribute = "pos_f"
-	var d = FlowDataScript.Data.new()
-	d.registerStream("pos_f", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("pos_f", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	var node = _run_no_scene([d], s)
 	assert_str(node.err).is_not_empty()
 
 func test_position_size_mismatch_sets_error() -> void:
 	# in_data has 3 elements but the position stream has 2 — mismatch (not 1 either).
 	var s = _default_settings()
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	# Register a dummy int stream to make in_data.size() == 3
-	d.registerStream("dummy_int", PackedInt32Array([0, 1, 2]), FlowDataScript.DataType.Int)
+	d.registerStream("dummy_int", PackedInt32Array([0, 1, 2]), LoomDataScript.DataType.Int)
 	# Then register position with 2 entries (not 3, not 1)
-	d.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	d.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var node = _run_no_scene([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -157,10 +157,10 @@ func test_position_size_mismatch_sets_error() -> void:
 func test_empty_input_passthrough() -> void:
 	# in_data has 0 points → node should duplicate and emit it with no error.
 	var s = _default_settings()
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array(), FlowDataScript.DataType.Vector)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array(), LoomDataScript.DataType.Vector)
 
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 
 	await get_tree().physics_frame
@@ -170,7 +170,7 @@ func test_empty_input_passthrough() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = [d]
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -273,13 +273,13 @@ func test_broadcast_single_position() -> void:
 	# The node broadcasts pos[0] across all points. This should succeed, not error.
 	var s = _default_settings()
 	s.radius = 2.0
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	# Two-element dummy stream makes in_data.size() == 2
-	d.registerStream("dummy_int", PackedInt32Array([0, 1]), FlowDataScript.DataType.Int)
+	d.registerStream("dummy_int", PackedInt32Array([0, 1]), LoomDataScript.DataType.Int)
 	# Single position entry → broadcast
-	d.registerStream("position", PackedVector3Array([Vector3(0, 0, 0)]), FlowDataScript.DataType.Vector)
+	d.registerStream("position", PackedVector3Array([Vector3(0, 0, 0)]), LoomDataScript.DataType.Vector)
 
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	_add_floor(owner_node)
 
@@ -290,7 +290,7 @@ func test_broadcast_single_position() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = [d]
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -330,9 +330,9 @@ func test_output_preserves_input_streams() -> void:
 	# The output data is a duplicate of in_data, so existing streams must survive.
 	var s = _default_settings()
 	s.radius = 2.0
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3(0, 0, 0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("my_color", PackedColorArray([Color.RED]), FlowDataScript.DataType.Color)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3(0, 0, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("my_color", PackedColorArray([Color.RED]), LoomDataScript.DataType.Color)
 	var node = await _run_with_floor(d, s)
 
 	assert_str(node.err).is_empty()

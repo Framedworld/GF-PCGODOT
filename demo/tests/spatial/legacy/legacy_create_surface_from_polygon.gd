@@ -1,12 +1,12 @@
 @tool
-# FROZEN COPY of res://addons/flow_nodes_editor/nodes/create_surface_from_polygon.gd at commit 17c4524 (before
+# FROZEN COPY of res://addons/pcgodot/nodes/create_surface_from_polygon.gd at commit 17c4524 (before
 # WP2 spatial data). Loaded lazily (this folder is .gdignore-d, like tests/evaluator/probe_nodes) by
 # tests/spatial/spatial_legacy_paths_test.gd to prove the
 # current node produces byte-identical output for point inputs and default
 # settings. Never edit; never register as a template.
-extends FlowNodeBase
+extends LoomNodeBase
 
-const CreateSurfaceFromPolygonSettings = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_polygon_settings.gd")
+const CreateSurfaceFromPolygonSettings = preload("res://addons/pcgodot/nodes/create_surface_from_polygon_settings.gd")
 
 func _init():
 	meta_node = {
@@ -59,7 +59,7 @@ func _bounds(points : PackedVector3Array) -> AABB:
 	return aabb
 
 # Returns the grouped point arrays, or null after setError on a malformed group stream
-func _group_points(in_data : FlowData.Data, positions : PackedVector3Array):
+func _group_points(in_data : LoomData.Data, positions : PackedVector3Array):
 	var group_attr : String = settings.group_attribute.strip_edges()
 	if group_attr == "":
 		return [positions]
@@ -73,7 +73,7 @@ func _group_points(in_data : FlowData.Data, positions : PackedVector3Array):
 	var groups := {}
 	var order : Array = []
 	for i in range(positions.size()):
-		var key = stream.container[FlowData.bcast_idx(stream_size, i)]
+		var key = stream.container[LoomData.bcast_idx(stream_size, i)]
 		if not groups.has(key):
 			groups[key] = PackedVector3Array()
 			order.append(key)
@@ -83,11 +83,11 @@ func _group_points(in_data : FlowData.Data, positions : PackedVector3Array):
 		out.append(groups[key])
 	return out
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx, "Polygon Points input")
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx, "Polygon Points input")
 	if in_data == null:
 		return
-	var positions := in_data.getVector3Container(FlowData.AttrPosition)
+	var positions := in_data.getVector3Container(LoomData.AttrPosition)
 	if positions.size() != in_data.size() or positions.size() < 3:
 		setError("Polygon input must provide at least three position points")
 		return
@@ -119,11 +119,11 @@ func execute(_ctx : FlowData.EvaluationContext):
 	if dropped_groups > 0:
 		push_warning("Create Surface From Polygon: %d group(s) with fewer than 3 points were dropped" % dropped_groups)
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(out_positions.size())
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var orot := out.getVector3Container(FlowData.AttrRotation)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var orot := out.getVector3Container(LoomData.AttrRotation)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	# UE parity: unit scale; the polygon AABB extent is recorded as bounds. The
 	# opt-in legacy bridge keeps size = extent (old size-as-scale) when requested.
 	var legacy : bool = settings.legacy_scale_from_extent
@@ -134,9 +134,9 @@ func execute(_ctx : FlowData.EvaluationContext):
 	if not legacy:
 		out.setSymmetricBounds(out_sizes)
 	if settings.out_area_attribute.strip_edges() != "":
-		out.registerStream(settings.out_area_attribute, areas, FlowData.DataType.Float)
+		out.registerStream(settings.out_area_attribute, areas, LoomData.DataType.Float)
 	if settings.out_perimeter_attribute.strip_edges() != "":
-		out.registerStream(settings.out_perimeter_attribute, perimeters, FlowData.DataType.Float)
+		out.registerStream(settings.out_perimeter_attribute, perimeters, LoomData.DataType.Float)
 	if settings.out_point_count_attribute.strip_edges() != "":
-		out.registerStream(settings.out_point_count_attribute, counts, FlowData.DataType.Int)
+		out.registerStream(settings.out_point_count_attribute, counts, LoomData.DataType.Int)
 	set_output(0, out)

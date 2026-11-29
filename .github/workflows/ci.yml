@@ -3,10 +3,9 @@
 #
 # It also boots a headless Godot 4.6 to load every script + scene (the `validate`
 # job) and packages a runnable demo folder (`package-demo`). Both REUSE the Linux
-# GDExtension built by the `build` matrix instead of rebuilding it — the
-# native-dependent nodes (difference, self_pruning, ...) cannot even parse without
-# the compiled library, so validation needs it, and rebuilding it a second time
-# would waste ~6 min per run.
+# GDExtension built by the `build` matrix instead of rebuilding it. The addon
+# also runs without the library, on its GDScript fallback (FlowAccel); the
+# `gdunit_fallback` job checks that the fallback reproduces the golden baseline.
 
 name: Continuous Integration
 on:
@@ -28,7 +27,7 @@ jobs:
         # While it would be nice to test all needed combinations, in practice this would a waste of CI usage time.
         # By building just with a few combinations, we only need a few runners,
         # while still achieving adequate coverage.
-        # To make a full build with all combinations, use the make_build.yml workflow instead.
+        # To make a full build with all combinations, use the release_package.yml workflow instead.
         include:
           - target: { platform: linux, arch: x86_64, os: ubuntu-22.04 }
             target-type: template_debug
@@ -113,7 +112,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gdext-linux
-          path: demo/addons/flow_nodes_editor/bin/libflow.linux.*.so
+          path: demo/addons/pcgodot/bin/libpcgodot.linux.*.so
           if-no-files-found: error
           retention-days: 7
 
@@ -137,19 +136,17 @@ jobs:
           name: gdext-linux
           path: gdext_dl
 
-      - name: Install library + ephemeral Linux gdextension entry
+      - name: Install the Linux library
         run: |
           set -e
-          SO=$(find gdext_dl -name 'libflow.linux.*.so' | head -n1)
+          SO=$(find gdext_dl -name 'libpcgodot.linux.*.so' | head -n1)
           if [ -z "$SO" ]; then echo "::error::Linux GDExtension artifact not found"; exit 1; fi
-          cp "$SO" demo/addons/flow_nodes_editor/bin/
-          REL="res://addons/flow_nodes_editor/bin/$(basename "$SO")"
-          echo "Linking Linux library: $REL"
-          # The committed flow.gdextension intentionally ships only Windows/macOS
-          # entries; add an ephemeral Linux one (never committed) so the native
-          # classes resolve during validation.
-          printf 'linux.x86_64 = "%s"\n' "$REL" >> demo/addons/flow_nodes_editor/bin/flow.gdextension
-          cat demo/addons/flow_nodes_editor/bin/flow.gdextension
+          mkdir -p demo/addons/pcgodot/bin
+          cp "$SO" demo/addons/pcgodot/bin/
+          # The repository commits no library and no .gdextension file; write one
+          # that lists what is in bin/.
+          python3 tools/make_gdextension.py demo/addons/pcgodot/bin
+          cat demo/addons/pcgodot/bin/pcgodot.gdextension
 
       - name: Setup Godot (headless)
         uses: chickensoft-games/setup-godot@v2
@@ -187,8 +184,8 @@ jobs:
         run: |
           set -o pipefail
           rc=0
-          for t in tests/legacy/flow_nodes_editor/FlowCommonNodeRegressionTest.gd \
-                   tests/legacy/flow_nodes_editor/FlowDataFilterBroadcastTest.gd; do
+          for t in tests/legacy/pcgodot/FlowCommonNodeRegressionTest.gd \
+                   tests/legacy/pcgodot/FlowDataFilterBroadcastTest.gd; do
             echo "--- running $t ---"
             godot --headless --path . --script "res://$t" 2>&1 | tee "run_$(basename "$t").log" || rc=1
           done
@@ -212,19 +209,17 @@ jobs:
           name: gdext-linux
           path: gdext_dl
 
-      - name: Install library + ephemeral Linux gdextension entry
+      - name: Install the Linux library
         run: |
           set -e
-          SO=$(find gdext_dl -name 'libflow.linux.*.so' | head -n1)
+          SO=$(find gdext_dl -name 'libpcgodot.linux.*.so' | head -n1)
           if [ -z "$SO" ]; then echo "::error::Linux GDExtension artifact not found"; exit 1; fi
-          cp "$SO" demo/addons/flow_nodes_editor/bin/
-          REL="res://addons/flow_nodes_editor/bin/$(basename "$SO")"
-          echo "Linking Linux library: $REL"
-          # The committed flow.gdextension intentionally ships only Windows/macOS
-          # entries; add an ephemeral Linux one (never committed) so the native
-          # classes resolve during validation.
-          printf 'linux.x86_64 = "%s"\n' "$REL" >> demo/addons/flow_nodes_editor/bin/flow.gdextension
-          cat demo/addons/flow_nodes_editor/bin/flow.gdextension
+          mkdir -p demo/addons/pcgodot/bin
+          cp "$SO" demo/addons/pcgodot/bin/
+          # The repository commits no library and no .gdextension file; write one
+          # that lists what is in bin/.
+          python3 tools/make_gdextension.py demo/addons/pcgodot/bin
+          cat demo/addons/pcgodot/bin/pcgodot.gdextension
 
       - name: Run GdUnit4 tests
         uses: godot-gdunit-labs/gdUnit4-action@v1
@@ -239,9 +234,29 @@ jobs:
           project_dir: './demo'
 
 
+  # No native library at all: the nodes use the GDScript implementations behind
+  # FlowAccel. The golden baseline was recorded with the library, so this job
+  # passing means both paths produce the same output.
+  gdunit_fallback:
+    name: GdUnit4 without the native library
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Run golden, node and accel tests on the GDScript fallback
+        uses: godot-gdunit-labs/gdUnit4-action@v1
+        env:
+          FLOW_GOLDEN_TOLERANCE: noise
+        with:
+          godot-version: '4.6'
+          paths: 'res://tests/golden,res://tests/accel,res://tests/nodes'
+          project_dir: './demo'
+
+
   # Packages a runnable demo folder as a downloadable artifact for easy PR
-  # testing: the committed Windows/macOS libraries plus the freshly built Linux
-  # one, with flow.gdextension pointing at all three.
+  # testing, with the freshly built Linux library (other platforms run on the
+  # GDScript fallback; the release_package workflow builds all of them).
   package-demo:
     name: Package demo
     needs: [build, validate, gdunit_validate]
@@ -259,12 +274,14 @@ jobs:
       - name: Assemble demo with the Linux library
         run: |
           set -e
-          SO=$(find gdext_dl -name 'libflow.linux.*.so' | head -n1)
+          SO=$(find gdext_dl -name 'libpcgodot.linux.*.so' | head -n1)
           if [ -z "$SO" ]; then echo "::error::Linux GDExtension artifact not found"; exit 1; fi
-          cp "$SO" demo/addons/flow_nodes_editor/bin/
-          REL="res://addons/flow_nodes_editor/bin/$(basename "$SO")"
-          # The committed bin/ already carries the Windows + macOS libraries; add Linux.
-          printf 'linux.x86_64 = "%s"\n' "$REL" >> demo/addons/flow_nodes_editor/bin/flow.gdextension
+          mkdir -p demo/addons/pcgodot/bin
+          cp "$SO" demo/addons/pcgodot/bin/
+          # The repository commits no library and no .gdextension file; write one
+          # that lists what is in bin/.
+          python3 tools/make_gdextension.py demo/addons/pcgodot/bin
+          cat demo/addons/pcgodot/bin/pcgodot.gdextension
 
       - name: Zip demo folder
         run: |

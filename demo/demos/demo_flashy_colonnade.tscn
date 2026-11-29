@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://jqfvmvjk1iwg"]
 
-[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/flow_nodes_editor/flow_node.gd" id="1_nefte"]
-[ext_resource type="BoxMesh" uid="uid://7flu82pqtc5d" path="res://addons/flow_nodes_editor/resources/unit_cube.tres" id="2_54kpl"]
-[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/flow_nodes_editor/graph_input_parameter.gd" id="3_mmt4p"]
-[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/flow_nodes_editor/flow_graph_resource.gd" id="4_5i20u"]
+[ext_resource type="Script" uid="uid://d1krtmb1urldl" path="res://addons/pcgodot/flow_node.gd" id="1_nefte"]
+[ext_resource type="BoxMesh" uid="uid://7flu82pqtc5d" path="res://addons/pcgodot/resources/unit_cube.tres" id="2_54kpl"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="3_mmt4p"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="4_5i20u"]
 
 [sub_resource type="Curve3D" id="Curve3D_kodj5"]
 bake_interval = 0.6
@@ -523,39 +523,39 @@ dof_blur_near_transition = 2.0
 [node name="HelicalPath" type="Path3D" parent="." unique_id=514152795]
 curve = SubResource("Curve3D_kodj5")
 
-[node name="FlowGraphNode3D" type="Node3D" parent="." unique_id=1210969616]
+[node name="LoomGraphNode3D" type="Node3D" parent="." unique_id=1210969616]
 script = ExtResource("1_nefte")
 graph = SubResource("Resource_kmbf1")
 refresh_inputs = Callable()
 
-[node name="FlowGraphNode3D" type="Node3D" parent="FlowGraphNode3D" unique_id=796982521]
+[node name="LoomGraphNode3D" type="Node3D" parent="LoomGraphNode3D" unique_id=796982521]
 script = ExtResource("1_nefte")
 graph = SubResource("Resource_kmbf1")
 refresh_inputs = Callable()
 
-[node name="@MultiMeshInstance3D@84424" type="MultiMeshInstance3D" parent="FlowGraphNode3D/FlowGraphNode3D" unique_id=1373679312]
+[node name="@MultiMeshInstance3D@84424" type="MultiMeshInstance3D" parent="LoomGraphNode3D/LoomGraphNode3D" unique_id=1373679312]
 multimesh = SubResource("MultiMesh_nefte")
 metadata/flow_owner = &"id_0004_spawn_cols"
 
-[node name="@MultiMeshInstance3D@84425" type="MultiMeshInstance3D" parent="FlowGraphNode3D/FlowGraphNode3D" unique_id=1122722600]
+[node name="@MultiMeshInstance3D@84425" type="MultiMeshInstance3D" parent="LoomGraphNode3D/LoomGraphNode3D" unique_id=1122722600]
 multimesh = SubResource("MultiMesh_54kpl")
 metadata/flow_owner = &"id_0006_spawn_lintels"
 
-[node name="@MultiMeshInstance3D@84426" type="MultiMeshInstance3D" parent="FlowGraphNode3D/FlowGraphNode3D" unique_id=24343433]
+[node name="@MultiMeshInstance3D@84426" type="MultiMeshInstance3D" parent="LoomGraphNode3D/LoomGraphNode3D" unique_id=24343433]
 material_override = SubResource("StandardMaterial3D_mmt4p")
 multimesh = SubResource("MultiMesh_5i20u")
 metadata/flow_owner = &"id_0009_spawn_rubble"
 
-[node name="@MultiMeshInstance3D@135215" type="MultiMeshInstance3D" parent="FlowGraphNode3D" unique_id=1679739341]
+[node name="@MultiMeshInstance3D@135215" type="MultiMeshInstance3D" parent="LoomGraphNode3D" unique_id=1679739341]
 material_override = SubResource("StandardMaterial3D_nefte")
 multimesh = SubResource("MultiMesh_mmt4p")
 metadata/flow_owner = &"id_0009_spawn_rubble"
 
-[node name="@MultiMeshInstance3D@135216" type="MultiMeshInstance3D" parent="FlowGraphNode3D" unique_id=867430509]
+[node name="@MultiMeshInstance3D@135216" type="MultiMeshInstance3D" parent="LoomGraphNode3D" unique_id=867430509]
 multimesh = SubResource("MultiMesh_kodj5")
 metadata/flow_owner = &"id_0004_spawn_cols"
 
-[node name="@MultiMeshInstance3D@135217" type="MultiMeshInstance3D" parent="FlowGraphNode3D" unique_id=457604916]
+[node name="@MultiMeshInstance3D@135217" type="MultiMeshInstance3D" parent="LoomGraphNode3D" unique_id=457604916]
 multimesh = SubResource("MultiMesh_kmbf1")
 metadata/flow_owner = &"id_0006_spawn_lintels"
 

@@ -1,9 +1,9 @@
 # texture_sampler_test.gd
 class_name TextureSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const TextureSamplerNode = preload("res://addons/flow_nodes_editor/nodes/texture_sampler.gd")
-const TextureSamplerSettings = preload("res://addons/flow_nodes_editor/nodes/texture_sampler_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const TextureSamplerNode = preload("res://addons/pcgodot/nodes/texture_sampler.gd")
+const TextureSamplerSettings = preload("res://addons/pcgodot/nodes/texture_sampler_settings.gd")
 
 # Build a deterministic 2x2 texture:
 #   (0,0)=red  (1,0)=green
@@ -16,9 +16,9 @@ func _make_texture() -> ImageTexture:
 	img.set_pixel(1, 1, Color(1, 1, 1, 1))
 	return ImageTexture.create_from_image(img)
 
-func _make_input(uvs: PackedVector3Array) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
-	d.registerStream("uv", uvs, FlowDataScript.DataType.Vector)
+func _make_input(uvs: PackedVector3Array) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
+	d.registerStream("uv", uvs, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(in_data, settings) -> TextureSamplerNode:
@@ -26,15 +26,15 @@ func _run(in_data, settings) -> TextureSamplerNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -86,8 +86,8 @@ func test_unassigned_texture_errors() -> void:
 func test_missing_uv_without_fallback_errors() -> void:
 	var s = _settings()
 	s.use_position_if_uv_missing = false
-	var d = FlowDataScript.Data.new()
-	d.registerStream("other", PackedVector3Array([Vector3(0, 0, 0)]), FlowDataScript.DataType.Vector)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("other", PackedVector3Array([Vector3(0, 0, 0)]), LoomDataScript.DataType.Vector)
 	var node = _run(d, s)
 	assert_str(node.err).is_not_empty()
 

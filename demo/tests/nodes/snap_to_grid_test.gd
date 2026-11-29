@@ -1,20 +1,20 @@
 # snap_to_grid_test.gd
 class_name SnapToGridTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const SnapToGridNode = preload("res://addons/flow_nodes_editor/nodes/snap_to_grid.gd")
-const SnapToGridSettings = preload("res://addons/flow_nodes_editor/nodes/snap_to_grid_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const SnapToGridNode = preload("res://addons/pcgodot/nodes/snap_to_grid.gd")
+const SnapToGridSettings = preload("res://addons/pcgodot/nodes/snap_to_grid_settings.gd")
 
-func _make_point_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowDataScript.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomDataScript.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_full_transform_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowDataScript.AttrPosition, positions, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowDataScript.AttrRotation, rotations, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowDataScript.AttrSize, sizes, FlowDataScript.DataType.Vector)
+func _make_full_transform_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomDataScript.AttrPosition, positions, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomDataScript.AttrRotation, rotations, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomDataScript.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> SnapToGridNode:
@@ -22,15 +22,15 @@ func _run(inputs: Array, settings) -> SnapToGridNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -52,7 +52,7 @@ func test_snap_position_default_grid() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowDataScript.AttrPosition)
+	var pos_stream = out.findStream(LoomDataScript.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(2)
 	var snapped: PackedVector3Array = pos_stream.container
@@ -78,7 +78,7 @@ func test_snap_position_non_uniform_grid() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowDataScript.AttrPosition)
+	var pos_stream = out.findStream(LoomDataScript.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	var snapped: PackedVector3Array = pos_stream.container
 	assert_float(snapped[0].x).is_equal_approx(5.0, 0.001)
@@ -104,7 +104,7 @@ func test_snap_rotation_uses_rotation_grid() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var rot_stream = out.findStream(FlowDataScript.AttrRotation)
+	var rot_stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	assert_int(rot_stream.container.size()).is_equal(2)
 	var snapped: PackedVector3Array = rot_stream.container
@@ -130,7 +130,7 @@ func test_snap_scale_uses_scale_grid() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var size_stream = out.findStream(FlowDataScript.AttrSize)
+	var size_stream = out.findStream(LoomDataScript.AttrSize)
 	assert_object(size_stream).is_not_null()
 	var snapped: PackedVector3Array = size_stream.container
 	assert_float(snapped[0].x).is_equal_approx(1.5, 0.001)
@@ -153,7 +153,7 @@ func test_rotation_grid_falls_back_to_grid_size_when_zero() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var rot_stream = out.findStream(FlowDataScript.AttrRotation)
+	var rot_stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	var snapped: PackedVector3Array = rot_stream.container
 	assert_float(snapped[0].x).is_equal_approx(90.0, 0.001)
@@ -178,21 +178,21 @@ func test_snap_all_three_simultaneously() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var pos_stream = out.findStream(FlowDataScript.AttrPosition)
+	var pos_stream = out.findStream(LoomDataScript.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	var snapped_pos: PackedVector3Array = pos_stream.container
 	assert_float(snapped_pos[0].x).is_equal_approx(2.0, 0.001)
 	assert_float(snapped_pos[0].y).is_equal_approx(2.0, 0.001)
 	assert_float(snapped_pos[0].z).is_equal_approx(4.0, 0.001)
 
-	var rot_stream = out.findStream(FlowDataScript.AttrRotation)
+	var rot_stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	var snapped_rot: PackedVector3Array = rot_stream.container
 	assert_float(snapped_rot[0].x).is_equal_approx(30.0, 0.001)
 	assert_float(snapped_rot[0].y).is_equal_approx(60.0, 0.001)
 	assert_float(snapped_rot[0].z).is_equal_approx(90.0, 0.001)
 
-	var size_stream = out.findStream(FlowDataScript.AttrSize)
+	var size_stream = out.findStream(LoomDataScript.AttrSize)
 	assert_object(size_stream).is_not_null()
 	var snapped_sz: PackedVector3Array = size_stream.container
 	assert_float(snapped_sz[0].x).is_equal_approx(1.0, 0.001)
@@ -212,8 +212,8 @@ func test_missing_position_stream_error() -> void:
 	s.snap_rotation = false
 	s.snap_scale = false
 
-	var d := FlowDataScript.Data.new()
-	d.registerStream("custom", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("custom", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -250,7 +250,7 @@ func test_single_point_snaps_correctly() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowDataScript.AttrPosition)
+	var pos_stream = out.findStream(LoomDataScript.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(1)
 	var snapped: PackedVector3Array = pos_stream.container
@@ -271,7 +271,7 @@ func test_zero_step_axis_leaves_value_unchanged() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowDataScript.AttrPosition)
+	var pos_stream = out.findStream(LoomDataScript.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	var snapped: PackedVector3Array = pos_stream.container
 	assert_float(snapped[0].x).is_equal_approx(2.0, 0.001)
@@ -287,10 +287,10 @@ func test_input_data_is_not_modified_in_place() -> void:
 
 	var positions := PackedVector3Array([Vector3(1.1, 3.7, -0.9)])
 	var in_data := _make_point_data(positions)
-	var original_stream = in_data.findStream(FlowDataScript.AttrPosition)
+	var original_stream = in_data.findStream(LoomDataScript.AttrPosition)
 	var original_x: float = original_stream.container[0].x
 
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
-	var still_original = in_data.findStream(FlowDataScript.AttrPosition)
+	var still_original = in_data.findStream(LoomDataScript.AttrPosition)
 	assert_float(still_original.container[0].x).is_equal_approx(original_x, 0.001)

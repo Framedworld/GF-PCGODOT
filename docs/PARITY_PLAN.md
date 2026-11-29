@@ -163,7 +163,7 @@ For nodes not in this table, use the `ue_equivalent` field from
   (up vector). density = clamp(dot(normal.normalized, compare.normalized)
   + offset, 0, 1) ^ strength, combined per density_mode.
 - **projection.gd** — port from
-  C:/Users/mattk/Documents/tactics/addons/flow_nodes_editor/nodes/project_points.gd
+  C:/Users/mattk/Documents/tactics/addons/pcgodot/nodes/project_points.gd
   (+ its settings file). Rename template to `projection`, title "Projection".
   Projects points onto physics geometry along a direction; options to inherit
   rotation from surface normal (writes AttrNormal too).

@@ -5,7 +5,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . -s res://tests/perf/node_benchmark.gd
 ##
-## It times the common node bodies and the FlowData primitives they are built
+## It times the common node bodies and the LoomData primitives they are built
 ## from at 1k, 10k and 100k points, plus the executor's build and finalize
 ## phases, and prints one table row per case:
 ##
@@ -29,9 +29,9 @@ extends SceneTree
 ## timed run is measured on its own and the median is reported, because the
 ## build container is shared and single runs are noisy.
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
-const NODES_DIR := "res://addons/flow_nodes_editor/nodes/"
+const NODES_DIR := "res://addons/pcgodot/nodes/"
 
 var _filters : PackedStringArray = PackedStringArray()
 var _sizes : Array = [1000, 10000, 100000]
@@ -56,7 +56,7 @@ func _initialize() -> void:
 	if not _fingerprint:
 		print("node_benchmark: Godot %s, %d cores, native library %s" % [
 			Engine.get_version_info().string, OS.get_processor_count(),
-			"loaded" if ClassDB.class_exists("GDStreamUtils") else "MISSING"])
+			"loaded" if ClassDB.class_exists("LoomSort") else "MISSING"])
 		print("%-44s %8s %11s %11s %10s %5s" % ["case", "points", "median ms", "min ms", "ns/point", "runs"])
 
 	for n in _sizes:
@@ -111,14 +111,14 @@ func _make_inputs(n : int) -> Dictionary:
 		"one_box": _one_box(),
 	}
 
-func _points(n : int, seed_value : int, extent : float) -> FlowData.Data:
+func _points(n : int, seed_value : int, extent : float) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var d := FlowData.Data.new()
+	var d := LoomData.Data.new()
 	d.addCommonStreams(n)
-	var pos := d.getVector3Container(FlowData.AttrPosition)
-	var rot := d.getVector3Container(FlowData.AttrRotation)
-	var siz := d.getVector3Container(FlowData.AttrSize)
+	var pos := d.getVector3Container(LoomData.AttrPosition)
+	var rot := d.getVector3Container(LoomData.AttrRotation)
+	var siz := d.getVector3Container(LoomData.AttrSize)
 	var dens := PackedFloat32Array()
 	dens.resize(n)
 	var seeds := PackedInt32Array()
@@ -139,18 +139,18 @@ func _points(n : int, seed_value : int, extent : float) -> FlowData.Data:
 		w[i] = rng.randf_range(-1.0, 1.0)
 		h[i] = rng.randf_range(0.0, 10.0)
 		group[i] = rng.randi() % 10
-	d.registerStream(FlowData.AttrDensity, dens, FlowData.DataType.Float)
-	d.registerStream(FlowData.AttrSeed, seeds, FlowData.DataType.Int)
-	d.registerStream("w", w, FlowData.DataType.Float)
-	d.registerStream("h", h, FlowData.DataType.Float)
-	d.registerStream("group", group, FlowData.DataType.Int)
+	d.registerStream(LoomData.AttrDensity, dens, LoomData.DataType.Float)
+	d.registerStream(LoomData.AttrSeed, seeds, LoomData.DataType.Int)
+	d.registerStream("w", w, LoomData.DataType.Float)
+	d.registerStream("h", h, LoomData.DataType.Float)
+	d.registerStream("group", group, LoomData.DataType.Int)
 	return d
 
-func _one_box() -> FlowData.Data:
-	var d := FlowData.Data.new()
+func _one_box() -> LoomData.Data:
+	var d := LoomData.Data.new()
 	d.addCommonStreams(1)
-	d.getVector3Container(FlowData.AttrSize)[0] = Vector3(100.0, 0.0, 100.0)
-	d.getVector3Container(FlowData.AttrPosition)[0] = Vector3(50.0, 0.0, 50.0)
+	d.getVector3Container(LoomData.AttrSize)[0] = Vector3(100.0, 0.0, 100.0)
+	d.getVector3Container(LoomData.AttrPosition)[0] = Vector3(50.0, 0.0, 50.0)
 	return d
 
 
@@ -158,7 +158,7 @@ func _one_box() -> FlowData.Data:
 
 ## { name, template, settings: Dictionary, ports: Array (per port: Data or Array of Data) }
 func _node_cases(n : int, inputs : Dictionary) -> Array:
-	var pts : FlowData.Data = inputs.points
+	var pts : LoomData.Data = inputs.points
 	var cases := [
 		_nc("expression 'density * 0.5 + 0.25'", "expression", { "expression": "density * 0.5 + 0.25", "out_name": "density" }, [pts]),
 		_nc("expression 'position.y + w'", "expression", { "expression": "position.y + w", "out_name": "pw" }, [pts]),
@@ -168,7 +168,7 @@ func _node_cases(n : int, inputs : Dictionary) -> Array:
 		_nc("density_filter [0.25, 0.75]", "density_filter", { "lower_bound": 0.25, "upper_bound": 0.75 }, [pts]),
 		_nc("math_op density * w", "math_op", { "operation": MathOpNodeSettings.eOperation.Multiply, "in_nameA": "density", "in_nameB": "w", "out_name": "density" }, [pts, pts]),
 		_nc("math_op position + position", "math_op", { "operation": MathOpNodeSettings.eOperation.Add, "in_nameA": "position", "in_nameB": "position", "out_name": "p2" }, [pts, pts]),
-		_nc("add_attribute float", "add_attribute", { "name": "k", "data_type": FlowData.DataType.Float, "cte_float": 0.5 }, [pts]),
+		_nc("add_attribute float", "add_attribute", { "name": "k", "data_type": LoomData.DataType.Float, "cte_float": 0.5 }, [pts]),
 		_nc("attribute_filter_range h (float)", "attribute_filter_range", { "attribute_name": "h", "min_value": 2.0, "max_value": 6.0 }, [pts]),
 		_nc("attribute_filter_range position (vector)", "attribute_filter_range", { "attribute_name": "position", "min_value": 20.0, "max_value": 80.0 }, [pts]),
 		_nc("filter w > 0", "filter", { "in_nameA": "w", "condition": FilterNodeSettings.eCondition.Greater, "in_nameB": "0.0" }, [pts]),
@@ -197,10 +197,10 @@ func _vec_array(values : Array) -> Array[Vector3]:
 		out.append(v)
 	return out
 
-func _new_settings(script : Script, values : Dictionary) -> NodeSettings:
+func _new_settings(script : Script, values : Dictionary) -> LoomNodeSettings:
 	var probe = script.new()
 	var meta : Dictionary = probe.meta_node
-	var settings : NodeSettings = meta.settings.new() if meta.has("settings") and meta.settings else NodeSettings.new()
+	var settings : LoomNodeSettings = meta.settings.new() if meta.has("settings") and meta.settings else LoomNodeSettings.new()
 	for key in values:
 		var current = settings.get(key)
 		if current is Array and current.is_typed():
@@ -215,12 +215,12 @@ func _new_settings(script : Script, values : Dictionary) -> NodeSettings:
 
 ## Runs `script` once like the executor does: fresh element, fake source
 ## elements holding the inputs, preExecute, run.
-func _run_element(script : Script, template : String, settings : NodeSettings, ports : Array) -> FlowNodeBase:
-	var ctx := FlowData.EvaluationContext.new()
+func _run_element(script : Script, template : String, settings : LoomNodeSettings, ports : Array) -> LoomNodeBase:
+	var ctx := LoomData.EvaluationContext.new()
 	ctx.owner = null
 	ctx.gedit_nodes_by_name = {}
 	ctx.runtime_params = { "seed": 0 }
-	var node : FlowNodeBase = script.new()
+	var node : LoomNodeBase = script.new()
 	node.name = "bench"
 	node.node_template = template
 	node.settings = settings
@@ -229,7 +229,7 @@ func _run_element(script : Script, template : String, settings : NodeSettings, p
 	for p in range(ports.size()):
 		var port_inputs : Array = ports[p] if ports[p] is Array else [ports[p]]
 		for data in port_inputs:
-			var src := FlowNodeBase.new()
+			var src := LoomNodeBase.new()
 			src.name = "src%d" % k
 			src.generated_bulks = [[data]]
 			src.num_generated_bulks = 1
@@ -265,7 +265,7 @@ func _run_node_case(case : Dictionary, n : int) -> void:
 
 ## { name, run: Callable() -> Variant (the value fingerprinted), calls: int }
 func _data_cases(n : int, inputs : Dictionary) -> Array:
-	var pts : FlowData.Data = inputs.points
+	var pts : LoomData.Data = inputs.points
 	var half := PackedInt32Array()
 	for i in range(0, n, 2):
 		half.append(i)
@@ -275,22 +275,22 @@ func _data_cases(n : int, inputs : Dictionary) -> Array:
 	var reg_target := pts.duplicate()
 	var quat_pts := pts.duplicate()
 	var quats := PackedVector4Array()
-	var src_eulers := pts.getVector3Container(FlowData.AttrRotation)
+	var src_eulers := pts.getVector3Container(LoomData.AttrRotation)
 	for i in range(src_eulers.size()):
-		quats.append(FlowData.quatToVec4(FlowData.eulerToQuat(src_eulers[i])))
-	quat_pts.registerStream(FlowData.AttrRotationQuat, quats, FlowData.DataType.Quaternion)
+		quats.append(LoomData.quatToVec4(LoomData.eulerToQuat(src_eulers[i])))
+	quat_pts.registerStream(LoomData.AttrRotationQuat, quats, LoomData.DataType.Quaternion)
 	return [
 		{ "name": "Data.filter (every 2nd point, 8 streams)", "calls": 1, "run": func(): return pts.filter(half) },
 		{ "name": "Data.duplicate (8 streams)", "calls": 1, "run": func(): return pts.duplicate() },
 		{ "name": "Data.duplicate + write density", "calls": 1, "run": func():
 			var d := pts.duplicate()
-			var c : PackedFloat32Array = d.streams[FlowData.AttrDensity].container
+			var c : PackedFloat32Array = d.streams[LoomData.AttrDensity].container
 			c[0] = 2.0
 			return d },
 		{ "name": "Data.content_hash", "calls": 1, "run": func(): return pts.content_hash() },
 		{ "name": "Data.registerStream float (x100 calls)", "calls": 100, "run": func():
 			for i in range(100):
-				reg_target.registerStream("k", newf, FlowData.DataType.Float)
+				reg_target.registerStream("k", newf, LoomData.DataType.Float)
 			return reg_target },
 		{ "name": "Data.findStream 'density' (x100 calls)", "calls": 100, "run": func():
 			var s = null
@@ -314,19 +314,19 @@ func _data_cases(n : int, inputs : Dictionary) -> Array:
 				var t := trs.atIndex(i)
 				out[i] = t.basis.x + t.origin
 			return out },
-		{ "name": "FlowData.eulerToBasis per point", "calls": 1, "run": func():
-			var eulers := pts.getVector3Container(FlowData.AttrRotation)
+		{ "name": "LoomData.eulerToBasis per point", "calls": 1, "run": func():
+			var eulers := pts.getVector3Container(LoomData.AttrRotation)
 			var out := PackedVector3Array()
 			out.resize(eulers.size())
 			for i in range(eulers.size()):
-				var b := FlowData.eulerToBasis(eulers[i])
+				var b := LoomData.eulerToBasis(eulers[i])
 				out[i] = b.x + b.y * 2.0 + b.z * 3.0
 			return out },
 		{ "name": "Data.getEffectiveBounds", "calls": 1, "run": func():
 			var b := pts.getEffectiveBounds()
 			return [b.min, b.max] },
 		{ "name": "Data.addCommonStreams", "calls": 1, "run": func():
-			var d := FlowData.Data.new()
+			var d := LoomData.Data.new()
 			d.addCommonStreams(n)
 			return d },
 	]
@@ -353,9 +353,9 @@ func _run_executor_cases() -> void:
 	if not _selected("executor"):
 		return
 	var graph := _build_47_node_graph()
-	FlowNodeIO.evaluate(graph)
+	LoomNodeIO.evaluate(graph)
 	if _fingerprint:
-		var out := FlowNodeIO.evaluate(graph)
+		var out := LoomNodeIO.evaluate(graph)
 		print("executor 47-node graph: %s" % _fingerprint_value(out.get("result")))
 		return
 	var build := []
@@ -365,11 +365,11 @@ func _run_executor_cases() -> void:
 	var compile_lookup := []
 	var runs := maxi(1, int(round(200 * _scale)))
 	for r in range(runs):
-		var parent := FlowNodeIO.make_context(null, 0, {})
+		var parent := LoomNodeIO.make_context(null, 0, {})
 		var t0 := Time.get_ticks_usec()
-		FlowCompiledGraph.for_graph(graph)
+		LoomCompiledGraph.for_graph(graph)
 		var t1 := Time.get_ticks_usec()
-		var ex := FlowExecutor.new()
+		var ex := LoomExecutor.new()
 		ex.begin(graph, {}, parent)
 		var t2 := Time.get_ticks_usec()
 		for node in ex.state["ordered_nodes"]:
@@ -385,7 +385,7 @@ func _run_executor_cases() -> void:
 		body.append(t3 - t2)
 		fin.append(t5 - t3)
 		total.append(t5 - t0)
-	_report("executor: FlowCompiledGraph.for_graph (47)", 50, compile_lookup)
+	_report("executor: LoomCompiledGraph.for_graph (47)", 50, compile_lookup)
 	_report("executor: build_state (47 elements)", 50, build)
 	_report("executor: node bodies (47 elements)", 50, body)
 	_report("executor: finalize + release (47)", 50, fin)
@@ -393,7 +393,7 @@ func _run_executor_cases() -> void:
 
 ## The executor_benchmark.gd scenario A graph: grid (5x10) -> 4 branches of 11
 ## trivial nodes -> merge -> output.
-func _build_47_node_graph() -> FlowGraphResource:
+func _build_47_node_graph() -> LoomGraphResource:
 	var nodes := []
 	var links := []
 	var add_node := func(node_name : String, template : String, settings : Dictionary):
@@ -409,7 +409,7 @@ func _build_47_node_graph() -> FlowGraphResource:
 			var node_name := "b%d_%02d" % [b, stage]
 			match stage % 4:
 				0:
-					add_node.call(node_name, "add_attribute", { "name": "w%d" % stage, "data_type": FlowData.DataType.Float, "cte_float": 0.25 * float(b + 1) })
+					add_node.call(node_name, "add_attribute", { "name": "w%d" % stage, "data_type": LoomData.DataType.Float, "cte_float": 0.25 * float(b + 1) })
 				1:
 					add_node.call(node_name, "math_op", { "operation": 1, "in_nameA": "density", "in_nameB": "w%d" % (stage - 1), "out_name": "density" })
 				2:
@@ -422,14 +422,14 @@ func _build_47_node_graph() -> FlowGraphResource:
 			prev = node_name
 		add_link.call(prev, 0, "merge", 0)
 	add_link.call("merge", 0, "out", 0)
-	var graph := FlowGraphResource.new()
+	var graph := LoomGraphResource.new()
 	graph.data = { "type": "flow_graph_nodes", "version": 1, "min_pos": Vector2.ZERO, "nodes": nodes, "links": links, "frames": [] }
 	return graph
 
 
 # --- exact fingerprints --------------------------------------------------------------------
 
-func _fingerprint_node(node : FlowNodeBase) -> String:
+func _fingerprint_node(node : LoomNodeBase) -> String:
 	var parts := [str(node.err)]
 	for bulk in node.generated_bulks:
 		for data in bulk:
@@ -437,7 +437,7 @@ func _fingerprint_node(node : FlowNodeBase) -> String:
 	return _sha(parts)
 
 func _fingerprint_value(value) -> String:
-	if value is FlowData.Data:
+	if value is LoomData.Data:
 		return _sha([_data_bytes(value)])
 	if value is Array:
 		var parts := []
@@ -449,7 +449,7 @@ func _fingerprint_value(value) -> String:
 	return _sha([var_to_bytes(value)])
 
 func _data_bytes(data) -> PackedByteArray:
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		return var_to_bytes(str(data))
 	var out := PackedByteArray()
 	for stream_name in data.streams:

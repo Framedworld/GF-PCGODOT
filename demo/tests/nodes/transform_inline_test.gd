@@ -6,16 +6,16 @@
 # uniform and per-axis scale must give byte-identical outputs.
 class_name TransformInlineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/transform.gd")
-const PointsNodeScript = preload("res://addons/flow_nodes_editor/nodes/transform_points.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/transform.gd")
+const PointsNodeScript = preload("res://addons/pcgodot/nodes/transform_points.gd")
 const ReferenceScript = preload("res://tests/nodes/support/transform_reference.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
-static func _make_input(n : int, seeds : String) -> FlowData.Data:
+static func _make_input(n : int, seeds : String) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var positions := []
@@ -72,6 +72,6 @@ func test_graph_seed_and_missing_streams_match_the_reference() -> void:
 	var expected := H.exec(ReferenceScript, _settings(true, false, 3), [input], ctx)
 	var actual := H.exec(NodeScript, _settings(true, false, 3), [input], H.make_ctx(null, 987))
 	assert_bool(R.data_bytes(H.port(actual)) == R.data_bytes(H.port(expected))).is_true()
-	var no_rotation := FlowDataScript.Data.new()
+	var no_rotation := LoomDataScript.Data.new()
 	no_rotation.registerStream("position", PackedVector3Array([Vector3.ONE]), T.Vector)
 	assert_array(R.exec_logged(NodeScript, _settings(false, true, 1), [no_rotation])).is_equal(R.exec_logged(ReferenceScript, _settings(false, true, 1), [no_rotation]))

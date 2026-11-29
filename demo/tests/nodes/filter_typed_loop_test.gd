@@ -6,18 +6,18 @@
 # streams must give byte-identical outputs and the same logged messages.
 class_name FilterTypedLoopTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/filter.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/filter.gd")
 const ReferenceScript = preload("res://tests/nodes/support/filter_reference.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/filter_settings.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/filter_settings.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
-static func _streams(n : int) -> FlowData.Data:
+static func _streams(n : int) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var f := PackedFloat32Array(); var g := PackedFloat32Array(); var i32 := PackedInt32Array()
 	var j32 := PackedInt32Array(); var b := PackedByteArray(); var dbl := PackedFloat64Array()
 	var i64 := PackedInt64Array(); var v := PackedVector3Array()
@@ -88,9 +88,9 @@ func test_constants_and_threshold_match_the_reference() -> void:
 
 func test_broadcast_and_mismatched_inputs_match_the_reference() -> void:
 	var d := _streams(12)
-	var one := FlowDataScript.Data.new()
+	var one := LoomDataScript.Data.new()
 	one.registerStream("k", PackedFloat32Array([0.5]), T.Float)
-	var one_d := FlowDataScript.Data.new()
+	var one_d := LoomDataScript.Data.new()
 	one_d.registerStream("k", PackedFloat64Array([0.5]), T.Double)
 	var three := _streams(3)
 	for condition in [0, 2, 5, 6, 7]:

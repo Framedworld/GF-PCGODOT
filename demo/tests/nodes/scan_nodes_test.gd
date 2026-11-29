@@ -1,14 +1,14 @@
 # scan_nodes_test.gd
 class_name ScanNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ScanNodesNode = preload("res://addons/flow_nodes_editor/nodes/scan_nodes.gd")
-const ScanNodesSettings = preload("res://addons/flow_nodes_editor/nodes/scan_nodes_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ScanNodesNode = preload("res://addons/pcgodot/nodes/scan_nodes.gd")
+const ScanNodesSettings = preload("res://addons/pcgodot/nodes/scan_nodes_settings.gd")
 
 # Build an owner parented under this (non-Node3D) suite so it becomes its
 # own scene root. The node scans exactly the descendants we attach.
-func _make_owner() -> FlowGraphNode3D:
-	var owner_node = FlowGraphNode3D.new()
+func _make_owner() -> LoomGraphNode3D:
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	return owner_node
 
@@ -17,13 +17,13 @@ func _run(owner_node, settings) -> ScanNodesNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -38,14 +38,14 @@ func test_null_owner_reports_owner_error_and_empty_output() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = null
 	node.preExecute(ctx)
 	node.execute(ctx)
 	assert_str(node.err).contains("needs an owner node")
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(0)
 
 # ---------------------------------------------------------------------------
@@ -58,7 +58,7 @@ func test_empty_scene_zero_points() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(0)
 	owner_node.free()
 
@@ -79,12 +79,12 @@ func test_collects_node3d_children_and_positions() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(2)
 	owner_node.free()
 
 # ---------------------------------------------------------------------------
-# Core: output point count matches non-FlowGraphNode3D Node3D children
+# Core: output point count matches non-LoomGraphNode3D Node3D children
 # ---------------------------------------------------------------------------
 func test_output_point_count_matches_child_count() -> void:
 	var owner_node = _make_owner()
@@ -95,7 +95,7 @@ func test_output_point_count_matches_child_count() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(5)
 	owner_node.free()
 
@@ -117,7 +117,7 @@ func test_filter_by_class_name_meshinstance() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(2)
 	owner_node.free()
 
@@ -141,7 +141,7 @@ func test_filter_by_name_wildcard() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(2)
 	owner_node.free()
 
@@ -164,7 +164,7 @@ func test_non_recursive_only_direct_children() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	# direct + mid = 2 (mid itself is a direct child Node3D); nested is NOT collected
 	assert_int(spos.size()).is_equal(2)
 	owner_node.free()
@@ -184,7 +184,7 @@ func test_recursive_includes_nested_nodes() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	# mid + nested = 2
 	assert_int(spos.size()).is_equal(2)
 	owner_node.free()
@@ -206,7 +206,7 @@ func test_group_name_filter() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(1)
 	owner_node.free()
 
@@ -293,7 +293,7 @@ func test_size_to_bounds_false_gives_scale() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var ssize = out.getVector3Container(FlowData.AttrSize)
+	var ssize = out.getVector3Container(LoomData.AttrSize)
 	assert_int(ssize.size()).is_equal(1)
 	# Without size_to_bounds, ssize is the node scale
 	assert_bool(ssize[0].is_equal_approx(Vector3(2.0, 3.0, 4.0))).is_true()
@@ -312,7 +312,7 @@ func test_size_to_bounds_with_box_mesh() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var ssize = out.getVector3Container(FlowData.AttrSize)
+	var ssize = out.getVector3Container(LoomData.AttrSize)
 	assert_int(ssize.size()).is_equal(1)
 	# AABB.size of a BoxMesh equals the mesh size; scale is default ONE so result = box.size
 	assert_bool(ssize[0].is_equal_approx(Vector3(2.0, 4.0, 6.0))).is_true()
@@ -333,7 +333,7 @@ func test_position_recorded_correctly() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(1)
 	assert_bool(spos[0].is_equal_approx(Vector3(10.0, 20.0, 30.0))).is_true()
 	owner_node.free()
@@ -353,6 +353,6 @@ func test_non_node3d_children_are_skipped() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(1)
 	owner_node.free()

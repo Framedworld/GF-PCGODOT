@@ -3,24 +3,24 @@
 # broadcast streams, chunk sizes and the recursion guard of dynamic graphs.
 class_name R5LoopReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const LoopNode = preload("res://addons/flow_nodes_editor/nodes/loop.gd")
-const LoopSettings = preload("res://addons/flow_nodes_editor/nodes/loop_settings.gd")
+const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
+const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
 
 const PARTITIONS := LoopSettings.IterationMode.Partitions
 const CHUNKS := LoopSettings.IterationMode.Chunks
 const MERGE := LoopSettings.OutputMode.Merge
 
-func _passthrough_body() -> FlowGraphResource:
+func _passthrough_body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "out", 0) \
 		.build()
 
-func _make(graph: FlowGraphResource, mode: int, extra := {}) -> FlowNodeBase:
+func _make(graph: LoomGraphResource, mode: int, extra := {}) -> LoomNodeBase:
 	var node = LoopNode.new()
 	node.name = "test_loop"
 	node.node_template = "loop"
@@ -35,9 +35,9 @@ func _make(graph: FlowGraphResource, mode: int, extra := {}) -> FlowNodeBase:
 	node.settings = s
 	return node
 
-func _run(node: FlowNodeBase, data: FlowData.Data) -> void:
+func _run(node: LoomNodeBase, data: LoomData.Data) -> void:
 	var ctx := TestGraph.make_ctx()
-	var src := FlowNodeBase.new()
+	var src := LoomNodeBase.new()
 	src.name = &"src"
 	src.generated_bulks.append([data])
 	src.num_generated_bulks = 1
@@ -47,7 +47,7 @@ func _run(node: FlowNodeBase, data: FlowData.Data) -> void:
 	node.preExecute(ctx)
 	node.run(ctx)
 
-func _out(node: FlowNodeBase):
+func _out(node: LoomNodeBase):
 	if node.generated_bulks.is_empty():
 		return null
 	return node.generated_bulks[0][0]
@@ -56,13 +56,13 @@ func _values(data, stream_name: String) -> Array:
 	var v = TestGraph.stream_values(data, stream_name)
 	return Array(v) if v != null else []
 
-func _points_with_broadcast(n: int) -> FlowData.Data:
+func _points_with_broadcast(n: int) -> LoomData.Data:
 	var positions := []
 	for i in range(n):
 		positions.append(Vector3(i, 0, 0))
 	var d := TestGraph.points(positions)
-	d.registerStream("k", PackedFloat32Array([7.0]), FlowData.DataType.Float)
-	d.registerStream("group", PackedInt32Array([0, 1, 0, 1]), FlowData.DataType.Int)
+	d.registerStream("k", PackedFloat32Array([7.0]), LoomData.DataType.Float)
+	d.registerStream("group", PackedInt32Array([0, 1, 0, 1]), LoomData.DataType.Int)
 	return d
 
 # --- key ordering ------------------------------------------------------------------
@@ -116,9 +116,9 @@ func test_chunk_size_edge_values() -> void:
 func test_self_referencing_dynamic_loop_reports_the_recursion_guard() -> void:
 	# The body loops over its own item with graph_attribute "g", and every item
 	# carries the body itself in "g": an unbounded recursion.
-	var body : FlowGraphResource = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+	var body : LoomGraphResource = TestGraph.new() \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("loop", "loop", {"graph_attribute": "g", "item_input_name": "item", "output_attribute_name": "result"}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "loop", 0) \
@@ -126,10 +126,10 @@ func test_self_referencing_dynamic_loop_reports_the_recursion_guard() -> void:
 		.build()
 	var item := TestGraph.points([Vector3.ZERO])
 	var graphs : Array[Resource] = [body]
-	item.registerStream("g", graphs, FlowData.DataType.Resource)
-	FlowNodeIO.evaluate(body, {"item": item})
+	item.registerStream("g", graphs, LoomData.DataType.Resource)
+	LoomNodeIO.evaluate(body, {"item": item})
 	var messages := PackedStringArray()
-	for e in FlowNodeIO.last_errors:
+	for e in LoomNodeIO.last_errors:
 		messages.append(String(e.get("message", "")))
 	var text := "\n".join(messages)
 	assert_str(text).contains("maximum nesting depth")
@@ -137,9 +137,9 @@ func test_self_referencing_dynamic_loop_reports_the_recursion_guard() -> void:
 	item.delStream("g")
 
 func test_self_referencing_subgraph_reports_the_recursion_guard() -> void:
-	var g : FlowGraphResource = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+	var g : LoomGraphResource = TestGraph.new() \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("sub", "subgraph", {}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "sub", 0) \
@@ -148,9 +148,9 @@ func test_self_referencing_subgraph_reports_the_recursion_guard() -> void:
 	for n in g.data["nodes"]:
 		if n["name"] == &"sub":
 			n["settings"]["graph"] = g
-	FlowNodeIO.evaluate(g, {"item": TestGraph.points([Vector3.ZERO])})
+	LoomNodeIO.evaluate(g, {"item": TestGraph.points([Vector3.ZERO])})
 	var messages := PackedStringArray()
-	for e in FlowNodeIO.last_errors:
+	for e in LoomNodeIO.last_errors:
 		messages.append(String(e.get("message", "")))
 	assert_str("\n".join(messages)).contains("maximum nesting depth")
 	# Break the graph -> settings -> graph cycle.
@@ -160,11 +160,11 @@ func test_self_referencing_subgraph_reports_the_recursion_guard() -> void:
 
 # --- Merge of results whose attribute types differ ----------------------------------------
 
-func _typed_body(data_type: int) -> FlowGraphResource:
+func _typed_body(data_type: int) -> LoomGraphResource:
 	var settings := {"name": "v", "data_type": data_type, "cte_int": 3, "cte_float": 0.5, "cte_string": "s"}
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("add", "add_attribute", settings) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "add", 0) \
@@ -176,8 +176,8 @@ func test_merge_survives_results_with_different_attribute_types() -> void:
 	# script error (append_array of mismatched packed arrays): every point is
 	# still emitted and the first type wins.
 	var d := TestGraph.points([Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(2, 0, 0)])
-	var graphs : Array[Resource] = [_typed_body(FlowData.DataType.Int), _typed_body(FlowData.DataType.String), _typed_body(FlowData.DataType.Int)]
-	d.registerStream("g", graphs, FlowData.DataType.Resource)
+	var graphs : Array[Resource] = [_typed_body(LoomData.DataType.Int), _typed_body(LoomData.DataType.String), _typed_body(LoomData.DataType.Int)]
+	d.registerStream("g", graphs, LoomData.DataType.Resource)
 	var node = LoopNode.new()
 	node.name = "dyn_loop"
 	node.node_template = "loop"
@@ -190,18 +190,18 @@ func test_merge_survives_results_with_different_attribute_types() -> void:
 	var out = _out(node)
 	assert_object(out).is_not_null()
 	assert_int(_values(out, "position").size()).is_equal(3)
-	assert_int(out.streams["v"].data_type).is_equal(FlowData.DataType.Int)
+	assert_int(out.streams["v"].data_type).is_equal(LoomData.DataType.Int)
 	assert_array(_values(out, "v")).is_equal([3, 0, 3])
 	# Numeric types convert to the first type (Float 0.5 into Int gives 0).
-	var numeric : Array[Resource] = [_typed_body(FlowData.DataType.Float), _typed_body(FlowData.DataType.Int), _typed_body(FlowData.DataType.Float)]
-	d.registerStream("g", numeric, FlowData.DataType.Resource)
+	var numeric : Array[Resource] = [_typed_body(LoomData.DataType.Float), _typed_body(LoomData.DataType.Int), _typed_body(LoomData.DataType.Float)]
+	d.registerStream("g", numeric, LoomData.DataType.Resource)
 	node = LoopNode.new()
 	node.name = "dyn_loop"
 	node.node_template = "loop"
 	node.settings = s
 	_run(node, d)
 	out = _out(node)
-	assert_int(out.streams["v"].data_type).is_equal(FlowData.DataType.Float)
+	assert_int(out.streams["v"].data_type).is_equal(LoomData.DataType.Float)
 	assert_array(_values(out, "v")).is_equal([0.5, 3.0, 0.5])
 	d.delStream("g")
 
@@ -210,7 +210,7 @@ func test_merge_survives_results_with_different_attribute_types() -> void:
 func test_int64_partition_value_keeps_its_bits_in_the_data_attribute() -> void:
 	var big : int = 1 << 40
 	var d := TestGraph.points([Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(2, 0, 0)])
-	d.registerStream("big", PackedInt64Array([big + 1, big, big + 1]), FlowData.DataType.Int64)
+	d.registerStream("big", PackedInt64Array([big + 1, big, big + 1]), LoomData.DataType.Int64)
 	var node := _make(_passthrough_body(), PARTITIONS, {"partition_attribute": "big"})
 	var built : Dictionary = node.build_iterations(d, [])
 	assert_str(built.error).is_empty()
@@ -219,13 +219,13 @@ func test_int64_partition_value_keeps_its_bits_in_the_data_attribute() -> void:
 	assert_int(its[0].key).is_equal(big)
 	assert_int(its[0].item.get_data_attr("big")).is_equal(big)
 	assert_int(its[1].item.get_data_attr("big")).is_equal(big + 1)
-	assert_int(its[0].item.data_attrs["big"].data_type).is_equal(FlowData.DataType.Int64)
+	assert_int(its[0].item.data_attrs["big"].data_type).is_equal(LoomData.DataType.Int64)
 	assert_int(its[1].attrs["big"]).is_equal(big + 1)
 
 func test_double_partition_value_keeps_its_precision() -> void:
 	var v : float = 0.1234567890123
 	var d := TestGraph.points([Vector3(0, 0, 0), Vector3(1, 0, 0)])
-	d.registerStream("dbl", PackedFloat64Array([v, v]), FlowData.DataType.Double)
+	d.registerStream("dbl", PackedFloat64Array([v, v]), LoomData.DataType.Double)
 	var node := _make(_passthrough_body(), PARTITIONS, {"partition_attribute": "dbl"})
 	var its : Array = node.build_iterations(d, []).iterations
 	assert_int(its.size()).is_equal(1)

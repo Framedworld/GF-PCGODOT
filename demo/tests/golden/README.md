@@ -11,15 +11,15 @@ graph, the first node that drifted, the port and the stream.
 
 Discovery (see `GRAPH_DIRS` / `GRAPH_FILES` at the top of the suite):
 
-- every `FlowGraphResource` (`.tres` / `.res`) under `res://graphs` and
-  `res://demos`, plus `res://graph00.tres` and `res://graph02_curves.tres`;
-- every `FlowGraphNode3D` inside every `.tscn` / `.scn` under those
+- every `LoomGraphResource` (`.tres` / `.res`) under `res://graphs`,
+  `res://demos` and `res://tutorials`;
+- every `LoomGraphNode3D` inside every `.tscn` / `.scn` under those
   directories. The scene is instanced and added to the test tree (with its
   graphs detached so nothing auto-generates), then each component's graph is
   evaluated with that component as `ctx.owner` and its `args` as graph inputs,
   so scene scanners and spawners see the scene they were authored for.
 
-Standalone `.tres` graphs are evaluated with a fresh `FlowGraphNode3D` owner
+Standalone `.tres` graphs are evaluated with a fresh `LoomGraphNode3D` owner
 added to the test tree, so spawners run too. Subgraph resources evaluated on
 their own receive no inputs (their defaults); that is still a stable
 fingerprint.
@@ -28,17 +28,17 @@ For each graph the baseline records:
 
 | field | contents |
 |---|---|
-| `nodes` | `FlowNodeIO.evaluate_graph_snapshot()`: for **every** node in the graph, per bulk, per output port, a summary of the `FlowData.Data` (see below). Nodes that did not run map to `[]`. |
+| `nodes` | `LoomNodeIO.evaluate_graph_snapshot()`: for **every** node in the graph, per bulk, per output port, a summary of the `LoomData.Data` (see below). Nodes that did not run map to `[]`. |
 | `outputs` | the same summary for each named graph output `evaluate_graph()` returns |
 | `spawned` | number of nodes carrying `flow_owner` meta under the owner (or the scene root) after evaluation |
-| `node_errors` | sorted `FlowNodeBase.setError()` messages (`<node> : <message>`) |
+| `node_errors` | sorted `LoomNodeBase.setError()` messages (`<node> : <message>`) |
 | `script_errors` | sorted GDScript runtime errors raised during evaluation (these are recorded instead of failing the run; see "Known script errors" below) |
 
 A Data summary is `size`, `kind`, sorted `tags`, `data_attrs` (type + hash)
 and, per stream sorted by name, `name`, `data_type`, element `count` and a
 16-hex-digit SHA-256 content hash. Integer, bool and string containers hash
 their exact contents; float-based containers (Float, Vector, Color,
-Quaternion) are rounded to 1/1000 first (`FlowNodeIO.SNAPSHOT_FLOAT_QUANTUM`);
+Quaternion) are rounded to 1/1000 first (`LoomNodeIO.SNAPSHOT_FLOAT_QUANTUM`);
 Resource/Node containers hash only `resource_path` (or class) per element,
 never object identity. Rounding does **not** make the hash portable: a value
 within one float32 ulp of a rounding boundary flips it, see "Cross-platform
@@ -137,27 +137,22 @@ suites use the same comparison.
 
 ### Native library
 
-`difference`, `self_pruning`, `distance`, `relax`, `sample_spline`,
-`point_neighborhood`, `sort` and `substract` need the libflow GDExtension
-(`GDKdTree`, `GDRTree`, `GDStreamUtils`). Without it, graphs using those nodes
-(directly or through nested subgraph/loop graphs) are **skipped, not failed**:
-the run prints `golden: SKIPPED <graph>: native library ... needed by: ...`
-and still compares every other graph. A graph that uses a template no
-registered node directory provides is skipped the same way. The baseline's
+The nodes that need spatial queries or sort orders (`difference`,
+`self_pruning`, `distance`, `relax`, `sample_spline`, `point_neighborhood`,
+`sort`, `substract`) go through `LoomAccel`, which uses the native library
+(`libpcgodot`) when it is loaded and GDScript otherwise. Both give the same
+results, so the baseline holds with or without the library; CI runs this suite
+both ways. A graph that uses a template no registered node directory provides
+is **skipped, not failed** (`golden: SKIPPED <graph>: ...`), and the baseline's
 `skipped` map lists what was skipped when it was generated, and why.
 
-On Linux the library is not committed; build it (`scons`) or copy a build into
-`demo/addons/flow_nodes_editor/bin/` and add, without committing it,
-
-```
-linux.x86_64 = "res://addons/flow_nodes_editor/bin/libflow.linux.template_debug.x86_64.so"
-```
-
-under `[libraries]` in `bin/flow.gdextension` (CI does the same).
+The library is not committed. Build it with `scons` at the repository root; it
+lands in `demo/addons/pcgodot/bin/` together with a generated
+`pcgodot.gdextension`.
 
 ## Using it from a game project
 
-The harness only depends on the addon (`FlowNodeIO.evaluate_graph_snapshot`),
+The harness only depends on the addon (`LoomNodeIO.evaluate_graph_snapshot`),
 so a game can vendor `golden_graphs_test.gd` and point it at its own graphs:
 
 - edit `GRAPH_DIRS` / `GRAPH_FILES` / `BASELINE_PATH` at the top of the copy, or
@@ -179,7 +174,7 @@ baseline on the old addon, update the addon, run the comparison, and read the
 node-level diff to decide whether each change is intended.
 
 If the game registers extra node directories
-(`FlowNodeRegistry.register_node_directory`), do it before the suite runs (for
+(`LoomNodeRegistry.register_node_directory`), do it before the suite runs (for
 example from a GdUnit `before()` in a small wrapper suite), otherwise those
 graphs are reported as skipped with "unknown node templates".
 
@@ -190,11 +185,11 @@ Some demo graphs raise GDScript runtime errors today; they are recorded under
 
 - `Invalid assignment of index 'N' (on base: 'Array') ...` — a wired
   *parameter* pin (e.g. a stream connected to a node's exposed setting) makes
-  `FlowNodeIO._execute_single_node` index past the node's flow inputs; the
+  `LoomNodeIO._execute_single_node` index past the node's flow inputs; the
   node then never runs at runtime. See
   `tests/evaluator/evaluate_graph_known_issues_test.gd`.
 - `Invalid call. Nonexistent function 'cleanup_multimesh_direct' in base 'Nil'.`
-  — any node saved with `disabled = true` (`FlowNodeBase.refreshFromSettings`
+  — any node saved with `disabled = true` (`LoomNodeBase.refreshFromSettings`
   on an evaluator-built node without `draw_debug`).
 
 Environment-dependent node errors are also recorded as-is (for example

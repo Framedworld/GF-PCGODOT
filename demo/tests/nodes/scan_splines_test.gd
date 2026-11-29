@@ -1,9 +1,9 @@
 # scan_splines_test.gd
 class_name ScanSplinesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ScanSplinesNode = preload("res://addons/flow_nodes_editor/nodes/scan_splines.gd")
-const ScanSplinesSettings = preload("res://addons/flow_nodes_editor/nodes/scan_splines_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ScanSplinesNode = preload("res://addons/pcgodot/nodes/scan_splines.gd")
+const ScanSplinesSettings = preload("res://addons/pcgodot/nodes/scan_splines_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -18,11 +18,11 @@ func _make_path3d(with_curve: bool) -> Path3D:
 		p.curve = c
 	return p
 
-# Creates a FlowGraphNode3D owner added to this suite (owns the scene root)
+# Creates a LoomGraphNode3D owner added to this suite (owns the scene root)
 # and populates it with the requested number of Path3D children, each with a
 # real Curve3D so they pass the execute() curve-null filter.
-func _make_owner_with_splines(count: int, group: String = "") -> FlowGraphNode3D:
-	var owner_node = FlowGraphNode3D.new()
+func _make_owner_with_splines(count: int, group: String = "") -> LoomGraphNode3D:
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	for i in range(count):
 		var p = _make_path3d(true)
@@ -36,13 +36,13 @@ func _run(owner_node, settings) -> ScanSplinesNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -58,7 +58,7 @@ func test_null_owner_reports_owner_error_and_empty_streams() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = null
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -101,7 +101,7 @@ func test_node_and_curve_streams_stay_aligned() -> void:
 	owner_node.free()
 
 func test_skips_path3d_without_curve() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	# Two Path3D with curves, one without
 	var p_with = _make_path3d(true)
@@ -120,7 +120,7 @@ func test_skips_path3d_without_curve() -> void:
 	owner_node.free()
 
 func test_ignores_non_path3d_nodes() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	# A Path3D with a curve
 	owner_node.add_child(_make_path3d(true))
@@ -146,7 +146,7 @@ func test_group_filter_collects_only_grouped_nodes() -> void:
 	owner_node.free()
 
 func test_non_recursive_only_direct_children() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	# One direct child Path3D with a curve
 	owner_node.add_child(_make_path3d(true))
@@ -162,7 +162,7 @@ func test_non_recursive_only_direct_children() -> void:
 	owner_node.free()
 
 func test_recursive_collects_nested_nodes() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	# Direct child
 	owner_node.add_child(_make_path3d(true))
@@ -178,7 +178,7 @@ func test_recursive_collects_nested_nodes() -> void:
 	owner_node.free()
 
 func test_required_meta_bool_filters_nodes() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	# Path3D with the meta flag set to true
 	var p_tagged = _make_path3d(true)
@@ -194,7 +194,7 @@ func test_required_meta_bool_filters_nodes() -> void:
 	owner_node.free()
 
 func test_required_meta_bool_false_excludes_node() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	# Path3D with meta set to false — must be excluded
 	var p_false = _make_path3d(true)
@@ -208,7 +208,7 @@ func test_required_meta_bool_false_excludes_node() -> void:
 	owner_node.free()
 
 func test_empty_scene_produces_empty_output() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var s = ScanSplinesSettings.new()
 	var node = _run(owner_node, s)

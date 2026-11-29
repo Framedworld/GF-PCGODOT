@@ -1,0 +1,162 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://tutorials/08_runtime_generation.gd" id="1_jbqg0"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="2_0j1ho"]
+[ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="3_l5hhj"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="4_oxmtv"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_egjyi"]
+albedo_color = Color(0.25, 0.4, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_tnxh6"]
+material = SubResource("StandardMaterial3D_egjyi")
+size = Vector2(28, 28)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3mit4"]
+albedo_color = Color(0.16, 0.42, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_6bbea"]
+_surfaces = [{
+"aabb": AABB(-0.87743515, 0, -0.810872, 1.7548702, 3, 1.7108719),
+"attribute_data": PackedByteArray("AAAAAAAAAAAlSRI+AAAAACVJkj4AAAAAt23bPgAAAAAlSRI/AAAAAG7bNj8AAAAAt21bPwAAAAAAAIA/AAAAAAAAAAAAAIA+JUkSPgAAgD4lSZI+AACAPrdt2z4AAIA+JUkSPwAAgD5u2zY/AACAPrdtWz8AAIA+AACAPwAAgD4AAAAAAAAAPyVJEj4AAAA/JUmSPgAAAD+3bds+AAAAPyVJEj8AAAA/bts2PwAAAD+3bVs/AAAAPwAAgD8AAAA/AABAPwAAQD8AAEA/AAAAP4cJcj++GBg/OGV+P8k9Tj/AxFs/eql5Pz87JD95qXk/yJoBP8g9Tj959g0/vhgYPwAAQD8AAAA/"),
+"format": 34359742487,
+"index_count": 105,
+"index_data": PackedByteArray("AAABAAgAAQAJAAgAAQACAAkAAgAKAAkAAgADAAoAAwALAAoAAwAEAAsABAAMAAsABAAFAAwABQANAAwABQAGAA0ABgAOAA0ABgAHAA4ABwAPAA4ACAAJABAACQARABAACQAKABEACgASABEACgALABIACwATABIACwAMABMADAAUABMADAANABQADQAVABQADQAOABUADgAWABUADgAPABYADwAXABYAGAAZABoAGAAaABsAGAAbABwAGAAcAB0AGAAdAB4AGAAeAB8AGAAfACAA"),
+"material": SubResource("StandardMaterial3D_3mit4"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 33,
+"vertex_data": PackedByteArray("AAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAwD9mZuY+TCK0PgAAwD/spo8+lp/gPgAAwD9KE829Ae9HPgAAwD9Plc++Bu9HvgAAwD9Nlc++l5/gvgAAwD9AE829SyK0vgAAwD/tpo8+AAAAAAAAwD9mZuY+AAAAAAAAAABmZmY/TCI0PwAAAADspg8/lp9gPwAAAABKE02+Ae/HPgAAAABPlU+/Bu/HvgAAAABNlU+/l59gvwAAAABAE02+SyI0vwAAAADtpg8/AAAAAAAAAABmZmY/AAAAAAAAAAAAAAAAAAAAAAAAAABmZmY/TCI0PwAAAADspg8/lp9gPwAAAABKE02+Ae/HPgAAAABPlU+/Bu/HvgAAAABNlU+/l59gvwAAAABAE02+SyI0vwAAAADtpg8/AAAAAAAAAABmZmY//3+Jnf///7+uuoOW//+a41rmqawAABr0gugG3gAAzNR8Fwbemin/v6MZqaw2aP+/T0WDlsm4/7//f4md////v/9/iZ3///+/rrqDlv//muNa5qmsAAAa9ILoBt4AAMzUfBcG3pop/7+jGamsNmj/v09Fg5bJuP+//3+Jnf///7//f4md////v666g5b//5rjWuaprAAAGvSC6AbeAADM1HwXBt6aKf+/oxmprDZo/79PRYOWybj/v/9/iZ3///+/AIAAAP///78AgAAA////vwCAAAD///+/AIAAAP///78AgAAA////vwCAAAD///+/AIAAAP///78AgAAA////vwCAAAD///+/")
+}]
+
+[sub_resource type="Resource" id="Resource_362s2"]
+script = ExtResource("4_oxmtv")
+data = {
+"frames": [{
+"attached": Array[StringName]([&"id_0001_grid"]),
+"name": &"id_0005_comment",
+"position": Vector2(-30, -70),
+"size": Vector2(360, 300),
+"tint_color": Color(0.2, 0.32, 0.5, 1),
+"title": "1. A setting bound to a runtime parameter"
+}, {
+"attached": Array[StringName]([&"id_0002_transform_points", &"id_0003_spawn_meshes"]),
+"name": &"id_0006_comment",
+"position": Vector2(350, -70),
+"size": Vector2(740, 300),
+"tint_color": Color(0.45, 0.3, 0.15, 1),
+"title": "2. Seeded randomness: a new seed gives a new layout"
+}, {
+"attached": Array[StringName]([&"id_0004_output"]),
+"name": &"id_0007_comment",
+"position": Vector2(730, 294),
+"size": Vector2(360, 300),
+"tint_color": Color(0.22, 0.42, 0.28, 1),
+"title": "3. Output nodes hand data back to your script"
+}],
+"links": [{
+"from_node": &"id_0001_grid",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0002_transform_points",
+"to_port": 0
+}, {
+"from_node": &"id_0002_transform_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0003_spawn_meshes",
+"to_port": 0
+}, {
+"from_node": &"id_0002_transform_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"id_0004_output",
+"to_port": 0
+}],
+"min_pos": Vector2(0, 0),
+"nodes": [{
+"args_port": {},
+"name": &"id_0001_grid",
+"position": Vector2(0, 0),
+"settings": {
+"bindings": {
+"x": "rows",
+"z": "rows"
+},
+"origin": Vector3(-8, 0, -8),
+"random_seed": 1017,
+"step": Vector3(2, 1, 2),
+"title": "Grid (x and z bound to \"rows\")",
+"x": 6,
+"y": 1,
+"z": 6
+},
+"show_disconnected_inputs": false,
+"template": "grid"
+}, {
+"args_port": {},
+"name": &"id_0002_transform_points",
+"position": Vector2(380, 0),
+"settings": {
+"offset_max": Vector3(0.7, 0, 0.7),
+"offset_min": Vector3(-0.7, 0, -0.7),
+"random_seed": 1034,
+"rotation_max": Vector3(0, 360, 0),
+"scale_max": Vector3(1.4, 1.4, 1.4),
+"scale_min": Vector3(0.6, 0.6, 0.6),
+"title": "Transform Points"
+},
+"show_disconnected_inputs": false,
+"template": "transform_points"
+}, {
+"args_port": {},
+"name": &"id_0003_spawn_meshes",
+"position": Vector2(760, 0),
+"settings": {
+"mesh": SubResource("ArrayMesh_6bbea"),
+"random_seed": 1051,
+"title": "Spawn Meshes",
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {},
+"name": &"id_0004_output",
+"position": Vector2(760, 364),
+"settings": {
+"name": "points",
+"random_seed": 1068,
+"title": "Output: points"
+},
+"show_disconnected_inputs": false,
+"template": "output"
+}],
+"type": "flow_graph_nodes",
+"version": 1
+}
+view_zoom = 0.7
+new_name_counter = 8
+
+[node name="Tutorial08RuntimeGeneration" type="Node3D" unique_id=859881759]
+editor_description = "Tutorial 8: runtime generation. Run the scene (F6). The script on this node calls regenerate() every two seconds with a new seed and a new \"rows\" value, and reads the point count from the \"points\" output."
+script = ExtResource("1_jbqg0")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=489990807]
+transform = Transform3D(1, 0, 0, 0, 0.78086877, 0.62469506, 0, -0.62469506, 0.78086877, 0, 16, 20)
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1732996740]
+transform = Transform3D(0.81915206, 0.43938506, -0.36868784, 0, 0.64278764, 0.76604444, 0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=169914816]
+mesh = SubResource("PlaneMesh_tnxh6")
+
+[node name="PCG" type="Node3D" parent="." unique_id=935474887]
+script = ExtResource("2_0j1ho")
+graph = SubResource("Resource_362s2")
+transient_output = true
+refresh_inputs = Callable()

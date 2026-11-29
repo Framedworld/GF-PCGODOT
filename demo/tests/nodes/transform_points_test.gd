@@ -1,15 +1,15 @@
 # transform_points_test.gd
 class_name TransformPointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const TransformPointsNode = preload("res://addons/flow_nodes_editor/nodes/transform_points.gd")
-const TransformNodeSettings = preload("res://addons/flow_nodes_editor/nodes/transform_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const TransformPointsNode = preload("res://addons/pcgodot/nodes/transform_points.gd")
+const TransformNodeSettings = preload("res://addons/pcgodot/nodes/transform_settings.gd")
 
-func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrRotation, rotations, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrSize, sizes, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrRotation, rotations, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
 func _make_settings(offset_min := Vector3.ZERO, offset_max := Vector3.ZERO, rotation_min := Vector3.ZERO, rotation_max := Vector3.ZERO, scale_min := Vector3.ONE, scale_max := Vector3.ONE, uniform_scale := true, rotation_local_space := false) -> TransformNodeSettings:
@@ -24,20 +24,20 @@ func _make_settings(offset_min := Vector3.ZERO, offset_max := Vector3.ZERO, rota
 	s.rotation_local_space = rotation_local_space
 	return s
 
-func _run(input: FlowData.Data, settings: TransformNodeSettings) -> TransformPointsNode:
+func _run(input: LoomData.Data, settings: TransformNodeSettings) -> TransformPointsNode:
 	var node := TransformPointsNode.new()
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = [input]
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: TransformPointsNode) -> FlowData.Data:
+func _output(node: TransformPointsNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -55,13 +55,13 @@ func test_identity_no_offset_no_rotation_no_scale() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_array(pos_stream.container).is_equal(positions)
-	var rot_stream = out.findStream(FlowData.AttrRotation)
+	var rot_stream = out.findStream(LoomData.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	assert_array(rot_stream.container).is_equal(rotations)
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	assert_object(size_stream).is_not_null()
 	assert_array(size_stream.container).is_equal(sizes)
 
@@ -76,7 +76,7 @@ func test_deterministic_fixed_offset() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	var expected := PackedVector3Array([Vector3(5, 3, 1), Vector3(15, 3, 1)])
 	assert_array(pos_stream.container).is_equal(expected)
@@ -92,7 +92,7 @@ func test_deterministic_fixed_rotation_world_space() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var rot_stream = out.findStream(FlowData.AttrRotation)
+	var rot_stream = out.findStream(LoomData.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	assert_array(rot_stream.container).is_equal(PackedVector3Array([Vector3(0, 90, 0)]))
 
@@ -107,7 +107,7 @@ func test_deterministic_uniform_scale() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	assert_object(size_stream).is_not_null()
 	assert_array(size_stream.container).is_equal(PackedVector3Array([Vector3(3, 3, 3), Vector3(6, 6, 6)]))
 
@@ -122,7 +122,7 @@ func test_deterministic_non_uniform_scale() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	assert_object(size_stream).is_not_null()
 	assert_array(size_stream.container).is_equal(PackedVector3Array([Vector3(4, 2, 18)]))
 
@@ -132,9 +132,9 @@ func test_missing_input_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_missing_position_stream_error() -> void:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrRotation, PackedVector3Array([Vector3.ZERO]), FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrSize, PackedVector3Array([Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrRotation, PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, PackedVector3Array([Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var s := _make_settings()
 	var node = _run(d, s)
 	assert_str(node.err).is_not_empty()
@@ -144,8 +144,8 @@ func test_preserves_extra_streams() -> void:
 	var rotations := PackedVector3Array([Vector3(0, 0, 0)])
 	var sizes := PackedVector3Array([Vector3(1, 1, 1)])
 	var d := _make_point_data(positions, rotations, sizes)
-	d.registerStream("density", PackedFloat32Array([0.75]), FlowDataScript.DataType.Float)
-	d.registerStream("custom_color", PackedColorArray([Color.RED]), FlowDataScript.DataType.Color)
+	d.registerStream("density", PackedFloat32Array([0.75]), LoomDataScript.DataType.Float)
+	d.registerStream("custom_color", PackedColorArray([Color.RED]), LoomDataScript.DataType.Color)
 	var s := _make_settings()
 	var node = _run(d, s)
 	assert_str(node.err).is_empty()
@@ -168,7 +168,7 @@ func test_single_point() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(1)
 	assert_array(pos_stream.container).is_equal(PackedVector3Array([Vector3(1, 0, 0)]))
@@ -203,6 +203,6 @@ func test_random_seed_determinism() -> void:
 	var out2 = _output(node2)
 	assert_object(out1).is_not_null()
 	assert_object(out2).is_not_null()
-	var pos1 = out1.findStream(FlowData.AttrPosition)
-	var pos2 = out2.findStream(FlowData.AttrPosition)
+	var pos1 = out1.findStream(LoomData.AttrPosition)
+	var pos2 = out2.findStream(LoomData.AttrPosition)
 	assert_array(pos1.container).is_equal(pos2.container)

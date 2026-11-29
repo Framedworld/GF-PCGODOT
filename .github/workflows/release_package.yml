@@ -1,0 +1,93 @@
+# Builds the Godot Asset Store package: a zip whose root is `addons/pcgodot/`,
+# carrying the GDScript addon plus the native library for every desktop
+# platform (debug and release). Run it manually from the "Actions" tab, then
+# upload the `pcgodot-<version>` artifact as a new version on the store.
+
+name: Release package
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { platform: linux, arch: x86_64, os: ubuntu-22.04 }
+          - { platform: windows, arch: x86_64, os: windows-latest }
+          - { platform: macos, arch: universal, os: macos-latest }
+        target-type: [template_debug, template_release]
+
+    runs-on: ${{ matrix.target.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Setup godot-cpp
+        uses: ./godot-cpp/.github/actions/setup-godot-cpp
+        with:
+          platform: ${{ matrix.target.platform }}
+          em-version: 3.1.62
+          windows-compiler: msvc
+
+      - name: Build GDExtension
+        shell: sh
+        run: |
+          scons target=${{ matrix.target-type }} platform=${{ matrix.target.platform }} arch=${{ matrix.target.arch }} precision=single
+
+      - name: Upload library
+        uses: actions/upload-artifact@v4
+        with:
+          name: lib-${{ matrix.target.platform }}-${{ matrix.target-type }}
+          # Only the loadable libraries: no .exp/.lib/.pdb.
+          path: |
+            demo/addons/pcgodot/bin/libpcgodot.*.so
+            demo/addons/pcgodot/bin/libpcgodot.*.dll
+            demo/addons/pcgodot/bin/libpcgodot.*.dylib
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download libraries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lib-*
+          path: libs
+
+      - name: Assemble addons/pcgodot
+        run: |
+          set -e
+          VERSION=$(sed -n 's/^version="\(.*\)"/\1/p' demo/addons/pcgodot/plugin.cfg)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p package/addons/pcgodot
+          # Everything in the addon except the C++ sources and any local build output.
+          rsync -a --exclude native --exclude bin demo/addons/pcgodot/ package/addons/pcgodot/
+          OUT=package/addons/pcgodot
+          mkdir -p "$OUT/bin"
+          # upload-artifact keeps paths relative to the common parent of the
+          # matched files, so find the libraries wherever they landed.
+          find libs -type f \( -name 'libpcgodot.*.so' -o -name 'libpcgodot.*.dll' -o -name 'libpcgodot.*.dylib' \) -exec cp {} "$OUT/bin/" \;
+          for f in libpcgodot.linux.template_debug.x86_64.so libpcgodot.linux.template_release.x86_64.so \
+                   libpcgodot.windows.template_debug.x86_64.dll libpcgodot.windows.template_release.x86_64.dll \
+                   libpcgodot.macos.template_debug.universal.dylib libpcgodot.macos.template_release.universal.dylib; do
+            if [ ! -e "$OUT/bin/$f" ]; then echo "::error::missing library $f"; ls -R libs; exit 1; fi
+          done
+          python3 tools/make_gdextension.py "$OUT/bin"
+          cat "$OUT/bin/pcgodot.gdextension"
+          for f in plugin.cfg LICENSE NOTICE README.md; do test -f "$OUT/$f"; done
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcgodot-${{ env.VERSION }}
+          # The artifact zip's root is `addons/`, as the Asset Store expects.
+          path: package/
+          retention-days: 30

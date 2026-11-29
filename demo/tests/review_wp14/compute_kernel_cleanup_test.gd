@@ -10,8 +10,8 @@
 # RenderingDevice's dependency tracking (support/fake_rendering_device.gd).
 class_name ComputeKernelCleanupTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ComputeKernelNode = preload("res://addons/flow_nodes_editor/nodes/compute_kernel.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ComputeKernelNode = preload("res://addons/pcgodot/nodes/compute_kernel.gd")
 const InjectedKernel = preload("res://tests/review_wp14/support/injected_compute_kernel.gd")
 const FakeRD = preload("res://tests/review_wp14/support/fake_rendering_device.gd")
 
@@ -28,23 +28,23 @@ func _settings() -> ComputeKernelNodeSettings:
 	s.local_size_x = 64
 	return s
 
-func _data(values : PackedFloat32Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("value", values, FlowDataScript.DataType.Float)
+func _data(values : PackedFloat32Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("value", values, LoomDataScript.DataType.Float)
 	return d
 
-func _run(node, data : FlowData.Data):
+func _run(node, data : LoomData.Data):
 	node.name = "ck_cleanup"
 	node.inputs = [data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty() or node.generated_bulks[0].is_empty():
 		return null
 	return node.generated_bulks[0][0]

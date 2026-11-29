@@ -1,8 +1,8 @@
 extends RefCounted
 
-## Small builder for FlowGraphResource objects in tests. Produces the same
+## Small builder for LoomGraphResource objects in tests. Produces the same
 ## `data` dictionary shape the editor saves (StringName node/link names,
-## "nodes"/"links"/"frames" keys), so FlowNodeIO.evaluate_graph sees exactly
+## "nodes"/"links"/"frames" keys), so LoomNodeIO.evaluate_graph sees exactly
 ## what it sees for a .tres graph.
 ##
 ##   var g = TestGraph.new() \
@@ -14,9 +14,9 @@ extends RefCounted
 const PROBE_DIR := "res://tests/evaluator/probe_nodes"
 
 # The probe scripts live in a .gdignore'd folder and are loaded lazily on
-# purpose: loading any FlowNodeBase subclass as the FIRST addon script of a
+# purpose: loading any LoomNodeBase subclass as the FIRST addon script of a
 # process fails to compile (node.gd -> ... -> flow_nodes_io.gd -> nodes/assets.gd
-# extends FlowNodeBase while node.gd is still compiling). GdUnit's scanner
+# extends LoomNodeBase while node.gd is still compiling). GdUnit's scanner
 # loads every .gd under res://tests, so the probes must not be visible to it,
 # and must only be loaded after the evaluator scripts are compiled.
 static var _probe_script = null
@@ -29,8 +29,8 @@ static func probe():
 
 var _nodes : Array = []
 var _links : Array = []
-var _in_params : Array[GraphInputParameter] = []
-var _out_params : Array[GraphInputParameter] = []
+var _in_params : Array[LoomGraphParameter] = []
+var _out_params : Array[LoomGraphParameter] = []
 
 func node(node_name: String, template: String, settings: Dictionary = {}):
 	_nodes.append({
@@ -53,16 +53,16 @@ func link(from_node: String, from_port: int, to_node: String, to_port: int):
 	})
 	return self
 
-func in_param(param_name: String, data_type: int = FlowData.DataType.Float, default_value = null):
+func in_param(param_name: String, data_type: int = LoomData.DataType.Float, default_value = null):
 	_in_params.append(make_param(param_name, data_type, default_value))
 	return self
 
-func out_param(param_name: String, data_type: int = FlowData.DataType.Float):
+func out_param(param_name: String, data_type: int = LoomData.DataType.Float):
 	_out_params.append(make_param(param_name, data_type, null))
 	return self
 
-func build() -> FlowGraphResource:
-	var graph := FlowGraphResource.new()
+func build() -> LoomGraphResource:
+	var graph := LoomGraphResource.new()
 	graph.in_params = _in_params
 	graph.out_params = _out_params
 	graph.data = {
@@ -75,31 +75,31 @@ func build() -> FlowGraphResource:
 	}
 	return graph
 
-static func make_param(param_name: String, data_type: int, default_value = null) -> GraphInputParameter:
-	var p := GraphInputParameter.new()
+static func make_param(param_name: String, data_type: int, default_value = null) -> LoomGraphParameter:
+	var p := LoomGraphParameter.new()
 	p.name = param_name
 	p.data_type = data_type
 	if default_value != null:
 		match data_type:
-			FlowData.DataType.Bool:
+			LoomData.DataType.Bool:
 				p.cte_bool = bool(default_value)
-			FlowData.DataType.Int:
+			LoomData.DataType.Int:
 				p.cte_int = int(default_value)
-			FlowData.DataType.Float:
+			LoomData.DataType.Float:
 				p.cte_float = float(default_value)
-			FlowData.DataType.Vector:
+			LoomData.DataType.Vector:
 				p.cte_vector = default_value
-			FlowData.DataType.String:
+			LoomData.DataType.String:
 				p.cte_string = str(default_value)
-			FlowData.DataType.Resource:
+			LoomData.DataType.Resource:
 				p.cte_resource = default_value
 	return p
 
 # --- Evaluation helpers ------------------------------------------------------
 
-## A root context equivalent to the one FlowGraphNode3D.execute() builds.
-static func make_ctx(owner: FlowGraphNode3D = null) -> FlowData.EvaluationContext:
-	var ctx := FlowData.EvaluationContext.new()
+## A root context equivalent to the one LoomGraphNode3D.execute() builds.
+static func make_ctx(owner: LoomGraphNode3D = null) -> LoomData.EvaluationContext:
+	var ctx := LoomData.EvaluationContext.new()
 	ctx.owner = owner
 	ctx.eval_id = 0
 	ctx.gedit_nodes_by_name = {}
@@ -107,37 +107,37 @@ static func make_ctx(owner: FlowGraphNode3D = null) -> FlowData.EvaluationContex
 	return ctx
 
 static func register_probes() -> void:
-	FlowNodeRegistry.register_node_directory(PROBE_DIR)
+	LoomNodeRegistry.register_node_directory(PROBE_DIR)
 	probe().reset_probe_state()
 
 static func unregister_probes() -> void:
-	FlowNodeRegistry.unregister_node_directory(PROBE_DIR)
+	LoomNodeRegistry.unregister_node_directory(PROBE_DIR)
 	probe().reset_probe_state()
 
 # --- Data helpers --------------------------------------------------------------
 
-static func float_data(stream_name: String, values: Array) -> FlowData.Data:
-	var d := FlowData.Data.new()
-	d.registerStream(stream_name, PackedFloat32Array(values), FlowData.DataType.Float)
+static func float_data(stream_name: String, values: Array) -> LoomData.Data:
+	var d := LoomData.Data.new()
+	d.registerStream(stream_name, PackedFloat32Array(values), LoomData.DataType.Float)
 	return d
 
-static func points(positions: Array) -> FlowData.Data:
-	var d := FlowData.Data.new()
+static func points(positions: Array) -> LoomData.Data:
+	var d := LoomData.Data.new()
 	d.addCommonStreams(positions.size())
-	var pos : PackedVector3Array = d.getContainerChecked(str(FlowData.AttrPosition), FlowData.DataType.Vector)
+	var pos : PackedVector3Array = d.getContainerChecked(str(LoomData.AttrPosition), LoomData.DataType.Vector)
 	for i in range(positions.size()):
 		pos[i] = positions[i]
 	return d
 
 static func trail(data) -> PackedStringArray:
-	if data is FlowData.Data:
+	if data is LoomData.Data:
 		var s = data.findStream("trail")
 		if s != null:
 			return s.container
 	return PackedStringArray()
 
 static func stream_values(data, stream_name: String):
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		return null
 	var s = data.findStream(stream_name)
 	return s.container if s != null else null

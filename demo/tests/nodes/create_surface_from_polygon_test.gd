@@ -1,13 +1,13 @@
 # create_surface_from_polygon_test.gd
 class_name CreateSurfaceFromPolygonTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const CreateSurfaceFromPolygonNode = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_polygon.gd")
-const CreateSurfaceFromPolygonSettings = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_polygon_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const CreateSurfaceFromPolygonNode = preload("res://addons/pcgodot/nodes/create_surface_from_polygon.gd")
+const CreateSurfaceFromPolygonSettings = preload("res://addons/pcgodot/nodes/create_surface_from_polygon_settings.gd")
 
-func _make_polygon(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_polygon(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> CreateSurfaceFromPolygonNode:
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> CreateSurfaceFromPolygonNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -49,7 +49,7 @@ func test_basic_square_polygon_xz() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 	assert_int(out.size()).is_equal(1)
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(1)
 	var area_stream = out.findStream("surface_area")
@@ -76,12 +76,12 @@ func test_output_position_is_aabb_center() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	var center: Vector3 = pos_stream.container[0]
 	assert_float(center.x).is_equal_approx(1.0, 0.01)
 	assert_float(center.z).is_equal_approx(3.0, 0.01)
-	var rot_stream = out.findStream(FlowData.AttrRotation)
+	var rot_stream = out.findStream(LoomData.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	assert_bool(rot_stream.container[0].is_equal_approx(Vector3.ZERO)).is_true()
 
@@ -184,9 +184,9 @@ func test_group_attribute_splits_into_multiple_surfaces() -> void:
 		Vector3(14, 0, 4),
 		Vector3(10, 0, 4),
 	])
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, pts, FlowDataScript.DataType.Vector)
-	d.registerStream("group_id", PackedInt32Array([0, 0, 0, 0, 1, 1, 1, 1]), FlowDataScript.DataType.Int)
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, pts, LoomDataScript.DataType.Vector)
+	d.registerStream("group_id", PackedInt32Array([0, 0, 0, 0, 1, 1, 1, 1]), LoomDataScript.DataType.Int)
 
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()

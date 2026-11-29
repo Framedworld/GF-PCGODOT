@@ -10,14 +10,14 @@ Hotkeys used below: **D** toggles the debug draw of the hovered or selected node
 
 ## 0. Setup (2 min)
 
-- [ ] **0.1** Open the `demo/` folder as a project in Godot 4.6 (or 4.7) with the GDExtension binary for your platform in `addons/flow_nodes_editor/bin/`. Check that **Flow Nodes Editor** is enabled under Project Settings → Plugins.
+- [ ] **0.1** Open the `demo/` folder as a project in Godot 4.6 (or 4.7) with the GDExtension binary for your platform in `addons/pcgodot/bin/`. Check that **Flow Nodes Editor** is enabled under Project Settings → Plugins.
   - Expected: the Output panel shows no `SCRIPT ERROR` or `Parse Error` after the import.
 - [ ] **0.2** Project Settings → General, type `flow_nodes` in the filter, without having opened any graph.
   - Expected: `Flow Nodes → Node Directories` and `Flow Nodes → Quality Level` are listed; Quality Level is a drop-down with Low, Medium, High, Epic, Cinematic and value Low. (The plugin registers both at startup; before, Quality Level appeared only once a quality node had been created.)
 
 ## 1. Dock: mouse, selection, drawing, undo (8 min)
 
-Open `demos/demo_sample_points.tscn` and select its `FlowGraphNode3D`; the **Data Flow** panel opens at the bottom.
+Open `tutorials/01_first_scatter.tscn` and select its `LoomGraphNode3D`; the **PCGODOT** panel opens at the bottom.
 
 - [ ] **1.1** Click a node, Shift-click a second one, drag a box around three. Drag a node by its title.
   - Expected: selection highlights follow the clicks; the dragged node moves with its wires attached.
@@ -30,11 +30,11 @@ Open `demos/demo_sample_points.tscn` and select its `FlowGraphNode3D`; the **Dat
 - [ ] **1.5** In the sidebar inspector change one setting of a node, then press **Ctrl+Z**, then **Ctrl+Y**. Move a node and press **Ctrl+Z**.
   - Expected: the setting goes back and forth and the graph re-evaluates each time; the node returns to its previous position.
 - [ ] **1.6** Select two connected nodes, right-click → **Collapse Selected to Subgraph**, then double-click the new Subgraph node.
-  - Expected: a subgraph node replaces the selection with the same outer wires; double-clicking opens the inner graph in the dock. Select the `FlowGraphNode3D` in the Scene dock again to return. Undo the collapse.
+  - Expected: a subgraph node replaces the selection with the same outer wires; double-clicking opens the inner graph in the dock. Select the `LoomGraphNode3D` in the Scene dock again to return. Undo the collapse.
 - [ ] **1.7** Open a graph that has an `input` node with several outputs (or add one from the search popup, "Input"), and click its **+ Add Input Parameter** button; do the same on an `output` node (**+ Add Output Parameter**).
   - Expected: a new port appears on the node and a parameter in the graph's parameter list.
-- [ ] **1.8 Preview follows the component.** Back in `demos/demo_sample_points.tscn`, select the `FlowGraphNode3D`. In the Inspector set `seed` to 1234 and add an `overrides` entry with the key `id_0035_sample_points/num_samples` (String) and the value 500 (int); the saved value is 2651. In the dock, change any setting of a node and set it back, so that the dock evaluates again without **Regenerate**. Then run the scene (F6).
-  - Expected: the preview changes as soon as the dock evaluates (fewer sampled points, at other places), including nodes upstream of the one you edited. The running scene shows the same points as the editor. The Output panel has no "matched no node" warning and no `flow_override_hits` error. Set `seed` back to 0 and clear `overrides`: the preview returns to the original. Running the scene saves it by default, so restore it afterwards with `git checkout demos/demo_sample_points.tscn`.
+- [ ] **1.8 Preview follows the component.** Back in `tutorials/01_first_scatter.tscn`, select the `LoomGraphNode3D`. In the Inspector set `seed` to 1234 and add an `overrides` entry with the key `id_0001_grid/x` (String) and the value 3 (int); the saved value is 8. In the dock, change any setting of a node and set it back, so that the dock evaluates again without **Regenerate**. Then run the scene (F6).
+  - Expected: the preview changes as soon as the dock evaluates (fewer points, at other places), including nodes upstream of the one you edited. The running scene shows the same points as the editor. The Output panel has no "matched no node" warning and no `flow_override_hits` error. Set `seed` back to 0 and clear `overrides`: the preview returns to the original. Running the scene saves it by default, so restore it afterwards with `git checkout tutorials/01_first_scatter.tscn`.
 - [ ] **1.9 Undo restores evaluated data.** Note the row count the Data Inspector (**A**) shows for a node in the middle of a chain. Delete the wire into the start of that chain, then press **Ctrl+Z**, and press **A** on the same node. Repeat with **Ctrl+Y** and **Ctrl+Z**.
   - Expected: after each undo the node shows the same rows and columns as before the delete, not just its own stream on an empty input, and no **Regenerate** is needed.
 - [ ] **1.10 Added and pasted nodes run.** From the search popup add a `grid` node and a `transform_points` node, and wire grid's output into transform_points' input without touching any setting. Press **A** on transform_points. Then select the `grid` node, press **Ctrl+C** and **Ctrl+V**, and wire the copy into a second new `transform_points` node.
@@ -50,7 +50,7 @@ In any graph:
   - Expected: thirteen types, each with its own swatch. Picking Vector4, Quaternion or Transform puts the value editor on its own row under the name; Int64 and Double show a number field. Only the value row of the picked type is shown.
 - [ ] **2.3** Add an `input` node for that parameter.
   - Expected: its output port takes the type's colour.
-- [ ] **2.4** Select the scene's `FlowGraphNode3D`, press **Refresh Inputs** in the Inspector.
+- [ ] **2.4** Select the scene's `LoomGraphNode3D`, press **Refresh Inputs** in the Inspector.
   - Expected: the new parameter appears in `args` with its default. Edit the value, press Refresh Inputs again: the edited value survives (also for Int64 and Double).
 - [ ] **2.5 Ports follow modes.** Add a `surface_sampler`. Wire a node into **In** and another into one of its parameter ports (connector-options toggle on). Tick `use_bounding_shape`.
   - Expected: a **Bounding Shape** input appears under In, and the parameter wire moves down one row with its parameter.
@@ -72,15 +72,15 @@ In any graph:
 - [ ] **3.4** Click a row.
   - Expected: that point is highlighted in the 3D viewport.
 - [ ] **3.5 Shape-only data.** Add a `Path3D` with a curve to the scene, add `get_spline_data` and press **A** on it.
-  - Expected: one row `FlowSplineShape | Spline | 0 | (min) | (max) | (size) | N points, length L, tube 1.000`, and the stats line ends with `shape FlowSplineShape (Spline)`.
+  - Expected: one row `LoomSplineShape | Spline | 0 | (min) | (max) | (size) | N points, length L, tube 1.000`, and the stats line ends with `shape LoomSplineShape (Spline)`.
 - [ ] **3.6** Wire `get_surface_data` (A) and `get_volume_data` (B) into a `difference` and press **A** on it. Double-click one of its rows.
   - Expected: three rows (the composite, `A: ...`, `B: ...`). The double-click moves the viewport camera to that part's bounds centre.
 - [ ] **3.7 Tooltip.** Hover a `get_volume_data` node after evaluation.
-  - Expected: the tooltip reads `Out: 0 pts, 0 streams, shape FlowBoxVolume (Volume)` (or names the composite).
+  - Expected: the tooltip reads `Out: 0 pts, 0 streams, shape LoomBoxVolume (Volume)` (or names the composite).
 
 ## 4. 3D viewport debug draw (6 min)
 
-- [ ] **4.1 Point cubes.** In `demo_sample_points`, press **D** on a sampler node; change its `debug_color` and `debug_modulate_by`; press **Alt+D**.
+- [ ] **4.1 Point cubes.** In `tutorials/01_first_scatter.tscn`, press **D** on the Grid node; change its `debug_color` and `debug_modulate_by`; press **Alt+D**.
   - Expected: instanced cubes at the points, tinted on a grey ramp by density (or the chosen attribute) or in the debug colour; Alt+D clears every node's debug draw.
 - [ ] **4.2 Splines.** Press **D** on `get_spline_data` (step 3.5). Move the `Path3D` and let the graph re-run.
   - Expected: a line in the debug colour following the curve exactly, including its curvature and the node's transform; a closed curve is closed; the line follows the move.
@@ -112,14 +112,14 @@ In any graph:
 
 ## 6. Spawners (5 min)
 
-- [ ] **6.1 Per-instance colours.** Open `demos/demo_fallguys.tscn`.
-  - Expected: the hexagon platforms show different random colours (per-instance MultiMesh colours, which the headless renderer cannot read back).
-- [ ] **6.2 Instance pooling.** In `demos/demo_sample_points.tscn` (or any demo with `spawn_meshes`), tick `reuse_instances` on the spawner. Select its generated `MultiMeshInstance3D` in the Scene dock, then change an upstream setting so the graph re-runs with the same mesh (for example a Transform Points scale). Repeat with `reuse_instances` off.
+- [ ] **6.1 Per-instance colours.** Open `tutorials/07_weighted_variety.tscn`.
+  - Expected: the spawned shapes show three different colours (per-instance MultiMesh colours, which the headless renderer cannot read back).
+- [ ] **6.2 Instance pooling.** In `tutorials/01_first_scatter.tscn` (or any demo with `spawn_meshes`), tick `reuse_instances` on the spawner. Select its generated `MultiMeshInstance3D` in the Scene dock, then change an upstream setting so the graph re-runs with the same mesh (for example a Transform Points scale). Repeat with `reuse_instances` off.
   - Expected: with pooling on, the same node stays selected in the Scene dock and Inspector after the re-run (it was reused); with pooling off, the selection is lost because the node is freed and recreated.
   - Limit: the dock reuses content only from a spawner that sits directly in the top-level graph. A spawner nested inside a subgraph or loop is still freed and recreated on every dock re-run (its content is named after the inner node, which the dock cannot look up); at runtime the pool works either way. The spawner also needs `clear_previous_instances` on, and a disabled, deleted or starved spawner's content is freed.
-- [ ] **6.3 Collision.** On a `spawn_meshes` node, add one element to `mesh_entries` (a new `FlowMeshSpawnEntry` with a `BoxMesh` and `collision_mode = BoxFromBounds`). Add a `RigidBody3D` with a sphere `CollisionShape3D` a few metres above one instance and run the scene (F6). Then set the entry's `collision_bodies = PerInstance`, turn on Debug → Visible Collision Shapes and run again.
+- [ ] **6.3 Collision.** On a `spawn_meshes` node, add one element to `mesh_entries` (a new `LoomMeshSpawnEntry` with a `BoxMesh` and `collision_mode = BoxFromBounds`). Add a `RigidBody3D` with a sphere `CollisionShape3D` a few metres above one instance and run the scene (F6). Then set the entry's `collision_bodies = PerInstance`, turn on Debug → Visible Collision Shapes and run again.
   - Expected: with the default `PerMultiMesh`, the spawned `MultiMeshInstance3D` has a single `StaticBody3D` child (one shape owner per instance, no `CollisionShape3D` nodes) and the sphere lands on the instance. With `PerInstance`, one `Collision_NNNN` body per instance, and the debug shapes outline every instance.
-- [ ] **6.4 Spawned names across editor sessions.** Open `demos/demo_dungeon.tscn` and select its `FlowGraphNode3D`, so that the dock generates the dungeon. Its `transient_output` is off, so the spawned nodes are saved with the scene. Save, quit Godot, reopen the project and the scene, press **Regenerate** twice and save again. Then, from `demo/`, run:
+- [ ] **6.4 Spawned names across editor sessions.** Open `demos/demo_dungeon.tscn` and select its `LoomGraphNode3D`, so that the dock generates the dungeon. Its `transient_output` is off, so the spawned nodes are saved with the scene. Save, quit Godot, reopen the project and the scene, press **Regenerate** twice and save again. Then, from `demo/`, run:
   `grep '^\[node ' demos/demo_dungeon.tscn | sed -E 's/.*name="([^"]*)".*parent="([^"]*)".*/\2\/\1/' | sort | uniq -d`
   - Expected: the command prints nothing, so no parent has two children with the same name. Spawned nodes whose name was taken carry `_2`, `_3`, ... suffixes. The Output panel shows no errors after the reload or the regenerations. Restore the scene afterwards with `git checkout demos/demo_dungeon.tscn`.
 
@@ -127,27 +127,27 @@ In any graph:
 
 Open `demos/demo_hierarchical.tscn`.
 
-- [ ] **7.1** Select the `FlowWorld3D` node and click **Generate All** in the Inspector. Note how long it takes.
-  - Expected: trees (64 m cells) and rocks (16 m cells) appear over the 256 × 256 ground, rocks kept clear of the trees; no errors in the Output panel. The cells (`FlowCell_L0_0_0`, `FlowCell_L64_*`, `FlowCell_L16_*`, 273 in all) have no owner, so they are not listed in the Scene dock and are never saved.
+- [ ] **7.1** Select the `LoomWorld3D` node and click **Generate All** in the Inspector. Note how long it takes.
+  - Expected: trees (64 m cells) and rocks (16 m cells) appear over the 256 × 256 ground, rocks kept clear of the trees; no errors in the Output panel. The cells (`LoomCell_L0_0_0`, `LoomCell_L64_*`, `LoomCell_L16_*`, 273 in all) have no owner, so they are not listed in the Scene dock and are never saved.
 - [ ] **7.2** Save the scene, then click **Cleanup All**.
   - Expected: saving writes no generated content (the `.tscn` does not change because of 7.1); Cleanup All removes everything that 7.1 created.
 - [ ] **7.3** Run the scene (F6).
   - Expected: the bare ground first; after about half a second content streams in around the orbiting marker, ahead of it, and is removed behind it. Frame rate stays smooth (Debugger → Monitors → FPS).
-- [ ] **7.4** While it runs, open the Scene dock's **Remote** tab and expand `FlowWorld3D`.
-  - Expected: `FlowCell_*` children come and go as the marker moves; their number stays roughly constant (a headless run measured 43 to 47 generated cells after 1500 frames).
+- [ ] **7.4** While it runs, open the Scene dock's **Remote** tab and expand `LoomWorld3D`.
+  - Expected: `LoomCell_*` children come and go as the marker moves; their number stays roughly constant (a headless run measured 43 to 47 generated cells after 1500 frames).
 
 ## 8. Hot reload (1 min)
 
-- [ ] **8.1** With a graph containing a `surface_sampler` open, open `addons/flow_nodes_editor/nodes/surface_sampler.gd` in the Script editor, add a blank line at the end and save.
+- [ ] **8.1** With a graph containing a `surface_sampler` open, open `addons/pcgodot/nodes/surface_sampler.gd` in the Script editor, add a blank line at the end and save.
   - Expected: no errors; the node keeps its wires and settings, and ticking `use_bounding_shape` still rebuilds its ports (2.5).
 
 ## 9. Async generation while leaving the tree (2 min)
 
-- [ ] **9.1** In a new scene, add a `FlowGraphNode3D` with a graph that spawns content without reading the scene (for example `grid` → `spawn_meshes`). Set `async_generation = true` and `frame_budget_ms = 0.1`, and leave `generate_on_ready` on. Below it, add a plain `Node` with the script below, assign the component to `component`, and run the scene (F6).
+- [ ] **9.1** In a new scene, add a `LoomGraphNode3D` with a graph that spawns content without reading the scene (for example `grid` → `spawn_meshes`). Set `async_generation = true` and `frame_budget_ms = 0.1`, and leave `generate_on_ready` on. Below it, add a plain `Node` with the script below, assign the component to `component`, and run the scene (F6).
 
   ```gdscript
   extends Node
-  @export var component : FlowGraphNode3D
+  @export var component : LoomGraphNode3D
 
   func _ready() -> void:
   	await get_tree().process_frame
@@ -170,7 +170,7 @@ Open `demos/demo_hierarchical.tscn`.
 
 The Terrain3D and HTerrain adapters are tested against fake classes in the suite and were checked once against the real plugins (Terrain3D v1.0.2-stable, HTerrain 1.8.1, Godot 4.7.1, Windows). Repeat this in your own project if it uses a different plugin version or platform; do it only in a project that has the plugin installed.
 
-- [ ] **T.1 Terrain3D.** Add a Terrain3D node with at least one region and two painted textures. Add a `FlowGraphNode3D` with `get_surface_data` (`source = Terrain`, no path) → `surface_sampler` → (D and A on the sampler).
+- [ ] **T.1 Terrain3D.** Add a Terrain3D node with at least one region and two painted textures. Add a `LoomGraphNode3D` with `get_surface_data` (`source = Terrain`, no path) → `surface_sampler` → (D and A on the sampler).
   - Expected: points lie on the terrain surface (also across region borders), and the Data Inspector has `layer_<name>` columns whose values follow the painted textures. `get_surface_data`'s `@data` shows `terrain_type = Terrain3D`.
 - [ ] **T.2 HTerrain.** The same with an HTerrain node with a splat map.
   - Expected: points on the surface where the terrain is (check a centred and an uncentred terrain, and a scaled `map_scale`); `layer_texture_<n>` columns follow the splat map.

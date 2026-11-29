@@ -3,7 +3,7 @@ extends RefCounted
 ## Static traits-consistency scan (WP9 check 5). A heuristic, for human review:
 ## it never fails the build.
 ##
-## For every template FlowNodeTraits marks threadable (main_thread false) it
+## For every template LoomNodeTraits marks threadable (main_thread false) it
 ## reads the node script and every local script it extends, strips comments,
 ## and lists each line that references an API a worker thread must not touch
 ## (scene tree, evaluation-context state, servers, resource loading, editor)
@@ -52,11 +52,11 @@ static var _regex_cache : Dictionary = {}
 static func scan(templates : Array) -> Array:
 	var findings := []
 	for template in templates:
-		var script : Script = load(FlowNodeRegistry.DEFAULT_NODE_DIRECTORY.path_join(template + ".gd"))
+		var script : Script = load(LoomNodeRegistry.DEFAULT_NODE_DIRECTORY.path_join(template + ".gd"))
 		if script == null:
 			continue
 		var element = script.new()
-		var traits := FlowNodeTraits.resolve(template, element.meta_node)
+		var traits := LoomNodeTraits.resolve(template, element.meta_node)
 		if traits.main_thread:
 			continue
 		for path in script_chain(script):

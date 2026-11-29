@@ -1,31 +1,31 @@
 # filter_data_by_attribute_test.gd
 class_name FilterDataByAttributeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const FilterDataByAttributeNode = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_attribute.gd")
-const FilterDataByAttributeSettings = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_attribute_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const FilterDataByAttributeNode = preload("res://addons/pcgodot/nodes/filter_data_by_attribute.gd")
+const FilterDataByAttributeSettings = preload("res://addons/pcgodot/nodes/filter_data_by_attribute_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _run(input: FlowData.Data, attribute_name: String) -> FilterDataByAttributeNode:
+func _run(input: LoomData.Data, attribute_name: String) -> FilterDataByAttributeNode:
 	var node = FilterDataByAttributeNode.new()
 	node.name = "test_node"
 	var s = FilterDataByAttributeSettings.new()
 	s.attribute_name = attribute_name
 	node.settings = s
 	node.inputs = [input]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: FilterDataByAttributeNode, port: int) -> FlowData.Data:
+func _output(node: FilterDataByAttributeNode, port: int) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -34,7 +34,7 @@ func _output(node: FilterDataByAttributeNode, port: int) -> FlowData.Data:
 	return bulk[port]
 
 func test_attribute_found_routes_to_inside() -> void:
-	var data = _make_data("color", PackedColorArray([Color.RED, Color.BLUE]), FlowDataScript.DataType.Color)
+	var data = _make_data("color", PackedColorArray([Color.RED, Color.BLUE]), LoomDataScript.DataType.Color)
 	var node = _run(data, "color")
 	assert_str(node.err).is_empty()
 	var inside = _output(node, 0)
@@ -46,7 +46,7 @@ func test_attribute_found_routes_to_inside() -> void:
 	assert_int(outside.size()).is_equal(0)
 
 func test_attribute_not_found_routes_to_outside() -> void:
-	var data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var node = _run(data, "color")
 	assert_str(node.err).is_empty()
 	var inside = _output(node, 0)
@@ -58,7 +58,7 @@ func test_attribute_not_found_routes_to_outside() -> void:
 	assert_int(outside.size()).is_equal(2)
 
 func test_empty_attribute_name_causes_error() -> void:
-	var data = _make_data("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var data = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run(data, "")
 	assert_str(node.err).is_not_empty()
 
@@ -67,7 +67,7 @@ func test_missing_input_causes_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_filter_float_stream_by_attribute() -> void:
-	var data = _make_data("density", PackedFloat32Array([0.1, 0.5, 0.9]), FlowDataScript.DataType.Float)
+	var data = _make_data("density", PackedFloat32Array([0.1, 0.5, 0.9]), LoomDataScript.DataType.Float)
 	var node = _run(data, "density")
 	assert_str(node.err).is_empty()
 	var inside = _output(node, 0)
@@ -76,7 +76,7 @@ func test_filter_float_stream_by_attribute() -> void:
 	assert_int(outside.size()).is_equal(0)
 
 func test_filter_int_stream_by_attribute() -> void:
-	var data = _make_data("point_id", PackedInt32Array([10, 20, 30]), FlowDataScript.DataType.Int)
+	var data = _make_data("point_id", PackedInt32Array([10, 20, 30]), LoomDataScript.DataType.Int)
 	var node = _run(data, "point_id")
 	assert_str(node.err).is_empty()
 	var inside = _output(node, 0)
@@ -84,7 +84,7 @@ func test_filter_int_stream_by_attribute() -> void:
 	assert_int(_output(node, 1).size()).is_equal(0)
 
 func test_filter_vector_stream_by_attribute() -> void:
-	var data = _make_data("normal", PackedVector3Array([Vector3.UP, Vector3.DOWN]), FlowDataScript.DataType.Vector)
+	var data = _make_data("normal", PackedVector3Array([Vector3.UP, Vector3.DOWN]), LoomDataScript.DataType.Vector)
 	var node = _run(data, "wrong_name")
 	assert_str(node.err).is_empty()
 	var inside = _output(node, 0)
@@ -93,7 +93,7 @@ func test_filter_vector_stream_by_attribute() -> void:
 	assert_array(outside.findStream("normal").container).is_equal(PackedVector3Array([Vector3.UP, Vector3.DOWN]))
 
 func test_single_element_data_routes_correctly() -> void:
-	var data = _make_data("tag", PackedFloat32Array([42.0]), FlowDataScript.DataType.Float)
+	var data = _make_data("tag", PackedFloat32Array([42.0]), LoomDataScript.DataType.Float)
 	var node = _run(data, "tag")
 	assert_str(node.err).is_empty()
 	var inside = _output(node, 0)
@@ -102,9 +102,9 @@ func test_single_element_data_routes_correctly() -> void:
 	assert_int(_output(node, 1).size()).is_equal(0)
 
 func test_data_with_multiple_streams_preserves_all_when_matched() -> void:
-	var data = FlowDataScript.Data.new()
-	data.registerStream("pos", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3.UP]), FlowDataScript.DataType.Vector)
-	data.registerStream("weight", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var data = LoomDataScript.Data.new()
+	data.registerStream("pos", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3.UP]), LoomDataScript.DataType.Vector)
+	data.registerStream("weight", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	var node = _run(data, "pos")
 	assert_str(node.err).is_empty()
 	var inside = _output(node, 0)

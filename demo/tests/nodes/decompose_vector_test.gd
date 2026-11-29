@@ -1,12 +1,12 @@
 # decompose_vector_test.gd
 class_name DecomposeVectorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DecomposeVectorNode = preload("res://addons/flow_nodes_editor/nodes/decompose_vector.gd")
-const DecomposeVectorSettings = preload("res://addons/flow_nodes_editor/nodes/decompose_vector_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DecomposeVectorNode = preload("res://addons/pcgodot/nodes/decompose_vector.gd")
+const DecomposeVectorSettings = preload("res://addons/pcgodot/nodes/decompose_vector_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> DecomposeVectorNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -36,7 +36,7 @@ func test_decompose_basic_vectors() -> void:
 	s.y_attribute = "y"
 	s.z_attribute = "z"
 	var vecs = PackedVector3Array([Vector3(1.0, 2.0, 3.0), Vector3(4.0, 5.0, 6.0)])
-	var node = _run([_make_data("position", vecs, FlowDataScript.DataType.Vector)], s)
+	var node = _run([_make_data("position", vecs, LoomDataScript.DataType.Vector)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -57,7 +57,7 @@ func test_decompose_single_vector() -> void:
 	s.y_attribute = "py"
 	s.z_attribute = "pz"
 	var vecs = PackedVector3Array([Vector3(-1.5, 0.0, 100.0)])
-	var node = _run([_make_data("pos", vecs, FlowDataScript.DataType.Vector)], s)
+	var node = _run([_make_data("pos", vecs, LoomDataScript.DataType.Vector)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -71,9 +71,9 @@ func test_decompose_preserves_existing_streams() -> void:
 	s.x_attribute = "vx"
 	s.y_attribute = "vy"
 	s.z_attribute = "vz"
-	var d := FlowDataScript.Data.new()
-	d.registerStream("vel", PackedVector3Array([Vector3(1.0, 2.0, 3.0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("mass", PackedFloat32Array([5.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("vel", PackedVector3Array([Vector3(1.0, 2.0, 3.0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("mass", PackedFloat32Array([5.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -88,7 +88,7 @@ func test_skip_empty_output_attribute_names() -> void:
 	s.y_attribute = ""
 	s.z_attribute = "z"
 	var vecs = PackedVector3Array([Vector3(1.0, 2.0, 3.0)])
-	var node = _run([_make_data("position", vecs, FlowDataScript.DataType.Vector)], s)
+	var node = _run([_make_data("position", vecs, LoomDataScript.DataType.Vector)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -103,7 +103,7 @@ func test_skip_all_empty_output_attribute_names() -> void:
 	s.y_attribute = ""
 	s.z_attribute = ""
 	var vecs = PackedVector3Array([Vector3(1.0, 2.0, 3.0)])
-	var node = _run([_make_data("position", vecs, FlowDataScript.DataType.Vector)], s)
+	var node = _run([_make_data("position", vecs, LoomDataScript.DataType.Vector)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -127,7 +127,7 @@ func test_stream_not_found_error() -> void:
 	s.y_attribute = "y"
 	s.z_attribute = "z"
 	var vecs = PackedVector3Array([Vector3(1.0, 2.0, 3.0)])
-	var node = _run([_make_data("position", vecs, FlowDataScript.DataType.Vector)], s)
+	var node = _run([_make_data("position", vecs, LoomDataScript.DataType.Vector)], s)
 	assert_str(node.err).is_not_empty()
 
 func test_wrong_type_error() -> void:
@@ -136,7 +136,7 @@ func test_wrong_type_error() -> void:
 	s.x_attribute = "x"
 	s.y_attribute = "y"
 	s.z_attribute = "z"
-	var node = _run([_make_data("vec", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("vec", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_not_empty()
 
 func test_decompose_large_array() -> void:
@@ -154,7 +154,7 @@ func test_decompose_large_array() -> void:
 		expected_x.append(float(i))
 		expected_y.append(float(i) * 2.0)
 		expected_z.append(float(i) * 3.0)
-	var node = _run([_make_data("p", vecs, FlowDataScript.DataType.Vector)], s)
+	var node = _run([_make_data("p", vecs, LoomDataScript.DataType.Vector)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()

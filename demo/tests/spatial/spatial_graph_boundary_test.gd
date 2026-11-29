@@ -6,17 +6,17 @@ class_name SpatialGraphBoundaryTest extends GdUnitTestSuite
 
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
-func _eval(graph : FlowGraphResource, inputs : Dictionary = {}) -> Dictionary:
-	return FlowNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
+func _eval(graph : LoomGraphResource, inputs : Dictionary = {}) -> Dictionary:
+	return LoomNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
 
 func _box_settings(size : Vector3, center : Vector3 = Vector3.ZERO) -> Dictionary:
 	return {"output_mode": 1, "size": size, "center": center}
 
 ## inner: item (graph input) minus a small box, published as "result".
-func _inner_cut_graph() -> FlowGraphResource:
+func _inner_cut_graph() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Float) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Float}) \
+		.in_param("item", LoomData.DataType.Float) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Float}) \
 		.node("hole", "make_bounds", _box_settings(Vector3(2, 2, 2))) \
 		.node("cut", "difference", {"operation": 0}) \
 		.node("inner_out", "output", {"name": "result"}) \
@@ -26,15 +26,15 @@ func _inner_cut_graph() -> FlowGraphResource:
 		.build()
 
 func test_shape_crosses_graph_input_and_output() -> void:
-	var box := FlowBoxVolume.new(Transform3D.IDENTITY, Vector3(5, 5, 5))
-	var item := FlowData.Data.from_shape(box)
+	var box := LoomBoxVolume.new(Transform3D.IDENTITY, Vector3(5, 5, 5))
+	var item := LoomData.Data.from_shape(box)
 	item.tags = PackedStringArray(["zone"])
 	var outputs := _eval(_inner_cut_graph(), {"item": item})
-	var result : FlowData.Data = outputs.get("result")
+	var result : LoomData.Data = outputs.get("result")
 	assert_object(result).is_not_null()
-	assert_object(result.shape).is_instanceof(FlowCompositeShape)
+	assert_object(result.shape).is_instanceof(LoomCompositeShape)
 	assert_object(result.shape.a).is_same(box)
-	assert_int(result.kind).is_equal(FlowData.Kind.Volume)
+	assert_int(result.kind).is_equal(LoomData.Kind.Volume)
 	assert_array(Array(result.tags)).is_equal(["zone"])
 	assert_float(result.shape.sample_density(Vector3(3, 0, 0))).is_equal(1.0)
 	assert_float(result.shape.sample_density(Vector3(0, 0, 0))).is_equal(0.0)
@@ -48,10 +48,10 @@ func test_shape_crosses_subgraph_boundary_both_ways() -> void:
 		.link("sub", 0, "out", 0) \
 		.build()
 	var outputs := _eval(graph)
-	var final : FlowData.Data = outputs.get("final")
+	var final : LoomData.Data = outputs.get("final")
 	assert_object(final).is_not_null()
-	assert_object(final.shape).is_instanceof(FlowCompositeShape)
-	assert_int(final.shape.op).is_equal(FlowSpatial.Op.Difference)
+	assert_object(final.shape).is_instanceof(LoomCompositeShape)
+	assert_int(final.shape.op).is_equal(LoomSpatial.Op.Difference)
 	assert_int(final.size()).is_equal(0)
 	assert_float(final.shape.sample_density(Vector3(4, 0, 0))).is_equal(1.0)
 	assert_float(final.shape.sample_density(Vector3(0.5, 0, 0))).is_equal(0.0)
@@ -71,7 +71,7 @@ func test_spatial_chain_evaluates_as_graph() -> void:
 		.link("cut", 0, "pts", 0) \
 		.link("pts", 0, "out", 0) \
 		.build()
-	var pts : FlowData.Data = _eval(graph).get("points")
+	var pts : LoomData.Data = _eval(graph).get("points")
 	assert_object(pts).is_not_null()
 	assert_object(pts.shape).is_null()
 	# One voxel layer (y in 0..1): 4x4 voxels in the zone minus the 2x2 hole.

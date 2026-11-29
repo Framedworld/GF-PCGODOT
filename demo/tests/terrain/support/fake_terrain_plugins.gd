@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## Fakes of the terrain plugin APIs the duck-typed adapters call. Each fake
-## implements EXACTLY the members FlowTerrain3DAdapter / FlowHTerrainAdapter use
+## implements EXACTLY the members LoomTerrain3DAdapter / LoomHTerrainAdapter use
 ## (see the headers of those scripts), and nothing else, so these tests check
 ## the adapters against the assumed API. They were never compared with the real
 ## Terrain3D or HTerrain plugins.

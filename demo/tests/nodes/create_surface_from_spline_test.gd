@@ -1,9 +1,9 @@
 # create_surface_from_spline_test.gd
 class_name CreateSurfaceFromSplineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const CreateSurfaceFromSplineNode = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_spline.gd")
-const CreateSurfaceFromSplineSettings = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_spline_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const CreateSurfaceFromSplineNode = preload("res://addons/pcgodot/nodes/create_surface_from_spline.gd")
+const CreateSurfaceFromSplineSettings = preload("res://addons/pcgodot/nodes/create_surface_from_spline_settings.gd")
 
 func _make_path_xz(x0: float, z0: float, x1: float, z1: float) -> Path3D:
 	var path := Path3D.new()
@@ -25,30 +25,30 @@ func _make_path_xy(x0: float, y0: float, x1: float, y1: float) -> Path3D:
 	path.curve.add_point(Vector3(x0, y0, 0.0))
 	return path
 
-func _make_input(paths: Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_input(paths: Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	var nodes: Array[Node] = []
 	for p in paths:
 		nodes.append(p)
-	d.registerStream("node", nodes, FlowDataScript.DataType.NodePath)
+	d.registerStream("node", nodes, LoomDataScript.DataType.NodePath)
 	return d
 
-func _run(in_data: FlowData.Data, settings) -> CreateSurfaceFromSplineNode:
+func _run(in_data: LoomData.Data, settings) -> CreateSurfaceFromSplineNode:
 	var node = CreateSurfaceFromSplineNode.new()
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
 	node.inputs.resize(1)
 	node.inputs[0] = in_data
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -71,10 +71,10 @@ func test_basic_xz_surface() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(1)
 
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_int(sizes.size()).is_equal(1)
 	assert_bool(sizes[0].x > 0.0).is_true()
 	assert_bool(sizes[0].z > 0.0).is_true()
@@ -126,7 +126,7 @@ func test_multiple_paths_produce_multiple_surfaces() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(2)
 
 	var area_stream = out.findStream("surface_area")
@@ -200,7 +200,7 @@ func test_minimum_thickness_applied() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_int(sizes.size()).is_equal(1)
 	assert_bool(sizes[0].z >= 1.0).is_true()
 
@@ -213,9 +213,9 @@ func test_missing_input_produces_error() -> void:
 
 func test_wrong_stream_name_produces_error() -> void:
 	var path := _make_path_xz(0.0, 0.0, 4.0, 4.0)
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var nodes: Array[Node] = [path]
-	d.registerStream("wrong_stream", nodes, FlowDataScript.DataType.NodePath)
+	d.registerStream("wrong_stream", nodes, LoomDataScript.DataType.NodePath)
 
 	var s := CreateSurfaceFromSplineSettings.new()
 	s.spline_stream_attribute = "node"
@@ -226,9 +226,9 @@ func test_wrong_stream_name_produces_error() -> void:
 	path.free()
 
 func test_empty_stream_produces_empty_output() -> void:
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var nodes: Array[Node] = []
-	d.registerStream("node", nodes, FlowDataScript.DataType.NodePath)
+	d.registerStream("node", nodes, LoomDataScript.DataType.NodePath)
 
 	var s := CreateSurfaceFromSplineSettings.new()
 	s.plane = CreateSurfaceFromSplineSettings.ePlane.XZ
@@ -243,7 +243,7 @@ func test_empty_stream_produces_empty_output() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(0)
 
 

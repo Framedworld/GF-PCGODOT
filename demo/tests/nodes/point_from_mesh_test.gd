@@ -1,18 +1,18 @@
 # point_from_mesh_test.gd
 class_name PointFromMeshTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointFromMeshNode = preload("res://addons/flow_nodes_editor/nodes/point_from_mesh.gd")
-const PointFromMeshSettings = preload("res://addons/flow_nodes_editor/nodes/point_from_mesh_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointFromMeshNode = preload("res://addons/pcgodot/nodes/point_from_mesh.gd")
+const PointFromMeshSettings = preload("res://addons/pcgodot/nodes/point_from_mesh_settings.gd")
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-# Build a FlowData.Data containing a NodeMesh stream from the given nodes.
-func _make_node_mesh_data(nodes: Array, stream_name: String = "node") -> FlowData.Data:
-	var d := FlowData.Data.new()
-	d.registerStream(stream_name, nodes, FlowData.DataType.NodeMesh)
+# Build a LoomData.Data containing a NodeMesh stream from the given nodes.
+func _make_node_mesh_data(nodes: Array, stream_name: String = "node") -> LoomData.Data:
+	var d := LoomData.Data.new()
+	d.registerStream(stream_name, nodes, LoomData.DataType.NodeMesh)
 	return d
 
 # Run the node with inputs[0] = in_data, return the node (caller must free).
@@ -21,8 +21,8 @@ func _run(in_data, settings) -> PointFromMeshNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -30,7 +30,7 @@ func _run(in_data, settings) -> PointFromMeshNode:
 	return node
 
 # Extract the first output Data (or null).
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -58,8 +58,8 @@ func test_missing_node_mesh_stream_sets_error() -> void:
 	# Input data has no NodeMesh stream at all
 	var s = PointFromMeshSettings.new()
 	s.source_stream_name = "node"
-	var d := FlowData.Data.new()
-	d.registerStream("positions", PackedVector3Array([Vector3.ZERO]), FlowData.DataType.Vector)
+	var d := LoomData.Data.new()
+	d.registerStream("positions", PackedVector3Array([Vector3.ZERO]), LoomData.DataType.Vector)
 	var node = _run(d, s)
 	assert_str(node.err).is_not_empty()
 
@@ -70,9 +70,9 @@ func test_custom_stream_name_falls_back_to_node_stream_or_errors() -> void:
 	# Register a NodeMesh stream under a different name than "node"
 	var mi = _box_mesh_instance()
 	add_child(mi)
-	var d := FlowData.Data.new()
+	var d := LoomData.Data.new()
 	var arr: Array = [mi]
-	d.registerStream("other", arr, FlowData.DataType.NodeMesh)
+	d.registerStream("other", arr, LoomData.DataType.NodeMesh)
 	var node = _run(d, s)
 	# source_stream_name = "nonexistent_stream" -> not found; fallback to "node" -> also not found -> error
 	assert_str(node.err).is_not_empty()

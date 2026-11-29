@@ -1,18 +1,18 @@
 # clip_points_by_polygon_test.gd
 class_name ClipPointsByPolygonTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const ClipPointsByPolygonNode = preload("res://addons/flow_nodes_editor/nodes/clip_points_by_polygon.gd")
-const ClipPointsByPolygonSettings = preload("res://addons/flow_nodes_editor/nodes/clip_points_by_polygon_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const ClipPointsByPolygonNode = preload("res://addons/pcgodot/nodes/clip_points_by_polygon.gd")
+const ClipPointsByPolygonSettings = preload("res://addons/pcgodot/nodes/clip_points_by_polygon_settings.gd")
 
-func _make_points(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
+func _make_points(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_polygon_points(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
+func _make_polygon_points(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> ClipPointsByPolygonNode:
@@ -20,15 +20,15 @@ func _run(inputs: Array, settings) -> ClipPointsByPolygonNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -65,7 +65,7 @@ func test_keep_inside_xz_plane() -> void:
 	assert_str(node.err).is_empty()
 	var out := _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(pos.size()).is_equal(3)
 	assert_bool(Vector3(0.0, 5.0, 0.0) in pos).is_true()
 	assert_bool(Vector3(1.0, 0.0, 1.0) in pos).is_true()
@@ -83,7 +83,7 @@ func test_keep_outside_xz_plane() -> void:
 	assert_str(node.err).is_empty()
 	var out := _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(pos.size()).is_equal(2)
 	assert_bool(Vector3(3.0, 0.0, 3.0) in pos).is_true()
 	assert_bool(Vector3(5.0, 0.0, 5.0) in pos).is_true()
@@ -106,7 +106,7 @@ func test_keep_inside_xy_plane() -> void:
 	assert_str(node.err).is_empty()
 	var out := _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(pos.size()).is_equal(2)
 
 func test_keep_inside_yz_plane() -> void:
@@ -127,11 +127,11 @@ func test_keep_inside_yz_plane() -> void:
 	assert_str(node.err).is_empty()
 	var out := _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(pos.size()).is_equal(2)
 
 func test_empty_points_passes_through() -> void:
-	var empty_points := FlowDataScript.Data.new()
+	var empty_points := LoomDataScript.Data.new()
 	var s := _make_settings()
 	var node := _run([empty_points, null], s)
 	assert_str(node.err).is_empty()
@@ -154,8 +154,8 @@ func test_no_polygon_provided_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_points_missing_position_stream_error() -> void:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("color", PackedColorArray([Color.RED, Color.BLUE]), FlowDataScript.DataType.Color)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("color", PackedColorArray([Color.RED, Color.BLUE]), LoomDataScript.DataType.Color)
 	var polygon := _make_polygon_points(_square_xz_polygon())
 	var s := _make_settings()
 	var node := _run([d, polygon], s)
@@ -168,16 +168,16 @@ func test_additional_streams_preserved() -> void:
 		Vector3(1.0, 0.0, 1.0),
 	])
 	var colors := PackedColorArray([Color.RED, Color.GREEN, Color.BLUE])
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
-	d.registerStream("color", colors, FlowDataScript.DataType.Color)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
+	d.registerStream("color", colors, LoomDataScript.DataType.Color)
 	var polygon := _make_polygon_points(_square_xz_polygon())
 	var s := _make_settings(ClipPointsByPolygonSettings.ePlane.XZ, true)
 	var node := _run([d, polygon], s)
 	assert_str(node.err).is_empty()
 	var out := _output(node)
 	assert_object(out).is_not_null()
-	var pos = out.getVector3Container(FlowData.AttrPosition)
+	var pos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(pos.size()).is_equal(2)
 	var color_stream = out.findStream("color")
 	assert_object(color_stream).is_not_null()

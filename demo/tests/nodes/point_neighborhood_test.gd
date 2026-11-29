@@ -1,19 +1,19 @@
 # point_neighborhood_test.gd
 class_name PointNeighborhoodTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const PointNeighborhoodNode = preload("res://addons/flow_nodes_editor/nodes/point_neighborhood.gd")
-const PointNeighborhoodSettings = preload("res://addons/flow_nodes_editor/nodes/point_neighborhood_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const PointNeighborhoodNode = preload("res://addons/pcgodot/nodes/point_neighborhood.gd")
+const PointNeighborhoodSettings = preload("res://addons/pcgodot/nodes/point_neighborhood_settings.gd")
 
-func _make_point_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_point_data_with_density(positions: PackedVector3Array, densities: PackedFloat32Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
-	d.registerStream("density", densities, FlowDataScript.DataType.Float)
+func _make_point_data_with_density(positions: PackedVector3Array, densities: PackedFloat32Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
+	d.registerStream("density", densities, LoomDataScript.DataType.Float)
 	return d
 
 func _run(inputs: Array, settings) -> PointNeighborhoodNode:
@@ -21,15 +21,15 @@ func _run(inputs: Array, settings) -> PointNeighborhoodNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null

@@ -4,29 +4,29 @@
 # parenting under it through spawn_parent_attribute, cleanup semantics.
 class_name CreateTargetNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const CreateTargetNode = preload("res://addons/flow_nodes_editor/nodes/create_target_node.gd")
-const CreateTargetSettings = preload("res://addons/flow_nodes_editor/nodes/create_target_node_settings.gd")
-const SpawnNodesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd")
-const SpawnNodesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd")
+const CreateTargetNode = preload("res://addons/pcgodot/nodes/create_target_node.gd")
+const CreateTargetSettings = preload("res://addons/pcgodot/nodes/create_target_node_settings.gd")
+const SpawnNodesNode = preload("res://addons/pcgodot/nodes/spawn_nodes.gd")
+const SpawnNodesSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
 
 var _scene_root : Node3D
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
 	# A scene root that owns the component, so spawned content has a scene owner.
 	_scene_root = auto_free(Node3D.new())
 	_scene_root.name = "Level"
 	add_child(_scene_root)
-	_owner = FlowGraphNode3D.new()
+	_owner = LoomGraphNode3D.new()
 	_owner.name = "SpawnOwner"
 	_owner.generate_on_ready = false
 	_scene_root.add_child(_owner)
 	_owner.owner = _scene_root
 
-func _make(configure : Callable = Callable()) -> FlowNodeBase:
+func _make(configure : Callable = Callable()) -> LoomNodeBase:
 	var s = CreateTargetSettings.new()
 	s.node_name = "Props"
 	if configure.is_valid():
@@ -55,9 +55,9 @@ func test_creates_named_container_with_groups_and_meta() -> void:
 func test_unconnected_output_is_an_attribute_set_with_the_reference() -> void:
 	var node = _make()
 	S.run(node, null, _owner)
-	var out : FlowData.Data = S.out(node)
+	var out : LoomData.Data = S.out(node)
 	var c = _containers()[0]
-	assert_int(out.kind).is_equal(FlowData.Kind.AttrSet)
+	assert_int(out.kind).is_equal(LoomData.Kind.AttrSet)
 	assert_int(out.size()).is_equal(1)
 	assert_object(out.first("target")).is_same(c)
 	assert_object(out.get_data_attr("target")).is_same(c)
@@ -67,7 +67,7 @@ func test_connected_input_passes_through_with_a_data_attribute() -> void:
 	var input := S.points(3)
 	input.tags = PackedStringArray(["keep"])
 	S.run(node, input, _owner)
-	var out : FlowData.Data = S.out(node)
+	var out : LoomData.Data = S.out(node)
 	assert_object(out).is_not_same(input)
 	assert_int(out.size()).is_equal(3)
 	assert_array(Array(out.tags)).is_equal(["keep"])
@@ -111,7 +111,7 @@ func test_owner_less_reports_error_and_passes_input_through() -> void:
 	assert_object(S.out(node)).is_same(input)
 
 func test_spawners_parent_under_the_container_and_cleanup_frees_everything() -> void:
-	var graph : FlowGraphResource = TestGraph.new() \
+	var graph : LoomGraphResource = TestGraph.new() \
 		.node("grid", "grid", { "x": 3, "y": 1, "z": 1 }) \
 		.node("target", "create_target_node", { "node_name": "Lights", "groups": PackedStringArray(["lights"]) }) \
 		.node("spawn", "spawn_nodes", { "node_class": "OmniLight3D", "spawn_parent_attribute": "@data.target" }) \

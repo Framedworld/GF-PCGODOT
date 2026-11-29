@@ -1,5 +1,5 @@
 # spawn_pool_test.gd
-# FlowSpawnPool (reuse_instances, off by default): spawned MultiMeshInstance3Ds,
+# LoomSpawnPool (reuse_instances, off by default): spawned MultiMeshInstance3Ds,
 # scene roots, nodes and spline segments are reused across regenerations of the
 # same component and node. Instance ids stay stable when counts match; excess
 # instances are removed, missing ones created, and a mesh/material/scene change
@@ -7,20 +7,20 @@
 # ids, legacy metas, transient_output) are preserved.
 class_name SpawnPoolTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
-const SpawnScenesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_scenes.gd")
-const SpawnScenesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_scenes_settings.gd")
-const SpawnMeshesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_meshes.gd")
-const SpawnMeshesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_meshes_settings.gd")
-const SpawnNodesNode = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd")
-const SpawnNodesSettings = preload("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd")
+const SpawnScenesNode = preload("res://addons/pcgodot/nodes/spawn_scenes.gd")
+const SpawnScenesSettings = preload("res://addons/pcgodot/nodes/spawn_scenes_settings.gd")
+const SpawnMeshesNode = preload("res://addons/pcgodot/nodes/spawn_meshes.gd")
+const SpawnMeshesSettings = preload("res://addons/pcgodot/nodes/spawn_meshes_settings.gd")
+const SpawnNodesNode = preload("res://addons/pcgodot/nodes/spawn_nodes.gd")
+const SpawnNodesSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "SpawnOwner"
 	_owner.generate_on_ready = false
 	add_child(_owner)
@@ -33,7 +33,7 @@ func _scene(root_name : String) -> PackedScene:
 	root.free()
 	return packed
 
-func _scenes_node(scene : PackedScene, reuse := true) -> FlowNodeBase:
+func _scenes_node(scene : PackedScene, reuse := true) -> LoomNodeBase:
 	var s = SpawnScenesSettings.new()
 	s.scene = scene
 	s.reuse_instances = reuse
@@ -42,7 +42,7 @@ func _scenes_node(scene : PackedScene, reuse := true) -> FlowNodeBase:
 	node.settings = s
 	return auto_free(node)
 
-func _meshes_node(mesh : Mesh, reuse := true) -> FlowNodeBase:
+func _meshes_node(mesh : Mesh, reuse := true) -> LoomNodeBase:
 	var s = SpawnMeshesSettings.new()
 	s.mesh = mesh
 	s.use_vertex_colors = false
@@ -52,9 +52,9 @@ func _meshes_node(mesh : Mesh, reuse := true) -> FlowNodeBase:
 	node.settings = s
 	return auto_free(node)
 
-func _shifted(n : int, dx : float) -> FlowData.Data:
+func _shifted(n : int, dx : float) -> LoomData.Data:
 	var d := S.points(n)
-	var pos : PackedVector3Array = d.getContainerChecked(str(FlowData.AttrPosition), FlowData.DataType.Vector)
+	var pos : PackedVector3Array = d.getContainerChecked(str(LoomData.AttrPosition), LoomData.DataType.Vector)
 	for i in range(n):
 		pos[i] += Vector3(dx, 0, 0)
 	return d
@@ -72,7 +72,7 @@ func test_pool_is_off_by_default() -> void:
 	for id in S.ids(S.spawned(_owner)):
 		assert_bool(first.has(id)).is_false()
 	for child in S.spawned(_owner):
-		assert_bool(child.has_meta(FlowSpawnPool.KEY_META)).is_false()
+		assert_bool(child.has_meta(LoomSpawnPool.KEY_META)).is_false()
 
 func test_scene_roots_keep_their_instance_ids_when_counts_match() -> void:
 	var node = _scenes_node(_scene("Crate"))
@@ -144,7 +144,7 @@ func test_stale_component_content_is_reused_and_reclaimed() -> void:
 	var saved = scene.instantiate()
 	saved.name = "Scene_0000"
 	saved.set_meta("flow_owner", { "component": 0, "node": "scenes" })
-	saved.set_meta(FlowSpawnPool.KEY_META, "scene|" + FlowSpawnPool.resource_key(scene))
+	saved.set_meta(LoomSpawnPool.KEY_META, "scene|" + LoomSpawnPool.resource_key(scene))
 	_owner.add_child(saved)
 	var legacy := Node3D.new()
 	legacy.set_meta("flow_owner", "scenes")
@@ -161,7 +161,7 @@ func test_reused_nodes_follow_transient_output() -> void:
 	var root := Node3D.new()
 	root.name = "Level"
 	add_child(root)
-	var comp := FlowGraphNode3D.new()
+	var comp := LoomGraphNode3D.new()
 	comp.name = "Comp"
 	comp.generate_on_ready = false
 	root.add_child(comp)
@@ -224,9 +224,9 @@ func test_variant_groups_reuse_by_mesh_and_drop_the_unused_one() -> void:
 
 func test_entry_material_change_creates_fresh_and_collision_is_rebuilt_on_reuse() -> void:
 	var e := S.entry(BoxMesh.new())
-	e.collision_mode = FlowMeshSpawnEntry.eCollisionMode.BoxFromBounds
+	e.collision_mode = LoomMeshSpawnEntry.eCollisionMode.BoxFromBounds
 	var node = _meshes_node(null)
-	node.settings.mesh_entries = [e] as Array[FlowMeshSpawnEntry]
+	node.settings.mesh_entries = [e] as Array[LoomMeshSpawnEntry]
 	S.run(node, S.points(2), _owner)
 	var mmi = S.spawned(_owner, MultiMeshInstance3D)[0]
 	S.run(node, S.points(6), _owner)
@@ -266,7 +266,7 @@ func test_spawned_nodes_are_reused_per_class() -> void:
 # --- through a component ----------------------------------------------------------
 
 func test_component_generate_twice_reuses_and_regenerate_recreates() -> void:
-	var graph : FlowGraphResource = TestGraph.new() \
+	var graph : LoomGraphResource = TestGraph.new() \
 		.node("grid", "grid", { "x": 2, "y": 1, "z": 2 }) \
 		.node("spawn", "spawn_meshes", { "use_vertex_colors": false, "reuse_instances": true }) \
 		.link("grid", 0, "spawn", 0) \

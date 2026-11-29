@@ -7,16 +7,16 @@
 # byte-identical outputs and the same logged messages.
 class_name DifferenceLazyListsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
-const NodeScript = preload("res://addons/flow_nodes_editor/nodes/difference.gd")
+const NodeScript = preload("res://addons/pcgodot/nodes/difference.gd")
 const ReferenceScript = preload("res://tests/nodes/support/difference_reference.gd")
-const SettingsScript = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
+const SettingsScript = preload("res://addons/pcgodot/nodes/difference_settings.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
-static func _cloud(n : int, seed_value : int, with_bounds : bool, extra : String) -> FlowData.Data:
+static func _cloud(n : int, seed_value : int, with_bounds : bool, extra : String) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var positions := []
@@ -72,8 +72,8 @@ func test_every_operation_and_source_matches_the_reference() -> void:
 
 func test_empty_and_degenerate_inputs_match_the_reference() -> void:
 	var a := _cloud(10, 3, false, "a_id")
-	var empty := FlowDataScript.Data.new()
-	var no_size := FlowDataScript.Data.new()
+	var empty := LoomDataScript.Data.new()
+	var no_size := LoomDataScript.Data.new()
 	no_size.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), T.Vector)
 	var bad_size := _cloud(4, 4, false, "x")
 	bad_size.streams["size"] = { "container": PackedVector3Array([Vector3.ONE, Vector3.ONE]), "name": "size", "data_type": T.Vector }

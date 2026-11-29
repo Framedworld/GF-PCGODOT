@@ -5,13 +5,13 @@
 # bulk, and a spawner inside a loop body kept only the last iteration.
 class_name R4SpawnSessionTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "SessionOwner"
 	_owner.generate_on_ready = false
 	add_child(_owner)
@@ -23,7 +23,7 @@ func _live_content(parent : Node) -> Array:
 			out.append(c)
 	return out
 
-func _two_bulk_graph(template : String, settings : Dictionary) -> FlowGraphResource:
+func _two_bulk_graph(template : String, settings : Dictionary) -> LoomGraphResource:
 	return TestGraph.new() \
 		.node("g1", "grid", {"x": 2, "y": 1, "z": 1}) \
 		.node("g2", "grid", {"x": 3, "y": 1, "z": 1, "origin": Vector3(0, 0, 5)}) \
@@ -32,10 +32,10 @@ func _two_bulk_graph(template : String, settings : Dictionary) -> FlowGraphResou
 		.link("g2", 0, "spawn", 0) \
 		.build()
 
-func _loop_graph(iterations : int) -> FlowGraphResource:
-	var body : FlowGraphResource = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+func _loop_graph(iterations : int) -> LoomGraphResource:
+	var body : LoomGraphResource = TestGraph.new() \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("spawn", "spawn_nodes", {"node_class": "Node3D"}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "spawn", 0) \
@@ -121,9 +121,9 @@ func test_direct_element_runs_still_clear_between_runs() -> void:
 	# An element run twice by hand (no executor session) keeps today's
 	# behaviour: the second run replaces the first.
 	var S = load("res://tests/spawn/spawn_test_support.gd")
-	var node = load("res://addons/flow_nodes_editor/nodes/spawn_nodes.gd").new()
+	var node = load("res://addons/pcgodot/nodes/spawn_nodes.gd").new()
 	node.name = "spawn"
-	var s = load("res://addons/flow_nodes_editor/nodes/spawn_nodes_settings.gd").new()
+	var s = load("res://addons/pcgodot/nodes/spawn_nodes_settings.gd").new()
 	s.node_class = "Node3D"
 	node.settings = s
 	S.run(node, S.points(3), _owner)

@@ -1,4 +1,15 @@
+# Editor settings for the PCGODOT repository.
 root = true
 
 [*]
 charset = utf-8
+end_of_line = lf
+
+[*.{gd,gdshader,tscn,tres}]
+indent_style = tab
+
+[*.{cpp,h}]
+indent_style = tab
+
+[*.{yml,yaml,md,py}]
+indent_style = space

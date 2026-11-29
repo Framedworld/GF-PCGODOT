@@ -5,32 +5,32 @@
 # Points, projection_mode = Physics, use_bounding_shape = false, ...).
 class_name SpatialLegacyPathsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spatial/support/spatial_test_support.gd")
 
-const SurfaceSamplerNode = preload("res://addons/flow_nodes_editor/nodes/surface_sampler.gd")
-const SurfaceSamplerSettings = preload("res://addons/flow_nodes_editor/nodes/surface_sampler_settings.gd")
-const VolumeSamplerNode = preload("res://addons/flow_nodes_editor/nodes/volume_sampler.gd")
-const VolumeSamplerSettings = preload("res://addons/flow_nodes_editor/nodes/volume_sampler_settings.gd")
-const SampleSplineNode = preload("res://addons/flow_nodes_editor/nodes/sample_spline.gd")
-const SampleSplineSettings = preload("res://addons/flow_nodes_editor/nodes/sample_spline_settings.gd")
-const CSFSplineNode = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_spline.gd")
-const CSFSplineSettings = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_spline_settings.gd")
-const CSFPolygonNode = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_polygon.gd")
-const CSFPolygonSettings = preload("res://addons/flow_nodes_editor/nodes/create_surface_from_polygon_settings.gd")
-const ProjectionNode = preload("res://addons/flow_nodes_editor/nodes/projection.gd")
-const ProjectionSettings = preload("res://addons/flow_nodes_editor/nodes/projection_settings.gd")
-const DifferenceNode = preload("res://addons/flow_nodes_editor/nodes/difference.gd")
-const DifferenceSettings = preload("res://addons/flow_nodes_editor/nodes/difference_settings.gd")
-const FilterByTypeNode = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_type.gd")
-const FilterByTypeSettings = preload("res://addons/flow_nodes_editor/nodes/filter_data_by_type_settings.gd")
-const MakeBoundsNode = preload("res://addons/flow_nodes_editor/nodes/make_bounds.gd")
-const MakeBoundsSettings = preload("res://addons/flow_nodes_editor/nodes/make_bounds_settings.gd")
+const SurfaceSamplerNode = preload("res://addons/pcgodot/nodes/surface_sampler.gd")
+const SurfaceSamplerSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
+const VolumeSamplerNode = preload("res://addons/pcgodot/nodes/volume_sampler.gd")
+const VolumeSamplerSettings = preload("res://addons/pcgodot/nodes/volume_sampler_settings.gd")
+const SampleSplineNode = preload("res://addons/pcgodot/nodes/sample_spline.gd")
+const SampleSplineSettings = preload("res://addons/pcgodot/nodes/sample_spline_settings.gd")
+const CSFSplineNode = preload("res://addons/pcgodot/nodes/create_surface_from_spline.gd")
+const CSFSplineSettings = preload("res://addons/pcgodot/nodes/create_surface_from_spline_settings.gd")
+const CSFPolygonNode = preload("res://addons/pcgodot/nodes/create_surface_from_polygon.gd")
+const CSFPolygonSettings = preload("res://addons/pcgodot/nodes/create_surface_from_polygon_settings.gd")
+const ProjectionNode = preload("res://addons/pcgodot/nodes/projection.gd")
+const ProjectionSettings = preload("res://addons/pcgodot/nodes/projection_settings.gd")
+const DifferenceNode = preload("res://addons/pcgodot/nodes/difference.gd")
+const DifferenceSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
+const FilterByTypeNode = preload("res://addons/pcgodot/nodes/filter_data_by_type.gd")
+const FilterByTypeSettings = preload("res://addons/pcgodot/nodes/filter_data_by_type_settings.gd")
+const MakeBoundsNode = preload("res://addons/pcgodot/nodes/make_bounds.gd")
+const MakeBoundsSettings = preload("res://addons/pcgodot/nodes/make_bounds_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	add_child(_owner)
 
 ## Runs the frozen legacy node and the current node on fresh inputs and settings
@@ -44,9 +44,9 @@ func _assert_same(legacy_name : String, current_script, make_settings : Callable
 	S.release(legacy_node)
 	S.release(current_node)
 
-func _pts() -> FlowData.Data:
+func _pts() -> LoomData.Data:
 	var d := S.points([Vector3(0, 0, 0), Vector3(3, 1, -2), Vector3(-4, 0, 5)], [Vector3(4, 1, 4), Vector3(2, 2, 2), Vector3(6, 1, 3)])
-	var rot := d.getVector3Container(FlowData.AttrRotation)
+	var rot := d.getVector3Container(LoomData.AttrRotation)
 	rot[1] = Vector3(0, 45, 0)
 	return d
 
@@ -57,9 +57,9 @@ func _path(curve : Curve3D, at : Vector3 = Vector3.ZERO) -> Path3D:
 	_owner.add_child(p)
 	return p
 
-func _node_stream(nodes : Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("node", nodes, FlowData.DataType.NodePath)
+func _node_stream(nodes : Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("node", nodes, LoomData.DataType.NodePath)
 	return d
 
 # The comparator itself must catch a one-bit difference, or every test below is vacuous.
@@ -67,13 +67,13 @@ func test_comparator_detects_differences() -> void:
 	var a := _pts()
 	assert_bool(S.same_data(a, _pts())).is_true()
 	var b := _pts()
-	b.getVector3Container(FlowData.AttrPosition)[2] = Vector3(-4, 0, 5.0000005)
+	b.getVector3Container(LoomData.AttrPosition)[2] = Vector3(-4, 0, 5.0000005)
 	assert_bool(S.same_data(a, b)).is_false()
 	var c := _pts()
 	c.tags = PackedStringArray(["t"])
 	assert_bool(S.same_data(a, c)).is_false()
 	var d := _pts()
-	d.shape = FlowBoxVolume.new()
+	d.shape = LoomBoxVolume.new()
 	assert_bool(S.same_data(a, d)).is_false()
 
 # --- surface_sampler ---------------------------------------------------------------
@@ -98,10 +98,10 @@ func test_surface_sampler_mesh_node_stream_and_edges() -> void:
 	_owner.add_child(b)
 	var nodes := [a, b]
 	_assert_same("surface_sampler", SurfaceSamplerNode, func(): return SurfaceSamplerSettings.new(), func():
-		var d := FlowDataScript.Data.new()
-		d.registerStream("node", nodes, FlowData.DataType.NodeMesh)
+		var d := LoomDataScript.Data.new()
+		d.registerStream("node", nodes, LoomData.DataType.NodeMesh)
 		return [d], 0, "mesh nodes")
-	_assert_same("surface_sampler", SurfaceSamplerNode, func(): return SurfaceSamplerSettings.new(), func(): return [FlowDataScript.Data.new()], 0, "empty")
+	_assert_same("surface_sampler", SurfaceSamplerNode, func(): return SurfaceSamplerSettings.new(), func(): return [LoomDataScript.Data.new()], 0, "empty")
 	_assert_same("surface_sampler", SurfaceSamplerNode, func(): return SurfaceSamplerSettings.new(), func(): return [S.points([])], 0, "zero points")
 
 # --- volume_sampler ----------------------------------------------------------------
@@ -158,7 +158,7 @@ func test_create_surface_from_spline_points_mode() -> void:
 func test_create_surface_from_polygon_points_mode() -> void:
 	var make := func():
 		var d := S.points([Vector3(0, 0, 0), Vector3(4, 0, 0), Vector3(4, 0, 4), Vector3(0, 0, 4), Vector3(10, 0, 0), Vector3(12, 0, 0), Vector3(11, 0, 2)])
-		d.registerStream("grp", PackedInt32Array([0, 0, 0, 0, 1, 1, 1]), FlowData.DataType.Int)
+		d.registerStream("grp", PackedInt32Array([0, 0, 0, 0, 1, 1, 1]), LoomData.DataType.Int)
 		return [d]
 	for v in [{}, {"group_attribute": "grp"}, {"plane": 2, "legacy_scale_from_extent": true}]:
 		_assert_same("create_surface_from_polygon", CSFPolygonNode, func():
@@ -193,7 +193,7 @@ func test_projection_physics_mode() -> void:
 func test_difference_points_all_ops_and_density_functions() -> void:
 	var make := func():
 		var a := S.points([Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(5, 0, 0), Vector3(9, 0, 0)])
-		a.registerStream(FlowData.AttrDensity, PackedFloat32Array([1.0, 0.5, 0.8, 1.0]), FlowData.DataType.Float)
+		a.registerStream(LoomData.AttrDensity, PackedFloat32Array([1.0, 0.5, 0.8, 1.0]), LoomData.DataType.Float)
 		var b := S.points([Vector3(0.4, 0, 0), Vector3(5.2, 0, 0.3)], [Vector3(1, 1, 1), Vector3(2, 2, 2)])
 		return [a, b]
 	for op in range(5):
@@ -203,11 +203,11 @@ func test_difference_points_all_ops_and_density_functions() -> void:
 				s.operation = op
 				s.density_function = fn
 				return s, make, 0, "op %d fn %d" % [op, fn])
-	_assert_same("difference", DifferenceNode, func(): return DifferenceSettings.new(), func(): return [FlowDataScript.Data.new(), S.points([Vector3.ZERO])], 0, "empty A")
+	_assert_same("difference", DifferenceNode, func(): return DifferenceSettings.new(), func(): return [LoomDataScript.Data.new(), S.points([Vector3.ZERO])], 0, "empty A")
 	_assert_same("difference", DifferenceNode, func():
 		var s = DifferenceSettings.new()
 		s.operation = DifferenceSettings.eOperation.Union
-		return s, func(): return [S.points([Vector3.ZERO]), FlowDataScript.Data.new()], 0, "empty B")
+		return s, func(): return [S.points([Vector3.ZERO]), LoomDataScript.Data.new()], 0, "empty B")
 
 # --- filter_data_by_type ----------------------------------------------------------------
 
@@ -216,14 +216,14 @@ func test_filter_data_by_type_legacy_classification() -> void:
 		func(): return [_pts()],
 		func(): return [_node_stream([NodePath("A")])],
 		func():
-			var d := FlowDataScript.Data.new()
-			d.registerStream("x", PackedFloat32Array([1, 2]), FlowData.DataType.Float)
+			var d := LoomDataScript.Data.new()
+			d.registerStream("x", PackedFloat32Array([1, 2]), LoomData.DataType.Float)
 			return [d],
-		func(): return [FlowDataScript.Data.new()],
+		func(): return [LoomDataScript.Data.new()],
 		func():
-			var d := FlowDataScript.Data.new()
-			d.kind = FlowData.Kind.Spline
-			d.registerStream("x", PackedFloat32Array([1]), FlowData.DataType.Float)
+			var d := LoomDataScript.Data.new()
+			d.kind = LoomData.Kind.Spline
+			d.registerStream("x", PackedFloat32Array([1]), LoomData.DataType.Float)
 			return [d],
 	]
 	for target in range(3):

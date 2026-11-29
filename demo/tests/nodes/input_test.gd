@@ -1,44 +1,44 @@
 # input_test.gd
 class_name InputTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const InputNode = preload("res://addons/flow_nodes_editor/nodes/input.gd")
-const InputSettings = preload("res://addons/flow_nodes_editor/nodes/input_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const InputNode = preload("res://addons/pcgodot/nodes/input.gd")
+const InputSettings = preload("res://addons/pcgodot/nodes/input_settings.gd")
 
-func _make_graph_with_float_param(param_name: String, default_val: float) -> FlowGraphResource:
-	var graph := FlowGraphResource.new()
-	var param := GraphInputParameter.new()
+func _make_graph_with_float_param(param_name: String, default_val: float) -> LoomGraphResource:
+	var graph := LoomGraphResource.new()
+	var param := LoomGraphParameter.new()
 	param.name = param_name
-	param.data_type = FlowData.DataType.Float
+	param.data_type = LoomData.DataType.Float
 	param.cte_float = default_val
 	graph.in_params = [param]
 	return graph
 
-func _make_graph_with_int_param(param_name: String, default_val: int) -> FlowGraphResource:
-	var graph := FlowGraphResource.new()
-	var param := GraphInputParameter.new()
+func _make_graph_with_int_param(param_name: String, default_val: int) -> LoomGraphResource:
+	var graph := LoomGraphResource.new()
+	var param := LoomGraphParameter.new()
 	param.name = param_name
-	param.data_type = FlowData.DataType.Int
+	param.data_type = LoomData.DataType.Int
 	param.cte_int = default_val
 	graph.in_params = [param]
 	return graph
 
-func _make_graph_with_vector_param(param_name: String, default_val: Vector3) -> FlowGraphResource:
-	var graph := FlowGraphResource.new()
-	var param := GraphInputParameter.new()
+func _make_graph_with_vector_param(param_name: String, default_val: Vector3) -> LoomGraphResource:
+	var graph := LoomGraphResource.new()
+	var param := LoomGraphParameter.new()
 	param.name = param_name
-	param.data_type = FlowData.DataType.Vector
+	param.data_type = LoomData.DataType.Vector
 	param.cte_vector = default_val
 	graph.in_params = [param]
 	return graph
 
-func _run(s: InputNodeSettings, graph: FlowGraphResource, args: Dictionary = {}) -> InputNode:
+func _run(s: InputNodeSettings, graph: LoomGraphResource, args: Dictionary = {}) -> InputNode:
 	var node := InputNode.new()
 	node.name = "test_input_node"
 	node.settings = s
 	node.inputs = []
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	ctx.graph = graph
 	for key in args:
@@ -48,7 +48,7 @@ func _run(s: InputNodeSettings, graph: FlowGraphResource, args: Dictionary = {})
 	dummy.free()
 	return node
 
-func _output(node: InputNode) -> FlowData.Data:
+func _output(node: InputNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -59,7 +59,7 @@ func _output(node: InputNode) -> FlowData.Data:
 func test_float_default_value() -> void:
 	var s := InputSettings.new()
 	s.name = "my_float"
-	s.data_type = FlowData.DataType.Float
+	s.data_type = LoomData.DataType.Float
 	var graph = _make_graph_with_float_param("my_float", 3.14)
 	var node = _run(s, graph)
 	assert_str(node.err).is_empty()
@@ -72,7 +72,7 @@ func test_float_default_value() -> void:
 func test_int_default_value() -> void:
 	var s := InputSettings.new()
 	s.name = "my_int"
-	s.data_type = FlowData.DataType.Int
+	s.data_type = LoomData.DataType.Int
 	var graph = _make_graph_with_int_param("my_int", 42)
 	var node = _run(s, graph)
 	assert_str(node.err).is_empty()
@@ -85,7 +85,7 @@ func test_int_default_value() -> void:
 func test_vector_default_value() -> void:
 	var s := InputSettings.new()
 	s.name = "my_vec"
-	s.data_type = FlowData.DataType.Vector
+	s.data_type = LoomData.DataType.Vector
 	var graph = _make_graph_with_vector_param("my_vec", Vector3(1.0, 2.0, 3.0))
 	var node = _run(s, graph)
 	assert_str(node.err).is_empty()
@@ -98,7 +98,7 @@ func test_vector_default_value() -> void:
 func test_float_overridden_by_args() -> void:
 	var s := InputSettings.new()
 	s.name = "speed"
-	s.data_type = FlowData.DataType.Float
+	s.data_type = LoomData.DataType.Float
 	var graph = _make_graph_with_float_param("speed", 1.0)
 	var node = _run(s, graph, {"speed": 9.5})
 	assert_str(node.err).is_empty()
@@ -111,10 +111,10 @@ func test_float_overridden_by_args() -> void:
 func test_float_overridden_by_flowdata_args() -> void:
 	var s := InputSettings.new()
 	s.name = "density"
-	s.data_type = FlowData.DataType.Float
+	s.data_type = LoomData.DataType.Float
 	var graph = _make_graph_with_float_param("density", 0.0)
-	var arg_data := FlowDataScript.Data.new()
-	arg_data.registerStream("density", PackedFloat32Array([0.25, 0.5, 0.75]), FlowData.DataType.Float)
+	var arg_data := LoomDataScript.Data.new()
+	arg_data.registerStream("density", PackedFloat32Array([0.25, 0.5, 0.75]), LoomData.DataType.Float)
 	var node = _run(s, graph, {"density": arg_data})
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -126,13 +126,13 @@ func test_float_overridden_by_flowdata_args() -> void:
 func test_error_no_graph() -> void:
 	var s := InputSettings.new()
 	s.name = "val"
-	s.data_type = FlowData.DataType.Float
+	s.data_type = LoomData.DataType.Float
 	var node := InputNode.new()
 	node.name = "test_input_node"
 	node.settings = s
 	node.inputs = []
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -142,15 +142,15 @@ func test_error_no_graph() -> void:
 func test_error_empty_in_params() -> void:
 	var s := InputSettings.new()
 	s.name = "val"
-	s.data_type = FlowData.DataType.Float
-	var graph := FlowGraphResource.new()
+	s.data_type = LoomData.DataType.Float
+	var graph := LoomGraphResource.new()
 	var node = _run(s, graph)
 	assert_str(node.err).is_not_empty()
 
 func test_error_param_name_not_found() -> void:
 	var s := InputSettings.new()
 	s.name = "nonexistent"
-	s.data_type = FlowData.DataType.Float
+	s.data_type = LoomData.DataType.Float
 	var graph = _make_graph_with_float_param("other_param", 0.0)
 	var node = _run(s, graph)
 	assert_str(node.err).is_not_empty()
@@ -158,15 +158,15 @@ func test_error_param_name_not_found() -> void:
 func test_multiple_params_output_correct_stream() -> void:
 	var s := InputSettings.new()
 	s.name = "beta"
-	s.data_type = FlowData.DataType.Float
-	var graph := FlowGraphResource.new()
-	var param_a := GraphInputParameter.new()
+	s.data_type = LoomData.DataType.Float
+	var graph := LoomGraphResource.new()
+	var param_a := LoomGraphParameter.new()
 	param_a.name = "alpha"
-	param_a.data_type = FlowData.DataType.Float
+	param_a.data_type = LoomData.DataType.Float
 	param_a.cte_float = 1.0
-	var param_b := GraphInputParameter.new()
+	var param_b := LoomGraphParameter.new()
 	param_b.name = "beta"
-	param_b.data_type = FlowData.DataType.Float
+	param_b.data_type = LoomData.DataType.Float
 	param_b.cte_float = 2.0
 	graph.in_params = [param_a, param_b]
 	var node = _run(s, graph)

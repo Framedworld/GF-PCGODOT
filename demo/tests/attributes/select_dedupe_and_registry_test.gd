@@ -3,12 +3,12 @@
 # WP4a node template resolves, instantiates and declares valid metadata.
 class_name SelectDedupeRegistryTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
-const SelectNode = preload("res://addons/flow_nodes_editor/nodes/attribute_select.gd")
-const SelectSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_select_settings.gd")
-const DedupeNode = preload("res://addons/flow_nodes_editor/nodes/attribute_remove_duplicates.gd")
-const DedupeSettings = preload("res://addons/flow_nodes_editor/nodes/attribute_remove_duplicates_settings.gd")
+const SelectNode = preload("res://addons/pcgodot/nodes/attribute_select.gd")
+const SelectSettings = preload("res://addons/pcgodot/nodes/attribute_select_settings.gd")
+const DedupeNode = preload("res://addons/pcgodot/nodes/attribute_remove_duplicates.gd")
+const DedupeSettings = preload("res://addons/pcgodot/nodes/attribute_remove_duplicates_settings.gd")
 
 const NEW_TEMPLATES := [
 	"attribute_cast", "make_transform_attribute", "break_transform_attribute", "copy_attribute",
@@ -16,9 +16,9 @@ const NEW_TEMPLATES := [
 	"vector_op", "transform_op", "trig_op", "attribute_select", "attribute_remove_duplicates",
 ]
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
-func _pts() -> FlowData.Data:
+func _pts() -> LoomData.Data:
 	return H.data({
 		"position": [PackedVector3Array([Vector3(0, 5, 0), Vector3(1, 9, 0), Vector3(2, 1, 0), Vector3(3, 9, 0)]), D.Vector],
 		"h": [PackedFloat64Array([5, 9, 1, 9]), D.Double],
@@ -67,7 +67,7 @@ func test_remove_duplicates_keeps_first() -> void:
 	assert_int(H.exec(DedupeNode, s, [_pts()]).out.size()).is_equal(4)
 
 func test_remove_duplicates_on_transforms() -> void:
-	var xf = FlowDataScript.Data.newContainerOfType(D.Transform)
+	var xf = LoomDataScript.Data.newContainerOfType(D.Transform)
 	xf.append(Transform3D.IDENTITY)
 	xf.append(Transform3D(Basis.IDENTITY, Vector3.ONE))
 	xf.append(Transform3D.IDENTITY)
@@ -78,7 +78,7 @@ func test_remove_duplicates_on_transforms() -> void:
 
 func test_every_new_template_resolves_and_has_valid_meta() -> void:
 	for template in NEW_TEMPLATES:
-		var path := FlowNodeRegistry.get_node_script_path(template)
+		var path := LoomNodeRegistry.get_node_script_path(template)
 		assert_str(path).override_failure_message("template %s" % template).is_not_empty()
 		var script = load(path)
 		assert_object(script).is_not_null()
@@ -91,7 +91,7 @@ func test_every_new_template_resolves_and_has_valid_meta() -> void:
 		assert_str(meta.get("category", "")).is_not_empty()
 		assert_bool(meta.get("aliases", []).size() >= 1).is_true()
 		var settings = meta.settings.new()
-		assert_bool(settings is NodeSettings).is_true()
+		assert_bool(settings is LoomNodeSettings).is_true()
 		node.settings = settings
 		assert_that(node.getTitle()).is_not_null()	# must not crash
 		H.dispose(node)

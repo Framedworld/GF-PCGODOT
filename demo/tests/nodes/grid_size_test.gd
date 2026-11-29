@@ -1,12 +1,12 @@
 # grid_size_test.gd
 class_name GridSizeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const GridSizeNode = preload("res://addons/flow_nodes_editor/nodes/grid_size.gd")
-const GridSizeSettings = preload("res://addons/flow_nodes_editor/nodes/grid_size_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const GridSizeNode = preload("res://addons/pcgodot/nodes/grid_size.gd")
+const GridSizeSettings = preload("res://addons/pcgodot/nodes/grid_size_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> Dictionary:
 	node.name = "test_grid_size"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return { "node": node, "ctx": ctx }
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -42,7 +42,7 @@ func test_passthrough_no_input_produces_empty_data() -> void:
 
 func test_passthrough_float_stream_unchanged() -> void:
 	var s = GridSizeSettings.new()
-	var in_data = _make_data("pts", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("pts", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	var result = _run([in_data], s)
 	var node = result["node"]
 	assert_str(node.err).is_empty()
@@ -54,7 +54,7 @@ func test_passthrough_float_stream_unchanged() -> void:
 
 func test_passthrough_vector_stream_unchanged() -> void:
 	var s = GridSizeSettings.new()
-	var in_data = _make_data("pos", PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("pos", PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), LoomDataScript.DataType.Vector)
 	var result = _run([in_data], s)
 	var node = result["node"]
 	assert_str(node.err).is_empty()
@@ -117,10 +117,10 @@ func test_no_settings_defaults_cell_size_to_one() -> void:
 
 func test_passthrough_preserves_multiple_streams() -> void:
 	var s = GridSizeSettings.new()
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("pos", PackedVector3Array([Vector3(0, 0, 0)]), FlowDataScript.DataType.Vector)
-	in_data.registerStream("density", PackedFloat32Array([0.5]), FlowDataScript.DataType.Float)
-	in_data.registerStream("idx", PackedInt32Array([7]), FlowDataScript.DataType.Int)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("pos", PackedVector3Array([Vector3(0, 0, 0)]), LoomDataScript.DataType.Vector)
+	in_data.registerStream("density", PackedFloat32Array([0.5]), LoomDataScript.DataType.Float)
+	in_data.registerStream("idx", PackedInt32Array([7]), LoomDataScript.DataType.Int)
 	var result = _run([in_data], s)
 	var node = result["node"]
 	assert_str(node.err).is_empty()

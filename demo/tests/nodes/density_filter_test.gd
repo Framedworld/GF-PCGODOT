@@ -1,32 +1,32 @@
 # density_filter_test.gd
 class_name DensityFilterTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
-const DensityFilterNode = preload("res://addons/flow_nodes_editor/nodes/density_filter.gd")
-const DensityFilterSettings = preload("res://addons/flow_nodes_editor/nodes/density_filter_settings.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const DensityFilterNode = preload("res://addons/pcgodot/nodes/density_filter.gd")
+const DensityFilterSettings = preload("res://addons/pcgodot/nodes/density_filter_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _make_data_with_density(densities: PackedFloat32Array) -> FlowData.Data:
-	return _make_data("density", densities, FlowDataScript.DataType.Float)
+func _make_data_with_density(densities: PackedFloat32Array) -> LoomData.Data:
+	return _make_data("density", densities, LoomDataScript.DataType.Float)
 
 func _run(inputs: Array, settings) -> DensityFilterNode:
 	var node = DensityFilterNode.new()
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output_at(node, bulk_idx: int, slot_idx: int) -> FlowData.Data:
+func _output_at(node, bulk_idx: int, slot_idx: int) -> LoomData.Data:
 	if node.generated_bulks.size() <= bulk_idx:
 		return null
 	var bulk = node.generated_bulks[bulk_idx]
@@ -34,10 +34,10 @@ func _output_at(node, bulk_idx: int, slot_idx: int) -> FlowData.Data:
 		return null
 	return bulk[slot_idx]
 
-func _in_filter(node) -> FlowData.Data:
+func _in_filter(node) -> LoomData.Data:
 	return _output_at(node, node.num_generated_bulks - 1, 0)
 
-func _outside_filter(node) -> FlowData.Data:
+func _outside_filter(node) -> LoomData.Data:
 	return _output_at(node, node.num_generated_bulks - 1, 1)
 
 func test_basic_filter_splits_inside_and_outside() -> void:
@@ -63,9 +63,9 @@ func test_missing_density_stream_defaults_to_one() -> void:
 	var s = DensityFilterSettings.new()
 	s.lower_bound = 0.5
 	s.upper_bound = 1.0
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var positions := PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)])
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var inside = _in_filter(node)
@@ -94,7 +94,7 @@ func test_empty_input_produces_empty_outputs() -> void:
 	var s = DensityFilterSettings.new()
 	s.lower_bound = 0.5
 	s.upper_bound = 1.0
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var inside = _in_filter(node)
@@ -176,9 +176,9 @@ func test_additional_streams_preserved_on_filtered_output() -> void:
 	var s = DensityFilterSettings.new()
 	s.lower_bound = 0.5
 	s.upper_bound = 1.0
-	var d := FlowDataScript.Data.new()
-	d.registerStream("density", PackedFloat32Array([0.2, 0.7, 0.9]), FlowDataScript.DataType.Float)
-	d.registerStream("position", PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0)]), FlowDataScript.DataType.Vector)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("density", PackedFloat32Array([0.2, 0.7, 0.9]), LoomDataScript.DataType.Float)
+	d.registerStream("position", PackedVector3Array([Vector3(0,0,0), Vector3(1,0,0), Vector3(2,0,0)]), LoomDataScript.DataType.Vector)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var inside = _in_filter(node)

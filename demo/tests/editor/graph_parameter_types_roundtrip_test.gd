@@ -1,36 +1,36 @@
 # graph_parameter_types_roundtrip_test.gd
 # WP7: a graph parameter of each extended type (Vector2, Vector4, Quaternion,
 # Transform, Int64, Double, plus Color) is saved to a .tres, reloaded, and fed
-# through a FlowGraphNode3D component, by its default value and by a raw
+# through a LoomGraphNode3D component, by its default value and by a raw
 # runtime value in `args`. The editor dock previews the same values.
 class_name GraphParameterTypesRoundtripTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/flow_nodes_editor/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SAVE_PATH := "user://wp7_graph_parameter_types_roundtrip.tres"
 
 ## name -> [type, default value, runtime value]
 static func cases() -> Dictionary:
 	return {
-		"p_vector2": [FlowData.DataType.Vector2, Vector2(1.5, -2.0), Vector2(3, 4)],
-		"p_vector4": [FlowData.DataType.Vector4, Vector4(1, 2, 3, 4), Vector4(-1, 0, 1, 2)],
-		"p_quat": [FlowData.DataType.Quaternion, Quaternion(Vector3.UP, 0.75), Quaternion(Vector3.RIGHT, 0.25)],
-		"p_transform": [FlowData.DataType.Transform, Transform3D(Basis(Vector3.UP, 0.5).scaled(Vector3(1, 2, 3)), Vector3(4, 5, 6)), Transform3D(Basis.IDENTITY, Vector3(-1, -2, -3))],
-		"p_int64": [FlowData.DataType.Int64, (1 << 40) + 3, -(1 << 41)],
-		"p_double": [FlowData.DataType.Double, 0.1 + 1e-12, 1.0 / 3.0],
-		"p_color": [FlowData.DataType.Color, Color(0.25, 0.5, 0.75, 1.0), Color(1, 0, 0, 0.5)],
+		"p_vector2": [LoomData.DataType.Vector2, Vector2(1.5, -2.0), Vector2(3, 4)],
+		"p_vector4": [LoomData.DataType.Vector4, Vector4(1, 2, 3, 4), Vector4(-1, 0, 1, 2)],
+		"p_quat": [LoomData.DataType.Quaternion, Quaternion(Vector3.UP, 0.75), Quaternion(Vector3.RIGHT, 0.25)],
+		"p_transform": [LoomData.DataType.Transform, Transform3D(Basis(Vector3.UP, 0.5).scaled(Vector3(1, 2, 3)), Vector3(4, 5, 6)), Transform3D(Basis.IDENTITY, Vector3(-1, -2, -3))],
+		"p_int64": [LoomData.DataType.Int64, (1 << 40) + 3, -(1 << 41)],
+		"p_double": [LoomData.DataType.Double, 0.1 + 1e-12, 1.0 / 3.0],
+		"p_color": [LoomData.DataType.Color, Color(0.25, 0.5, 0.75, 1.0), Color(1, 0, 0, 0.5)],
 	}
 
-static func _build_graph() -> FlowGraphResource:
-	var graph := FlowGraphResource.new()
-	var params : Array[GraphInputParameter] = []
+static func _build_graph() -> LoomGraphResource:
+	var graph := LoomGraphResource.new()
+	var params : Array[LoomGraphParameter] = []
 	var nodes := []
 	var links := []
 	var c := cases()
 	for name in c:
-		var p := GraphInputParameter.new()
+		var p := LoomGraphParameter.new()
 		p.name = name
 		p.data_type = c[name][0]
-		p.set(GraphInputParameter.value_property_name(p.data_type), c[name][1])
+		p.set(LoomGraphParameter.value_property_name(p.data_type), c[name][1])
 		params.append(p)
 		nodes.append({ "name": StringName("in_" + name), "template": "input", "settings": { "name": name, "data_type": p.data_type }, "position": Vector2.ZERO, "args_port": {}, "show_disconnected_inputs": false })
 		nodes.append({ "name": StringName("out_" + name), "template": "output", "settings": { "name": name }, "position": Vector2(300, 0), "args_port": {}, "show_disconnected_inputs": false })
@@ -41,24 +41,24 @@ static func _build_graph() -> FlowGraphResource:
 
 static func _stored(value, t: int):
 	# What a stream of type t holds for `value`.
-	if t == FlowData.DataType.Quaternion:
-		return FlowData.quatToVec4(value)
+	if t == LoomData.DataType.Quaternion:
+		return LoomData.quatToVec4(value)
 	return value
 
 func _assert_value(actual, expected, t: int, what: String) -> void:
 	match t:
-		FlowData.DataType.Quaternion, FlowData.DataType.Vector4, FlowData.DataType.Vector2, FlowData.DataType.Color:
+		LoomData.DataType.Quaternion, LoomData.DataType.Vector4, LoomData.DataType.Vector2, LoomData.DataType.Color:
 			assert_bool(actual.is_equal_approx(expected)).override_failure_message("%s: %s != %s" % [what, actual, expected]).is_true()
-		FlowData.DataType.Transform:
+		LoomData.DataType.Transform:
 			assert_bool((actual as Transform3D).is_equal_approx(expected)).override_failure_message("%s: %s != %s" % [what, actual, expected]).is_true()
-		FlowData.DataType.Double:
+		LoomData.DataType.Double:
 			# Godot writes doubles with 17 significant digits but its text
 			# parser may land one ulp away; far below single precision.
 			assert_bool(absf(float(actual) - float(expected)) <= 1e-15).override_failure_message("%s: %.17f != %.17f" % [what, actual, expected]).is_true()
 		_:
 			assert_that(actual).override_failure_message("%s: %s != %s" % [what, actual, expected]).is_equal(expected)
 
-func _saved_and_reloaded() -> FlowGraphResource:
+func _saved_and_reloaded() -> LoomGraphResource:
 	var err := ResourceSaver.save(_build_graph(), SAVE_PATH)
 	assert_int(err).is_equal(OK)
 	var loaded = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
@@ -87,7 +87,7 @@ func test_parameters_survive_a_save_and_reload() -> void:
 
 
 func test_component_feeds_defaults_through_the_graph() -> void:
-	var host := FlowGraphNode3D.new()
+	var host := LoomGraphNode3D.new()
 	host.generate_on_ready = false
 	add_child(host)
 	host.graph = _saved_and_reloaded()
@@ -95,7 +95,7 @@ func test_component_feeds_defaults_through_the_graph() -> void:
 	var c := cases()
 	for name in c:
 		var t : int = c[name][0]
-		var d : FlowData.Data = outputs.get(name)
+		var d : LoomData.Data = outputs.get(name)
 		assert_object(d).override_failure_message("no output %s" % name).is_not_null()
 		var s = d.findStream(name)
 		assert_int(s.data_type).override_failure_message("type of " + name).is_equal(t)
@@ -105,7 +105,7 @@ func test_component_feeds_defaults_through_the_graph() -> void:
 
 
 func test_component_feeds_raw_runtime_values_through_the_graph() -> void:
-	var host := FlowGraphNode3D.new()
+	var host := LoomGraphNode3D.new()
 	host.generate_on_ready = false
 	add_child(host)
 	host.graph = _saved_and_reloaded()
@@ -132,11 +132,11 @@ func test_component_feeds_raw_runtime_values_through_the_graph() -> void:
 ## The dock's evaluation path (input.gd reads the owner's args) shows the
 ## same values as the component.
 func test_editor_dock_previews_component_args() -> void:
-	var editor : Control = load("res://addons/flow_nodes_editor/flow_editor.tscn").instantiate()
+	var editor : Control = load("res://addons/pcgodot/flow_editor.tscn").instantiate()
 	add_child(editor)
 	editor.set_process(false)
 	await get_tree().process_frame
-	var host := FlowGraphNode3D.new()
+	var host := LoomGraphNode3D.new()
 	host.generate_on_ready = false
 	add_child(host)
 	var graph := _saved_and_reloaded()
@@ -150,7 +150,7 @@ func test_editor_dock_previews_component_args() -> void:
 	editor.current_resource = graph
 	editor.resource_owner = host
 	editor.scanAvailableNodesIfNeeded()
-	FlowNodeIO.loadFromResource(editor)
+	LoomNodeIO.loadFromResource(editor)
 	editor.ctx.graph = graph
 	editor.ctx.owner = host
 	editor.ctx.gedit_nodes_by_name = editor.gedit_nodes_by_name
@@ -159,7 +159,7 @@ func test_editor_dock_previews_component_args() -> void:
 	for name in c:
 		var t : int = c[name][0]
 		var widget = editor.gedit_nodes_by_name[StringName("in_" + name)]
-		var d : FlowData.Data = widget.get_bulk_output(0, 0)
+		var d : LoomData.Data = widget.get_bulk_output(0, 0)
 		assert_object(d).override_failure_message("no dock output for %s" % name).is_not_null()
 		var s = d.findStream(name)
 		assert_int(s.data_type).is_equal(t)
