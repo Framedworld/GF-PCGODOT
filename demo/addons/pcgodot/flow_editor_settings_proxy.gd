@@ -1,6 +1,6 @@
 @tool
 extends Resource
-class_name FlowEditorSettingsProxy
+class_name LoomEditorSettingsProxy
 
 const SETTINGS: Array[Dictionary] = [
 	{"property": "auto_generate", "label": "Auto Generate"},
@@ -54,7 +54,7 @@ func sync_from_editor(flow_editor: Object) -> void:
 	auto_generate = bool(flow_editor.auto_regen)
 	color_nodes = bool(flow_editor.color_nodes)
 	native_graph_grid = bool(flow_editor.use_native_graph_grid)
-	node_translation = FlowI18n.is_node_translation_enabled()
+	node_translation = LoomI18n.is_node_translation_enabled()
 	hide_inspector_title = bool(flow_editor.hide_inspector_title)
 	hide_resource_builtin_rows = bool(flow_editor.hide_resource_builtin_rows)
 	track_external_edits = bool(flow_editor.track_external_edits)
@@ -72,8 +72,8 @@ func has_flow_editor_setting_property(property_name: String) -> bool:
 func get_flow_editor_setting_label(property_name: String) -> String:
 	for setting in SETTINGS:
 		if property_name == str(setting.property):
-			return FlowI18n.t(str(setting.label))
-	return FlowI18n.t(property_name.capitalize())
+			return LoomI18n.t(str(setting.label))
+	return LoomI18n.t(property_name.capitalize())
 
 func _call_editor_toggle(method_name: StringName, value: bool) -> void:
 	if _syncing or editor == null or not is_instance_valid(editor):

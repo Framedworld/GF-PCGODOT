@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -129,8 +129,8 @@ func _coerce_weights( container, attr_name : String ):
 	setError( "Weight attribute '%s' must be a numeric (Float/Int) stream" % attr_name )
 	return null
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 	#in_data.dump( "Select.Input")
@@ -155,19 +155,19 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if weights == null:
 			return
 
-	var point_seeds = in_data.getContainerChecked( FlowData.AttrSeed, FlowData.DataType.Int )
+	var point_seeds = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
 	var has_point_seeds : bool = point_seeds != null and point_seeds.size() == in_size
 
 	# No seed stream: synthesize per-point seeds from position so selection is
 	# deterministic and order-independent (UE $Seed parity) rather than relying on
 	# a global RNG whose result depends on point order/count.
 	if not has_point_seeds:
-		var positions = in_data.getVector3Container( FlowData.AttrPosition )
+		var positions = in_data.getVector3Container( LoomData.AttrPosition )
 		if positions != null and positions.size() == in_size:
 			var synth := PackedInt32Array()
 			synth.resize( in_size )
 			for i in in_size:
-				synth[i] = FlowData.point_seed( positions[i], effective_seed() )
+				synth[i] = LoomData.point_seed( positions[i], effective_seed() )
 			point_seeds = synth
 			has_point_seeds = true
 

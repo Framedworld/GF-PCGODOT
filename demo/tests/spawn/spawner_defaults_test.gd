@@ -6,7 +6,7 @@
 # engine defaults for every property the spawner did not set before.
 class_name SpawnerDefaultsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const SpawnScenesNode = preload("res://addons/pcgodot/nodes/spawn_scenes.gd")
 const SpawnScenesSettings = preload("res://addons/pcgodot/nodes/spawn_scenes_settings.gd")
@@ -16,10 +16,10 @@ const SpawnNodesNode = preload("res://addons/pcgodot/nodes/spawn_nodes.gd")
 const SpawnNodesSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
 const ApplyOnActorSettings = preload("res://addons/pcgodot/nodes/apply_on_actor_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "SpawnOwner"
 	add_child(_owner)
 

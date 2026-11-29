@@ -1,10 +1,10 @@
 @tool
-class_name FlowAccel
+class_name LoomAccel
 extends RefCounted
 ## Entry point for the spatial queries and sort orders the nodes need.
 ##
-## Each function hands back the native object (PcgPointIndex, PcgBoxIndex,
-## PcgSort) when the PCGODOT native library is loaded, and the GDScript
+## Each function hands back the native object (LoomPointIndex, LoomBoxIndex,
+## LoomSort) when the PCGODOT native library is loaded, and the GDScript
 ## implementation in this folder when it is not. Both give the same answers, so
 ## a graph produces the same output with or without the library; the native
 ## path is only faster.
@@ -18,13 +18,13 @@ static var force_script := false
 
 ## True when calls are served by the native library.
 static func is_native() -> bool:
-	return not force_script and ClassDB.class_exists(&"PcgPointIndex")
+	return not force_script and ClassDB.class_exists(&"LoomPointIndex")
 
 ## Nearest-point index: build(points), size(), nearest(position),
 ## nearest_many(positions). Ties go to the lowest point index.
 static func point_index():
 	if is_native():
-		return ClassDB.instantiate(&"PcgPointIndex")
+		return ClassDB.instantiate(&"LoomPointIndex")
 	return ScriptPointIndex.new()
 
 ## Box-overlap index: clear(), size(), insert(centers, sizes),
@@ -32,7 +32,7 @@ static func point_index():
 ## return_rejected). Sizes are full sizes; touching boxes overlap.
 static func box_index():
 	if is_native():
-		return ClassDB.instantiate(&"PcgBoxIndex")
+		return ClassDB.instantiate(&"LoomBoxIndex")
 	return ScriptBoxIndex.new()
 
 ## The permutation that sorts a PackedFloat32Array, PackedInt32Array or
@@ -43,15 +43,15 @@ static func sort_order(values) -> PackedInt32Array:
 	match typeof(values):
 		TYPE_PACKED_FLOAT32_ARRAY:
 			if native:
-				return ClassDB.class_call_static(&"PcgSort", &"order_floats", values)
+				return ClassDB.class_call_static(&"LoomSort", &"order_floats", values)
 			return _script_order(values, true)
 		TYPE_PACKED_INT32_ARRAY:
 			if native:
-				return ClassDB.class_call_static(&"PcgSort", &"order_ints", values)
+				return ClassDB.class_call_static(&"LoomSort", &"order_ints", values)
 			return _script_order(values, false)
 		TYPE_PACKED_STRING_ARRAY:
 			if native:
-				return ClassDB.class_call_static(&"PcgSort", &"order_strings", values)
+				return ClassDB.class_call_static(&"LoomSort", &"order_strings", values)
 			return _script_order(values, false)
 	return PackedInt32Array()
 

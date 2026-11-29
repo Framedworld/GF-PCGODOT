@@ -7,15 +7,15 @@
 # raw container bytes, tags, data attributes) and the same error text.
 class_name ExpressionFastPathTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/expression.gd")
 const ReferenceScript = preload("res://tests/nodes/support/expression_reference.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/expression_settings.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
-static func _make_input(n : int) -> FlowData.Data:
+static func _make_input(n : int) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
 	var positions := []
@@ -37,7 +37,7 @@ static func _make_input(n : int) -> FlowData.Data:
 		names.append("n%d" % i)
 		wide.append(rng.randf() * 1.0e10)
 		big.append(int(i) * 3000000000)
-	d.registerStream(FlowDataScript.AttrDensity, dens, T.Float)
+	d.registerStream(LoomDataScript.AttrDensity, dens, T.Float)
 	d.registerStream("id", ids, T.Int)
 	d.registerStream("flag", flags, T.Bool)
 	d.registerStream("tint", cols, T.Color)
@@ -57,7 +57,7 @@ static func _settings(expression : String, out_name : String, expose_arrays := f
 	return s
 
 static func _bytes(data) -> PackedByteArray:
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		return var_to_bytes(str(data))
 	var out := PackedByteArray()
 	for stream_name in data.streams:

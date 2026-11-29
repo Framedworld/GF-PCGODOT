@@ -1,11 +1,11 @@
 @tool
 extends Control
-class_name FlowEditor
+class_name LoomEditor
 
 # This is the main container of the DataFlow Graph Editor
 
-var current_resource: FlowGraphResource
-var resource_owner : FlowGraphNode3D
+var current_resource: LoomGraphResource
+var resource_owner : LoomGraphNode3D
 var ctx := _new_preview_context()
 var regen_pending := false
 var regen_running := false
@@ -19,27 +19,27 @@ var use_native_graph_grid := true
 
 @onready var gedit : GraphEdit = %GraphEdit
 @onready var data_inspector : Control = %InlineDataInspector
-@onready var info : Label = %FlowStatusLabel
+@onready var info : Label = %LoomStatusLabel
 @onready var open_graph_button: Button = $VBoxContainer/TabBarPanel/TabBarRow/ButtonOpenGraph
 @onready var tab_bar: TabBar = $VBoxContainer/TabBarPanel/TabBarRow/TabBar
 @onready var expand_graph_button: Button = $VBoxContainer/TabBarPanel/TabBarRow/ButtonExpandGraph
 @onready var toolbar_hbox: HBoxContainer = $VBoxContainer/ScrollContainer/HBoxContainer
 @onready var analyze_panel: Control = %InlineAnalyzePanel
 
-var _chrome_refs: FlowEditorChrome.Refs
+var _chrome_refs: LoomEditorChrome.Refs
 
 var inspected_node : Node
 var native_inspector_target: Object
-var editor_settings_proxy: FlowEditorSettingsProxy
+var editor_settings_proxy: LoomEditorSettingsProxy
 var retired_graph_frame_counter := 0
 var internal_inspector_floating_mode := false
 var make_inspector_visible : Callable
-var search_add_node_popup: SearchAddNodePopup
+var search_add_node_popup: LoomAddNodePopup
 
 # This is the default graph-node instantiated, the script contains the logic
 ## Widget used for every node unless the node's element provides widget_script().
 const NODE_WIDGET_SCRIPT := preload("res://addons/pcgodot/executor/flow_node_widget.gd")
-const directory_path := FlowNodeRegistry.DEFAULT_NODE_DIRECTORY
+const directory_path := LoomNodeRegistry.DEFAULT_NODE_DIRECTORY
 const FAST_GRAPH_LOAD_NODE_THRESHOLD := 24
 const EDITOR_SETTING_AUTO_REGEN := "addons/pcgodot/auto_generate"
 const EDITOR_SETTING_NATIVE_GRAPH_GRID := "addons/pcgodot/use_native_graph_grid"
@@ -112,7 +112,7 @@ var unsaved_close_dialog: ConfirmationDialog
 var unsaved_close_discard_button: Button
 var pending_unsaved_close_tab_index: int = -1
 var save_dialog_closes_tab_index: int = -1
-var current_analyzed_node: FlowNodeWidget
+var current_analyzed_node: LoomNodeWidget
 var last_graph_open_dir := "res://graphs"
 var graph_loading_overlay: PanelContainer
 var graph_loading_label: Label
@@ -159,7 +159,7 @@ func _is_direct_resource_save_path(path: String) -> bool:
 	return true
 
 
-func _get_direct_save_path_for_resource(resource: FlowGraphResource) -> String:
+func _get_direct_save_path_for_resource(resource: LoomGraphResource) -> String:
 	if not is_instance_valid(resource):
 		return ""
 	var path := String(resource.resource_path)
@@ -168,7 +168,7 @@ func _get_direct_save_path_for_resource(resource: FlowGraphResource) -> String:
 	return path
 
 
-func _mark_resource_tab_saved(saved_resource: FlowGraphResource) -> void:
+func _mark_resource_tab_saved(saved_resource: LoomGraphResource) -> void:
 	if not is_instance_valid(saved_resource):
 		return
 	for i in range(open_tabs.size()):
@@ -188,7 +188,7 @@ func _is_pristine_untitled_tab(index: int) -> bool:
 		return false
 	if _is_tab_dirty(index):
 		return false
-	var tab_res := open_tabs[index].resource as FlowGraphResource
+	var tab_res := open_tabs[index].resource as LoomGraphResource
 	if not is_instance_valid(tab_res) or tab_res.resource_path != "":
 		return false
 	if open_tabs[index].owner != null:
@@ -200,7 +200,7 @@ func _is_pristine_untitled_tab(index: int) -> bool:
 	return frames.is_empty()
 
 
-func _close_pristine_untitled_tabs(keep_resource: FlowGraphResource) -> void:
+func _close_pristine_untitled_tabs(keep_resource: LoomGraphResource) -> void:
 	if keep_resource == null:
 		return
 	for index in range(open_tabs.size() - 1, -1, -1):
@@ -236,11 +236,11 @@ func _close_tab_at_index(index: int) -> void:
 		active_tab_index -= 1
 
 
-func ensureCurrentResource() -> FlowGraphResource:
+func ensureCurrentResource() -> LoomGraphResource:
 	if current_resource:
 		return current_resource
 
-	var new_resource := FlowGraphResource.new()
+	var new_resource := LoomGraphResource.new()
 	new_resource.resource_name = "Untitled"
 	setResourceToEdit(new_resource, null)
 	return current_resource
@@ -456,7 +456,7 @@ func find_debug_world_node() -> Node3D:
 			return node3d
 	return null
 
-func _is_same_graph_resource(a: FlowGraphResource, b: FlowGraphResource) -> bool:
+func _is_same_graph_resource(a: LoomGraphResource, b: LoomGraphResource) -> bool:
 	if a == b:
 		return true
 	if a == null or b == null:
@@ -466,10 +466,10 @@ func _is_same_graph_resource(a: FlowGraphResource, b: FlowGraphResource) -> bool
 	return not a_path.is_empty() and a_path == b_path
 
 ## The editor's single evaluation context. Marked as a preview, so an owner-less
-## graph (opened on its own, not from a FlowGraphNode3D) stays quiet about
-## missing inputs; see FlowNodeBase.is_ownerless_preview.
-static func _new_preview_context() -> FlowData.EvaluationContext:
-	var preview_ctx := FlowData.EvaluationContext.new()
+## graph (opened on its own, not from a LoomGraphNode3D) stays quiet about
+## missing inputs; see LoomNodeBase.is_ownerless_preview.
+static func _new_preview_context() -> LoomData.EvaluationContext:
+	var preview_ctx := LoomData.EvaluationContext.new()
 	preview_ctx.preview = true
 	return preview_ctx
 
@@ -482,7 +482,7 @@ func _refresh_active_graph_context() -> void:
 	markAllNodesAsDirty()
 	queueForcedRegen()
 
-func setResourceToEdit( new_resource : FlowGraphResource, new_resource_owner : FlowGraphNode3D ):
+func setResourceToEdit( new_resource : LoomGraphResource, new_resource_owner : LoomGraphNode3D ):
 	if new_resource == null:
 		# Selection cleared or scene changed. We save the current active resource,
 		# but keep the open tabs intact for editing convenience.
@@ -556,7 +556,7 @@ func _switch_to_tab(index: int, new_owner = null):
 	_clear_ui_nodes()
 
 	scanAvailableNodesIfNeeded()
-	FlowNodeIO.loadFromResource( self )
+	LoomNodeIO.loadFromResource( self )
 	repair_graph_integrity()
 
 	ctx.graph = current_resource
@@ -605,13 +605,13 @@ func _update_tab_titles():
 		return
 	for i in range(open_tabs.size()):
 		var tab_res = open_tabs[i].resource
-		var tab_title = FlowI18n.t("Untitled")
+		var tab_title = LoomI18n.t("Untitled")
 		if is_instance_valid(tab_res) and tab_res.resource_path != "":
 			tab_title = tab_res.resource_path.get_file()
 		elif open_tabs[i].owner:
 			tab_title = open_tabs[i].owner.name
 		elif is_instance_valid(tab_res) and tab_res.resource_path == "":
-			tab_title = FlowI18n.t("Untitled / Unsaved")
+			tab_title = LoomI18n.t("Untitled / Unsaved")
 		if _is_tab_dirty(i):
 			tab_title = "* " + tab_title
 		tab_bar.set_tab_title(i, tab_title)
@@ -660,7 +660,7 @@ func _ensure_unsaved_close_dialog() -> void:
 	unsaved_close_dialog = null
 	unsaved_close_discard_button = null
 	unsaved_close_dialog = ConfirmationDialog.new()
-	unsaved_close_dialog.title = FlowI18n.t("Unsaved Resource")
+	unsaved_close_dialog.title = LoomI18n.t("Unsaved Resource")
 	unsaved_close_discard_button = unsaved_close_dialog.add_button(
 		_editor_translate("Don't Save"),
 		DisplayServer.get_swap_cancel_ok(),
@@ -695,14 +695,14 @@ func _show_unsaved_close_warning(index: int) -> void:
 	_ensure_unsaved_close_dialog()
 	_apply_unsaved_close_dialog_translations()
 	pending_unsaved_close_tab_index = index
-	var title := FlowI18n.t("Untitled / Unsaved")
-	var tab_res := open_tabs[index].resource as FlowGraphResource
+	var title := LoomI18n.t("Untitled / Unsaved")
+	var tab_res := open_tabs[index].resource as LoomGraphResource
 	if is_instance_valid(tab_res) and tab_res.resource_path != "":
 		title = tab_res.resource_path.get_file()
 	elif open_tabs[index].owner:
 		title = String(open_tabs[index].owner.name)
 	unsaved_close_dialog.dialog_text = (
-		FlowI18n.t("Save the graph before closing it:")
+		LoomI18n.t("Save the graph before closing it:")
 		+ "\n"
 		+ title
 		+ "\n\n"
@@ -740,7 +740,7 @@ func _begin_save_and_close_tab(index: int) -> void:
 		return
 	if index != active_tab_index:
 		_switch_to_tab(index)
-	var tab_res := open_tabs[index].resource as FlowGraphResource
+	var tab_res := open_tabs[index].resource as LoomGraphResource
 	if not is_instance_valid(tab_res):
 		_close_tab_at_index(index)
 		return
@@ -772,7 +772,7 @@ func _open_graph_file_with_loading(path: String) -> void:
 	await get_tree().process_frame
 	_set_graph_loading_progress("Loading Resource...", 18.0)
 	var res = ResourceLoader.load(path, "Resource", ResourceLoader.CACHE_MODE_REPLACE)
-	if res is FlowGraphResource:
+	if res is LoomGraphResource:
 		last_graph_open_dir = path.get_base_dir()
 		await _set_resource_to_edit_with_loading(res, null)
 		_set_graph_loading_progress("Graph Loaded", 100.0)
@@ -780,10 +780,10 @@ func _open_graph_file_with_loading(path: String) -> void:
 		_hide_graph_loading()
 	else:
 		_hide_graph_loading()
-		update_status_bar(FlowI18n.t("Selected resource is not a FlowGraphResource"))
-		push_error("Selected resource is not a FlowGraphResource!")
+		update_status_bar(LoomI18n.t("Selected resource is not a LoomGraphResource"))
+		push_error("Selected resource is not a LoomGraphResource!")
 
-func _set_resource_to_edit_with_loading(new_resource: FlowGraphResource, new_resource_owner: FlowGraphNode3D) -> void:
+func _set_resource_to_edit_with_loading(new_resource: LoomGraphResource, new_resource_owner: LoomGraphNode3D) -> void:
 	if new_resource == null:
 		if current_resource:
 			_set_graph_loading_progress("Saving Current Graph...", 24.0)
@@ -858,9 +858,9 @@ func _switch_to_tab_with_loading(index: int, new_owner = null) -> void:
 
 	var use_fast_graph_load := _should_use_fast_graph_load(current_resource)
 	if use_fast_graph_load:
-		FlowNodeIO.loadFromResource(self)
+		LoomNodeIO.loadFromResource(self)
 	else:
-		await FlowNodeIO.loadFromResourceWithProgress(self, Callable(self, "_set_graph_loading_progress"))
+		await LoomNodeIO.loadFromResourceWithProgress(self, Callable(self, "_set_graph_loading_progress"))
 
 	_set_graph_loading_progress("Finalizing Graph...", 96.0)
 	repair_graph_integrity()
@@ -968,10 +968,10 @@ func _set_graph_loading_progress(message: String, value: float) -> void:
 	graph_loading_overlay.move_to_front()
 	_update_graph_loading_animation(0.0)
 
-func _should_use_fast_graph_load(resource: FlowGraphResource) -> bool:
+func _should_use_fast_graph_load(resource: LoomGraphResource) -> bool:
 	return _count_graph_nodes(resource) <= FAST_GRAPH_LOAD_NODE_THRESHOLD
 
-func _count_graph_nodes(resource: FlowGraphResource) -> int:
+func _count_graph_nodes(resource: LoomGraphResource) -> int:
 	if resource == null or resource.data == null or resource.data.is_empty():
 		return 0
 	var nodes = resource.data.get("nodes", null)
@@ -1000,7 +1000,7 @@ func _update_graph_loading_animation(delta: float) -> void:
 		speed = maxf(18.0, absf(graph_loading_target_value - graph_loading_display_value) * 6.0)
 	graph_loading_display_value = move_toward(graph_loading_display_value, target, speed * delta)
 	graph_loading_bar.value = graph_loading_display_value
-	graph_loading_label.text = "%s  %d%%" % [FlowI18n.t(graph_loading_message), int(round(graph_loading_display_value))]
+	graph_loading_label.text = "%s  %d%%" % [LoomI18n.t(graph_loading_message), int(round(graph_loading_display_value))]
 	_update_graph_loading_sweep(delta)
 
 func _update_graph_loading_sweep(delta: float) -> void:
@@ -1021,25 +1021,25 @@ func _update_graph_loading_sweep(delta: float) -> void:
 	graph_loading_sweep_offset = fposmod(graph_loading_sweep_offset + maxf(bar_size.x * 0.85, 180.0) * delta, fill_width + sweep_width)
 	graph_loading_sweep.position = Vector2(graph_loading_sweep_offset - sweep_width, 0.0)
 
-## Reloads a FlowGraphResource from disk if it has a valid path, bypassing cache.
+## Reloads a LoomGraphResource from disk if it has a valid path, bypassing cache.
 ## Returns the refreshed resource, or the original if it has no path (unsaved)
 ## or is a sub-resource embedded in a scene ("<scene>::<id>"): such a path has
 ## no file of its own (ResourceLoader.exists accepts it while the scene is
 ## cached, but load() fails), and the scene owns its state.
-func _reload_resource_from_disk(res: FlowGraphResource) -> FlowGraphResource:
+func _reload_resource_from_disk(res: LoomGraphResource) -> LoomGraphResource:
 	if res == null or res.resource_path == "" or not _is_direct_resource_save_path(res.resource_path):
 		return res
 	if not ResourceLoader.exists(res.resource_path):
 		return res
 	var fresh = ResourceLoader.load(res.resource_path, "Resource", ResourceLoader.CACHE_MODE_REPLACE)
-	if fresh is FlowGraphResource:
+	if fresh is LoomGraphResource:
 		return fresh
 	return res
 
 func _sync_open_tabs_from_disk() -> bool:
 	var active_tab_changed := false
 	for i in range(open_tabs.size()):
-		var tab_res: FlowGraphResource = open_tabs[i].resource
+		var tab_res: LoomGraphResource = open_tabs[i].resource
 		if tab_res == null or tab_res.resource_path == "":
 			continue
 		var refreshed := _reload_resource_from_disk(tab_res)
@@ -1086,7 +1086,7 @@ func _on_filesystem_changed():
 							push_warning("Skipping reload of %s: script failed to compile or cannot be instantiated" % meta.full_res_path)
 							continue
 					var instance = loaded_class.new()
-					var flow_node = instance as FlowNodeBase
+					var flow_node = instance as LoomNodeBase
 					if flow_node:
 						var new_meta = flow_node.getMeta()
 						new_meta.factory = loaded_class
@@ -1101,7 +1101,7 @@ func _on_filesystem_changed():
 		# Rebuild the UI from the fresh resource
 		_clear_ui_nodes()
 		scanAvailableNodes(true)
-		FlowNodeIO.loadFromResource(self)
+		LoomNodeIO.loadFromResource(self)
 		ctx.graph = current_resource
 		ctx.owner = resource_owner
 		ctx.gedit_nodes_by_name = get_element_map()
@@ -1112,10 +1112,10 @@ func _on_filesystem_changed():
 		print("[DataFlow] Auto-reloaded graph from disk: %s" % current_resource.resource_path)
 	elif scripts_changed:
 		# Reloaded node scripts may declare different meta_node traits.
-		FlowNodeTraits.clear_cache()
+		LoomNodeTraits.clear_cache()
 		# Surgical hot-swap: update metadata on existing nodes and trigger regen
 		for child in gedit.get_children():
-			var node = child as FlowNodeWidget
+			var node = child as LoomNodeWidget
 			if node and node_types.has(node.node_template):
 				# Re-bind a fresh element of the reloaded script and copy new metadata
 				node.rebind_script(node_types[node.node_template].factory)
@@ -1130,7 +1130,7 @@ func _on_filesystem_changed():
 
 
 func saveResource():
-	FlowNodeIO.saveToResource( self )
+	LoomNodeIO.saveToResource( self )
 	save_pending = false
 	save_pending_delay = 0.0
 
@@ -1151,7 +1151,7 @@ func _save_current_resource_to_path(path: String) -> bool:
 		save_pending_delay = 0.0
 		_mark_resource_tab_saved(saved_resource)
 		_update_tab_titles()
-		update_status_bar(FlowI18n.t("Saved Resource: %s") % save_path.get_file())
+		update_status_bar(LoomI18n.t("Saved Resource: %s") % save_path.get_file())
 		print("[DataFlow] Saved graph: %s" % save_path)
 		return true
 	var save_error := "Save failed (%s): %s" % [save_path, error_string(err)]
@@ -1185,7 +1185,7 @@ func _save_current_resource_via_scene() -> bool:
 		var scene_name := scene_root.name
 		if scene_root.scene_file_path != "":
 			scene_name = scene_root.scene_file_path.get_file()
-		update_status_bar(FlowI18n.t("Saved Scene: %s") % scene_name)
+		update_status_bar(LoomI18n.t("Saved Scene: %s") % scene_name)
 		print("[DataFlow] Saved graph via scene: %s" % scene_name)
 		return true
 	var save_error := "Save scene failed: %s" % error_string(save_err)
@@ -1194,7 +1194,7 @@ func _save_current_resource_via_scene() -> bool:
 	return false
 
 func _process(delta: float) -> void:
-	if node_registry_version != FlowNodeRegistry.get_version():
+	if node_registry_version != LoomNodeRegistry.get_version():
 		_on_node_registry_changed()
 	_update_graph_loading_animation(delta)
 	if not current_resource:
@@ -1292,9 +1292,9 @@ func registerNodeType(node_type_name: String, file_name: String, base_directory:
 			push_error("Script %s failed to compile or cannot be instantiated" % full_res_path)
 			return
 	var instance = loaded_class.new()
-	var flow_node := instance as FlowNodeBase
+	var flow_node := instance as LoomNodeBase
 	if not flow_node:
-		push_warning("Skipping non-FlowNode script %s" % full_res_path)
+		push_warning("Skipping non-PCG-node script %s" % full_res_path)
 		if instance is Object and not (instance is RefCounted):
 			instance.free()
 		return
@@ -1328,12 +1328,12 @@ func ensureNodeTypeRegistered(node_template: String) -> bool:
 	elif node_template.begins_with("output_"):
 		registerNodeType(node_template, "output.gd")
 	else:
-		var script_path := FlowNodeRegistry.get_node_script_path(node_template)
+		var script_path := LoomNodeRegistry.get_node_script_path(node_template)
 		if not script_path.is_empty():
 			registerNodeType(node_template, script_path.get_file(), script_path.get_base_dir())
 	return node_types.has(node_template)
 
-func normalizeDynamicNodeTemplate(node: FlowNodeWidget) -> void:
+func normalizeDynamicNodeTemplate(node: LoomNodeWidget) -> void:
 	if node == null or node.settings == null or not ("name" in node.settings):
 		return
 	var param_name := str(node.settings.name)
@@ -1350,19 +1350,19 @@ func normalizeDynamicNodeTemplate(node: FlowNodeWidget) -> void:
 	node.node_template = canonical_template
 
 func scanAvailableNodesIfNeeded(force: bool = false) -> void:
-	var registry_version := FlowNodeRegistry.get_version()
+	var registry_version := LoomNodeRegistry.get_version()
 	if not force and node_registry_version == registry_version and not node_types.is_empty():
 		_register_graph_dynamic_node_types()
 		return
 	scanAvailableNodes()
 
 func scanAvailableNodes(force: bool = false):
-	if not force and not node_types.is_empty() and node_registry_version == FlowNodeRegistry.get_version():
+	if not force and not node_types.is_empty() and node_registry_version == LoomNodeRegistry.get_version():
 		_register_graph_dynamic_node_types()
 		return
 	node_types.clear()
-	node_registry_version = FlowNodeRegistry.get_version()
-	for node_directory in FlowNodeRegistry.get_node_directories():
+	node_registry_version = LoomNodeRegistry.get_version()
+	for node_directory in LoomNodeRegistry.get_node_directories():
 		var files : PackedStringArray
 		var dir := DirAccess.open(node_directory)
 		if dir:
@@ -1402,10 +1402,10 @@ func populatePopupInputsMenu():
 	if current_resource:
 		for idx in range(current_resource.in_params.size()):
 			var label : String = current_resource.in_params[idx].name
-			popup_menu_inputs.add_item( FlowNodeBase.editorDisplayName( label ), idx)
+			popup_menu_inputs.add_item( LoomNodeBase.editorDisplayName( label ), idx)
 
 	if popup_menu_inputs.get_item_count() == 0:
-		popup_menu_inputs.add_item( FlowI18n.t("No inputs defined"), -1 )
+		popup_menu_inputs.add_item( LoomI18n.t("No inputs defined"), -1 )
 		popup_menu_inputs.set_item_disabled(0, true)
 
 func populatePopupOutputsMenu():
@@ -1416,10 +1416,10 @@ func populatePopupOutputsMenu():
 	if current_resource and "out_params" in current_resource:
 		for idx in range(current_resource.out_params.size()):
 			var label : String = current_resource.out_params[idx].name
-			popup_menu_outputs.add_item( FlowNodeBase.editorDisplayName( label ), idx)
+			popup_menu_outputs.add_item( LoomNodeBase.editorDisplayName( label ), idx)
 
 	if popup_menu_outputs.get_item_count() == 0:
-		popup_menu_outputs.add_item( FlowI18n.t("No outputs defined"), -1 )
+		popup_menu_outputs.add_item( LoomI18n.t("No outputs defined"), -1 )
 		popup_menu_outputs.set_item_disabled(0, true)
 
 func populatePopupMenu() -> PopupMenu:
@@ -1433,15 +1433,15 @@ func populatePopupMenu() -> PopupMenu:
 	pm.clear()
 	pm.id_pressed.connect( _on_popup_menu_id_pressed )
 
-	var required_input_type := FlowData.DataType.Invalid
-	var required_output_type := FlowData.DataType.Invalid
+	var required_input_type := LoomData.DataType.Invalid
+	var required_output_type := LoomData.DataType.Invalid
 	if auto_connect_from_node:
 		var from_node = gedit_nodes_by_name.get( auto_connect_from_node )
 		if from_node:
 			var meta = from_node.getMeta()
 			if auto_connect_from_port < meta.outs.size():
 				var oport = meta.outs[ auto_connect_from_port ]
-				required_input_type = oport.get( "data_type", FlowData.DataType.Invalid )
+				required_input_type = oport.get( "data_type", LoomData.DataType.Invalid )
 		print( "auto_connect_from_node: %s:%d -> %d" % [ auto_connect_from_node, auto_connect_from_port, required_input_type])
 
 	if auto_connect_to_node:
@@ -1450,13 +1450,13 @@ func populatePopupMenu() -> PopupMenu:
 			var meta = to_node.getMeta()
 			if auto_connect_to_port < meta.ins.size():
 				var iport = meta.ins[ auto_connect_to_port ]
-				required_output_type = iport.get( "data_type", FlowData.DataType.Invalid )
+				required_output_type = iport.get( "data_type", LoomData.DataType.Invalid )
 		print( "auto_connect_to_node: %s:%d -> %d" % [auto_connect_to_node, auto_connect_to_port, required_output_type ])
 
 	# A submenu to invoke the inputs declared in the pcg
-	if required_input_type == FlowData.DataType.Invalid:
+	if required_input_type == LoomData.DataType.Invalid:
 		if getSelectedNodes().size() > 0:
-			pm.add_item( FlowI18n.t("Collapse Selected to Subgraph"), IDM_COLLAPSE_TO_SUBGRAPH )
+			pm.add_item( LoomI18n.t("Collapse Selected to Subgraph"), IDM_COLLAPSE_TO_SUBGRAPH )
 			pm.add_separator("", -1)
 
 		if popup_menu_inputs:
@@ -1465,7 +1465,7 @@ func populatePopupMenu() -> PopupMenu:
 		popup_menu_inputs.name = "inputs_menu"
 		popup_menu_inputs.id_pressed.connect( _on_inputs_menu_id_pressed )
 		pm.add_child(popup_menu_inputs)
-		pm.add_submenu_item( FlowI18n.t("Inputs..."), popup_menu_inputs.name )
+		pm.add_submenu_item( LoomI18n.t("Inputs..."), popup_menu_inputs.name )
 		pm.add_separator( "", -1 )
 		populatePopupInputsMenu()
 
@@ -1475,7 +1475,7 @@ func populatePopupMenu() -> PopupMenu:
 		popup_menu_outputs.name = "outputs_menu"
 		popup_menu_outputs.id_pressed.connect( _on_outputs_menu_id_pressed )
 		pm.add_child(popup_menu_outputs)
-		pm.add_submenu_item( FlowI18n.t("Outputs..."), popup_menu_outputs.name )
+		pm.add_submenu_item( LoomI18n.t("Outputs..."), popup_menu_outputs.name )
 		pm.add_separator( "", -1 )
 		populatePopupOutputsMenu()
 
@@ -1510,10 +1510,10 @@ func populatePopupMenu() -> PopupMenu:
 			continue
 
 		# Check port compatibility if drag connecting
-		if required_input_type != FlowData.DataType.Invalid or required_output_type != FlowData.DataType.Invalid:
+		if required_input_type != LoomData.DataType.Invalid or required_output_type != LoomData.DataType.Invalid:
 			var has_compatible_port = false
-			var ports = node_meta.ins if required_input_type != FlowData.DataType.Invalid else node_meta.outs
-			var required_type = required_input_type if required_input_type != FlowData.DataType.Invalid else required_output_type
+			var ports = node_meta.ins if required_input_type != LoomData.DataType.Invalid else node_meta.outs
+			var required_type = required_input_type if required_input_type != LoomData.DataType.Invalid else required_output_type
 			for port in ports:
 				var port_type = port.get("data_type", 0)
 				if port_type == required_type:
@@ -1538,7 +1538,7 @@ func populatePopupMenu() -> PopupMenu:
 		category_idx += 1
 		sub_pm.id_pressed.connect(_on_popup_menu_id_pressed)
 		pm.add_child(sub_pm)
-		pm.add_submenu_item( FlowI18n.tn(cat), sub_pm.name )
+		pm.add_submenu_item( LoomI18n.tn(cat), sub_pm.name )
 
 		# Sort node templates in this category alphabetically by title
 		var templates = categorized_keys[cat]
@@ -1551,9 +1551,9 @@ func populatePopupMenu() -> PopupMenu:
 			var node_meta = node_types[key]
 			max_id += 1
 			menu_ids[max_id] = key
-			sub_pm.add_item( FlowI18n.tn(String(node_meta.title)), max_id, KEY_NONE )
+			sub_pm.add_item( LoomI18n.tn(String(node_meta.title)), max_id, KEY_NONE )
 			if node_meta.has("tooltip"):
-				sub_pm.set_item_tooltip(idx, FlowI18n.tn(String(node_meta.get("tooltip"))))
+				sub_pm.set_item_tooltip(idx, LoomI18n.tn(String(node_meta.get("tooltip"))))
 			idx += 1
 
 	return pm
@@ -1573,14 +1573,14 @@ func _ready():
 	data_inspector.set_flow_editor(self)
 
 	scanAvailableNodes()
-	_chrome_refs = FlowEditorChrome.Refs.new()
+	_chrome_refs = LoomEditorChrome.Refs.new()
 	_chrome_refs.host = self
 	_chrome_refs.tab_bar = tab_bar
 	_chrome_refs.toolbar_hbox = toolbar_hbox
 	_chrome_refs.graph_edit = gedit
 	_chrome_refs.open_graph_button = open_graph_button
 	_chrome_refs.expand_graph_button = expand_graph_button
-	FlowEditorChrome.setup(_chrome_refs)
+	LoomEditorChrome.setup(_chrome_refs)
 	_sync_minimap_button()
 	if not has_meta(EDITOR_DYNAMIC_UI_META):
 		_create_dynamic_editor_ui()
@@ -1604,7 +1604,7 @@ func _ready():
 func _exit_tree() -> void:
 	if Engine.is_editor_hint():
 		_disconnect_native_inspector()
-		FlowEditorChrome.clear_initialized(self)
+		LoomEditorChrome.clear_initialized(self)
 		if has_meta(EDITOR_DYNAMIC_UI_META):
 			remove_meta(EDITOR_DYNAMIC_UI_META)
 
@@ -1613,11 +1613,11 @@ func _finish_editor_ready() -> void:
 		return
 	#_ensure_inspector()
 	_apply_bottom_dock_layout()
-	FlowEditorChrome.apply_translations(_chrome_refs)
+	LoomEditorChrome.apply_translations(_chrome_refs)
 	_sync_tab_bar_from_open_tabs()
 	ensureCurrentResource()
 	_sync_tab_bar_from_open_tabs()
-	FlowEditorChrome.apply_translations(_chrome_refs)
+	LoomEditorChrome.apply_translations(_chrome_refs)
 	update_status_bar()
 
 func _apply_bottom_dock_layout() -> void:
@@ -1687,8 +1687,8 @@ func _sync_tab_bar_from_open_tabs() -> void:
 	while tab_bar.get_tab_count() > 0:
 		tab_bar.remove_tab(tab_bar.get_tab_count() - 1)
 	for tab in open_tabs:
-		var tab_title := FlowI18n.t("Untitled")
-		var tab_res: FlowGraphResource = tab.get("resource")
+		var tab_title := LoomI18n.t("Untitled")
+		var tab_res: LoomGraphResource = tab.get("resource")
 		if is_instance_valid(tab_res) and tab_res.resource_path != "":
 			tab_title = tab_res.resource_path.get_file()
 		elif tab.get("owner"):
@@ -1729,7 +1729,7 @@ func _inspect_in_native(target: Object) -> void:
 func _inspect_graph_element(node: Node) -> void:
 	inspected_node = node
 	var target: Object = node
-	var flow_node := node as FlowNodeWidget
+	var flow_node := node as LoomNodeWidget
 	if flow_node != null:
 		if current_resource != null and (flow_node.node_template == "input" or flow_node.node_template == "output"):
 			target = current_resource
@@ -1765,8 +1765,8 @@ func _on_native_inspector_property_edited(prop_name: String) -> void:
 		if "out_params" in current_resource and _graph_resource_contains_parameter(edited_object, current_resource.out_params):
 			_refresh_graph_resource_parameter_edit("out_params")
 			return
-	if inspected_node is FlowNodeWidget:
-		var flow_node := inspected_node as FlowNodeWidget
+	if inspected_node is LoomNodeWidget:
+		var flow_node := inspected_node as LoomNodeWidget
 		if edited_object == flow_node.settings or edited_object == flow_node:
 			onNodePropertyChanged(prop_name)
 			return
@@ -1778,11 +1778,11 @@ func _on_graph_edit_node_deselected(node: Node) -> void:
 		inspected_node = null
 
 func _ensure_search_add_node_popup() -> void:
-	search_add_node_popup = get_node_or_null("SearchAddNodePopup") as SearchAddNodePopup
+	search_add_node_popup = get_node_or_null("LoomAddNodePopup") as LoomAddNodePopup
 	if search_add_node_popup:
 		return
-	search_add_node_popup = SearchAddNodePopup.new()
-	search_add_node_popup.name = "SearchAddNodePopup"
+	search_add_node_popup = LoomAddNodePopup.new()
+	search_add_node_popup.name = "LoomAddNodePopup"
 	add_child(search_add_node_popup)
 	search_add_node_popup.node_selected.connect(func(template_name):
 		search_popup_selection_committed = true
@@ -1814,7 +1814,7 @@ func _on_search_add_node_popup_hide_deferred() -> void:
 
 func _show_editor_settings_panel():
 	if editor_settings_proxy == null:
-		editor_settings_proxy = FlowEditorSettingsProxy.new()
+		editor_settings_proxy = LoomEditorSettingsProxy.new()
 	editor_settings_proxy.sync_from_editor(self)
 	inspected_node = null
 	_inspect_in_native(editor_settings_proxy)
@@ -1917,10 +1917,10 @@ func _float_graph_panel():
 
 	var float_button := _get_dock_float_button()
 	if not float_button:
-		update_status_bar(FlowI18n.t("Could not float graph panel"))
+		update_status_bar(LoomI18n.t("Could not float graph panel"))
 		return
 	if float_button.disabled:
-		update_status_bar(FlowI18n.t("Graph panel floating is disabled"))
+		update_status_bar(LoomI18n.t("Graph panel floating is disabled"))
 		return
 
 	float_button.pressed.emit()
@@ -1970,34 +1970,34 @@ func _focus_graph_panel_window():
 	var current_window := get_window()
 	var main_window := EditorInterface.get_base_control().get_window()
 	if not current_window or current_window == main_window:
-		update_status_bar(FlowI18n.t("Could not float graph panel"))
+		update_status_bar(LoomI18n.t("Could not float graph panel"))
 		return
 	current_window.grab_focus()
-	update_status_bar(FlowI18n.t("Graph panel floated"))
+	update_status_bar(LoomI18n.t("Graph panel floated"))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_inside_tree() and _chrome_refs != null:
-		FlowEditorChrome.apply_translations(_chrome_refs)
+		LoomEditorChrome.apply_translations(_chrome_refs)
 		_refresh_node_translations()
 		if data_inspector and data_inspector.has_method("refresh_localized_text"):
 			data_inspector.refresh_localized_text()
 		if gedit and info:
 			update_status_bar()
 	elif what == NOTIFICATION_THEME_CHANGED and is_inside_tree() and _chrome_refs != null:
-		FlowEditorChrome.apply_styles(_chrome_refs)
+		LoomEditorChrome.apply_styles(_chrome_refs)
 	elif what == NOTIFICATION_RESIZED and Engine.is_editor_hint():
 		_apply_bottom_dock_layout()
 
 func _on_node_translation_toggled(toggled_on: bool):
-	FlowI18n.set_node_translation_enabled(toggled_on)
+	LoomI18n.set_node_translation_enabled(toggled_on)
 	if _chrome_refs != null:
-		FlowEditorChrome.apply_translations(_chrome_refs)
+		LoomEditorChrome.apply_translations(_chrome_refs)
 	_refresh_node_translations()
 
 func _refresh_node_translations() -> void:
 	if gedit:
 		for child in gedit.get_children():
-			var node := child as FlowNodeWidget
+			var node := child as LoomNodeWidget
 			if node:
 				node.refreshLocalizedText()
 
@@ -2041,14 +2041,14 @@ func _input(event: InputEvent):
 			_hotkey_toggle_disabled()
 			get_viewport().set_input_as_handled()
 
-## Returns the FlowNodeWidget under the mouse cursor, or null if none.
-func _get_node_under_cursor() -> FlowNodeWidget:
+## Returns the LoomNodeWidget under the mouse cursor, or null if none.
+func _get_node_under_cursor() -> LoomNodeWidget:
 	var mouse_pos = gedit.get_local_mouse_position()
 	# Hit test all graph nodes (reverse order = front-to-back)
 	var children = gedit.get_children()
 	for i in range(children.size() - 1, -1, -1):
 		var child = children[i]
-		if child is FlowNodeWidget:
+		if child is LoomNodeWidget:
 			var node_rect = Rect2(child.position_offset, child.size)
 			# Account for graph zoom and scroll
 			var graph_pos = (mouse_pos + gedit.scroll_offset) / gedit.zoom
@@ -2065,7 +2065,7 @@ func _get_hotkey_target_nodes() -> Array:
 
 func _refresh_inspector_if_showing_nodes(nodes: Array):
 	for node in nodes:
-		if not is_instance_valid(node) or not (node is FlowNodeWidget):
+		if not is_instance_valid(node) or not (node is LoomNodeWidget):
 			continue
 		if inspected_node == node or native_inspector_target == node or native_inspector_target == node.settings:
 			_inspect_graph_element(node)
@@ -2079,7 +2079,7 @@ func _hotkey_toggle_debug():
 	var new_state = not nodes[0].settings.debug_enabled if nodes[0].settings else true
 	var names := PackedStringArray()
 	for node in nodes:
-		if node is FlowNodeWidget and node.settings:
+		if node is LoomNodeWidget and node.settings:
 			node.settings.debug_enabled = new_state
 			node.dirty = true
 			node.refreshFromSettings()
@@ -2093,7 +2093,7 @@ func _hotkey_clear_all_debug():
 	var count := 0
 	var changed_nodes := []
 	for child in gedit.get_children():
-		var node = child as FlowNodeWidget
+		var node = child as LoomNodeWidget
 		if node and node.settings and node.settings.debug_enabled:
 			node.settings.debug_enabled = false
 			node.dirty = true
@@ -2119,7 +2119,7 @@ func _hotkey_toggle_trace():
 	var new_state = not nodes[0].settings.trace if nodes[0].settings else true
 	var names := PackedStringArray()
 	for node in nodes:
-		if node is FlowNodeWidget and node.settings:
+		if node is LoomNodeWidget and node.settings:
 			node.settings.trace = new_state
 			node.dirty = true
 			node.refreshFromSettings()
@@ -2135,7 +2135,7 @@ func _hotkey_toggle_disabled():
 	var new_state = not nodes[0].settings.disabled if nodes[0].settings else true
 	var names := PackedStringArray()
 	for node in nodes:
-		if node is FlowNodeWidget and node.settings:
+		if node is LoomNodeWidget and node.settings:
 			node.settings.disabled = new_state
 			node.dirty = true
 			node.refreshFromSettings()
@@ -2218,7 +2218,7 @@ func _insert_reroute_on_connection(conn, screen_pos: Vector2):
 	queueRegen()
 
 ## Analyze a specific node (used by hover-based hotkeys).
-func analyzeNode(node: FlowNodeWidget):
+func analyzeNode(node: LoomNodeWidget):
 	if not data_inspector:
 		return
 	var prev_auto_regen := auto_regen
@@ -2273,16 +2273,16 @@ func update_status_bar(eval_msg: String = ""):
 	_refresh_status_counts()
 
 	var text_parts = []
-	text_parts.append(FlowI18n.count(status_nodes_count, "nodes"))
-	text_parts.append(FlowI18n.count(status_wires_count, "connections"))
+	text_parts.append(LoomI18n.count(status_nodes_count, "nodes"))
+	text_parts.append(LoomI18n.count(status_wires_count, "connections"))
 	if eval_msg != "":
 		text_parts.append(eval_msg)
-	elif inspected_node and inspected_node is FlowNodeWidget and inspected_node.has_method("get_data_summary"):
+	elif inspected_node and inspected_node is LoomNodeWidget and inspected_node.has_method("get_data_summary"):
 		var summary = inspected_node.get_data_summary()
 		if summary != "":
 			text_parts.append(summary)
 	elif current_resource:
-		text_parts.append(FlowI18n.t("Ready"))
+		text_parts.append(LoomI18n.t("Ready"))
 
 	var status_text := " · ".join(text_parts)
 	if info.text != status_text:
@@ -2338,15 +2338,15 @@ func onNodePropertyChanged( prop_name : String):
 		#print( "Node %s.%s has changed" % [ inspected_node.name, prop_name ])
 		inspected_node.onPropChanged( prop_name )
 		inspected_node.refreshFromSettings()
-		if inspected_node is FlowNodeWidget and (inspected_node.node_template == "input" or inspected_node.node_template.begins_with("input_")):
+		if inspected_node is LoomNodeWidget and (inspected_node.node_template == "input" or inspected_node.node_template.begins_with("input_")):
 			if prop_name == "name" or prop_name == "data_type":
 				normalizeDynamicNodeTemplate(inspected_node)
 				syncGraphParameters()
-		elif inspected_node is FlowNodeWidget and (inspected_node.node_template == "output" or inspected_node.node_template.begins_with("output_")):
+		elif inspected_node is LoomNodeWidget and (inspected_node.node_template == "output" or inspected_node.node_template.begins_with("output_")):
 			if prop_name == "name" or prop_name == "data_type":
 				normalizeDynamicNodeTemplate(inspected_node)
 				syncGraphOutputs()
-		elif inspected_node is FlowNodeWidget and (inspected_node.node_template == "set_variable" or inspected_node.node_template == "get_variable"):
+		elif inspected_node is LoomNodeWidget and (inspected_node.node_template == "set_variable" or inspected_node.node_template == "get_variable"):
 			if inspected_node.node_template == "set_variable" and prop_name == "variable_name":
 				var variable_name := String(inspected_node.settings.variable_name).strip_edges()
 				ensureSetVariableNameUnique(inspected_node)
@@ -2407,11 +2407,11 @@ func deleteNodes( nodes : Array[GraphNode] ):
 	var has_variable_nodes := false
 	for node in nodes:
 		active_nodes.erase(node)
-		if node is FlowNodeWidget and (node.node_template == "input" or node.node_template.begins_with("input_")):
+		if node is LoomNodeWidget and (node.node_template == "input" or node.node_template.begins_with("input_")):
 			has_input_nodes = true
-		elif node is FlowNodeWidget and (node.node_template == "output" or node.node_template.begins_with("output_")):
+		elif node is LoomNodeWidget and (node.node_template == "output" or node.node_template.begins_with("output_")):
 			has_output_nodes = true
-		elif node is FlowNodeWidget and (node.node_template == "set_variable" or node.node_template == "get_variable"):
+		elif node is LoomNodeWidget and (node.node_template == "set_variable" or node.node_template == "get_variable"):
 			has_variable_nodes = true
 		for n in range( node.num_ports ):
 			remove_all_inputs_to_target_connection( node.name, n )
@@ -2513,7 +2513,7 @@ func setOnOverInParam( row ):
 
 func refreshSignalsInputArgs( node ):
 	for child in node.get_children():
-		var row = child as FlowPortRow
+		var row = child as LoomPortRow
 		if not row or not row.is_parameter():
 			continue
 		if row.input_hover_started.get_connections().is_empty():
@@ -2532,9 +2532,9 @@ func addNodeFromTemplate( node_template, node_name : String, settings = null, in
 	#print( "Meta:", str(meta) )
 
 	# The runtime element (the node script) and the GraphNode widget showing it.
-	var element := meta.factory.new() as FlowNodeBase
+	var element := meta.factory.new() as LoomNodeBase
 	if element == null:
-		push_error("node_type %s does not create a FlowNodeBase" % node_template)
+		push_error("node_type %s does not create a LoomNodeBase" % node_template)
 		return null
 	element.node_template = node_template
 	element.name = node_name
@@ -2543,7 +2543,7 @@ func addNodeFromTemplate( node_template, node_name : String, settings = null, in
 		var custom_script = element.widget_script()
 		if custom_script is Script:
 			widget_script = custom_script
-	var node : FlowNodeWidget = widget_script.new()
+	var node : LoomNodeWidget = widget_script.new()
 	node.name = node_name
 	node.element = element
 	# A new node (added, pasted, or rebuilt by undo/redo) has no output yet:
@@ -2574,7 +2574,7 @@ func addNodeFromTemplate( node_template, node_name : String, settings = null, in
 			node.settings = s
 		else:
 			#print( "Assigning default settings" )
-			node.settings = NodeSettings.new()
+			node.settings = LoomNodeSettings.new()
 	if node_template == "set_variable":
 		ensureSetVariableNameUnique(node, false)
 	node.settings.title = meta.title
@@ -2593,7 +2593,7 @@ func addNodeFromTemplate( node_template, node_name : String, settings = null, in
 
 func _has_input_node_named(uname: String) -> bool:
 	for child in gedit.get_children():
-		var node = child as FlowNodeWidget
+		var node = child as LoomNodeWidget
 		if node and (node.node_template == "input" or node.node_template.begins_with("input_")):
 			if node.settings and node.settings.name == uname:
 				return true
@@ -2601,16 +2601,16 @@ func _has_input_node_named(uname: String) -> bool:
 
 func _has_output_node_named(uname: String) -> bool:
 	for child in gedit.get_children():
-		var node = child as FlowNodeWidget
+		var node = child as LoomNodeWidget
 		if node and (node.node_template == "output" or node.node_template.begins_with("output_")):
 			if node.settings and node.settings.name == uname:
 				return true
 	return false
 
-func _is_multi_port_flow_node(node: FlowNodeWidget) -> bool:
+func _is_multi_port_flow_node(node: LoomNodeWidget) -> bool:
 	return node != null and node.element != null and node.element.has_method("is_multi_port") and node.element.is_multi_port()
 
-func _is_specific_input_node(node: FlowNodeWidget) -> bool:
+func _is_specific_input_node(node: LoomNodeWidget) -> bool:
 	if not node or not node.settings:
 		return false
 	if node.node_template.begins_with("input_"):
@@ -2619,7 +2619,7 @@ func _is_specific_input_node(node: FlowNodeWidget) -> bool:
 		return not _is_multi_port_flow_node(node)
 	return false
 
-func _is_specific_output_node(node: FlowNodeWidget) -> bool:
+func _is_specific_output_node(node: LoomNodeWidget) -> bool:
 	if not node or not node.settings:
 		return false
 	if node.node_template.begins_with("output_"):
@@ -2634,13 +2634,13 @@ func _is_specific_output_node(node: FlowNodeWidget) -> bool:
 ## feeds them as is). Every other type only matches itself.
 static func connection_type_family( slot_type : int ) -> int:
 	match slot_type:
-		FlowData.DataType.Int64:
-			return FlowData.DataType.Int
-		FlowData.DataType.Double:
-			return FlowData.DataType.Float
+		LoomData.DataType.Int64:
+			return LoomData.DataType.Int
+		LoomData.DataType.Double:
+			return LoomData.DataType.Float
 	return slot_type
 
-func canConnect( src : FlowNodeWidget, src_port : int, dst : FlowNodeWidget, dst_port : int ):
+func canConnect( src : LoomNodeWidget, src_port : int, dst : LoomNodeWidget, dst_port : int ):
 	# Discard self connections and null values
 	if dst == src or src == null or dst == null:
 		push_warning( "canConnect. Invalid inputs: ", src, " <-> ", dst )
@@ -2678,7 +2678,7 @@ func _sync_graph_parameters_for_node_template(node_template: String):
 	elif _node_needs_output_sync(node_template):
 		syncGraphOutputs()
 
-func _get_added_node_undo_data(node: FlowNodeWidget) -> Dictionary:
+func _get_added_node_undo_data(node: LoomNodeWidget) -> Dictionary:
 	node.refreshConnectionFlags()
 	return {
 		"name": node.name,
@@ -2686,7 +2686,7 @@ func _get_added_node_undo_data(node: FlowNodeWidget) -> Dictionary:
 		"position_offset": node.position_offset,
 		"show_disconnected_inputs": node.show_disconnected_inputs,
 		"args_port": node.args_ports_by_name.duplicate(true),
-		"settings": FlowNodeIO.resource_to_dict(node.settings).duplicate(true),
+		"settings": LoomNodeIO.resource_to_dict(node.settings).duplicate(true),
 	}
 
 func _has_graph_connection(connection: Dictionary) -> bool:
@@ -2700,15 +2700,15 @@ func _has_graph_connection(connection: Dictionary) -> bool:
 func _restore_added_node(node_data: Dictionary, connections: Array, selected_names: Array, restored_name_counter: int):
 	_suppress_next_editor_scene_changed()
 	var node_name = node_data.name
-	var node = gedit.get_node_or_null(NodePath(node_name)) as FlowNodeWidget
+	var node = gedit.get_node_or_null(NodePath(node_name)) as LoomNodeWidget
 	if node == null:
-		node = addNodeFromTemplate(node_data.template, node_name, null, false) as FlowNodeWidget
+		node = addNodeFromTemplate(node_data.template, node_name, null, false) as LoomNodeWidget
 		if node == null:
 			return
 		node.position_offset = node_data.position_offset
 		node.show_disconnected_inputs = node_data.get("show_disconnected_inputs", false)
 		node.args_ports_by_name = node_data.get("args_port", {}).duplicate(true)
-		FlowNodeIO.dict_to_resource(node_data.get("settings", {}), node.settings)
+		LoomNodeIO.dict_to_resource(node_data.get("settings", {}), node.settings)
 		node.initFromScript()
 		node.refreshFromSettings()
 	for connection in connections:
@@ -2743,7 +2743,7 @@ func _remove_added_node(node_name: StringName, selected_names: Array, restored_n
 		queueRegen()
 
 func _record_add_node_undo(
-	node: FlowNodeWidget,
+	node: LoomNodeWidget,
 	node_data: Dictionary,
 	connections: Array,
 	selected_before: Array,
@@ -2823,14 +2823,14 @@ func addNode( node_template, settings = null ):
 		refreshVariableNodes()
 	return node
 
-func insertRerouteOnConnection(conn: Dictionary, local_position: Vector2) -> FlowNodeWidget:
+func insertRerouteOnConnection(conn: Dictionary, local_position: Vector2) -> LoomNodeWidget:
 	if conn.is_empty():
 		return null
 	ensureCurrentResource()
 	var before_state = get_graph_snapshot()
 	local_drop_position = local_position
 	var reroute_name = getNewName("reroute")
-	var reroute = addNodeFromTemplate("reroute", reroute_name) as FlowNodeWidget
+	var reroute = addNodeFromTemplate("reroute", reroute_name) as LoomNodeWidget
 	if not reroute:
 		return null
 	var reroute_size : Vector2 = reroute.custom_minimum_size
@@ -3180,15 +3180,15 @@ func _on_frame_context_menu_pressed(menu_id: int, frame: GraphFrame) -> void:
 		IDM_FRAME_ADD_SELECTED_NODES:
 			var added := add_selected_nodes_to_comment_frame(frame)
 			if added > 0:
-				update_status_bar(FlowI18n.t("Added %d nodes to comment") % added)
+				update_status_bar(LoomI18n.t("Added %d nodes to comment") % added)
 			else:
-				update_status_bar(FlowI18n.t("No nodes added to comment"))
+				update_status_bar(LoomI18n.t("No nodes added to comment"))
 		IDM_FRAME_REMOVE_SELECTED_NODES:
 			var removed := remove_selected_nodes_from_comment_frame(frame)
 			if removed > 0:
-				update_status_bar(FlowI18n.t("Removed %d nodes from comment") % removed)
+				update_status_bar(LoomI18n.t("Removed %d nodes from comment") % removed)
 			else:
-				update_status_bar(FlowI18n.t("No nodes removed from comment"))
+				update_status_bar(LoomI18n.t("No nodes removed from comment"))
 
 func _on_graph_edit_node_selected(node):
 	prepare_graph_for_interaction()
@@ -3198,8 +3198,8 @@ func _on_graph_edit_node_selected(node):
 
 	update_status_bar()
 
-func registerAsParameter( name : String, data_type : FlowData.DataType ):
-	var new_input = GraphInputParameter.new()
+func registerAsParameter( name : String, data_type : LoomData.DataType ):
+	var new_input = LoomGraphParameter.new()
 	new_input.name = name
 	new_input.data_type = data_type
 	current_resource.in_params.append( new_input )
@@ -3212,14 +3212,14 @@ func syncGraphParameters():
 	var has_multi_port_input = false
 	var input_nodes = []
 	for child in gedit.get_children():
-		var node = child as FlowNodeWidget
+		var node = child as LoomNodeWidget
 		if not node:
 			continue
 		if node.node_template == "input" and _is_multi_port_flow_node(node):
 			has_multi_port_input = true
 		elif _is_specific_input_node(node):
 			input_nodes.append(node)
-	var new_in_params : Array[GraphInputParameter] = []
+	var new_in_params : Array[LoomGraphParameter] = []
 	var seen_names = {}
 	if has_multi_port_input:
 		for p in current_resource.in_params:
@@ -3243,7 +3243,7 @@ func syncGraphParameters():
 				existing.data_type = input_node.settings.data_type
 			new_in_params.append(existing)
 		else:
-			var new_param = GraphInputParameter.new()
+			var new_param = LoomGraphParameter.new()
 			new_param.name = param_name
 			new_param.data_type = input_node.settings.data_type
 			new_in_params.append(new_param)
@@ -3256,14 +3256,14 @@ func syncGraphOutputs():
 	var has_multi_port_output = false
 	var output_nodes = []
 	for child in gedit.get_children():
-		var node = child as FlowNodeWidget
+		var node = child as LoomNodeWidget
 		if not node:
 			continue
 		if node.node_template == "output" and _is_multi_port_flow_node(node):
 			has_multi_port_output = true
 		elif _is_specific_output_node(node):
 			output_nodes.append(node)
-	var new_out_params : Array[GraphInputParameter] = []
+	var new_out_params : Array[LoomGraphParameter] = []
 	var seen_names = {}
 
 	if has_multi_port_output:
@@ -3288,14 +3288,14 @@ func syncGraphOutputs():
 				existing.data_type = output_node.settings.data_type
 			new_out_params.append(existing)
 		else:
-			var new_param = GraphInputParameter.new()
+			var new_param = LoomGraphParameter.new()
 			new_param.name = param_name
 			new_param.data_type = output_node.settings.data_type
 			new_out_params.append(new_param)
 	current_resource.out_params = new_out_params
 	current_resource.in_params_changed.emit()
 
-func _on_in_popup_menu_pressed( id: int, row : FlowPortRow ) -> void:
+func _on_in_popup_menu_pressed( id: int, row : LoomPortRow ) -> void:
 	if id == IDM_PROMOTE_TO_PARAMETER and row:
 		var node = row.node_widget()
 		print( "Promoting to parameter %s.%s (%s)" % [ node.name, row.in_label.text, row.port_info ] )
@@ -3342,7 +3342,7 @@ func _open_graph_context_menu(at_position: Vector2):
 		var pm := PopupMenu.new()
 		add_child( pm )
 		pm.name = "InPopupMenu"
-		pm.add_item( FlowI18n.t("Promote To Parameter"), IDM_PROMOTE_TO_PARAMETER, KEY_NONE )
+		pm.add_item( LoomI18n.t("Promote To Parameter"), IDM_PROMOTE_TO_PARAMETER, KEY_NONE )
 		pm.id_pressed.connect( _on_in_popup_menu_pressed.bind( popup_on_over_input ) )
 		pm.position = get_screen_position() + at_position + Vector2( 20, 20 )
 		pm.popup()
@@ -3354,22 +3354,22 @@ func _open_graph_context_menu(at_position: Vector2):
 		var frame_menu := PopupMenu.new()
 		add_child(frame_menu)
 		frame_menu.name = "FramePopupMenu"
-		frame_menu.add_item(FlowI18n.t("Add Selected Nodes"), IDM_FRAME_ADD_SELECTED_NODES)
-		frame_menu.add_item(FlowI18n.t("Remove Selected Nodes"), IDM_FRAME_REMOVE_SELECTED_NODES)
+		frame_menu.add_item(LoomI18n.t("Add Selected Nodes"), IDM_FRAME_ADD_SELECTED_NODES)
+		frame_menu.add_item(LoomI18n.t("Remove Selected Nodes"), IDM_FRAME_REMOVE_SELECTED_NODES)
 		frame_menu.id_pressed.connect(_on_frame_context_menu_pressed.bind(target_frame))
 		frame_menu.position = get_screen_position() + at_position + Vector2(20, 20)
 		frame_menu.popup()
 		return
 
-	var required_input_type := FlowData.DataType.Invalid
-	var required_output_type := FlowData.DataType.Invalid
+	var required_input_type := LoomData.DataType.Invalid
+	var required_output_type := LoomData.DataType.Invalid
 	if auto_connect_from_node:
 		var from_node = gedit_nodes_by_name.get( auto_connect_from_node )
 		if from_node:
 			var meta = from_node.getMeta()
 			if auto_connect_from_port < meta.outs.size():
 				var oport = meta.outs[ auto_connect_from_port ]
-				required_input_type = oport.get( "data_type", FlowData.DataType.Invalid )
+				required_input_type = oport.get( "data_type", LoomData.DataType.Invalid )
 
 	if auto_connect_to_node:
 		var to_node = gedit_nodes_by_name.get( auto_connect_to_node )
@@ -3377,7 +3377,7 @@ func _open_graph_context_menu(at_position: Vector2):
 			var meta = to_node.getMeta()
 			if auto_connect_to_port < meta.ins.size():
 				var iport = meta.ins[ auto_connect_to_port ]
-				required_output_type = iport.get( "data_type", FlowData.DataType.Invalid )
+				required_output_type = iport.get( "data_type", LoomData.DataType.Invalid )
 
 	var in_params = []
 	var out_params = []
@@ -3501,8 +3501,8 @@ func collapse_selected_to_subgraph():
 	avg_pos /= selected_nodes.size()
 
 	# Serialize selected nodes relative to min_pos
-	var subgraph_data = FlowNodeIO.nodes_as_dict(selected_nodes, [], self)
-	var parsed_min_pos = FlowNodeIO._parse_vector2(subgraph_data.get("min_pos", Vector2.ZERO))
+	var subgraph_data = LoomNodeIO.nodes_as_dict(selected_nodes, [], self)
+	var parsed_min_pos = LoomNodeIO._parse_vector2(subgraph_data.get("min_pos", Vector2.ZERO))
 
 	var links_clean = []
 	for link in internal_links:
@@ -3517,22 +3517,22 @@ func collapse_selected_to_subgraph():
 	var nodes_clean = subgraph_data.get("nodes", [])
 
 	# Create input parameters and input nodes in the subgraph
-	var subgraph_in_params : Array[GraphInputParameter] = []
+	var subgraph_in_params : Array[LoomGraphParameter] = []
 	var input_idx = 0
 	for item in input_boundary_list:
 		var first_target = item.targets[0]
 		var target_node = gedit_nodes_by_name.get(first_target.to_node)
 		var port_label = "in"
-		var data_type = FlowData.DataType.Float
+		var data_type = LoomData.DataType.Float
 		if target_node:
 			var target_meta = target_node.getMeta()
 			if first_target.to_port < target_meta.ins.size():
 				port_label = target_meta.ins[first_target.to_port].get("label", "in")
-				data_type = target_meta.ins[first_target.to_port].get("data_type", FlowData.DataType.Float)
+				data_type = target_meta.ins[first_target.to_port].get("data_type", LoomData.DataType.Float)
 
 		var param_name = "in_" + target_node.name + "_" + port_label
 
-		var param = GraphInputParameter.new()
+		var param = LoomGraphParameter.new()
 		param.name = param_name
 		param.data_type = data_type
 		subgraph_in_params.append(param)
@@ -3567,12 +3567,12 @@ func collapse_selected_to_subgraph():
 	for item in output_boundary_list:
 		var source_node = gedit_nodes_by_name.get(item.from_node)
 		var port_label = "out"
-		var data_type = FlowData.DataType.Float
+		var data_type = LoomData.DataType.Float
 		if source_node:
 			var source_meta = source_node.getMeta()
 			if item.from_port < source_meta.outs.size():
 				port_label = source_meta.outs[item.from_port].get("label", "out")
-				data_type = source_meta.outs[item.from_port].get("data_type", FlowData.DataType.Float)
+				data_type = source_meta.outs[item.from_port].get("data_type", LoomData.DataType.Float)
 
 		var out_name = "out_" + source_node.name + "_" + port_label
 		var output_node_name = "output_" + out_name
@@ -3602,19 +3602,19 @@ func collapse_selected_to_subgraph():
 	subgraph_data["nodes"] = nodes_clean
 
 	# Build output params from the output boundary (mirrors how in_params are built)
-	var subgraph_out_params : Array[GraphInputParameter] = []
+	var subgraph_out_params : Array[LoomGraphParameter] = []
 	for item in output_boundary_list:
-		var param = GraphInputParameter.new()
+		var param = LoomGraphParameter.new()
 		param.name = item["out_name"]
 		var source_node = gedit_nodes_by_name.get(item.from_node)
 		if source_node:
 			var source_meta = source_node.getMeta()
 			if item.from_port < source_meta.outs.size():
-				param.data_type = source_meta.outs[item.from_port].get("data_type", FlowData.DataType.Float)
+				param.data_type = source_meta.outs[item.from_port].get("data_type", LoomData.DataType.Float)
 		subgraph_out_params.append(param)
 
 	# Save subgraph resource
-	var subgraph_res = FlowGraphResource.new()
+	var subgraph_res = LoomGraphResource.new()
 	subgraph_res.data = subgraph_data
 	subgraph_res.in_params = subgraph_in_params
 	subgraph_res.out_params = subgraph_out_params
@@ -3633,7 +3633,7 @@ func collapse_selected_to_subgraph():
 			after_nodes.append(node)
 
 	var subgraph_node_name = getNewName("subgraph")
-	var before_min_pos = FlowNodeIO._parse_vector2(before_state.min_pos)
+	var before_min_pos = LoomNodeIO._parse_vector2(before_state.min_pos)
 	var subgraph_node_dict = {
 		"position": Vector2((avg_pos.x / ui_scale) - before_min_pos.x, (avg_pos.y / ui_scale) - before_min_pos.y),
 		"name": subgraph_node_name,
@@ -3731,7 +3731,7 @@ func _rebuild_gedit_nodes_by_name() -> void:
 func _resource_paste_offset() -> Vector2:
 	if current_resource == null or current_resource.data.is_empty():
 		return Vector2.ZERO
-	return FlowNodeIO._parse_vector2(current_resource.data.get("min_pos", Vector2.ZERO))
+	return LoomNodeIO._parse_vector2(current_resource.data.get("min_pos", Vector2.ZERO))
 
 
 func _has_graph_frame(frame_name: StringName) -> bool:
@@ -3836,10 +3836,10 @@ func resync_comment_frames_from_resource() -> int:
 		var frame := GraphFrame.new()
 		frame.name = frame_data.get("name", "CommentFrame")
 		frame.title = frame_data.get("title", "")
-		var in_pos := FlowNodeIO._parse_vector2(frame_data.get("position", Vector2.ZERO))
+		var in_pos := LoomNodeIO._parse_vector2(frame_data.get("position", Vector2.ZERO))
 		frame.position_offset = (in_pos + paste_offset) * ui_scale
-		frame.size = FlowNodeIO._parse_vector2(frame_data.get("size", Vector2(320, 200)))
-		frame.tint_color = FlowNodeIO._parse_color(frame_data.get("tint_color", Color(1, 1, 1, 0.12)))
+		frame.size = LoomNodeIO._parse_vector2(frame_data.get("size", Vector2(320, 200)))
+		frame.tint_color = LoomNodeIO._parse_color(frame_data.get("tint_color", Color(1, 1, 1, 0.12)))
 		frame.tint_color_enabled = true
 		gedit.add_child(frame)
 		for old_name in frame_data.get("attached", []):
@@ -3935,18 +3935,18 @@ func ensure_missing_resource_nodes_loaded() -> int:
 		var in_name := StringName(in_node.get("name", ""))
 		if in_name.is_empty() or _has_graph_node(in_name):
 			continue
-		var node_template := FlowNodeIO._template_for_load(in_node, self)
+		var node_template := LoomNodeIO._template_for_load(in_node, self)
 		var node: GraphNode = addNodeFromTemplate(node_template, in_name, null, false)
 		if node == null:
 			push_warning("Flow: failed to restore missing graph node '%s'" % in_name)
 			continue
-		var in_pos := FlowNodeIO._parse_vector2(in_node.get("position", Vector2.ZERO))
+		var in_pos := LoomNodeIO._parse_vector2(in_node.get("position", Vector2.ZERO))
 		node.position_offset = (in_pos + paste_offset) * ui_scale
 		node.show_disconnected_inputs = in_node.get("show_disconnected_inputs", false)
 		node.args_ports_by_name = in_node.get("args_port", {})
-		FlowNodeIO.dict_to_resource(in_node.get("settings", {}), node.settings)
-		FlowNodeIO._normalize_loaded_node_template(node, self)
-		FlowNodeIO._ensure_unique_set_variable_name(node, self, {})
+		LoomNodeIO.dict_to_resource(in_node.get("settings", {}), node.settings)
+		LoomNodeIO._normalize_loaded_node_template(node, self)
+		LoomNodeIO._ensure_unique_set_variable_name(node, self, {})
 		node.settings.inspect_enabled = false
 		node.initFromScript()
 		node.refreshFromSettings()
@@ -4044,7 +4044,7 @@ func disconnect_nodes(from_node: StringName, from_port: int, to_node: StringName
 	remove_input_source_target_connection( from_node, from_port, to_node, to_port )
 	_mark_status_counts_dirty()
 
-	var dst_node : FlowNodeWidget = gedit_nodes_by_name.get( to_node )
+	var dst_node : LoomNodeWidget = gedit_nodes_by_name.get( to_node )
 	if dst_node != null:
 		dst_node.dirty = true
 
@@ -4063,7 +4063,7 @@ func connect_nodes(from_node: StringName, from_port: int, to_node: StringName, t
 	_mark_status_counts_dirty()
 	_add_input_source_target_connection(from_node, from_port, to_node, to_port)
 
-	var dst_node : FlowNodeWidget = gedit_nodes_by_name.get( to_node )
+	var dst_node : LoomNodeWidget = gedit_nodes_by_name.get( to_node )
 	if dst_node != null:
 		dst_node.dirty = true
 
@@ -4076,7 +4076,7 @@ func _add_input_source_target_connection(from_node: StringName, from_port: int, 
 		input_sources[key].append(source)
 
 
-func findConnectionToNodeAndPort( node : FlowNodeWidget, in_port : int ):
+func findConnectionToNodeAndPort( node : LoomNodeWidget, in_port : int ):
 	for conn in node.deps:
 		if conn.to_port == in_port:
 			return conn
@@ -4184,8 +4184,8 @@ func _on_graph_edit_connection_from_empty(to_node: StringName, to_port: int, rel
 	local_drop_position = release_position
 	_on_graph_edit_popup_request( local_drop_position )
 
-func getDeps( node : FlowNodeWidget ) -> Array[ FlowNodeWidget ]:
-	var deps : Array[ FlowNodeWidget ] = [ node ]
+func getDeps( node : LoomNodeWidget ) -> Array[ LoomNodeWidget ]:
+	var deps : Array[ LoomNodeWidget ] = [ node ]
 	for conn in node.deps:
 		var dep_node = gedit_nodes_by_name.get( conn.from_node, null )
 		if not dep_node:
@@ -4194,17 +4194,17 @@ func getDeps( node : FlowNodeWidget ) -> Array[ FlowNodeWidget ]:
 		deps.append_array( req_deps )
 	return deps
 
-func getAllNodes() -> Array[ FlowNodeWidget ]:
-	var nodes : Array[ FlowNodeWidget ] = []
+func getAllNodes() -> Array[ LoomNodeWidget ]:
+	var nodes : Array[ LoomNodeWidget ] = []
 	for child in gedit.get_children():
-		var node = child as FlowNodeWidget
+		var node = child as LoomNodeWidget
 		if not node:
 			continue
 		nodes.append( node )
 	return nodes
 
-func getSetVariableNodes(variable_name: String = "", exclude_node: FlowNodeWidget = null) -> Array[FlowNodeWidget]:
-	var nodes : Array[FlowNodeWidget] = []
+func getSetVariableNodes(variable_name: String = "", exclude_node: LoomNodeWidget = null) -> Array[LoomNodeWidget]:
+	var nodes : Array[LoomNodeWidget] = []
 	var requested_name := variable_name.strip_edges()
 	for node in getAllNodes():
 		if node == exclude_node:
@@ -4219,8 +4219,8 @@ func getSetVariableNodes(variable_name: String = "", exclude_node: FlowNodeWidge
 		nodes.append(node)
 	return nodes
 
-func getGetVariableNodes(variable_name: String = "") -> Array[FlowNodeWidget]:
-	var nodes : Array[FlowNodeWidget] = []
+func getGetVariableNodes(variable_name: String = "") -> Array[LoomNodeWidget]:
+	var nodes : Array[LoomNodeWidget] = []
 	var requested_name := variable_name.strip_edges()
 	if requested_name.is_empty():
 		return nodes
@@ -4230,28 +4230,28 @@ func getGetVariableNodes(variable_name: String = "") -> Array[FlowNodeWidget]:
 		var get_name := String(node.settings.variable_name).strip_edges()
 		if get_name == requested_name:
 			nodes.append(node)
-	nodes.sort_custom(func(a: FlowNodeWidget, b: FlowNodeWidget) -> bool:
+	nodes.sort_custom(func(a: LoomNodeWidget, b: LoomNodeWidget) -> bool:
 		return String(a.name) < String(b.name)
 	)
 	return nodes
 
-func flash_linked_get_variable_nodes(set_node: FlowNodeWidget) -> void:
+func flash_linked_get_variable_nodes(set_node: LoomNodeWidget) -> void:
 	if set_node == null or not is_instance_valid(set_node):
 		return
 	if set_node.node_template != "set_variable":
 		return
-	var variable_name := FlowVariableEval.variable_name_from_node(set_node)
+	var variable_name := LoomVariableEval.variable_name_from_node(set_node)
 	if variable_name.is_empty():
 		return
 	for get_node in getGetVariableNodes(variable_name):
 		_flash_graph_node_white_twice(get_node)
 
-func flash_linked_set_variable_nodes(get_node: FlowNodeWidget) -> void:
+func flash_linked_set_variable_nodes(get_node: LoomNodeWidget) -> void:
 	if get_node == null or not is_instance_valid(get_node):
 		return
 	if get_node.node_template != "get_variable":
 		return
-	var variable_name := FlowVariableEval.variable_name_from_node(get_node)
+	var variable_name := LoomVariableEval.variable_name_from_node(get_node)
 	if variable_name.is_empty():
 		return
 	for set_node in getSetVariableNodes(variable_name):
@@ -4285,10 +4285,10 @@ func _flash_graph_node_white_twice(node: CanvasItem) -> void:
 		_variable_link_flash_tweens.erase(node)
 	, CONNECT_ONE_SHOT)
 
-func _set_variable_name_exists(variable_name: String, exclude_node: FlowNodeWidget = null) -> bool:
+func _set_variable_name_exists(variable_name: String, exclude_node: LoomNodeWidget = null) -> bool:
 	return not getSetVariableNodes(variable_name, exclude_node).is_empty()
 
-func getUniqueSetVariableName(base_name: String, exclude_node: FlowNodeWidget = null) -> String:
+func getUniqueSetVariableName(base_name: String, exclude_node: LoomNodeWidget = null) -> String:
 	var root_name := base_name.strip_edges()
 	if root_name.is_empty():
 		root_name = "variable"
@@ -4303,7 +4303,7 @@ func getUniqueSetVariableName(base_name: String, exclude_node: FlowNodeWidget = 
 		index += 1
 	return root_name
 
-func ensureSetVariableNameUnique(node: FlowNodeWidget, refresh_node := true) -> String:
+func ensureSetVariableNameUnique(node: LoomNodeWidget, refresh_node := true) -> String:
 	if node == null or node.node_template != "set_variable" or not node.settings or not ("variable_name" in node.settings):
 		return ""
 	var variable_name := String(node.settings.variable_name).strip_edges()
@@ -4318,7 +4318,7 @@ func ensureSetVariableNameUnique(node: FlowNodeWidget, refresh_node := true) -> 
 			node.refreshFromSettings()
 	return unique_variable_name
 
-func findSetVariableNode(variable_name: String) -> FlowNodeWidget:
+func findSetVariableNode(variable_name: String) -> LoomNodeWidget:
 	for node in getSetVariableNodes(variable_name):
 		return node
 	return null
@@ -4352,9 +4352,9 @@ func focusGetVariableNode(get_node: GraphNode) -> bool:
 		return false
 	panToGraphNode(get_node, false)
 	var label := get_node.name
-	if get_node is FlowNodeWidget and get_node.has_method("getTitle"):
+	if get_node is LoomNodeWidget and get_node.has_method("getTitle"):
 		label = String(get_node.call("getTitle"))
-	update_status_bar(FlowI18n.t("Located get: %s") % label)
+	update_status_bar(LoomI18n.t("Located get: %s") % label)
 	return true
 
 func getSetVariableDefinitions() -> Array[Dictionary]:
@@ -4387,7 +4387,7 @@ func refreshVariableNodes() -> void:
 		node.dirty = true
 		node.refreshFromSettings()
 
-func getEvalOrder() -> Array[FlowNodeWidget]:
+func getEvalOrder() -> Array[LoomNodeWidget]:
 	var widgets_by_name: Dictionary = {}
 	var element_list: Array = []
 	var elements_by_name: Dictionary = {}
@@ -4396,9 +4396,9 @@ func getEvalOrder() -> Array[FlowNodeWidget]:
 		widgets_by_name[node.name] = node
 		element_list.append(node.element)
 		elements_by_name[node.name] = node.element
-	var ordered: Array[FlowNodeWidget] = []
-	for element in FlowNodeIO.build_execution_order(element_list, elements_by_name):
-		var flow_node := widgets_by_name.get(element.name) as FlowNodeWidget
+	var ordered: Array[LoomNodeWidget] = []
+	for element in LoomNodeIO.build_execution_order(element_list, elements_by_name):
+		var flow_node := widgets_by_name.get(element.name) as LoomNodeWidget
 		if flow_node != null:
 			ordered.append(flow_node)
 	return ordered
@@ -4433,13 +4433,13 @@ func removeGeneratedNodes():
 		resource_owner.remove_child( child )
 		child.queue_free()
 
-## True when `content` was spawned with pooling on (FlowSpawnPool.KEY_META) by
+## True when `content` was spawned with pooling on (LoomSpawnPool.KEY_META) by
 ## a spawner of this graph that still pools: present, enabled,
 ## reuse_instances and clear_previous_instances on. The spawner collects it
-## when it runs (FlowSpawnPool.collect), as at runtime. Anything else is freed
+## when it runs (LoomSpawnPool.collect), as at runtime. Anything else is freed
 ## before the evaluation, as before.
 func _is_content_for_spawn_pool( content : Node ) -> bool:
-	if not content.has_meta( FlowSpawnPool.KEY_META ) or content.is_queued_for_deletion():
+	if not content.has_meta( LoomSpawnPool.KEY_META ) or content.is_queued_for_deletion():
 		return false
 	var meta = content.get_meta( "flow_owner" )
 	var producer_name := ""
@@ -4447,7 +4447,7 @@ func _is_content_for_spawn_pool( content : Node ) -> bool:
 		producer_name = String( meta.get( "node", "" ) )
 	elif meta is String or meta is StringName:
 		producer_name = String( meta )
-	var producer := gedit_nodes_by_name.get( StringName( producer_name ) ) as FlowNodeWidget
+	var producer := gedit_nodes_by_name.get( StringName( producer_name ) ) as LoomNodeWidget
 	if producer == null or not is_instance_valid( producer ) or producer.settings == null:
 		return false
 	var settings = producer.settings
@@ -4463,7 +4463,7 @@ func _release_unclaimed_pooled_content() -> void:
 	for content in _pooled_content_kept:
 		if not is_instance_valid( content ) or content.is_queued_for_deletion():
 			continue
-		if FlowNodeBase.isSpawnedThisSession( content, ctx ):
+		if LoomNodeBase.isSpawnedThisSession( content, ctx ):
 			continue
 		var parent := content.get_parent()
 		if parent:
@@ -4471,8 +4471,8 @@ func _release_unclaimed_pooled_content() -> void:
 		content.queue_free()
 	_pooled_content_kept.clear()
 
-func getDirtyNodes() -> Array[ FlowNodeWidget ]:
-	return getAllNodes().filter( func( node : FlowNodeWidget ) -> bool:
+func getDirtyNodes() -> Array[ LoomNodeWidget ]:
+	return getAllNodes().filter( func( node : LoomNodeWidget ) -> bool:
 		return node.dirty
 	)
 
@@ -4498,7 +4498,7 @@ func cacheConnections():
 		#print( "  deps: %s" % [ node.deps ])
 		#print( "  dependants: %s" % [ node.dependants ])
 
-func _cache_variable_dependencies(nodes: Array[FlowNodeWidget]) -> void:
+func _cache_variable_dependencies(nodes: Array[LoomNodeWidget]) -> void:
 	var set_nodes_by_name := {}
 	for node in nodes:
 		if node.node_template != "set_variable" or not node.settings or not ("variable_name" in node.settings):
@@ -4529,7 +4529,7 @@ func _cache_variable_dependencies(nodes: Array[FlowNodeWidget]) -> void:
 			set_node.dependants.append(conn)
 			node.deps.append(conn)
 
-func expandDirtyFlagToDependants( node : FlowNodeWidget ):
+func expandDirtyFlagToDependants( node : LoomNodeWidget ):
 	#print( "%s is dirty" % [ node.name ] )
 	for out_conn in node.dependants:
 		#print( "  -> %s" % [ out_conn ])
@@ -4543,7 +4543,7 @@ func expandDirtyFlagToDependants( node : FlowNodeWidget ):
 var _owner_eval_signature = null
 
 # The dock previews a component's graph under that component, so it evaluates
-# with what the component's generate() uses (FlowNodeIO.make_context): its
+# with what the component's generate() uses (LoomNodeIO.make_context): its
 # graph seed, per-instance overrides and runtime params. When any of them
 # changed since the previous evaluation, every node is re-evaluated.
 func _sync_owner_evaluation_settings() -> void:
@@ -4558,7 +4558,7 @@ func _sync_owner_evaluation_settings() -> void:
 	# keeps them from reporting the top-level overrides as unmatched. (The
 	# dock never reports unmatched overrides: a partial re-evaluation does not
 	# run every node.)
-	ctx.set_meta(FlowNodeIO.OVERRIDE_HITS_META, {})
+	ctx.set_meta(LoomNodeIO.OVERRIDE_HITS_META, {})
 	var params : Dictionary = owner_params if owner_params is Dictionary else {}
 	for key in params:
 		ctx.runtime_params[key] = params[key]
@@ -4572,8 +4572,8 @@ func _begin_eval_graph() -> Dictionary:
 	ctx.eval_id += 1
 	ctx.variables.clear()
 	_sync_owner_evaluation_settings()
-	# A fresh spawn session per evaluation (FlowNodeBase.SPAWN_SESSION_META).
-	ctx.set_meta(FlowNodeBase.SPAWN_SESSION_META, {})
+	# A fresh spawn session per evaluation (LoomNodeBase.SPAWN_SESSION_META).
+	ctx.set_meta(LoomNodeBase.SPAWN_SESSION_META, {})
 
 	var time_start = Time.get_ticks_usec()
 
@@ -4603,7 +4603,7 @@ func _begin_eval_graph() -> Dictionary:
 		"performance": [],
 	}
 
-func _evaluate_graph_node(node: FlowNodeWidget, performance: Array) -> void:
+func _evaluate_graph_node(node: LoomNodeWidget, performance: Array) -> void:
 	#print( "  Eval: %s (%d) Dirty:%s" % [ node.name, node.eval_id, node.dirty ] )
 
 	# The node has already been evaluated or it's not dirty. No need to reevaluate it
@@ -4616,12 +4616,12 @@ func _evaluate_graph_node(node: FlowNodeWidget, performance: Array) -> void:
 	# Overrides / $param bindings: run the node against a scratch copy of its
 	# settings so the dock shows bound values while the authored resource (and the
 	# inspector, save and undo state) never changes. Restored after the node ran.
-	var element : FlowNodeBase = node.element
-	var authored_settings := FlowNodeIO.begin_scratch_setting_bindings( node, current_resource, ctx, {} )
+	var element : LoomNodeBase = node.element
+	var authored_settings := LoomNodeIO.begin_scratch_setting_bindings( node, current_resource, ctx, {} )
 	# The runtime's per-element core: preExecute, disabled pass-through,
 	# variable fast path or run(), then the debug draw refresh (which the
 	# element forwards to this widget).
-	FlowExecutor.execute_element( element, ctx, ctx.gedit_nodes_by_name )
+	LoomExecutor.execute_element( element, ctx, ctx.gedit_nodes_by_name )
 
 	if node.settings.inspect_enabled:
 		_queue_data_inspector_refresh(node)
@@ -4632,7 +4632,7 @@ func _evaluate_graph_node(node: FlowNodeWidget, performance: Array) -> void:
 	if typeof(scene_fingerprint) == TYPE_INT:
 		node.scene_fingerprint = scene_fingerprint
 		node.has_scene_fingerprint = true
-	FlowNodeIO.end_scratch_setting_bindings( node, authored_settings )
+	LoomNodeIO.end_scratch_setting_bindings( node, authored_settings )
 	var time_node_ends = Time.get_ticks_usec()
 	var exec_usec = time_node_ends - time_node_start
 
@@ -4642,7 +4642,7 @@ func _evaluate_graph_node(node: FlowNodeWidget, performance: Array) -> void:
 	if dump_performance:
 		performance.append( { "name": node.name, "time": exec_usec })
 
-func _queue_data_inspector_refresh(node: FlowNodeWidget) -> void:
+func _queue_data_inspector_refresh(node: LoomNodeWidget) -> void:
 	if data_inspector and analyze_panel and analyze_panel.visible and node == current_analyzed_node:
 		data_inspector_refresh_pending = true
 
@@ -4727,9 +4727,9 @@ func _reload_current_graph_with_loading() -> void:
 	_set_graph_loading_progress("Clearing Graph...", 34.0)
 	_clear_ui_nodes()
 	if _should_use_fast_graph_load(current_resource):
-		FlowNodeIO.loadFromResource(self)
+		LoomNodeIO.loadFromResource(self)
 	else:
-		await FlowNodeIO.loadFromResourceWithProgress(self, Callable(self, "_set_graph_loading_progress"))
+		await LoomNodeIO.loadFromResourceWithProgress(self, Callable(self, "_set_graph_loading_progress"))
 	_set_graph_loading_progress("Finalizing Graph...", 96.0)
 	repair_graph_integrity()
 	ctx.graph = current_resource
@@ -4752,7 +4752,7 @@ func _on_node_registry_changed() -> void:
 	if not current_resource:
 		return
 	_clear_ui_nodes()
-	FlowNodeIO.loadFromResource(self)
+	LoomNodeIO.loadFromResource(self)
 	ctx.graph = current_resource
 	ctx.owner = resource_owner
 	ctx.gedit_nodes_by_name = get_element_map()
@@ -4793,14 +4793,14 @@ func _finish_button_browse_pressed() -> void:
 		return
 	var path := String(current_resource.resource_path)
 	if path.is_empty():
-		update_status_bar(FlowI18n.t("Save the resource before revealing it in the file system."))
+		update_status_bar(LoomI18n.t("Save the resource before revealing it in the file system."))
 		return
 	var fs_dock := EditorInterface.get_file_system_dock()
 	if fs_dock == null:
-		update_status_bar(FlowI18n.t("File system dock is unavailable."))
+		update_status_bar(LoomI18n.t("File system dock is unavailable."))
 		return
 	fs_dock.navigate_to_path(path)
-	update_status_bar(FlowI18n.t("Revealed in FileSystem: %s") % path.get_file())
+	update_status_bar(LoomI18n.t("Revealed in FileSystem: %s") % path.get_file())
 
 
 func markAllNodesAsDirty():
@@ -4825,7 +4825,7 @@ func _on_button_regenerate_pressed() -> void:
 	_cancel_regen_run()
 	markAllNodesAsDirty()
 	evalGraph()
-	#for n : FlowNodeWidget in getSelectedNodes():
+	#for n : LoomNodeWidget in getSelectedNodes():
 		#print( "Node: %s  Ins:%d  Outs:%d" % [ n.name, n.num_in_ports, n.num_out_ports ])
 		#for idx in range( n.num_in_ports ):
 			#var type = n.get_slot_type_left( idx )
@@ -4853,17 +4853,17 @@ func _show_graph_inputs_panel():
 
 # Cut/Copy/Paste/Dupe
 func _on_graph_edit_copy_nodes_request():
-	FlowNodeIO.copySelectionToClipboard( self )
+	LoomNodeIO.copySelectionToClipboard( self )
 
 func _on_graph_edit_cut_nodes_request():
 	_on_graph_edit_copy_nodes_request()
 	deleteSelectedNodes()
 
 func _on_graph_edit_paste_nodes_request():
-	FlowNodeIO.pasteNodeFromClipboard( self )
+	LoomNodeIO.pasteNodeFromClipboard( self )
 
 func _on_graph_edit_duplicate_nodes_request():
-	FlowNodeIO.duplicateSelecteddNodes( self )
+	LoomNodeIO.duplicateSelecteddNodes( self )
 
 func onEditorSceneChanged():
 	if suppress_next_editor_scene_changed:
@@ -4878,7 +4878,7 @@ func onEditorSceneChanged():
 		if node.settings and node.settings.disabled:
 			continue
 		var fingerprint = node.computeSceneFingerprint( ctx )
-		if typeof(fingerprint) == TYPE_STRING_NAME:	# FlowNodeBase.SCENE_INDEPENDENT
+		if typeof(fingerprint) == TYPE_STRING_NAME:	# LoomNodeBase.SCENE_INDEPENDENT
 			continue
 		if fingerprint == null or not node.has_scene_fingerprint or fingerprint != node.scene_fingerprint:
 			node.dirty = true
@@ -4940,7 +4940,7 @@ func create_node_network(net_description: Dictionary) -> Dictionary:
 func get_graph_snapshot() -> Dictionary:
 	var all_nodes = gedit.get_children().filter(func(n): return n is GraphNode)
 	var all_frames = gedit.get_children().filter(func(n): return n is GraphFrame and not _is_retired_graph_frame(n))
-	var state = FlowNodeIO.nodes_as_dict(all_nodes, all_frames, self)
+	var state = LoomNodeIO.nodes_as_dict(all_nodes, all_frames, self)
 	state["zoom"] = gedit.zoom
 	state["scroll_offset"] = [gedit.scroll_offset.x, gedit.scroll_offset.y]
 	state["new_name_counter"] = new_name_counter
@@ -5015,7 +5015,7 @@ func load_graph_state(state: Dictionary):
 	if current_resource and state.has("nodes"):
 		current_resource.data = {
 			"type": state.get("type", "flow_graph_nodes"),
-			"version": state.get("version", FlowGraphMigrations.CURRENT_VERSION),
+			"version": state.get("version", LoomGraphMigrations.CURRENT_VERSION),
 			"min_pos": state.get("min_pos", Vector2.ZERO),
 			"nodes": state.nodes,
 			"links": state.get("links", []),
@@ -5024,8 +5024,8 @@ func load_graph_state(state: Dictionary):
 	if state.has("new_name_counter"):
 		new_name_counter = state.new_name_counter
 	if state.has("min_pos"):
-		var paste_offset = FlowNodeIO._parse_vector2(state.min_pos)
-		FlowNodeIO.create_nodes_from_dict(state, self, paste_offset)
+		var paste_offset = LoomNodeIO._parse_vector2(state.min_pos)
+		LoomNodeIO.create_nodes_from_dict(state, self, paste_offset)
 
 	# Restore absolute positions exactly if present
 	if state.has("absolute_positions"):

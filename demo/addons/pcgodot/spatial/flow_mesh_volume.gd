@@ -1,28 +1,28 @@
 @tool
-class_name FlowMeshVolume
-extends FlowSpatial
+class_name LoomMeshVolume
+extends LoomSpatial
 
 ## Volume enclosed by a closed triangle mesh (UE: a mesh / CSG used as a
 ## volume). Inside test: parity of the triangles crossed by the upward vertical,
-## using the FlowTriangleGrid column (one grid cell per query).
+## using the LoomTriangleGrid column (one grid cell per query).
 ## Density is binary (1 inside, 0 outside): a mesh volume has no falloff, so
 ## steepness is ignored. Open meshes give unreliable parity.
 
-var grid : FlowTriangleGrid
+var grid : LoomTriangleGrid
 
 func _init( world_vertices : PackedVector3Array = PackedVector3Array() ) -> void:
-	grid = FlowTriangleGrid.new( world_vertices )
+	grid = LoomTriangleGrid.new( world_vertices )
 	_hash = hash( [ "mesh_volume", grid.geometry_hash() ] )
 
-static func from_meshes( meshes : Array, transforms : Array ) -> FlowMeshVolume:
+static func from_meshes( meshes : Array, transforms : Array ) -> LoomMeshVolume:
 	var verts := PackedVector3Array()
 	for i in range( meshes.size() ):
 		var xform : Transform3D = transforms[i] if i < transforms.size() else Transform3D.IDENTITY
-		verts.append_array( FlowTriangleGrid.mesh_world_vertices( meshes[i], xform ) )
-	return FlowMeshVolume.new( verts )
+		verts.append_array( LoomTriangleGrid.mesh_world_vertices( meshes[i], xform ) )
+	return LoomMeshVolume.new( verts )
 
 func get_kind() -> int:
-	return FlowData.Kind.Volume
+	return LoomData.Kind.Volume
 
 func get_type_name() -> String:
 	return "Mesh Volume"

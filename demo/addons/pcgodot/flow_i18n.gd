@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-class_name FlowI18n
+class_name LoomI18n
 
 const BUILTIN_DOMAIN := "__flow__"
 const LOCALE_DIR := "res://addons/pcgodot/locale"
@@ -98,7 +98,7 @@ static func _load_locale_messages(locale_directory: String, locale: String) -> D
 		return {}
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not (parsed is Dictionary):
-		push_warning("FlowI18n locale file is not a dictionary: " + path)
+		push_warning("LoomI18n locale file is not a dictionary: " + path)
 		return {}
 	var root: Dictionary = parsed
 	if root.has("flow") and root["flow"] is Dictionary:

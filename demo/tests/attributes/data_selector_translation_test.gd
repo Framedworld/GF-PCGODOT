@@ -1,19 +1,19 @@
 # data_selector_translation_test.gd
-# Pins FlowData.Data.findStream after the WP13-P1 change that skips
+# Pins LoomData.Data.findStream after the WP13-P1 change that skips
 # translateStreamName and split(".") for names they would return unchanged
 # (registerStream, which keeps its original selector handling, is pinned with
 # it). The functions below carry the two methods exactly as they were before
-# (base d5bd9b6, only qualified for use outside FlowData); every selector form
+# (base d5bd9b6, only qualified for use outside LoomData); every selector form
 # (plain, "@last", Yaw/Pitch/Roll, "$" aliases, components, "@data.",
 # front/up/right, index, malformed) must give the same result, the same Data
 # and the same logged messages.
 class_name DataSelectorTranslationTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const FDS = preload("res://addons/pcgodot/flow_data.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
 # The previous bodies, as static functions of the Data `d` (a subclass of the
 # inner Data class in a test script confuses the GDScript analyzer for other
@@ -190,7 +190,7 @@ const NAMES := ["density", "k", "@last", "Yaw", "Pitch", "Roll", "yaw", "$Densit
 	"$Scale", "$Nope", "$", "position.x", "position.W", "size.y.z", "a.", ".b", "@data.level", "@data.", "@data",
 	"Front", "up", "RIGHT", "index", "Index", "", "missing.x", "rotation.z", "$Color", "$Index"]
 
-static func _fill(d : FlowData.Data) -> FlowData.Data:
+static func _fill(d : LoomData.Data) -> LoomData.Data:
 	d.addCommonStreams(3)
 	d.registerStream("density", PackedFloat32Array([0.1, 0.5, 0.9]), T.Float)
 	d.getVector3Container("rotation")[1] = Vector3(10, 20, 30)
@@ -211,8 +211,8 @@ func _logged(fn : Callable) -> Array:
 	return [_value_bytes(result), logger.messages]
 
 func test_find_stream_matches_the_previous_implementation() -> void:
-	var ref := _fill(FlowDataScript.Data.new())
-	var cur := _fill(FlowDataScript.Data.new())
+	var ref := _fill(LoomDataScript.Data.new())
+	var cur := _fill(LoomDataScript.Data.new())
 	for name in NAMES:
 		var expected := _logged(func(): return ref_findStream(ref, name))
 		var actual := _logged(func(): return cur.findStream(name))
@@ -224,8 +224,8 @@ func test_register_stream_matches_the_previous_implementation() -> void:
 	for name in NAMES:
 		for container in containers:
 			for data_type in [T.Invalid, T.Float, T.Vector, T.Double]:
-				var ref := _fill(FlowDataScript.Data.new())
-				var cur := _fill(FlowDataScript.Data.new())
+				var ref := _fill(LoomDataScript.Data.new())
+				var cur := _fill(LoomDataScript.Data.new())
 				var expected := _logged(func(): return ref_registerStream(ref, name, container.duplicate(), data_type))
 				var actual := _logged(func(): return cur.registerStream(name, container.duplicate(), data_type))
 				expected.append(R.data_bytes(ref))

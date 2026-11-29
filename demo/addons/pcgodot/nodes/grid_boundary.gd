@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const GridBoundaryNodeSettings = preload("res://addons/pcgodot/nodes/grid_boundary_settings.gd")
 
@@ -59,12 +59,12 @@ func _append_record(records : Array, pos : Vector3, rot : Vector3, size : Vector
 		"type": type_name,
 	})
 
-func _records_to_data(records : Array) -> FlowData.Data:
-	var out_data := FlowData.Data.new()
+func _records_to_data(records : Array) -> LoomData.Data:
+	var out_data := LoomData.Data.new()
 	out_data.addCommonStreams(records.size())
-	var positions := out_data.getVector3Container(FlowData.AttrPosition)
-	var rotations := out_data.getVector3Container(FlowData.AttrRotation)
-	var sizes := out_data.getVector3Container(FlowData.AttrSize)
+	var positions := out_data.getVector3Container(LoomData.AttrPosition)
+	var rotations := out_data.getVector3Container(LoomData.AttrRotation)
+	var sizes := out_data.getVector3Container(LoomData.AttrSize)
 	var normals := PackedVector3Array()
 	var types := PackedStringArray()
 	normals.resize(records.size())
@@ -77,26 +77,26 @@ func _records_to_data(records : Array) -> FlowData.Data:
 		normals[idx] = record.normal
 		types[idx] = record.type
 	if settings.normal_attribute != "":
-		out_data.registerStream(settings.normal_attribute, normals, FlowData.DataType.Vector)
+		out_data.registerStream(settings.normal_attribute, normals, LoomData.DataType.Vector)
 	if settings.type_attribute != "":
-		out_data.registerStream(settings.type_attribute, types, FlowData.DataType.String)
+		out_data.registerStream(settings.type_attribute, types, LoomData.DataType.String)
 	return out_data
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = get_input(0)
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = get_input(0)
 	if in_data == null:
 		if is_ownerless_preview(ctx):
-			var empty := FlowData.Data.new()
+			var empty := LoomData.Data.new()
 			set_output(0, empty)
 			set_output(1, empty)
 			set_output(2, empty)
 			return
 		setError("Input not found")
 		return
-	var in_positions := in_data.getVector3Container(FlowData.AttrPosition)
+	var in_positions := in_data.getVector3Container(LoomData.AttrPosition)
 	if in_positions.size() != in_data.size():
 		if is_ownerless_preview(ctx):
-			var empty := FlowData.Data.new()
+			var empty := LoomData.Data.new()
 			set_output(0, empty)
 			set_output(1, empty)
 			set_output(2, empty)

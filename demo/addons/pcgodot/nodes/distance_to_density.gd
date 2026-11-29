@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -11,18 +11,18 @@ func _init():
 		"tooltip" : "Sets the point density according to the distance of each point from a reference point.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = get_input(0)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = get_input(0)
 	if in_data == null:
 		setError("Input 'In' is not connected")
 		return
 	
-	var spos = in_data.getContainerChecked(FlowData.AttrPosition, FlowData.DataType.Vector)
+	var spos = in_data.getContainerChecked(LoomData.AttrPosition, LoomData.DataType.Vector)
 	if spos == null:
 		setError("Input points do not have a position stream")
 		return
 		
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var num_elems = in_data.size()
 	var densities := PackedFloat32Array()
 	densities.resize(num_elems)
@@ -45,5 +45,5 @@ func execute( ctx : FlowData.EvaluationContext ):
 			t = 1.0 - t
 		densities[i] = lerpf(min_dens, max_dens, t)
 		
-	out_data.registerStream("density", densities, FlowData.DataType.Float)
+	out_data.registerStream("density", densities, LoomData.DataType.Float)
 	set_output(0, out_data)

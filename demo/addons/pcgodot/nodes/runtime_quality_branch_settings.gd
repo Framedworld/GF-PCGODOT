@@ -1,6 +1,6 @@
 @tool
 class_name RuntimeQualityBranchNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Runtime Quality Branch")
 

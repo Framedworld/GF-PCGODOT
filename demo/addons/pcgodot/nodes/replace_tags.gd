@@ -9,13 +9,13 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Replace Tags"],
 		"category" : "Metadata",
-		"tooltip" : "Replaces all FlowData tags with the provided set.\nThe 'operation' setting is ignored — this node always replaces.",
+		"tooltip" : "Replaces all LoomData tags with the provided set.\nThe 'operation' setting is ignored — this node always replaces.",
 	}
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	# Always Replace — implemented here instead of forcing settings.operation,
 	# so execute() never mutates the shared/saved settings resource.
-	var in_data : FlowData.Data = require_input(0, ctx)
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if in_data == null:
 		return
 	var out_data = in_data.duplicate()

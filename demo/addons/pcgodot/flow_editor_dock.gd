@@ -1,5 +1,5 @@
 @tool
-class_name FlowEditorDock
+class_name LoomEditorDock
 extends EditorDock
 
 ## Bottom-panel dock wrapper: expand like built-in Shader Editor when laid out horizontally.

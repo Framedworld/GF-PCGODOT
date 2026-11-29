@@ -82,7 +82,7 @@ metadata/_custom_type_script = "uid://j6vjeb5cjjoy"
 
 [node name="DemoRotatorOp" type="Node3D"]
 
-[node name="FlowGraphNode3D" type="Node3D" parent="."]
+[node name="LoomGraphNode3D" type="Node3D" parent="."]
 script = ExtResource("1_sv1gj")
 graph = SubResource("Resource_rotop")
 refresh_inputs = Callable()

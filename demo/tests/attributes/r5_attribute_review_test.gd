@@ -3,7 +3,7 @@
 # broadcast streams, string formatting and transform inversion.
 class_name R5AttributeReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const CompareNode = preload("res://addons/pcgodot/nodes/compare_op.gd")
 const CompareSettings = preload("res://addons/pcgodot/nodes/compare_op_settings.gd")
@@ -20,7 +20,7 @@ const FilterSettings = preload("res://addons/pcgodot/nodes/filter_settings.gd")
 const MergeAttrsNode = preload("res://addons/pcgodot/nodes/merge_attributes.gd")
 const MergeAttrsSettings = preload("res://addons/pcgodot/nodes/merge_attributes_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
 func _bools(r: Dictionary, stream := "compare") -> Array:
 	return H.values(r.out, stream).map(func(v): return v == 1)
@@ -106,7 +106,7 @@ func test_string_ops_on_unicode_and_regex_chars() -> void:
 
 # --- copy_attribute ------------------------------------------------------------
 
-func _pts(positions: Array) -> FlowData.Data:
+func _pts(positions: Array) -> LoomData.Data:
 	var c := PackedVector3Array()
 	for p in positions:
 		c.append(p)
@@ -127,7 +127,7 @@ func test_copy_unmatched_keeps_broadcast_target_value() -> void:
 	assert_array(H.values(r.out, "v")).is_equal([1.0, 7.0, 7.0])
 
 func test_copy_nearest_with_broadcast_target_position() -> void:
-	var target = FlowDataScript.Data.new()
+	var target = LoomDataScript.Data.new()
 	target.registerStream("id", PackedInt32Array([0, 1, 2]), D.Int)
 	target.registerStream("position", PackedVector3Array([Vector3(5, 0, 0)]), D.Vector)
 	var source = _pts([Vector3(0, 0, 0), Vector3(5, 0, 0)])

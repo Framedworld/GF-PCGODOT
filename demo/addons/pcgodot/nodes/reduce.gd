@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,7 +12,7 @@ func _init():
 		"tooltip" : "Computes the min/max/avg values of the specified stream\nLimited to streams of type float, vector3 or ints.\nAn empty input produces a Data with no streams.",
 	}
 
-func addSingleValue( out_data : FlowData.Data, stream_name : String, value ):
+func addSingleValue( out_data : LoomData.Data, stream_name : String, value ):
 	var container
 	if typeof( value ) == TYPE_FLOAT:
 		container = PackedFloat32Array()
@@ -26,7 +26,7 @@ func addSingleValue( out_data : FlowData.Data, stream_name : String, value ):
 	container.append( value )
 	out_data.registerStream( stream_name, container )
 	
-func addReducedValues( out_data : FlowData.Data, vmin, vmax, vavg ):
+func addReducedValues( out_data : LoomData.Data, vmin, vmax, vavg ):
 	var out_prefix = settings.out_prefix
 	if !out_prefix:
 		out_prefix = settings.in_name.replace( ".", "_")
@@ -37,31 +37,31 @@ func addReducedValues( out_data : FlowData.Data, vmin, vmax, vavg ):
 	addSingleValue( out_data, cmax_name, vmax )
 	addSingleValue( out_data, cavg_name, vavg )
 	
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 
 	if !settings.in_name:
 		setError( "Input attribute not set")
 		return
 
-	var in_data : FlowData.Data = require_input( 0, ctx )
+	var in_data : LoomData.Data = require_input( 0, ctx )
 	if in_data == null:
 		return
 	var sA = in_data.findStream( settings.in_name )
 	if sA == null:
 		setError( "Input %s not found" % [settings.in_name])
 		return
-	if sA.data_type != FlowData.DataType.Float && sA.data_type != FlowData.DataType.Vector && sA.data_type != FlowData.DataType.Int:
+	if sA.data_type != LoomData.DataType.Float && sA.data_type != LoomData.DataType.Vector && sA.data_type != LoomData.DataType.Int:
 		setError( "Input %s must have Float or Vector types" % [settings.in_name])
 		return
 
 	var num_elems := in_data.size()
 
-	var out_data := FlowData.Data.new()
+	var out_data := LoomData.Data.new()
 	if num_elems > 0:
 		var gmin
 		var gmax
 		var gavg
-		if sA.data_type == FlowData.DataType.Float:
+		if sA.data_type == LoomData.DataType.Float:
 			var inA : PackedFloat32Array = sA.container
 			var vmin : float = inA[0]
 			var vmax : float = vmin
@@ -73,7 +73,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			vacc /= float(num_elems)
 			addReducedValues( out_data, vmin, vmax, vacc )
 
-		elif sA.data_type == FlowData.DataType.Int:
+		elif sA.data_type == LoomData.DataType.Int:
 			var inA : PackedInt32Array = sA.container
 			var vmin : int = inA[0]
 			var vmax : int = vmin
@@ -85,7 +85,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			vacc /= float(num_elems)
 			addReducedValues( out_data, vmin, vmax, vacc )
 
-		elif sA.data_type == FlowData.DataType.Vector:
+		elif sA.data_type == LoomData.DataType.Vector:
 			var inA : PackedVector3Array = sA.container
 			var vmin : Vector3 = inA[0]
 			var vmax : Vector3 = vmin

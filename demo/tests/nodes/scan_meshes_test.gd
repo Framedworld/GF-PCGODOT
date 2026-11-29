@@ -1,14 +1,14 @@
 # scan_meshes_test.gd
 class_name ScanMeshesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const ScanMeshesNode = preload("res://addons/pcgodot/nodes/scan_meshes.gd")
 const ScanMeshesSettings = preload("res://addons/pcgodot/nodes/scan_meshes_settings.gd")
 
 # An owner parented under this (non-Node3D) suite is its own scene root, so the
 # node scans exactly the descendants we attach to it — fully deterministic.
-func _make_owner_with_meshes(mesh_count: int, group: String = "") -> FlowGraphNode3D:
-	var owner_node = FlowGraphNode3D.new()
+func _make_owner_with_meshes(mesh_count: int, group: String = "") -> LoomGraphNode3D:
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	for i in range(mesh_count):
 		var mi = MeshInstance3D.new()
@@ -23,13 +23,13 @@ func _run(owner_node, settings) -> ScanMeshesNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -77,7 +77,7 @@ func test_group_filter() -> void:
 	owner_node.free()
 
 func test_non_recursive_only_direct_children() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	# One direct child mesh, one nested mesh under an intermediate node
 	var direct = MeshInstance3D.new()
@@ -101,7 +101,7 @@ func test_null_owner_reports_owner_error_without_crash() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = null
 	node.preExecute(ctx)
 	node.execute(ctx)

@@ -1,6 +1,6 @@
 @tool
 extends VBoxContainer
-class_name FlowGraphParametersEditor
+class_name LoomGraphParametersEditor
 
 signal property_edited(prop_name: String)
 
@@ -10,31 +10,31 @@ const NAME_MIN_WIDTH := 90.0
 const REMOVE_BUTTON_MIN_WIDTH := 28.0
 
 const PARAMETER_TYPES := [
-	FlowData.DataType.Bool,
-	FlowData.DataType.Int,
-	FlowData.DataType.Float,
-	FlowData.DataType.Vector,
-	FlowData.DataType.String,
-	FlowData.DataType.Resource,
-	FlowData.DataType.Int64,
-	FlowData.DataType.Double,
-	FlowData.DataType.Vector2,
-	FlowData.DataType.Vector4,
-	FlowData.DataType.Quaternion,
-	FlowData.DataType.Color,
-	FlowData.DataType.Transform,
+	LoomData.DataType.Bool,
+	LoomData.DataType.Int,
+	LoomData.DataType.Float,
+	LoomData.DataType.Vector,
+	LoomData.DataType.String,
+	LoomData.DataType.Resource,
+	LoomData.DataType.Int64,
+	LoomData.DataType.Double,
+	LoomData.DataType.Vector2,
+	LoomData.DataType.Vector4,
+	LoomData.DataType.Quaternion,
+	LoomData.DataType.Color,
+	LoomData.DataType.Transform,
 ]
 
 ## Types whose value editor is too wide for the name row; it goes on its own
 ## row under the name, as Vector always did.
 const WIDE_VALUE_TYPES := [
-	FlowData.DataType.Vector,
-	FlowData.DataType.Vector4,
-	FlowData.DataType.Quaternion,
-	FlowData.DataType.Transform,
+	LoomData.DataType.Vector,
+	LoomData.DataType.Vector4,
+	LoomData.DataType.Quaternion,
+	LoomData.DataType.Transform,
 ]
 
-var graph_resource: FlowGraphResource
+var graph_resource: LoomGraphResource
 var parameter_property := ""
 var section_title := ""
 var include_value := false
@@ -44,7 +44,7 @@ var _structural_property_edited_queued := false
 var _pending_structural_property := ""
 
 
-func setup(res: FlowGraphResource, prop_name: String, title: String, show_value: bool) -> void:
+func setup(res: LoomGraphResource, prop_name: String, title: String, show_value: bool) -> void:
 	graph_resource = res
 	parameter_property = prop_name
 	section_title = title
@@ -73,8 +73,8 @@ func _rebuild() -> void:
 	header.add_child(title_label)
 
 	var add_button := Button.new()
-	add_button.text = FlowI18n.t("Add Parameter")
-	add_button.tooltip_text = FlowI18n.t("Add Parameter")
+	add_button.text = LoomI18n.t("Add Parameter")
+	add_button.tooltip_text = LoomI18n.t("Add Parameter")
 	_apply_editor_icon(add_button, "Add")
 	add_button.pressed.connect(_on_add_parameter_pressed)
 	header.add_child(add_button)
@@ -95,13 +95,13 @@ func _populate_parameter_list() -> void:
 
 	var params := _graph_parameter_array()
 	for index in range(params.size()):
-		var param := params[index] as GraphInputParameter
+		var param := params[index] as LoomGraphParameter
 		if param == null:
 			continue
 		list_box.add_child(_make_parameter_row(param, index))
 
 
-func _make_parameter_row(param: GraphInputParameter, index: int) -> Control:
+func _make_parameter_row(param: LoomGraphParameter, index: int) -> Control:
 	var wrapper := VBoxContainer.new()
 	wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wrapper.add_theme_constant_override("separation", 2)
@@ -133,7 +133,7 @@ func _make_parameter_row(param: GraphInputParameter, index: int) -> Control:
 
 	var remove_button := Button.new()
 	remove_button.text = "-"
-	remove_button.tooltip_text = FlowI18n.t("Remove item")
+	remove_button.tooltip_text = LoomI18n.t("Remove item")
 	remove_button.custom_minimum_size.x = REMOVE_BUTTON_MIN_WIDTH
 	_apply_editor_icon(remove_button, "Remove", true)
 	remove_button.pressed.connect(func():
@@ -155,7 +155,7 @@ func _make_parameter_row(param: GraphInputParameter, index: int) -> Control:
 	return wrapper
 
 
-func _make_type_button(param: GraphInputParameter) -> OptionButton:
+func _make_type_button(param: LoomGraphParameter) -> OptionButton:
 	var type_button := OptionButton.new()
 	type_button.custom_minimum_size.x = TYPE_BUTTON_MIN_WIDTH
 	type_button.flat = false
@@ -184,7 +184,7 @@ func _make_type_button(param: GraphInputParameter) -> OptionButton:
 	return type_button
 
 
-func _make_value_control(param: GraphInputParameter) -> Control:
+func _make_value_control(param: LoomGraphParameter) -> Control:
 	var property_name := _value_property_name(param.data_type)
 	if property_name.is_empty():
 		return null
@@ -192,7 +192,7 @@ func _make_value_control(param: GraphInputParameter) -> Control:
 	if prop.is_empty():
 		return null
 
-	var editor := FlowInspectorPropertyPolicy.create_native_property_editor(
+	var editor := LoomInspectorPropertyPolicy.create_native_property_editor(
 		param,
 		prop.type,
 		property_name,
@@ -206,7 +206,7 @@ func _make_value_control(param: GraphInputParameter) -> Control:
 		return null
 	editor.draw_label = false
 	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if param.data_type == FlowData.DataType.Bool:
+	if param.data_type == LoomData.DataType.Bool:
 		_clear_check_box_text(editor)
 	editor.property_changed.connect(func(
 		edited_property: StringName,
@@ -229,17 +229,17 @@ func _make_value_control(param: GraphInputParameter) -> Control:
 
 func _on_add_parameter_pressed() -> void:
 	var params := _graph_parameter_array()
-	var param := GraphInputParameter.new()
+	var param := LoomGraphParameter.new()
 	var base_name := "new_param" if parameter_property == "in_params" else "new_out"
 	param.name = _unique_parameter_name(params, base_name)
-	param.data_type = FlowData.DataType.Float
+	param.data_type = LoomData.DataType.Float
 	params.append(param)
 	_assign_graph_parameter_array(params)
 	_emit_parameter_changed(param, true)
 	_queue_parameter_list_refresh()
 
 
-func _set_parameter_name(param: GraphInputParameter, name_edit: LineEdit, new_text: String) -> void:
+func _set_parameter_name(param: LoomGraphParameter, name_edit: LineEdit, new_text: String) -> void:
 	var next_name := new_text.strip_edges()
 	if next_name.is_empty():
 		next_name = param.name
@@ -259,21 +259,21 @@ func _graph_parameter_array() -> Array:
 
 func _assign_graph_parameter_array(params: Array) -> void:
 	if parameter_property == "out_params":
-		var output_params: Array[GraphInputParameter] = []
+		var output_params: Array[LoomGraphParameter] = []
 		for param in params:
-			if param is GraphInputParameter:
+			if param is LoomGraphParameter:
 				output_params.append(param)
 		graph_resource.out_params = output_params
 		return
 
-	var input_params: Array[GraphInputParameter] = []
+	var input_params: Array[LoomGraphParameter] = []
 	for param in params:
-		if param is GraphInputParameter:
+		if param is LoomGraphParameter:
 			input_params.append(param)
 	graph_resource.in_params = input_params
 
 
-func _emit_parameter_changed(param: GraphInputParameter = null, structural: bool = false) -> void:
+func _emit_parameter_changed(param: LoomGraphParameter = null, structural: bool = false) -> void:
 	if param != null:
 		param.emit_changed()
 	graph_resource.emit_changed()
@@ -298,11 +298,11 @@ func _refresh_parameter_list_deferred() -> void:
 	_populate_parameter_list()
 
 
-func _queue_parameter_type_change(param: GraphInputParameter, data_type: int) -> void:
+func _queue_parameter_type_change(param: LoomGraphParameter, data_type: int) -> void:
 	call_deferred("_apply_parameter_type_change_deferred", param, data_type)
 
 
-func _apply_parameter_type_change_deferred(param: GraphInputParameter, data_type: int) -> void:
+func _apply_parameter_type_change_deferred(param: LoomGraphParameter, data_type: int) -> void:
 	if is_queued_for_deletion() or param == null or not is_instance_valid(param):
 		return
 	if param.data_type == data_type:
@@ -330,7 +330,7 @@ func _emit_structural_property_edited_deferred() -> void:
 func _unique_parameter_name(params: Array, base_name: String) -> String:
 	var used := {}
 	for param in params:
-		if param is GraphInputParameter:
+		if param is LoomGraphParameter:
 			used[param.name] = true
 	var index := params.size() + 1
 	var candidate := "%s_%d" % [base_name, index]
@@ -341,9 +341,9 @@ func _unique_parameter_name(params: Array, base_name: String) -> String:
 
 
 func _type_label(data_type: int) -> String:
-	var keys := FlowData.DataType.keys()
+	var keys := LoomData.DataType.keys()
 	if data_type >= 0 and data_type < keys.size():
-		return FlowI18n.t(keys[data_type])
+		return LoomI18n.t(keys[data_type])
 	return str(data_type)
 
 
@@ -352,7 +352,7 @@ static func is_wide_value_type(data_type: int) -> bool:
 
 
 func _value_property_name(data_type: int) -> String:
-	return GraphInputParameter.value_property_name(data_type)
+	return LoomGraphParameter.value_property_name(data_type)
 
 
 func _property_info(object: Object, property_name: String) -> Dictionary:
@@ -410,31 +410,31 @@ func _apply_type_button_background(
 
 func _ue_type_color(data_type: int) -> Color:
 	match data_type:
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return Color("c21f1f")
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			return Color("2dd4a3")
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			return Color("67e34d")
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			return Color("ffd23f")
-		FlowData.DataType.String:
+		LoomData.DataType.String:
 			return Color("f12cff")
-		FlowData.DataType.Resource:
+		LoomData.DataType.Resource:
 			return Color("1685ff")
-		FlowData.DataType.Int64:
+		LoomData.DataType.Int64:
 			return Color("1f9e8a")
-		FlowData.DataType.Double:
+		LoomData.DataType.Double:
 			return Color("9be35a")
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			return Color("e8c547")
-		FlowData.DataType.Vector4:
+		LoomData.DataType.Vector4:
 			return Color("ff9f3f")
-		FlowData.DataType.Quaternion:
+		LoomData.DataType.Quaternion:
 			return Color("a29bfe")
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			return Color("3f6fff")
-		FlowData.DataType.Transform:
+		LoomData.DataType.Transform:
 			return Color("ff6a00")
 	return Color("7a8494")
 

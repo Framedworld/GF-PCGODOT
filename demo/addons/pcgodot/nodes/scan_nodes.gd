@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -21,7 +21,7 @@ func _gather_descendants( node : Node, out : Array[Node] ) -> void:
 		out.append( child )
 		_gather_descendants( child, out )
 
-func _collect_scene_nodes( ctx : FlowData.EvaluationContext, filter_class_name : String ) -> Array[ Node3D ]:
+func _collect_scene_nodes( ctx : LoomData.EvaluationContext, filter_class_name : String ) -> Array[ Node3D ]:
 	var scene_nodes : Array[ Node3D ] = []
 	if ctx.owner == null:
 		return scene_nodes
@@ -67,7 +67,7 @@ func importMetaData( output, nodes ):
 			if value == null:
 				continue
 			var value_data_type = getLegacyFlowDataTypeFromObject( value )
-			if value_data_type == FlowData.DataType.Invalid:
+			if value_data_type == LoomData.DataType.Invalid:
 				continue
 			if not output.hasStream( meta ):
 				output.addStream( meta, value_data_type )
@@ -76,7 +76,7 @@ func importMetaData( output, nodes ):
 			if stream.data_type != value_data_type:
 				push_warning( "Node %d (%s), meta: %s has type %d but the registered stream has type %d" % [ idx, node.name, meta, value_data_type, stream.data_type ])
 				continue
-			if value_data_type == FlowData.DataType.Bool:
+			if value_data_type == LoomData.DataType.Bool:
 				value = 1 if value else 0
 			stream.container[ idx ] = value
 			#print( "Saved as %s" % [ stream.container[ idx ] ])
@@ -123,13 +123,13 @@ func importProperty( output, nodes, prop_path ):
 		if value == null:
 			continue
 		var value_data_type = getLegacyFlowDataTypeFromObject( value )
-		if value_data_type == FlowData.DataType.Invalid:
+		if value_data_type == LoomData.DataType.Invalid:
 			# Special conversion StringName becomes a String. For example reading name
 			if typeof( value ) == TYPE_STRING_NAME:
-				value_data_type = FlowData.DataType.String
+				value_data_type = LoomData.DataType.String
 				value = String( value )
 			elif typeof( value ) == TYPE_COLOR:
-				value_data_type = FlowData.DataType.Vector
+				value_data_type = LoomData.DataType.Vector
 				value = Vector3( value.r, value.g, value.b )	# Alpha is not read!
 			else:
 				continue
@@ -142,7 +142,7 @@ func importProperty( output, nodes, prop_path ):
 			continue
 
 		# Special cases
-		if value_data_type == FlowData.DataType.Bool:
+		if value_data_type == LoomData.DataType.Bool:
 			value = 1 if value else 0
 
 		stream.container[ idx ] = value
@@ -194,7 +194,7 @@ func get_combined_aabb(root: Node3D) -> AABB:
 	return combined_aabb
 
 # Also inherited by points_from_scene.gd
-func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
+func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	var filter_by_class_name = getSettingValue( ctx, "filter_by_class_name" )
 	var nodes = filterOutGeneratedNodes( _collect_scene_nodes( ctx, filter_by_class_name ) )
 	var extra := []
@@ -213,10 +213,10 @@ func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
 			extra.append( get_combined_aabb( node ) )
 	return hashSceneNodesForFingerprint( ctx, nodes, extra )
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	# Owner-less runtime evaluation: report it, still emit the empty schema.
 	reportMissingOwner( ctx )
-	var output := FlowData.Data.new()
+	var output := LoomData.Data.new()
 
 	var filter_by_class_name = getSettingValue( ctx, "filter_by_class_name" )
 	# Never scan content a flow graph generated (flow_owner meta): the editor
@@ -228,15 +228,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var nsamples = nodes.size()
 	output.addCommonStreams( nsamples )
 
-	var spos := output.getVector3Container( FlowData.AttrPosition )
-	var srot := output.getVector3Container( FlowData.AttrRotation )
-	var ssize := output.getVector3Container( FlowData.AttrSize )
+	var spos := output.getVector3Container( LoomData.AttrPosition )
+	var srot := output.getVector3Container( LoomData.AttrRotation )
+	var ssize := output.getVector3Container( LoomData.AttrSize )
 	for idx in range( nsamples ):
 		var node = nodes[idx]
 		spos[idx] = node.global_position
 		ssize[idx] = node.scale
 		var b : Basis = node.global_transform.basis
-		srot[idx] = FlowData.basisToEuler( b )
+		srot[idx] = LoomData.basisToEuler( b )
 
 		if settings.size_to_bounds:
 			var aabb = get_combined_aabb( node )

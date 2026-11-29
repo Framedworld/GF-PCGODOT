@@ -1,17 +1,17 @@
 @tool
-class_name FlowHeightfieldTerrainAdapter
-extends FlowTerrainAdapter
+class_name LoomHeightfieldTerrainAdapter
+extends LoomTerrainAdapter
 
 ## Shared base of the adapters whose terrain is a regular height grid
 ## (HeightMapShape3D, heightmap Image): queries go through
-## FlowHeightfieldSurface.clamped_hit, so heights and normals beyond the grid
+## LoomHeightfieldSurface.clamped_hit, so heights and normals beyond the grid
 ## are those of the nearest edge sample, in the grid's own (possibly rotated or
 ## scaled) frame. Splat images cover the grid footprint.
 
-var _surface : FlowHeightfieldSurface = null
-var _with_layers : FlowHeightfieldSurface = null
+var _surface : LoomHeightfieldSurface = null
+var _with_layers : LoomHeightfieldSurface = null
 
-func _init( surface : FlowHeightfieldSurface = null, adapter_options : Dictionary = {} ) -> void:
+func _init( surface : LoomHeightfieldSurface = null, adapter_options : Dictionary = {} ) -> void:
 	super._init( adapter_options )
 	_surface = surface
 	if _surface == null:
@@ -20,7 +20,7 @@ func _init( surface : FlowHeightfieldSurface = null, adapter_options : Dictionar
 func get_type_name() -> String:
 	return "Heightfield"
 
-func get_heightfield() -> FlowHeightfieldSurface:
+func get_heightfield() -> LoomHeightfieldSurface:
 	return _surface
 
 func get_bounds() -> AABB:
@@ -53,7 +53,7 @@ func _splat_mapping() -> Dictionary:
 
 ## The grid itself (no resampling), with the vertical tolerance of the options
 ## and every layer attached.
-func to_surface() -> FlowSpatial:
+func to_surface() -> LoomSpatial:
 	if _surface == null:
 		return null
 	if _with_layers == null:

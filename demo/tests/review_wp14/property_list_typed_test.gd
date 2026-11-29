@@ -6,9 +6,9 @@
 # untyped implementations on Godot 4.6 and 4.7.1 (both produced the same list).
 class_name PropertyListTypedTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
-const FlowWorldScript = preload("res://addons/pcgodot/world/flow_world_3d.gd")
-const FlowNodeScript = preload("res://addons/pcgodot/flow_node.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomWorldScript = preload("res://addons/pcgodot/world/flow_world_3d.gd")
+const LoomNodeScript = preload("res://addons/pcgodot/flow_node.gd")
 
 const WORLD_SNAPSHOT := [
 	{ "name": "generate_all_cells", "class_name": &"", "type": TYPE_CALLABLE, "hint": 39, "hint_string": "Generate All", "usage": 4 },
@@ -45,12 +45,12 @@ func _assert_snapshot(obj : Object, snapshot : Array) -> void:
 		assert_int(count).is_equal(1)
 
 func test_flow_world_3d_property_list_is_typed() -> void:
-	var w = FlowWorldScript.new()
+	var w = LoomWorldScript.new()
 	_assert_typed(w._get_property_list())
 	w.free()
 
 func test_flow_world_3d_property_list_unchanged() -> void:
-	var w = FlowWorldScript.new()
+	var w = LoomWorldScript.new()
 	_assert_snapshot(w, WORLD_SNAPSHOT)
 	# The tool buttons still resolve to the bound callables.
 	assert_bool(w.get("generate_all_cells") is Callable).is_true()
@@ -58,12 +58,12 @@ func test_flow_world_3d_property_list_unchanged() -> void:
 	w.free()
 
 func test_flow_graph_node_3d_property_list_is_typed() -> void:
-	var n = FlowNodeScript.new()
+	var n = LoomNodeScript.new()
 	_assert_typed(n._get_property_list())
 	n.free()
 
 func test_flow_graph_node_3d_property_list_unchanged() -> void:
-	var n = FlowNodeScript.new()
+	var n = LoomNodeScript.new()
 	_assert_snapshot(n, NODE_SNAPSHOT)
 	assert_bool(n.get("refresh_inputs") is Callable).is_true()
 	n.free()

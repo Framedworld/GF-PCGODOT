@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const DungeonGeneratorNodeSettings = preload("res://addons/pcgodot/nodes/dungeon_generator_settings.gd")
 
@@ -14,8 +14,8 @@ func _init():
 		"tooltip" : "Generates procedural floor, wall, pillar, torch, and chest layout points using a grid room-carving algorithm.\nThe 'type' stream encodes 0=Floor, 1=Wall, 2=Pillar, 3=Torch, 4=Chest.",
 	}
 
-func execute(ctx : FlowData.EvaluationContext):
-	var output := FlowData.Data.new()
+func execute(ctx : LoomData.EvaluationContext):
+	var output := LoomData.Data.new()
 	
 	# Get settings values safely
 	var w : int = getSettingValue(ctx, "width", 20)
@@ -182,9 +182,9 @@ func execute(ctx : FlowData.EvaluationContext):
 	var nsamples = out_positions.size()
 	output.addCommonStreams(nsamples)
 	
-	var spos = output.getVector3Container(FlowData.AttrPosition)
-	var srot = output.getVector3Container(FlowData.AttrRotation)
-	var ssize = output.getVector3Container(FlowData.AttrSize)
+	var spos = output.getVector3Container(LoomData.AttrPosition)
+	var srot = output.getVector3Container(LoomData.AttrRotation)
+	var ssize = output.getVector3Container(LoomData.AttrSize)
 	assert(spos != null)
 	
 	for idx in range(nsamples):
@@ -192,7 +192,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		srot[idx] = out_rotations[idx]
 		ssize[idx] = out_sizes[idx]
 		
-	var err = output.registerStream("type", out_types, FlowData.DataType.Float)
+	var err = output.registerStream("type", out_types, LoomData.DataType.Float)
 	if err:
 		setError(err)
 		return

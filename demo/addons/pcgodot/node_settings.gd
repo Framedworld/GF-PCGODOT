@@ -1,9 +1,9 @@
 @tool
-class_name NodeSettings
+class_name LoomNodeSettings
 extends Resource
 
 # Base class for the settings of all nodes
-# Each concrete node implmenets it's own NodeSettings derived class with the
+# Each concrete node implmenets it's own LoomNodeSettings derived class with the
 # arguments that can be tweaked
 
 enum eDebugMode {
@@ -51,7 +51,7 @@ enum eDebugMode {
 ## graph inputs, then in the runtime params, then in the flow variables (a leading "$"
 ## on the parameter name is optional). When the parameter is absent the saved value is
 ## kept, so the graph still runs without it (e.g. in the editor). A wired parameter port
-## and a per-instance override (FlowGraphNode3D.overrides) both take precedence.
+## and a per-instance override (LoomGraphNode3D.overrides) both take precedence.
 ## "dict_property/key" binds one entry of a Dictionary setting (e.g. "args/theme" on
 ## an Expression node, where a bare existing args key such as "theme" also works).
 @export var bindings : Dictionary = {}
@@ -61,7 +61,7 @@ func _init():
 	resource_name = "Node Settings"
 	# Stable default seed: UE PCG graphs are deterministic by default, so a
 	# fresh node must produce the same result every time. Per-point seeds
-	# (FlowData.point_seed) decorrelate nodes that share this default.
+	# (LoomData.point_seed) decorrelate nodes that share this default.
 	# Seeds stored in saved .tres files are unaffected.
 	random_seed = 12345
 

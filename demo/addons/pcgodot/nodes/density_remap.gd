@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -11,13 +11,13 @@ func _init():
 		"tooltip" : "Applies a linear transform to the point densities.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = get_input(0)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = get_input(0)
 	if in_data == null:
 		setError("Input 'In' is not connected")
 		return
 	
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var s_density = in_data.findStream("density")
 	
 	var num_elems = in_data.size()
@@ -43,5 +43,5 @@ func execute( ctx : FlowData.EvaluationContext ):
 			mapped = clamp(mapped, min(out_min, out_max), max(out_min, out_max))
 		densities[i] = mapped
 		
-	out_data.registerStream("density", densities, FlowData.DataType.Float)
+	out_data.registerStream("density", densities, LoomData.DataType.Float)
 	set_output(0, out_data)

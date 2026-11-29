@@ -1,6 +1,6 @@
 @tool
 extends VBoxContainer
-class_name TableView
+class_name LoomTableView
 
 @onready var col_titles := %ColumnTitles
 var columns : Array[ Label ] = []
@@ -42,7 +42,7 @@ func addColumn( text : String, initial_width : int ):
 	if child_count== 0:
 		parent.add_child( lbl )
 	else:
-		var hs := FlowColumnSplitter.new()
+		var hs := LoomColumnSplitter.new()
 		hs.size.y = 8
 		hs.dragged.connect( splitDragged )
 		parent.add_child( hs )

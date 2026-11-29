@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,8 +12,8 @@ func _init():
 		"tooltip" : "Validates that the input data point(s) have a value in the given range.\nOnly numeric (Int/Float/Bool) attributes can be checked.\nAn empty attribute name disables the check (pure pass-through).",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 
@@ -23,7 +23,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if stream == null:
 			setError("Sanity check failed: Attribute '%s' not found" % attr_name)
 			return
-		if stream.data_type != FlowData.DataType.Int and stream.data_type != FlowData.DataType.Float and stream.data_type != FlowData.DataType.Bool:
+		if stream.data_type != LoomData.DataType.Int and stream.data_type != LoomData.DataType.Float and stream.data_type != LoomData.DataType.Bool:
 			setError("Sanity check failed: Attribute '%s' is not numeric (Int/Float/Bool), nothing can be validated" % attr_name)
 			return
 

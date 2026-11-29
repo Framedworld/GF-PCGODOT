@@ -1,10 +1,10 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Get Landscape Data / Get Surface Data. Outputs surface spatial
-# data (Data.shape, zero points): FlowMeshSurface from MeshInstance3D nodes,
-# FlowHeightfieldSurface from HeightMapShape3D collision shapes or from a
-# heightmap image, or (source = Terrain, WP6) whatever a FlowTerrainAdapter
+# data (Data.shape, zero points): LoomMeshSurface from MeshInstance3D nodes,
+# LoomHeightfieldSurface from HeightMapShape3D collision shapes or from a
+# heightmap image, or (source = Terrain, WP6) whatever a LoomTerrainAdapter
 # reads: Terrain3D and HTerrain plugin nodes (duck typed, auto-detected by their
 # methods), a HeightMapShape3D or a terrain mesh, with paint-layer weights. Feed it to Surface Sampler, To Point, Projection (Surface
 # mode) or the spatial set operations.
@@ -19,7 +19,7 @@ func _init():
 		"category" : "Input",
 		"scans_scene" : true,
 		"ins" : [],
-		"outs" : [{ "label" : "Out", "data_type" : FlowData.DataType.NodeMesh }],	# pin colour of the legacy mesh stream
+		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.NodeMesh }],	# pin colour of the legacy mesh stream
 		"tooltip" : "Surface data from MeshInstance3D nodes, HeightMapShape3D collision shapes, a heightmap image,\nor a terrain (Terrain3D / HTerrain auto-detected, or terrain_node_path) with its paint layers.\nNothing is sampled here: feed it to Surface Sampler, To Point, Projection or Difference/Intersection.",
 	}
 
@@ -30,11 +30,11 @@ func _accept( n : Node ) -> bool:
 		return true
 	return false
 
-func _sources( ctx : FlowData.EvaluationContext ) -> Array:
+func _sources( ctx : LoomData.EvaluationContext ) -> Array:
 	var owner_node = ctx.owner if ctx != null else null
-	return FlowSpatialSources.collect( owner_node, str( getSettingValue( ctx, "group_name", "" ) ), bool( getSettingValue( ctx, "recursive", true ) ), settings.required_meta_bool, _accept )
+	return LoomSpatialSources.collect( owner_node, str( getSettingValue( ctx, "group_name", "" ) ), bool( getSettingValue( ctx, "recursive", true ) ), settings.required_meta_bool, _accept )
 
-func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
+func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	if settings.source == GetSurfaceDataSettings.eSource.HeightmapImage:
 		return SCENE_INDEPENDENT
 	if ctx == null or ctx.owner == null:
@@ -46,13 +46,13 @@ func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
 		var n : Node = found.node
 		var items : Array = [ String( n.get_path() ) if n.is_inside_tree() else String( n.name ), found.adapter.fingerprint() ]
 		if n is Node3D:
-			items.append( FlowSpatialSources.world_transform( n ) )
-		items.append( FlowSpatialSources.fingerprint( ctx.owner, [ n ] ) )
+			items.append( LoomSpatialSources.world_transform( n ) )
+		items.append( LoomSpatialSources.fingerprint( ctx.owner, [ n ] ) )
 		return items.hash()
-	return FlowSpatialSources.fingerprint( ctx.owner, _sources( ctx ) )
+	return LoomSpatialSources.fingerprint( ctx.owner, _sources( ctx ) )
 
 ## Options handed to the terrain adapters.
-func _adapter_options( ctx : FlowData.EvaluationContext ) -> Dictionary:
+func _adapter_options( ctx : LoomData.EvaluationContext ) -> Dictionary:
 	return {
 		"vertical_tolerance": float( getSettingValue( ctx, "vertical_tolerance", -1.0 ) ),
 		"max_resolution": int( getSettingValue( ctx, "terrain_max_resolution", 1024 ) ),
@@ -61,10 +61,10 @@ func _adapter_options( ctx : FlowData.EvaluationContext ) -> Dictionary:
 		"bounds": settings.terrain_bounds,
 	}
 
-func _detect_terrain( ctx : FlowData.EvaluationContext ) -> Dictionary:
-	return FlowTerrainAdapter.detect( ctx.owner, settings.terrain_node_path, str( getSettingValue( ctx, "group_name", "" ) ), _adapter_options( ctx ) )
+func _detect_terrain( ctx : LoomData.EvaluationContext ) -> Dictionary:
+	return LoomTerrainAdapter.detect( ctx.owner, settings.terrain_node_path, str( getSettingValue( ctx, "group_name", "" ) ), _adapter_options( ctx ) )
 
-func _execute_terrain( ctx : FlowData.EvaluationContext ) -> void:
+func _execute_terrain( ctx : LoomData.EvaluationContext ) -> void:
 	if reportMissingOwner( ctx ) or ctx == null or ctx.owner == null:
 		_emit_empty()
 		return
@@ -73,17 +73,17 @@ func _execute_terrain( ctx : FlowData.EvaluationContext ) -> void:
 		setError( "Get Surface Data: %s" % found.error )
 		_emit_empty()
 		return
-	var adapter : FlowTerrainAdapter = found.adapter
+	var adapter : LoomTerrainAdapter = found.adapter
 	var shape := adapter.to_surface()
 	if shape == null:
 		setError( "Get Surface Data: terrain '%s' produced no surface" % adapter.source_name )
 		_emit_empty()
 		return
-	var d := FlowData.Data.from_shape( shape )
-	d.set_data_attr( "source", adapter.source_name, FlowData.DataType.String )
-	d.set_data_attr( "terrain_type", adapter.get_type_name(), FlowData.DataType.String )
+	var d := LoomData.Data.from_shape( shape )
+	d.set_data_attr( "source", adapter.source_name, LoomData.DataType.String )
+	d.set_data_attr( "terrain_type", adapter.get_type_name(), LoomData.DataType.String )
 	var layers := shape.get_layers()
-	d.set_data_attr( "terrain_layers", ",".join( layers.names if layers != null else PackedStringArray() ), FlowData.DataType.String )
+	d.set_data_attr( "terrain_layers", ",".join( layers.names if layers != null else PackedStringArray() ), LoomData.DataType.String )
 	set_output( 0, d )
 
 func _image() -> Image:
@@ -94,11 +94,11 @@ func _image() -> Image:
 	return null
 
 func _emit_empty() -> void:
-	var empty := FlowData.Data.new()
-	empty.kind = FlowData.Kind.Surface
+	var empty := LoomData.Data.new()
+	empty.kind = LoomData.Kind.Surface
 	set_output( 0, empty )
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var tolerance : float = getSettingValue( ctx, "vertical_tolerance", -1.0 )
 	if settings.source == GetSurfaceDataSettings.eSource.Terrain:
 		_execute_terrain( ctx )
@@ -118,13 +118,13 @@ func execute( ctx : FlowData.EvaluationContext ):
 			return
 		if not settings.terrain_splat_layers.is_empty():
 			# Splat layers: through the image terrain adapter (same grid, layers attached).
-			var adapter := FlowImageTerrainAdapter.new( img, getSettingValue( ctx, "image_cell_size", 1.0 ), getSettingValue( ctx, "image_height_scale", 1.0 ), settings.image_transform, settings.image_centered, { "vertical_tolerance": tolerance, "splat_layers": settings.terrain_splat_layers } )
-			set_output( 0, FlowData.Data.from_shape( adapter.to_surface() ) )
+			var adapter := LoomImageTerrainAdapter.new( img, getSettingValue( ctx, "image_cell_size", 1.0 ), getSettingValue( ctx, "image_height_scale", 1.0 ), settings.image_transform, settings.image_centered, { "vertical_tolerance": tolerance, "splat_layers": settings.terrain_splat_layers } )
+			set_output( 0, LoomData.Data.from_shape( adapter.to_surface() ) )
 			return
-		var hf := FlowHeightfieldSurface.from_image( img, getSettingValue( ctx, "image_cell_size", 1.0 ), getSettingValue( ctx, "image_height_scale", 1.0 ), settings.image_transform, settings.image_centered )
+		var hf := LoomHeightfieldSurface.from_image( img, getSettingValue( ctx, "image_cell_size", 1.0 ), getSettingValue( ctx, "image_height_scale", 1.0 ), settings.image_transform, settings.image_centered )
 		if tolerance > 0.0:
-			hf = FlowHeightfieldSurface.new( hf.heights, hf.width, hf.depth, hf.cell_size, hf.origin, hf.transform, tolerance )
-		set_output( 0, FlowData.Data.from_shape( hf ) )
+			hf = LoomHeightfieldSurface.new( hf.heights, hf.width, hf.depth, hf.cell_size, hf.origin, hf.transform, tolerance )
+		set_output( 0, LoomData.Data.from_shape( hf ) )
 		return
 
 	if reportMissingOwner( ctx ) or ctx == null or ctx.owner == null:
@@ -138,12 +138,12 @@ func execute( ctx : FlowData.EvaluationContext ):
 	for n in _sources( ctx ):
 		if n is MeshInstance3D:
 			meshes.append( n.mesh )
-			mesh_xforms.append( FlowSpatialSources.world_transform( n ) )
+			mesh_xforms.append( LoomSpatialSources.world_transform( n ) )
 			mesh_names.append( String( n.name ) )
 		elif n is CollisionShape3D:
-			var hf := FlowHeightfieldSurface.from_heightmap_shape( n.shape, FlowSpatialSources.world_transform( n ) )
+			var hf := LoomHeightfieldSurface.from_heightmap_shape( n.shape, LoomSpatialSources.world_transform( n ) )
 			if tolerance > 0.0:
-				hf = FlowHeightfieldSurface.new( hf.heights, hf.width, hf.depth, hf.cell_size, hf.origin, hf.transform, tolerance )
+				hf = LoomHeightfieldSurface.new( hf.heights, hf.width, hf.depth, hf.cell_size, hf.origin, hf.transform, tolerance )
 			heightfields.append( hf )
 			hf_names.append( String( n.name ) )
 	if meshes.is_empty() and heightfields.is_empty():
@@ -153,17 +153,17 @@ func execute( ctx : FlowData.EvaluationContext ):
 	if settings.output_mode == GetSurfaceDataSettings.eOutputMode.Merged:
 		var parts : Array = []
 		if not meshes.is_empty():
-			parts.append( FlowMeshSurface.from_meshes( meshes, mesh_xforms, tolerance ) )
+			parts.append( LoomMeshSurface.from_meshes( meshes, mesh_xforms, tolerance ) )
 		parts.append_array( heightfields )
-		var merged := FlowData.Data.from_shape( FlowCompositeShape.union_of( parts ) )
-		merged.set_data_attr( "source_count", meshes.size() + heightfields.size(), FlowData.DataType.Int )
+		var merged := LoomData.Data.from_shape( LoomCompositeShape.union_of( parts ) )
+		merged.set_data_attr( "source_count", meshes.size() + heightfields.size(), LoomData.DataType.Int )
 		set_output( 0, merged )
 		return
 	for i in range( meshes.size() ):
-		var d := FlowData.Data.from_shape( FlowMeshSurface.from_meshes( [ meshes[i] ], [ mesh_xforms[i] ], tolerance ) )
-		d.set_data_attr( "source", mesh_names[i], FlowData.DataType.String )
+		var d := LoomData.Data.from_shape( LoomMeshSurface.from_meshes( [ meshes[i] ], [ mesh_xforms[i] ], tolerance ) )
+		d.set_data_attr( "source", mesh_names[i], LoomData.DataType.String )
 		set_output( 0, d )
 	for i in range( heightfields.size() ):
-		var d := FlowData.Data.from_shape( heightfields[i] )
-		d.set_data_attr( "source", hf_names[i], FlowData.DataType.String )
+		var d := LoomData.Data.from_shape( heightfields[i] )
+		d.set_data_attr( "source", hf_names[i], LoomData.DataType.String )
 		set_output( 0, d )

@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PhysicsOverlapQuerySettings = preload("res://addons/pcgodot/nodes/physics_overlap_query_settings.gd")
 
@@ -45,8 +45,8 @@ func _create_query_shape(point_size : Vector3) -> Shape3D:
 	sphere.radius = maxf(0.0001, r)
 	return sphere
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx)
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx)
 	if in_data == null:
 		return
 	if handleMissingOwner(_ctx):
@@ -71,14 +71,14 @@ func execute(_ctx : FlowData.EvaluationContext):
 		return
 
 	var pos_stream = in_data.findStream(settings.position_attribute)
-	if pos_stream == null or pos_stream.data_type != FlowData.DataType.Vector:
+	if pos_stream == null or pos_stream.data_type != LoomData.DataType.Vector:
 		setError("Position attribute '%s' must be a Vector stream" % settings.position_attribute)
 		return
 	if pos_stream.container.size() != in_size and pos_stream.container.size() != 1:
 		setError("Position attribute '%s' must have %d values or 1 value (got %d)" % [settings.position_attribute, in_size, pos_stream.container.size()])
 		return
 
-	var point_sizes = in_data.getVector3Container(FlowData.AttrSize)
+	var point_sizes = in_data.getVector3Container(LoomData.AttrSize)
 	var has_point_sizes = point_sizes.size() == in_size
 	var query = PhysicsShapeQueryParameters3D.new()
 	query.collision_mask = settings.collision_mask
@@ -100,7 +100,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 
 	var pos_size : int = pos_stream.container.size()
 	for i in range(in_size):
-		var pos : Vector3 = pos_stream.container[FlowData.bcast_idx(pos_size, i)]
+		var pos : Vector3 = pos_stream.container[LoomData.bcast_idx(pos_size, i)]
 		var psize = point_sizes[i] if has_point_sizes else Vector3.ONE
 		query.shape = shared_shape if shared_shape else _create_query_shape(psize)
 		query.transform = Transform3D(Basis.IDENTITY, pos)
@@ -114,10 +114,10 @@ func execute(_ctx : FlowData.EvaluationContext):
 
 	var out_data = in_data.duplicate()
 	if settings.out_hit_attribute.strip_edges() != "":
-		out_data.registerStream(settings.out_hit_attribute, hit_values, FlowData.DataType.Bool)
+		out_data.registerStream(settings.out_hit_attribute, hit_values, LoomData.DataType.Bool)
 	if settings.out_count_attribute.strip_edges() != "":
-		out_data.registerStream(settings.out_count_attribute, count_values, FlowData.DataType.Int)
+		out_data.registerStream(settings.out_count_attribute, count_values, LoomData.DataType.Int)
 	if settings.out_first_collider_attribute.strip_edges() != "":
-		out_data.registerStream(settings.out_first_collider_attribute, first_colliders, FlowData.DataType.NodePath)
+		out_data.registerStream(settings.out_first_collider_attribute, first_colliders, LoomData.DataType.NodePath)
 
 	set_output(0, out_data)

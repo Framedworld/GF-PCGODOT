@@ -9,9 +9,9 @@
 # carry Windows' own noise relative to the Linux sidecar).
 class_name GoldenToleranceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const COLONNADE := "res://demos/demo_flashy_colonnade.tscn"
-const COLONNADE_KEY := "res://demos/demo_flashy_colonnade.tscn::FlowGraphNode3D"
+const COLONNADE_KEY := "res://demos/demo_flashy_colonnade.tscn::LoomGraphNode3D"
 const SAMPLE_POINTS := "res://tutorials/02_surface_scatter.tscn"
 const SAMPLE_ROTATION := "nodes|id_0002_sample|0|0|rotation"
 ## A sidecar that claims another platform generated the baseline, so the
@@ -140,7 +140,7 @@ func test_noise_budget_is_pinned() -> void:
 ## quantized hash is not portable across platforms.
 func test_ulp_noise_flips_the_exact_hash_but_not_the_tolerance_check() -> void:
 	var original = _captured(COLONNADE)[COLONNADE_KEY][SAMPLE_ROTATION].container
-	var exact := FlowNodeIO.snapshot_hash_container(original)
+	var exact := LoomNodeIO.snapshot_hash_container(original)
 	var fp := _local_fp(original, SAMPLE_ROTATION)
 	assert_str(GoldenTolerance.check(original, true, fp)).is_empty()
 	var rng := RandomNumberGenerator.new()
@@ -150,7 +150,7 @@ func test_ulp_noise_flips_the_exact_hash_but_not_the_tolerance_check() -> void:
 	var failures := []
 	for t in range(trials):
 		var noisy = _jitter_relative(original, 1e-7, rng)
-		if FlowNodeIO.snapshot_hash_container(noisy) != exact:
+		if LoomNodeIO.snapshot_hash_container(noisy) != exact:
 			flipped += 1
 		var verdict := GoldenTolerance.check(noisy, true, fp)
 		if not verdict.is_empty():
@@ -422,7 +422,7 @@ func test_simulated_platform_noise_end_to_end() -> void:
 		if not address.begins_with("nodes|") or not (address.ends_with("|rotation") or address.ends_with("|position")):
 			continue
 		var noisy = _jitter_ulps(cap[address].container, 30, rng)
-		var h := FlowNodeIO.snapshot_hash_container(noisy)
+		var h := LoomNodeIO.snapshot_hash_container(noisy)
 		noisy_raw[address] = { "container": noisy, "hash": h }
 		if h != cap[address].hash:
 			_set_summary_hash(actual, address, h)
@@ -445,7 +445,7 @@ func test_simulated_platform_noise_end_to_end() -> void:
 	# message names graph, node and stream.
 	var bumped_raw := noisy_raw.duplicate()
 	var bumped = _bump(noisy_raw[SAMPLE_ROTATION].container, 10, 1, 0.01)
-	bumped_raw[SAMPLE_ROTATION] = { "container": bumped, "hash": FlowNodeIO.snapshot_hash_container(bumped) }
+	bumped_raw[SAMPLE_ROTATION] = { "container": bumped, "hash": LoomNodeIO.snapshot_hash_container(bumped) }
 	var bumped_actual : Dictionary = actual.duplicate(true)
 	_set_summary_hash(bumped_actual, SAMPLE_ROTATION, bumped_raw[SAMPLE_ROTATION].hash)
 	var bumped_provider := func(_key: String, _addresses: Array) -> Dictionary: return bumped_raw

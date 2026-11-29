@@ -1,11 +1,11 @@
 @tool
 class_name LoopNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Loop")
 
 ## The sub-graph resource to execute repeatedly in the loop.
-@export var graph : FlowGraphResource:
+@export var graph : LoomGraphResource:
 	set(value):
 		graph = value
 		emit_changed()
@@ -98,7 +98,7 @@ enum GraphErrorPolicy {
 		emit_changed()
 
 ## Dynamic subgraph: an attribute of each iteration's data (a String resource
-## path or a FlowGraphResource) naming the graph to run for that iteration.
+## path or a LoomGraphResource) naming the graph to run for that iteration.
 ## Empty: always run `graph`. An empty path value falls back to `graph`.
 @export var graph_attribute : String = "":
 	set(value):

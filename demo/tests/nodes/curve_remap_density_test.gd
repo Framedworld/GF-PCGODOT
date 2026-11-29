@@ -1,20 +1,20 @@
 # curve_remap_density_test.gd
 class_name CurveRemapDensityTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const CurveRemapDensityNode = preload("res://addons/pcgodot/nodes/curve_remap_density.gd")
 const CurveRemapDensitySettings = preload("res://addons/pcgodot/nodes/curve_remap_density_settings.gd")
 
-func _make_data_with_density(densities: PackedFloat32Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrDensity, densities, FlowDataScript.DataType.Float)
+func _make_data_with_density(densities: PackedFloat32Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrDensity, densities, LoomDataScript.DataType.Float)
 	return d
 
-func _make_data_no_density(count: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data_no_density(count: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	var positions := PackedVector3Array()
 	positions.resize(count)
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
 func _make_linear_curve() -> Curve:
@@ -35,22 +35,22 @@ func _make_constant_curve(value: float) -> Curve:
 	c.add_point(Vector2(1.0, value))
 	return c
 
-func _run(input: FlowData.Data, curve) -> CurveRemapDensityNode:
+func _run(input: LoomData.Data, curve) -> CurveRemapDensityNode:
 	var node = CurveRemapDensityNode.new()
 	node.name = "test_node"
 	var s := CurveRemapDensitySettings.new()
 	s.remap_curve = curve
 	node.settings = s
 	node.inputs = [input]
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: CurveRemapDensityNode) -> FlowData.Data:
+func _output(node: CurveRemapDensityNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -65,7 +65,7 @@ func test_identity_curve_passthrough() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(5)
 	assert_float(stream.container[0]).is_equal_approx(0.0, 0.01)
@@ -79,7 +79,7 @@ func test_invert_curve_flips_densities() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_float(stream.container[0]).is_equal_approx(1.0, 0.01)
 	assert_float(stream.container[2]).is_equal_approx(0.0, 0.01)
@@ -91,7 +91,7 @@ func test_constant_zero_curve_zeros_all_densities() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_float(stream.container[0]).is_equal_approx(0.0, 0.01)
 	assert_float(stream.container[1]).is_equal_approx(0.0, 0.01)
@@ -104,7 +104,7 @@ func test_constant_one_curve_maxes_all_densities() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_float(stream.container[0]).is_equal_approx(1.0, 0.01)
 	assert_float(stream.container[1]).is_equal_approx(1.0, 0.01)
@@ -117,7 +117,7 @@ func test_null_curve_acts_as_identity() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_float(stream.container[0]).is_equal_approx(0.0, 0.01)
 	assert_float(stream.container[1]).is_equal_approx(0.5, 0.01)
@@ -129,7 +129,7 @@ func test_no_density_stream_defaults_to_one() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(3)
 	assert_float(stream.container[0]).is_equal_approx(0.5, 0.01)
@@ -146,7 +146,7 @@ func test_output_clamped_to_zero_one() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	for i in stream.container.size():
 		assert_bool(stream.container[i] >= 0.0).is_true()
@@ -158,8 +158,8 @@ func test_missing_input_sets_error() -> void:
 	var s := CurveRemapDensitySettings.new()
 	node.settings = s
 	node.inputs = [null]
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -173,19 +173,19 @@ func test_single_element_data() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowData.AttrDensity)
+	var stream = out.findStream(LoomData.AttrDensity)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(1)
 	assert_float(stream.container[0]).is_equal_approx(0.784, 0.05)
 
 func test_other_streams_preserved_in_output() -> void:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrDensity, PackedFloat32Array([0.5, 0.8]), FlowDataScript.DataType.Float)
-	d.registerStream(FlowData.AttrPosition, PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), FlowDataScript.DataType.Vector)
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrDensity, PackedFloat32Array([0.5, 0.8]), LoomDataScript.DataType.Float)
+	d.registerStream(LoomData.AttrPosition, PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), LoomDataScript.DataType.Vector)
 	var node = _run(d, _make_linear_curve())
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(2)

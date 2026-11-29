@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Runtime Quality Select. Forwards the input pin of the current
 # quality level when that pin is enabled in the settings, otherwise "Default".
@@ -23,10 +23,10 @@ func _init():
 		"tooltip" : "Forwards the input of the current quality level (Low 0 .. Cinematic 4) when that pin is enabled in the settings,\notherwise the Default input. An enabled but unconnected pin gives an empty output.\nLevel: quality_override, else the runtime parameter \"quality\", else the project setting flow_nodes/quality_level (default 0).",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var level := QualityBranch.quality_level( ctx, settings.quality_override )
 	var pin := QualityBranch.pin_for_level( level, settings.level_pins() )
 	var selected = get_optional_input( pin )
-	if not ( selected is FlowData.Data ):
-		selected = FlowData.Data.new()
+	if not ( selected is LoomData.Data ):
+		selected = LoomData.Data.new()
 	set_output( 0, selected )

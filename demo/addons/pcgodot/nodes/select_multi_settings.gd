@@ -1,6 +1,6 @@
 @tool
 class_name SelectMultiNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Select Multi")
 

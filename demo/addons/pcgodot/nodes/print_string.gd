@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const MAX_PRINTED_VALUES := 100
 
@@ -14,8 +14,8 @@ func _init():
 		"tooltip" : "Debug pass-through: prints the contents of the chosen attribute (or the point count when no attribute is set) to the output log, prefixed with the message, then forwards the input unchanged.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 

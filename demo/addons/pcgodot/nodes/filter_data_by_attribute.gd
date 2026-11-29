@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,8 +12,8 @@ func _init():
 		"tooltip" : "Separates data based on whether they have a specified metadata attribute.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 
@@ -23,7 +23,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		return
 	var match_found = in_data.hasStream(attr_name)
 
-	var empty_data = FlowData.Data.new()
+	var empty_data = LoomData.Data.new()
 	if match_found:
 		set_output(0, in_data)
 		set_output(1, empty_data)

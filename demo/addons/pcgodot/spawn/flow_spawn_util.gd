@@ -1,14 +1,14 @@
 @tool
-class_name FlowSpawnUtil
+class_name LoomSpawnUtil
 extends RefCounted
 
 ## Helpers shared by the spawner nodes (spawn_meshes, spawn_scenes, spawn_nodes,
 ## spawn_spline_mesh, create_target_node, apply_on_actor).
 ##
-## The `element` parameters are the calling FlowNodeBase element. They stay
+## The `element` parameters are the calling LoomNodeBase element. They stay
 ## untyped on purpose: this file must load without pulling node.gd in (the node
 ## scripts and node.gd form a preload cycle), and the element only needs the
-## FlowNodeBase helper API (setError, isOwnFlowContent, flowOwnerMeta,
+## LoomNodeBase helper API (setError, isOwnFlowContent, flowOwnerMeta,
 ## assignSpawnOwner).
 
 enum eEntrySelection {
@@ -16,7 +16,7 @@ enum eEntrySelection {
 	Weighted,
 	## An Int/Float attribute holds the entry index (clamped to the entry list).
 	AttributeIndex,
-	## A String attribute holds the entry name (FlowMeshSpawnEntry.get_match_name),
+	## A String attribute holds the entry name (LoomMeshSpawnEntry.get_match_name),
 	## or a Resource attribute holds the Mesh itself.
 	AttributeName,
 	## Point index modulo the number of entries.
@@ -174,7 +174,7 @@ static func resolve_attribute_parents( element, in_data, attr : String, root : N
 	attr = attr.strip_edges()
 	var n : int = in_data.size()
 	var has_stream = in_data.container( attr ) != null
-	var data_name := attr.substr( FlowData.DataAttrPrefix.length() ) if attr.begins_with( FlowData.DataAttrPrefix ) else attr
+	var data_name := attr.substr( LoomData.DataAttrPrefix.length() ) if attr.begins_with( LoomData.DataAttrPrefix ) else attr
 	if not has_stream and not in_data.data_attrs.has( data_name ):
 		element.setError( "Spawn parent attribute '%s' not found" % attr )
 		return { "ok": false, "parents": [] }
@@ -246,7 +246,7 @@ static func prepare_property_overrides( element, in_data, overrides : Dictionary
 			continue
 		var stream = in_data.findStream( attr ) if in_data.container( attr ) != null else null
 		if stream == null and in_data.data_attrs.has( attr ):
-			stream = in_data.findStream( FlowData.DataAttrPrefix + attr )
+			stream = in_data.findStream( LoomData.DataAttrPrefix + attr )
 		if stream == null:
 			element.setError( "Property override attribute '%s' not found" % attr )
 			continue
@@ -312,8 +312,8 @@ static func apply_property_overrides( root : Node, prepared : Array, idx : int, 
 			problems[ item.path ] = "Property override path '%s' does not resolve on '%s'" % [ item.path, root.name ]
 			continue
 		var stream : Dictionary = item.stream
-		var value = stream.container[ FlowData.bcast_idx( stream.container.size(), idx ) ]
-		if stream.data_type == FlowData.DataType.Bool:
+		var value = stream.container[ LoomData.bcast_idx( stream.container.size(), idx ) ]
+		if stream.data_type == LoomData.DataType.Bool:
 			value = bool( value )
 		var node : Node = target[0]
 		var prop : NodePath = target[1]
@@ -396,12 +396,12 @@ static func coerce_value( value, target_type : int, data_type : int = -1 ) -> Di
 			if src_type == TYPE_VECTOR4:
 				return { "ok": true, "value": Quaternion( value.x, value.y, value.z, value.w ).normalized() }
 			if src_type == TYPE_VECTOR3:
-				return { "ok": true, "value": FlowData.eulerToQuat( value ) }
+				return { "ok": true, "value": LoomData.eulerToQuat( value ) }
 		TYPE_BASIS:
 			if src_type == TYPE_VECTOR4:
 				return { "ok": true, "value": Basis( Quaternion( value.x, value.y, value.z, value.w ).normalized() ) }
 			if src_type == TYPE_VECTOR3:
-				return { "ok": true, "value": FlowData.eulerToBasis( value ) }
+				return { "ok": true, "value": LoomData.eulerToBasis( value ) }
 	if src_type == TYPE_OBJECT and target_type == TYPE_OBJECT:
 		return { "ok": true, "value": value }
 	return { "ok": false, "value": null }
@@ -434,7 +434,7 @@ static func _pick_weighted( weights : PackedFloat32Array, total : float, rnd : f
 
 ## Entry index for every point of `in_data` (-1: the point spawns nothing).
 ## Returns null after setError on a configuration error. Deterministic: the
-## weighted mode seeds one RNG per point from FlowData.resolve_seed (the point's
+## weighted mode seeds one RNG per point from LoomData.resolve_seed (the point's
 ## $Seed xor `node_seed`, else a hash of its position), so a point keeps its
 ## pick when other points are added or removed.
 static func select_entries( element, in_data, entries : Array, mode : int, attr : String, node_seed : int ) -> Variant:
@@ -454,12 +454,12 @@ static func select_entries( element, in_data, entries : Array, mode : int, attr 
 			if stream == null:
 				return null
 			var dt : int = stream.data_type
-			if dt != FlowData.DataType.Int and dt != FlowData.DataType.Float and dt != FlowData.DataType.Bool:
+			if dt != LoomData.DataType.Int and dt != LoomData.DataType.Float and dt != LoomData.DataType.Bool:
 				element.setError( "Entry attribute '%s' must be Int or Float for Attribute Index selection" % attr )
 				return null
 			var c = stream.container
 			for i in range( n ):
-				picks[i] = clampi( int( c[ FlowData.bcast_idx( c.size(), i ) ] ), 0, count - 1 )
+				picks[i] = clampi( int( c[ LoomData.bcast_idx( c.size(), i ) ] ), 0, count - 1 )
 		eEntrySelection.AttributeName:
 			var stream = _selector_stream( element, in_data, attr, n )
 			if stream == null:
@@ -467,7 +467,7 @@ static func select_entries( element, in_data, entries : Array, mode : int, attr 
 			var dt : int = stream.data_type
 			var c = stream.container
 			var unmatched := 0
-			if dt == FlowData.DataType.String:
+			if dt == LoomData.DataType.String:
 				var by_name := {}
 				for e in range( count ):
 					var entry = entries[e]
@@ -477,13 +477,13 @@ static func select_entries( element, in_data, entries : Array, mode : int, attr 
 					if entry_key != "" and not by_name.has( entry_key ):
 						by_name[ entry_key ] = e
 				for i in range( n ):
-					var key := String( c[ FlowData.bcast_idx( c.size(), i ) ] )
+					var key := String( c[ LoomData.bcast_idx( c.size(), i ) ] )
 					picks[i] = by_name.get( key, -1 )
 					if picks[i] < 0:
 						unmatched += 1
-			elif dt == FlowData.DataType.Resource:
+			elif dt == LoomData.DataType.Resource:
 				for i in range( n ):
-					var res = c[ FlowData.bcast_idx( c.size(), i ) ]
+					var res = c[ LoomData.bcast_idx( c.size(), i ) ]
 					picks[i] = -1
 					for e in range( count ):
 						var entry = entries[e]
@@ -510,13 +510,13 @@ static func select_entries( element, in_data, entries : Array, mode : int, attr 
 			if total <= 0.0:
 				weights.fill( 1.0 )
 				total = float( count )
-			var point_seeds = in_data.getContainerChecked( FlowData.AttrSeed, FlowData.DataType.Int )
+			var point_seeds = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
 			if point_seeds != null and point_seeds.size() != n and point_seeds.size() != 1:
 				point_seeds = null
-			var positions = in_data.getContainerChecked( FlowData.AttrPosition, FlowData.DataType.Vector )
+			var positions = in_data.getContainerChecked( LoomData.AttrPosition, LoomData.DataType.Vector )
 			var rng := RandomNumberGenerator.new()
 			for i in range( n ):
-				rng.seed = FlowData.resolve_seed( point_seeds, positions, i, node_seed )
+				rng.seed = LoomData.resolve_seed( point_seeds, positions, i, node_seed )
 				picks[i] = _pick_weighted( weights, total, rng.randf() )
 	return picks
 
@@ -527,7 +527,7 @@ static func _selector_stream( element, in_data, attr : String, n : int ):
 		return null
 	var stream = in_data.findStream( attr ) if in_data.container( attr ) != null else null
 	if stream == null and in_data.data_attrs.has( attr ):
-		stream = in_data.findStream( FlowData.DataAttrPrefix + attr )
+		stream = in_data.findStream( LoomData.DataAttrPrefix + attr )
 	if stream == null:
 		element.setError( "Input does not have attribute '%s'" % attr )
 		return null
@@ -554,7 +554,7 @@ static func group_pool_key( group_key : Array, extra : String = "" ) -> String:
 	var parts := PackedStringArray()
 	for v in group_key:
 		if typeof( v ) == TYPE_OBJECT or v == null:
-			parts.append( FlowSpawnPool.resource_key( v ) )
+			parts.append( LoomSpawnPool.resource_key( v ) )
 		else:
 			parts.append( str( v ) )
 	if extra != "":
@@ -589,7 +589,7 @@ static func prepare_custom_data( element, in_data, attrs : PackedStringArray ) -
 			continue
 		var stream = in_data.findStream( attr ) if in_data.container( attr ) != null else null
 		if stream == null and in_data.data_attrs.has( attr ):
-			stream = in_data.findStream( FlowData.DataAttrPrefix + attr )
+			stream = in_data.findStream( LoomData.DataAttrPrefix + attr )
 		if stream == null:
 			element.setError( "Custom data attribute '%s' not found" % attr )
 			return null
@@ -599,11 +599,11 @@ static func prepare_custom_data( element, in_data, attrs : PackedStringArray ) -
 			return null
 		var channels := 0
 		match int( stream.data_type ):
-			FlowData.DataType.Float, FlowData.DataType.Int, FlowData.DataType.Bool:
+			LoomData.DataType.Float, LoomData.DataType.Int, LoomData.DataType.Bool:
 				channels = 1
-			FlowData.DataType.Vector:
+			LoomData.DataType.Vector:
 				channels = 3
-			FlowData.DataType.Color, FlowData.DataType.Quaternion:
+			LoomData.DataType.Color, LoomData.DataType.Quaternion:
 				channels = 4
 			_:
 				element.setError( "Custom data attribute '%s' must be numeric, Vector, Color or Quaternion" % attr )
@@ -620,7 +620,7 @@ static func custom_data_at( prepared : Array, i : int ) -> Color:
 		if k >= 4:
 			break
 		var c = item.stream.container
-		var v = c[ FlowData.bcast_idx( c.size(), i ) ]
+		var v = c[ LoomData.bcast_idx( c.size(), i ) ]
 		var comps : Array = []
 		match int( item.channels ):
 			1:
@@ -641,7 +641,7 @@ static func custom_data_at( prepared : Array, i : int ) -> Color:
 
 # --- Collision ---------------------------------------------------------------------
 
-## Shape for `mesh` under `mode` (FlowMeshSpawnEntry.eCollisionMode) and the
+## Shape for `mesh` under `mode` (LoomMeshSpawnEntry.eCollisionMode) and the
 ## local offset of that shape: { shape, offset }. Empty when the mode is None or
 ## the mesh yields no shape.
 static func build_collision_shape( mesh : Mesh, mode : int ) -> Dictionary:
@@ -650,17 +650,17 @@ static func build_collision_shape( mesh : Mesh, mode : int ) -> Dictionary:
 	if mesh == null or mesh.get_surface_count() == 0:
 		return {}
 	match mode:
-		FlowMeshSpawnEntry.eCollisionMode.BoxFromBounds:
+		LoomMeshSpawnEntry.eCollisionMode.BoxFromBounds:
 			var aabb := mesh.get_aabb()
 			var box := BoxShape3D.new()
 			box.size = Vector3( maxf( aabb.size.x, 0.001 ), maxf( aabb.size.y, 0.001 ), maxf( aabb.size.z, 0.001 ) )
 			return { "shape": box, "offset": Transform3D( Basis.IDENTITY, aabb.get_center() ) }
-		FlowMeshSpawnEntry.eCollisionMode.Convex:
+		LoomMeshSpawnEntry.eCollisionMode.Convex:
 			var convex := mesh.create_convex_shape( true, false )
 			if convex == null:
 				return {}
 			return { "shape": convex, "offset": Transform3D.IDENTITY }
-		FlowMeshSpawnEntry.eCollisionMode.Trimesh:
+		LoomMeshSpawnEntry.eCollisionMode.Trimesh:
 			var tri := mesh.create_trimesh_shape()
 			if tri == null:
 				return {}
@@ -669,7 +669,7 @@ static func build_collision_shape( mesh : Mesh, mode : int ) -> Dictionary:
 
 ## Builds collision for the instances of one group under `holder` (the
 ## MultiMeshInstance3D, or the MeshInstance3D of a spline segment), whose space
-## the `transforms` are in. PerMultiMesh: one FlowInstancedCollision3D with one
+## the `transforms` are in. PerMultiMesh: one LoomInstancedCollision3D with one
 ## shape owner per instance (one node). PerInstance: one StaticBody3D with a
 ## CollisionShape3D child per instance (two nodes each). Returns the body nodes.
 static func build_collision( element, holder : Node3D, entry, shape_info : Dictionary, transforms : Array[Transform3D], scene_owner : Node, ctx ) -> Array:
@@ -678,7 +678,7 @@ static func build_collision( element, holder : Node3D, entry, shape_info : Dicti
 		return bodies
 	var shape : Shape3D = shape_info.shape
 	var offset : Transform3D = shape_info.offset
-	if int( entry.collision_bodies ) == FlowMeshSpawnEntry.eCollisionBodies.PerInstance:
+	if int( entry.collision_bodies ) == LoomMeshSpawnEntry.eCollisionBodies.PerInstance:
 		for i in range( transforms.size() ):
 			var body := StaticBody3D.new()
 			body.name = "Collision_%04d" % i
@@ -695,7 +695,7 @@ static func build_collision( element, holder : Node3D, entry, shape_info : Dicti
 			own_child( element, cs, scene_owner, ctx )
 			bodies.append( body )
 		return bodies
-	var shared := FlowInstancedCollision3D.new()
+	var shared := LoomInstancedCollision3D.new()
 	shared.name = "Collision"
 	shared.collision_layer = entry.collision_layer
 	shared.collision_mask = entry.collision_mask

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const BranchNode = preload("res://addons/pcgodot/nodes/branch.gd")
 const BranchSettings = preload("res://addons/pcgodot/nodes/branch_settings.gd")
 const ExpressionNode = preload("res://addons/pcgodot/nodes/expression.gd")
@@ -23,15 +23,15 @@ func _init() -> void:
 	passed = _test_output_accepts_empty_schema() and passed
 
 	if not passed:
-		push_error("FlowCommonNodeRegressionTest failed.")
+		push_error("LoomCommonNodeRegressionTest failed.")
 		quit(1)
 		return
 	quit(0)
 
 
 func _test_expression_writes_bool_stream_as_bytes() -> bool:
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("value", PackedInt32Array([0, 1, 2]), FlowDataScript.DataType.Int)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("value", PackedInt32Array([0, 1, 2]), LoomDataScript.DataType.Int)
 
 	var node = ExpressionNode.new()
 	node.name = "expression"
@@ -55,9 +55,9 @@ func _test_expression_writes_bool_stream_as_bytes() -> bool:
 
 
 func _test_expression_reads_ue_system_attribute_name() -> bool:
-	var in_data := FlowDataScript.Data.new()
+	var in_data := LoomDataScript.Data.new()
 	in_data.addCommonStreams(2)
-	var positions : PackedVector3Array = in_data.getContainerChecked(str(FlowDataScript.AttrPosition), FlowDataScript.DataType.Vector)
+	var positions : PackedVector3Array = in_data.getContainerChecked(str(LoomDataScript.AttrPosition), LoomDataScript.DataType.Vector)
 	positions[0] = Vector3(2.0, 0.0, 0.0)
 	positions[1] = Vector3(10.0, 0.0, 0.0)
 
@@ -83,9 +83,9 @@ func _test_expression_reads_ue_system_attribute_name() -> bool:
 
 
 func _test_branch_unselected_output_keeps_empty_schema() -> bool:
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("id", PackedInt32Array([10, 20, 30]), FlowDataScript.DataType.Int)
-	in_data.registerStream("shared", PackedStringArray(["constant"]), FlowDataScript.DataType.String)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("id", PackedInt32Array([10, 20, 30]), LoomDataScript.DataType.Int)
+	in_data.registerStream("shared", PackedStringArray(["constant"]), LoomDataScript.DataType.String)
 
 	var node = BranchNode.new()
 	node.name = "branch"
@@ -103,14 +103,14 @@ func _test_branch_unselected_output_keeps_empty_schema() -> bool:
 		_expect(selected_data == in_data, "Selected branch should forward the input data")
 		and _expect(unselected_data != null, "Unselected branch should emit data")
 		and _expect(unselected_data.size() == 0, "Unselected branch should have zero rows")
-		and _expect_empty_stream(unselected_data, "id", FlowDataScript.DataType.Int)
-		and _expect_empty_stream(unselected_data, "shared", FlowDataScript.DataType.String)
+		and _expect_empty_stream(unselected_data, "id", LoomDataScript.DataType.Int)
+		and _expect_empty_stream(unselected_data, "shared", LoomDataScript.DataType.String)
 	)
 	return passed
 
 
 func _test_point_to_attribute_set_preserves_transforms_without_nil_return_error() -> bool:
-	var in_data := FlowDataScript.Data.new()
+	var in_data := LoomDataScript.Data.new()
 	in_data.addCommonStreams(1)
 
 	var node = PointToAttributeSetNode.new()
@@ -127,27 +127,27 @@ func _test_point_to_attribute_set_preserves_transforms_without_nil_return_error(
 	var out_data = _get_output(node, 0)
 	var passed := (
 		_expect(out_data != null, "Point To Attribute Set should emit output")
-		and _expect(out_data.findStream(str(FlowDataScript.AttrPosition)) == null, "$Position stream should be dropped")
-		and _expect(out_data.findStream(str(FlowDataScript.AttrRotation)) == null, "$Rotation stream should be dropped")
-		and _expect(out_data.findStream(str(FlowDataScript.AttrSize)) == null, "$Scale stream should be dropped")
-		and _expect_stream_size(out_data, "point_position", FlowDataScript.DataType.Vector, 1)
-		and _expect_stream_size(out_data, "point_rotation", FlowDataScript.DataType.Vector, 1)
-		and _expect_stream_size(out_data, "point_size", FlowDataScript.DataType.Vector, 1)
+		and _expect(out_data.findStream(str(LoomDataScript.AttrPosition)) == null, "$Position stream should be dropped")
+		and _expect(out_data.findStream(str(LoomDataScript.AttrRotation)) == null, "$Rotation stream should be dropped")
+		and _expect(out_data.findStream(str(LoomDataScript.AttrSize)) == null, "$Scale stream should be dropped")
+		and _expect_stream_size(out_data, "point_position", LoomDataScript.DataType.Vector, 1)
+		and _expect_stream_size(out_data, "point_rotation", LoomDataScript.DataType.Vector, 1)
+		and _expect_stream_size(out_data, "point_size", LoomDataScript.DataType.Vector, 1)
 	)
 	return passed
 
 
 func _test_remove_attribute_keep_selected_preserves_system_streams() -> bool:
-	var in_data := FlowDataScript.Data.new()
+	var in_data := LoomDataScript.Data.new()
 	in_data.addCommonStreams(1)
-	in_data.registerStream("coast_width", PackedFloat32Array([40.0]), FlowDataScript.DataType.Float)
+	in_data.registerStream("coast_width", PackedFloat32Array([40.0]), LoomDataScript.DataType.Float)
 
 	var node = RemoveAttributeNode.new()
 	node.name = "remove_attribute"
 	node.settings = RemoveAttributeSettings.new()
 	node.settings.keep_selected_attributes = true
 	var keep_names: Array[String] = [
-		str(FlowDataScript.AttrPosition),
+		str(LoomDataScript.AttrPosition),
 		"coast_width",
 	]
 	node.settings.names = keep_names
@@ -160,15 +160,15 @@ func _test_remove_attribute_keep_selected_preserves_system_streams() -> bool:
 	var out_data = _get_output(node, 0)
 	var passed := (
 		_expect(out_data != null, "Remove Attributes should emit output")
-		and _expect_stream_size(out_data, str(FlowDataScript.AttrPosition), FlowDataScript.DataType.Vector, 1)
-		and _expect_stream_size(out_data, "coast_width", FlowDataScript.DataType.Float, 1)
-		and _expect(out_data.findStream(str(FlowDataScript.AttrRotation)) == null, "$Rotation should be removed")
+		and _expect_stream_size(out_data, str(LoomDataScript.AttrPosition), LoomDataScript.DataType.Vector, 1)
+		and _expect_stream_size(out_data, "coast_width", LoomDataScript.DataType.Float, 1)
+		and _expect(out_data.findStream(str(LoomDataScript.AttrRotation)) == null, "$Rotation should be removed")
 	)
 	return passed
 
 
 func _test_output_accepts_empty_schema() -> bool:
-	var in_data := FlowDataScript.Data.new()
+	var in_data := LoomDataScript.Data.new()
 
 	var node = OutputNode.new()
 	node.name = "output"
@@ -189,7 +189,7 @@ func _test_output_accepts_empty_schema() -> bool:
 
 
 func _execute_node(node) -> void:
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	node.preExecute(ctx)
 	node.execute(ctx)
 
@@ -229,7 +229,7 @@ func _expect_byte_stream(data, stream_name : String, expected : PackedByteArray,
 	var stream = data.findStream(stream_name)
 	if not _expect(stream != null, "%s: missing stream '%s'" % [message, stream_name]):
 		return false
-	if not _expect(stream.data_type == FlowDataScript.DataType.Bool, "%s: expected Bool stream" % message):
+	if not _expect(stream.data_type == LoomDataScript.DataType.Bool, "%s: expected Bool stream" % message):
 		return false
 	if not _expect(stream.container.size() == expected.size(), "%s: expected %d values" % [message, expected.size()]):
 		return false
@@ -245,7 +245,7 @@ func _expect_float_stream(data, stream_name : String, expected : PackedFloat32Ar
 	var stream = data.findStream(stream_name)
 	if not _expect(stream != null, "%s: missing stream '%s'" % [message, stream_name]):
 		return false
-	if not _expect(stream.data_type == FlowDataScript.DataType.Float, "%s: expected Float stream" % message):
+	if not _expect(stream.data_type == LoomDataScript.DataType.Float, "%s: expected Float stream" % message):
 		return false
 	if not _expect(stream.container.size() == expected.size(), "%s: expected %d values" % [message, expected.size()]):
 		return false

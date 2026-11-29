@@ -1,6 +1,6 @@
 @tool
 class_name GetAttributeFromPointIndexNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Get Attribute From Point Index")
 

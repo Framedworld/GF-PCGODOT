@@ -1,7 +1,7 @@
 # get_property_from_object_path_test.gd
 class_name GetPropertyFromObjectPathTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/get_property_from_object_path.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/get_property_from_object_path_settings.gd")
@@ -9,13 +9,13 @@ const SettingsScript = preload("res://addons/pcgodot/nodes/get_property_from_obj
 const RES_PATH := "user://wp4b_get_property_box.tres"
 
 var _level : Node3D
-var _gen : FlowGraphNode3D
+var _gen : LoomGraphNode3D
 
 func before_test() -> void:
 	_level = Node3D.new()
 	_level.name = "Level"
 	add_child(_level)
-	_gen = FlowGraphNode3D.new()
+	_gen = LoomGraphNode3D.new()
 	_gen.name = "Gen"
 	_level.add_child(_gen)
 	_gen.owner = _level
@@ -70,9 +70,9 @@ func test_reads_node_properties_by_relative_and_unique_paths() -> void:
 	assert_vector(out.value_at("size", 1)).is_equal(Vector3.ZERO)
 	assert_object(out.value_at("light_color", 1)).is_equal(Color(1, 0.5, 0.25))
 	# StringName is read as String, like Scan Nodes.
-	assert_int(out.streams["name"].data_type).is_equal(FlowDataScript.DataType.String)
+	assert_int(out.streams["name"].data_type).is_equal(LoomDataScript.DataType.String)
 	assert_str(out.value_at("name", 2)).is_equal("Rock")
-	assert_int(out.kind).is_equal(FlowDataScript.Kind.AttrSet)
+	assert_int(out.kind).is_equal(LoomDataScript.Kind.AttrSet)
 	assert_str(r.err).is_empty()
 
 func test_reads_resource_without_owner() -> void:

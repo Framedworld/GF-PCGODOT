@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -39,7 +39,7 @@ func getMeta() -> Dictionary:
 		if settings:
 			meta_node.outs = [{ "label" : settings.name, "data_type" : settings.data_type }]
 		else:
-			meta_node.outs = [{ "label" : "Out", "data_type" : FlowData.DataType.Float }]
+			meta_node.outs = [{ "label" : "Out", "data_type" : LoomData.DataType.Float }]
 	return meta_node
 
 func getTitle() -> String:
@@ -105,9 +105,9 @@ func _on_add_input_pressed():
 			uname = "in_val_%d" % index
 			index += 1
 			
-		var new_input = GraphInputParameter.new()
+		var new_input = LoomGraphParameter.new()
 		new_input.name = uname
-		new_input.data_type = FlowData.DataType.Float
+		new_input.data_type = LoomData.DataType.Float
 		editor.current_resource.in_params.append( new_input )
 		if editor.has_method("notifyGraphParametersEdited"):
 			editor.call_deferred("notifyGraphParametersEdited", "in_params")
@@ -121,7 +121,7 @@ func _has_in_param_named(res, uname: String) -> bool:
 			return true
 	return false
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	if not ctx.graph:
 		return
 		
@@ -130,7 +130,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			var param = ctx.graph.in_params[i]
 			if not param:
 				continue
-			var output := FlowData.Data.new()
+			var output := LoomData.Data.new()
 			var new_container = output.addStream( param.name, param.data_type )
 			if new_container == null:
 				setError( "Failed to create stream for input parameter '%s' (data_type %d)" % [param.name, param.data_type] )
@@ -142,16 +142,16 @@ func execute( ctx : FlowData.EvaluationContext ):
 			var new_value = param.get_default_value()
 			if _owner_args(ctx).has( param.name ):
 				var ctx_value = _owner_args(ctx)[ param.name ]
-				if ctx_value is FlowData.Data:
+				if ctx_value is LoomData.Data:
 					var arg_data := _normalize_input_data(ctx_value, param.name, param.data_type)
 					if arg_data != null:
 						set_output(i, arg_data)
 						continue
-				elif FlowNodeBase.valueMatchesFlowDataType( ctx_value, param.data_type ):
+				elif LoomNodeBase.valueMatchesFlowDataType( ctx_value, param.data_type ):
 					new_value = ctx_value
 			var container = output.streams[ param.name ].container
 			container.resize( 1 )
-			FlowData.Data.writeValue( container, 0, new_value, param.data_type )
+			LoomData.Data.writeValue( container, 0, new_value, param.data_type )
 			set_output( i, output )
 	else:
 		if ctx.graph.in_params.size() == 0:
@@ -163,7 +163,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			setError( "%s is not a valid input name of the flow graph" % settings.name)
 			return
 		
-		var output := FlowData.Data.new()
+		var output := LoomData.Data.new()
 		var new_container = output.addStream( settings.name, input.data_type )
 		if new_container == null:
 			setError( "Failed to create stream for input '%s' (data_type %d)" % [settings.name, input.data_type ])
@@ -177,29 +177,29 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var new_value = input.get_default_value()
 		if _owner_args(ctx).has( input.name ):
 			var ctx_value = _owner_args(ctx)[ input.name ]
-			if ctx_value is FlowData.Data:
+			if ctx_value is LoomData.Data:
 				var arg_data := _normalize_input_data(ctx_value, input.name, input.data_type)
 				if arg_data != null:
 					set_output(0, arg_data)
 					return
-			elif FlowNodeBase.valueMatchesFlowDataType( ctx_value, input.data_type ):
+			elif LoomNodeBase.valueMatchesFlowDataType( ctx_value, input.data_type ):
 				new_value = ctx_value
 
 		var container =	output.streams[ settings.name ].container
 		container.resize( 1 )
-		FlowData.Data.writeValue( container, 0, new_value, input.data_type )
+		LoomData.Data.writeValue( container, 0, new_value, input.data_type )
 			
 		set_output( 0, output )
 
 # Graph input values of the evaluation's host. ctx.owner may be null or a plain
-# Node3D without `args` (only FlowGraphNode3D carries them).
-func _owner_args(ctx: FlowData.EvaluationContext) -> Dictionary:
+# Node3D without `args` (only LoomGraphNode3D carries them).
+func _owner_args(ctx: LoomData.EvaluationContext) -> Dictionary:
 	if ctx == null or ctx.owner == null:
 		return {}
 	var owner_args = ctx.owner.get("args")
 	return owner_args if owner_args is Dictionary else {}
 
-func _data_fixture_for_input(ctx: FlowData.EvaluationContext, input_name: String, input_type: FlowData.DataType) -> FlowData.Data:
+func _data_fixture_for_input(ctx: LoomData.EvaluationContext, input_name: String, input_type: LoomData.DataType) -> LoomData.Data:
 	if ctx.owner == null:
 		return null
 	if not ctx.owner.has_meta("flow_debug_graph") or not ctx.owner.has_meta("flow_debug_input_data_map"):
@@ -208,11 +208,11 @@ func _data_fixture_for_input(ctx: FlowData.EvaluationContext, input_name: String
 		return null
 	var data_map: Dictionary = ctx.owner.get_meta("flow_debug_input_data_map")
 	var data_value = data_map.get(input_name, null)
-	if not (data_value is FlowData.Data):
+	if not (data_value is LoomData.Data):
 		return null
 	return _normalize_input_data(data_value, input_name, input_type)
 
-func _debug_graph_matches(owner: Object, graph: FlowGraphResource) -> bool:
+func _debug_graph_matches(owner: Object, graph: LoomGraphResource) -> bool:
 	if owner == null or graph == null:
 		return false
 	var debug_graph = owner.get_meta("flow_debug_graph", null)
@@ -224,13 +224,13 @@ func _debug_graph_matches(owner: Object, graph: FlowGraphResource) -> bool:
 	var debug_path := String(owner.get_meta("flow_debug_graph_path", ""))
 	if not debug_path.is_empty() and debug_path == graph_path:
 		return true
-	if debug_graph is FlowGraphResource:
+	if debug_graph is LoomGraphResource:
 		var debug_graph_path := String(debug_graph.resource_path)
 		return not debug_graph_path.is_empty() and debug_graph_path == graph_path
 	return false
 
-func _normalize_input_data(data: FlowData.Data, input_name: String, input_type: FlowData.DataType) -> FlowData.Data:
-	var target := FlowData.Data.new()
+func _normalize_input_data(data: LoomData.Data, input_name: String, input_type: LoomData.DataType) -> LoomData.Data:
+	var target := LoomData.Data.new()
 	for stream_name in data.streams:
 		var stream = data.streams[stream_name]
 		target.registerStream(stream_name, stream.container, stream.data_type)
@@ -248,7 +248,7 @@ func _normalize_input_data(data: FlowData.Data, input_name: String, input_type: 
 		return target
 	return null
 
-func _first_stream_of_type(data: FlowData.Data, input_type: FlowData.DataType):
+func _first_stream_of_type(data: LoomData.Data, input_type: LoomData.DataType):
 	if data.last_added_stream_name != "":
 		var last_stream = data.findStream(data.last_added_stream_name)
 		if last_stream != null and last_stream.data_type == input_type:
@@ -258,7 +258,7 @@ func _first_stream_of_type(data: FlowData.Data, input_type: FlowData.DataType):
 			return stream
 	return null
 
-func _has_any_stream_of_type(data: FlowData.Data, input_type: FlowData.DataType) -> bool:
+func _has_any_stream_of_type(data: LoomData.Data, input_type: LoomData.DataType) -> bool:
 	for stream in data.streams.values():
 		if stream.data_type == input_type:
 			return true

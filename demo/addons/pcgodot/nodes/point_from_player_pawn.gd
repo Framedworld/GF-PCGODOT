@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PointFromPlayerPawnSettings = preload("res://addons/pcgodot/nodes/point_from_player_pawn_settings.gd")
 
@@ -15,7 +15,7 @@ func _init():
 		"tooltip" : "Emits one point from a Godot player/source Node3D. Resolves by explicit path, group, class/name, then optional camera fallback.\nIn the editor there is no running player, so the search usually lands on the camera/scene-root fallback.",
 	}
 
-func _scene_root(ctx : FlowData.EvaluationContext) -> Node:
+func _scene_root(ctx : LoomData.EvaluationContext) -> Node:
 	if Engine.is_editor_hint():
 		return editor_edited_scene_root()
 	if ctx.owner and ctx.owner.get_tree():
@@ -65,24 +65,24 @@ func _find_player(root : Node, silent : bool = false) -> Node3D:
 
 # The resolved source can be a camera (fallback) — in that case camera moves
 # legitimately re-trigger this node, and only this node.
-func computeSceneFingerprint(ctx : FlowData.EvaluationContext) -> Variant:
+func computeSceneFingerprint(ctx : LoomData.EvaluationContext) -> Variant:
 	var player := _find_player(_scene_root(ctx), true)
 	var sources := [] if player == null else [player]
 	return hashSceneNodesForFingerprint(ctx, filterOutGeneratedNodes(sources))
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	if handleMissingOwner(ctx):
 		return
 	var player := _find_player(_scene_root(ctx))
 	if player == null:
 		setError("No player/source Node3D found")
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(1)
-	out.getVector3Container(FlowData.AttrPosition)[0] = player.global_position
-	out.getVector3Container(FlowData.AttrRotation)[0] = FlowData.basisToEuler(player.global_transform.basis)
-	out.getVector3Container(FlowData.AttrSize)[0] = player.global_transform.basis.get_scale()
+	out.getVector3Container(LoomData.AttrPosition)[0] = player.global_position
+	out.getVector3Container(LoomData.AttrRotation)[0] = LoomData.basisToEuler(player.global_transform.basis)
+	out.getVector3Container(LoomData.AttrSize)[0] = player.global_transform.basis.get_scale()
 	if settings.include_node_ref and settings.node_attribute.strip_edges() != "":
-		out.registerStream(settings.node_attribute, [player], FlowData.DataType.NodePath)
+		out.registerStream(settings.node_attribute, [player], LoomData.DataType.NodePath)
 	set_output(0, out)

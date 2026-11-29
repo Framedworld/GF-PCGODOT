@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Discard Points On Irregular Surface.
 #
@@ -10,8 +10,8 @@ extends FlowNodeBase
 # bounds consumer of the addon; any height). The point is discarded when the
 # neighbourhood's height irregularity or normal spread exceeds the thresholds.
 #
-# Neighbour queries use the native box index (PcgBoxIndex, the radius-query
-# primitive the other nodes use through FlowAccel) when it
+# Neighbour queries use the native box index (LoomBoxIndex, the radius-query
+# primitive the other nodes use through LoomAccel) when it
 # is loaded, else a GDScript uniform grid. The exact footprint test and every
 # sum run in a canonical position order, so both backends and any input order
 # give identical results.
@@ -73,12 +73,12 @@ func _canonical_rank( positions : PackedVector3Array, seeds ) -> PackedInt32Arra
 # --- neighbour search -----------------------------------------------------
 
 static func native_available() -> bool:
-	return ClassDB.class_exists( "PcgBoxIndex" )
+	return ClassDB.class_exists( "LoomBoxIndex" )
 
 ## Candidate neighbours per point (superset of the footprint test), native.
 static func _candidates_native( positions : PackedVector3Array, fp_min : PackedVector2Array, fp_max : PackedVector2Array ) -> Array:
 	var n := positions.size()
-	var tree = ClassDB.instantiate( "PcgBoxIndex" )
+	var tree = ClassDB.instantiate( "LoomBoxIndex" )
 	var zero_sizes := PackedVector3Array()
 	zero_sizes.resize( n )
 	tree.insert( positions, zero_sizes )
@@ -198,30 +198,30 @@ static func _plane_residual( pts : PackedVector3Array ) -> float:
 		acc += r * r
 	return sqrt( acc / float( k ) )
 
-func _normals( in_data : FlowData.Data, n : int ) -> PackedVector3Array:
+func _normals( in_data : LoomData.Data, n : int ) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	out.resize( n )
 	var attr : String = String( settings.normal_attribute ).strip_edges()
 	var stream = in_data.findStream( attr ) if attr != "" and in_data.streams.has( attr ) else null
-	if stream != null and stream.data_type == FlowData.DataType.Vector and stream.container.size() > 0:
+	if stream != null and stream.data_type == LoomData.DataType.Vector and stream.container.size() > 0:
 		var c : PackedVector3Array = stream.container
 		for i in range( n ):
-			var v : Vector3 = c[ FlowData.bcast_idx( c.size(), i ) ]
+			var v : Vector3 = c[ LoomData.bcast_idx( c.size(), i ) ]
 			out[i] = v.normalized() if v.length_squared() > 0.0 else Vector3.UP
 		return out
 	for i in range( n ):
 		out[i] = SplitPoints.rotation_basis_at( in_data, i ).y.normalized()
 	return out
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		if num_generated_bulks > 0 and generated_bulks[num_generated_bulks - 1].size() == 1:
-			set_output( 1, FlowData.Data.new() )
+			set_output( 1, LoomData.Data.new() )
 		return
 
 	var n := in_data.size()
-	var positions : PackedVector3Array = in_data.getVector3Container( FlowData.AttrPosition )
+	var positions : PackedVector3Array = in_data.getVector3Container( LoomData.AttrPosition )
 	if n > 0 and positions.size() != n:
 		setError( "Input must provide a position stream with one value per point (got %d for %d points)" % [ positions.size(), n ] )
 		return
@@ -264,7 +264,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	if n > 0:
 		candidates = _candidates_native( positions, fp_min, fp_max ) if use_native else _candidates_grid( positions, fp_min, fp_max )
 
-	var seeds = in_data.getContainerChecked( FlowData.AttrSeed, FlowData.DataType.Int )
+	var seeds = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
 	var rank := _canonical_rank( positions, seeds )
 	var normals := _normals( in_data, n ) if max_a >= 0.0 or String( settings.normal_metric_attribute ).strip_edges() != "" else PackedVector3Array()
 
@@ -338,21 +338,21 @@ func execute( ctx : FlowData.EvaluationContext ):
 		else:
 			kept.append( i )
 
-	var out_kept : FlowData.Data = in_data.filter( kept )
-	var out_discarded : FlowData.Data = in_data.filter( discarded )
+	var out_kept : LoomData.Data = in_data.filter( kept )
+	var out_discarded : LoomData.Data = in_data.filter( discarded )
 	var extra := [
-		[ String( settings.height_metric_attribute ).strip_edges(), h_metric, FlowData.DataType.Float ],
-		[ String( settings.normal_metric_attribute ).strip_edges(), a_metric, FlowData.DataType.Float ],
-		[ String( settings.neighbor_count_attribute ).strip_edges(), nb_count, FlowData.DataType.Int ],
+		[ String( settings.height_metric_attribute ).strip_edges(), h_metric, LoomData.DataType.Float ],
+		[ String( settings.normal_metric_attribute ).strip_edges(), a_metric, LoomData.DataType.Float ],
+		[ String( settings.neighbor_count_attribute ).strip_edges(), nb_count, LoomData.DataType.Int ],
 	]
 	for entry in extra:
 		if entry[0] == "":
 			continue
 		var full = entry[1]
 		for pair in [ [ out_kept, kept ], [ out_discarded, discarded ] ]:
-			var target : FlowData.Data = pair[0]
+			var target : LoomData.Data = pair[0]
 			var idx : PackedInt32Array = pair[1]
-			var sub = FlowData.Data.newContainerOfType( entry[2] )
+			var sub = LoomData.Data.newContainerOfType( entry[2] )
 			sub.resize( idx.size() )
 			for k in range( idx.size() ):
 				sub[k] = full[ idx[k] ]

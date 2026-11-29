@@ -1,24 +1,24 @@
 @tool
-class_name FlowOutputCache
+class_name LoomOutputCache
 extends RefCounted
 
 ## Element output cache (Unreal's FPCGGraphCache), opt-in through
-## FlowGraphNode3D.output_cache (EvaluationContext meta
-## FlowExecutor.OUTPUT_CACHE_META).
+## LoomGraphNode3D.output_cache (EvaluationContext meta
+## LoomExecutor.OUTPUT_CACHE_META).
 ##
-## Only elements FlowNodeTraits marks cacheable are stored. The key is built
+## Only elements LoomNodeTraits marks cacheable are stored. The key is built
 ## from the node template, every stored settings value after overrides and
 ## bindings, the graph seed (with the node's random_seed it gives the
 ## effective seed), whether the run is an owner-less editor preview, and for
 ## every connected input the content of every bulk the element reads
-## (FlowData.Data.content_hash plus size and stream count). Resources referenced
+## (LoomData.Data.content_hash plus size and stream count). Resources referenced
 ## by settings take part by identity: editing a resource in place (a Curve, a
-## Mesh) while regenerating with the cache on needs FlowOutputCache.clear().
+## Mesh) while regenerating with the cache on needs LoomOutputCache.clear().
 ##
 ## Entries hold copies of the outputs and hits hand out copies again
 ## (Data.duplicate()), because downstream elements may mutate what they get.
 ## Errors a cached element raised are replayed through setError on a hit, so
-## FlowNodeIO.last_errors is the same with and without the cache.
+## LoomNodeIO.last_errors is the same with and without the cache.
 ##
 ## The cache is process-wide and shared by every graph and component; it is
 ## bounded (max_entries, least recently used evicted first) and thread-safe.
@@ -32,7 +32,7 @@ static var misses : int = 0
 ## EvaluationContext meta: Data instance id -> fingerprint, so each produced
 ## Data is hashed once per evaluation however many consumers read it.
 const FINGERPRINT_MEMO_META := &"flow_output_cache_fingerprints"
-## Element meta: the settings part of the key, precomputed by FlowExecutor
+## Element meta: the settings part of the key, precomputed by LoomExecutor
 ## from the compiled graph when no override or binding changed the settings.
 const SETTINGS_KEY_META := &"flow_output_cache_settings_key"
 
@@ -58,7 +58,7 @@ static func size() -> int:
 ## Runs `node` (already preExecute'd) through the cache: on a hit its generated
 ## bulks become copies of the cached ones and its errors are replayed; on a miss
 ## it runs and the result is stored.
-static func run_cached(node : FlowNodeBase, ctx : FlowData.EvaluationContext, instances : Dictionary) -> void:
+static func run_cached(node : LoomNodeBase, ctx : LoomData.EvaluationContext, instances : Dictionary) -> void:
 	var key := key_for(node, ctx, instances)
 	_mutex.lock()
 	var entry = _entries.get(key, null)
@@ -91,9 +91,9 @@ static func run_cached(node : FlowNodeBase, ctx : FlowData.EvaluationContext, in
 	for record in captured:
 		messages.append(record.message)
 	if outer_log is Array:
-		FlowNodeBase._error_log_mutex.lock()
+		LoomNodeBase._error_log_mutex.lock()
 		outer_log.append_array(captured)
-		FlowNodeBase._error_log_mutex.unlock()
+		LoomNodeBase._error_log_mutex.unlock()
 	var fingerprints := []
 	for bulk in node.generated_bulks:
 		var bulk_fingerprints := []
@@ -111,7 +111,7 @@ static func run_cached(node : FlowNodeBase, ctx : FlowData.EvaluationContext, in
 	_mutex.unlock()
 
 ## Cache key of `node` in this evaluation (see the class description).
-static func key_for(node : FlowNodeBase, ctx : FlowData.EvaluationContext, instances : Dictionary) -> Array:
+static func key_for(node : LoomNodeBase, ctx : LoomData.EvaluationContext, instances : Dictionary) -> Array:
 	var memo = ctx.get_meta(FINGERPRINT_MEMO_META) if ctx.has_meta(FINGERPRINT_MEMO_META) else null
 	var inputs_signature := []
 	for conn in node.deps:
@@ -130,19 +130,19 @@ static func key_for(node : FlowNodeBase, ctx : FlowData.EvaluationContext, insta
 		node.node_template,
 		settings_key,
 		ctx.seed,
-		FlowNodeBase.is_ownerless_preview(ctx),
+		LoomNodeBase.is_ownerless_preview(ctx),
 		inputs_signature,
 	]
 
 ## Content fingerprint of one input Data (or null).
 static func data_fingerprint(data) -> Array:
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		return [ typeof(data) ]
 	return [ data.content_hash(), data.size(), data.streams.size(), data.data_attrs.size() ]
 
 # data_fingerprint, memoized per evaluation by Data instance.
 static func _fingerprint(data, memo) -> Array:
-	if not (memo is Dictionary) or not (data is FlowData.Data):
+	if not (memo is Dictionary) or not (data is LoomData.Data):
 		return data_fingerprint(data)
 	var id : int = data.get_instance_id()
 	_mutex.lock()
@@ -161,7 +161,7 @@ static func _remember_fingerprints(memo : Dictionary, bulks : Array, fingerprint
 	for b in range(mini(bulks.size(), fingerprints.size())):
 		var bulk = bulks[b]
 		for p in range(mini(bulk.size(), fingerprints[b].size())):
-			if bulk[p] is FlowData.Data:
+			if bulk[p] is LoomData.Data:
 				memo[bulk[p].get_instance_id()] = fingerprints[b][p]
 	_mutex.unlock()
 
@@ -180,7 +180,7 @@ static func settings_values(settings : Resource) -> Array:
 		for prop in settings.get_property_list():
 			if (prop.usage & PROPERTY_USAGE_STORAGE) == 0:
 				continue
-			if FlowNodeAssets.discarded_props.has(prop.name):
+			if LoomNodeAssets.discarded_props.has(prop.name):
 				continue
 			props.append(prop.name)
 		_mutex.lock()
@@ -200,6 +200,6 @@ static func _copy_bulks(bulks : Array) -> Array:
 		var bulk_copy := []
 		if bulk is Array:
 			for data in bulk:
-				bulk_copy.append(data.duplicate() if data is FlowData.Data else data)
+				bulk_copy.append(data.duplicate() if data is LoomData.Data else data)
 		copies.append(bulk_copy)
 	return copies

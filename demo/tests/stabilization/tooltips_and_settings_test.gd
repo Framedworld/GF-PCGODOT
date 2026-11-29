@@ -2,7 +2,7 @@
 # registered by the editor plugin at startup (not only by the quality nodes).
 class_name TooltipsAndSettingsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SETTING := "flow_nodes/quality_level"
 const PLUGIN_PATH := "res://addons/pcgodot/plugin.gd"
 
@@ -19,7 +19,7 @@ func after() -> void:
 		ProjectSettings.set_setting(SETTING, _saved_value)
 
 func _tooltip(template : String) -> String:
-	var element : FlowNodeBase = load(FlowNodeRegistry.get_node_script_path(template)).new()
+	var element : LoomNodeBase = load(LoomNodeRegistry.get_node_script_path(template)).new()
 	return String(element.meta_node.get("tooltip", ""))
 
 func test_bounds_modifier_tooltip_describes_per_point_bounds() -> void:

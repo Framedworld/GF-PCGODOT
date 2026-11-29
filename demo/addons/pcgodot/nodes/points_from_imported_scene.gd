@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PointsFromImportedSceneSettings = preload("res://addons/pcgodot/nodes/points_from_imported_scene_settings.gd")
 
@@ -25,7 +25,7 @@ func _append_mesh_point(mi : MeshInstance3D, tr : Transform3D, positions : Packe
 	if settings.use_mesh_bounds:
 		size = aabb.size * tr.basis.get_scale().abs()
 	positions.append(center)
-	rotations.append(FlowData.basisToEuler(tr.basis))
+	rotations.append(LoomData.basisToEuler(tr.basis))
 	sizes.append(size)
 	if settings.include_mesh_resource:
 		meshes.append(mi.mesh)
@@ -53,7 +53,7 @@ func _walk_meshes(node : Node, parent_xform : Transform3D, parent_is_3d : bool, 
 	for child in node.get_children():
 		_walk_meshes(child, xform, n3d != null, positions, rotations, sizes, meshes, names, paths, source_path)
 
-func execute(_ctx : FlowData.EvaluationContext):
+func execute(_ctx : LoomData.EvaluationContext):
 	var path : String = settings.asset_path.strip_edges()
 	if path == "":
 		setError("Asset path is empty — pick a scene or mesh asset to sample")
@@ -95,19 +95,19 @@ func execute(_ctx : FlowData.EvaluationContext):
 		setError("Asset '%s' is not a PackedScene or Mesh resource" % path)
 		return
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(positions.size())
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var orot := out.getVector3Container(FlowData.AttrRotation)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var orot := out.getVector3Container(LoomData.AttrRotation)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	for i in range(positions.size()):
 		op[i] = positions[i]
 		orot[i] = rotations[i]
 		osize[i] = sizes[i]
 	if settings.include_mesh_resource and settings.mesh_attribute.strip_edges() != "":
-		out.registerStream(settings.mesh_attribute, meshes, FlowData.DataType.Resource)
+		out.registerStream(settings.mesh_attribute, meshes, LoomData.DataType.Resource)
 	if settings.include_source_name and settings.source_name_attribute.strip_edges() != "":
-		out.registerStream(settings.source_name_attribute, names, FlowData.DataType.String)
+		out.registerStream(settings.source_name_attribute, names, LoomData.DataType.String)
 	if settings.include_source_path and settings.source_path_attribute.strip_edges() != "":
-		out.registerStream(settings.source_path_attribute, paths, FlowData.DataType.String)
+		out.registerStream(settings.source_path_attribute, paths, LoomData.DataType.String)
 	set_output(0, out)

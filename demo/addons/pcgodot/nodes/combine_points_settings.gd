@@ -1,6 +1,6 @@
 @tool
 class_name CombinePointsNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 func _init():
 	super._init()

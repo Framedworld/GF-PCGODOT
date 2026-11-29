@@ -2,10 +2,10 @@ extends RefCounted
 
 ## Helpers for the hierarchical-generation (WP5) suites: canonical point rows
 ## for order-independent comparison, the monolithic reference (the same graph
-## through FlowNodeIO.evaluate, culled to the world bounds), and the stock
+## through LoomNodeIO.evaluate, culled to the world bounds), and the stock
 ## scatter graphs used by the partition-invariance tests.
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 ## One row per point: [position, <every other stream value in stream-name
@@ -13,19 +13,19 @@ const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 static func rows(datas : Array) -> Array:
 	var result : Array = []
 	for data in datas:
-		if not (data is FlowData.Data):
+		if not (data is LoomData.Data):
 			continue
 		var names : Array = []
 		for stream_name in data.streams:
-			if str(stream_name) != str(FlowData.AttrPosition):
+			if str(stream_name) != str(LoomData.AttrPosition):
 				names.append(str(stream_name))
 		names.sort()
-		var positions : PackedVector3Array = data.getVector3Container(FlowData.AttrPosition)
+		var positions : PackedVector3Array = data.getVector3Container(LoomData.AttrPosition)
 		for i in range(data.size()):
 			var row : Array = [positions[i] if i < positions.size() else Vector3.INF]
 			for stream_name in names:
 				var container = data.streams[StringName(stream_name)].container if data.streams.has(StringName(stream_name)) else data.streams[stream_name].container
-				row.append([stream_name, container[FlowData.bcast_idx(container.size(), i)] if container.size() > 0 else null])
+				row.append([stream_name, container[LoomData.bcast_idx(container.size(), i)] if container.size() > 0 else null])
 			result.append(row)
 	result.sort_custom(_row_less)
 	return result
@@ -42,40 +42,40 @@ static func _row_less(a : Array, b : Array) -> bool:
 	return var_to_str(a) < var_to_str(b)
 
 ## Half-open cull of a Data to `bounds` (the cull node's semantics).
-static func cull(data : FlowData.Data, bounds : AABB) -> FlowData.Data:
+static func cull(data : LoomData.Data, bounds : AABB) -> LoomData.Data:
 	var keep := PackedInt32Array()
-	var positions : PackedVector3Array = data.getVector3Container(FlowData.AttrPosition)
+	var positions : PackedVector3Array = data.getVector3Container(LoomData.AttrPosition)
 	for i in range(positions.size()):
-		if FlowWorldGrid.owns(bounds, positions[i]):
+		if LoomWorldGrid.owns(bounds, positions[i]):
 			keep.append(i)
 	return data.filter(keep)
 
 ## The graph evaluated once, owner-less, with `bounds_node`'s fallback bounds
 ## set to the world bounds, then culled to the world bounds.
-static func monolithic(graph : FlowGraphResource, world_bounds : AABB, bounds_nodes : Array, output_name : String = "result", seed : int = 0) -> FlowData.Data:
+static func monolithic(graph : LoomGraphResource, world_bounds : AABB, bounds_nodes : Array, output_name : String = "result", seed : int = 0) -> LoomData.Data:
 	var overrides := {}
 	for bounds_node in bounds_nodes:
 		overrides["%s/fallback_bounds" % bounds_node] = world_bounds
-	var outputs := FlowNodeIO.evaluate(graph, {}, seed, {}, null, overrides)
+	var outputs := LoomNodeIO.evaluate(graph, {}, seed, {}, null, overrides)
 	var data = outputs.get(output_name)
-	if not (data is FlowData.Data):
-		return FlowData.Data.new()
+	if not (data is LoomData.Data):
+		return LoomData.Data.new()
 	return cull(data, world_bounds)
 
 ## Outputs named `output_name` of every generated cell of `level`.
-static func cell_outputs(world : FlowWorld3D, level : int, output_name : String = "result") -> Array:
+static func cell_outputs(world : LoomWorld3D, level : int, output_name : String = "result") -> Array:
 	var result : Array = []
-	for key in world.get_cells(FlowWorld3D.CellState.Generated):
+	for key in world.get_cells(LoomWorld3D.CellState.Generated):
 		if key.x != level:
 			continue
 		var data = world.get_cell_outputs(key.x, Vector2i(key.y, key.z)).get(output_name)
-		if data is FlowData.Data:
+		if data is LoomData.Data:
 			result.append(data)
 	return result
 
-## A FlowWorld3D for `graph`, added under `parent`.
-static func make_world(parent : Node, graph : FlowGraphResource, world_bounds : AABB, seed : int = 0) -> FlowWorld3D:
-	var world := FlowWorld3D.new()
+## A LoomWorld3D for `graph`, added under `parent`.
+static func make_world(parent : Node, graph : LoomGraphResource, world_bounds : AABB, seed : int = 0) -> LoomWorld3D:
+	var world := LoomWorld3D.new()
 	world.graph = graph
 	world.world_bounds = world_bounds
 	world.seed = seed
@@ -104,7 +104,7 @@ static func heightmap(size : int = 65) -> Image:
 ##   "sample_points"  sample_points (uniform grid) on the bounds point
 ##   "sample_points_random" sample_points (quasi random) on the bounds point
 ##   "grid"           a fixed Unbounded grid passed whole to the cells
-static func scatter_graph(kind : String, grid : int = 32) -> FlowGraphResource:
+static func scatter_graph(kind : String, grid : int = 32) -> LoomGraphResource:
 	var b = TestGraph.new()
 	b.node("marker", "grid_size", {"cell_size": float(grid)})
 	var points_mode := kind in ["surface_points", "grid_fill", "grid_fill_anchored", "sample_points", "sample_points_random"]

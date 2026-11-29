@@ -50,7 +50,7 @@
 # kind, spawn count, errors, integer or string streams) is a failure.
 class_name GoldenTolerance extends RefCounted
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const SIDECAR_PATH := "res://tests/golden/baseline_tolerance.json"
 const FORMAT := 1
@@ -677,10 +677,10 @@ static func capture(parent: Node, path: String, wanted = null) -> Dictionary:
 			return result
 		var root : Node = packed.instantiate()
 		var flow_nodes := []
-		if root is FlowGraphNode3D:
+		if root is LoomGraphNode3D:
 			flow_nodes.append(root)
 		for n in root.find_children("*", "", true, false):
-			if n is FlowGraphNode3D:
+			if n is LoomGraphNode3D:
 				flow_nodes.append(n)
 		if flow_nodes.is_empty():
 			root.free()
@@ -692,7 +692,7 @@ static func capture(parent: Node, path: String, wanted = null) -> Dictionary:
 		parent.add_child(root)
 		for fn in flow_nodes:
 			var key := "%s::%s" % [path, str(root.get_path_to(fn))]
-			var graph : FlowGraphResource = graphs[fn]
+			var graph : LoomGraphResource = graphs[fn]
 			fn.graph = graph
 			if graph == null or not GoldenGraphsTest.skip_reason(graph).is_empty():
 				continue
@@ -701,9 +701,9 @@ static func capture(parent: Node, path: String, wanted = null) -> Dictionary:
 		root.free()
 	else:
 		var graph = ResourceLoader.load(path)
-		if not (graph is FlowGraphResource) or not GoldenGraphsTest.skip_reason(graph).is_empty():
+		if not (graph is LoomGraphResource) or not GoldenGraphsTest.skip_reason(graph).is_empty():
 			return result
-		var owner := FlowGraphNode3D.new()
+		var owner := LoomGraphNode3D.new()
 		owner.name = "GoldenOwner"
 		parent.add_child(owner)
 		result[path] = _capture_run(graph, owner, {}, _wanted_for(wanted, path))
@@ -721,14 +721,14 @@ static func _wanted_for(wanted, key: String):
 
 ## evaluate_graph_snapshot()'s run (build, ordered execution, read every
 ## node's bulks, finalize) keeping copies of the raw float containers.
-static func _capture_run(graph: FlowGraphResource, owner: FlowGraphNode3D, inputs: Dictionary, want) -> Dictionary:
+static func _capture_run(graph: LoomGraphResource, owner: LoomGraphNode3D, inputs: Dictionary, want) -> Dictionary:
 	var out := {}
-	var ctx := FlowData.EvaluationContext.new()
+	var ctx := LoomData.EvaluationContext.new()
 	ctx.owner = owner
 	ctx.eval_id = 0
 	ctx.gedit_nodes_by_name = {}
 	ctx.runtime_params = {}
-	var executor := FlowExecutor.new()
+	var executor := LoomExecutor.new()
 	if not executor.begin(graph, inputs, ctx, {}, 0):
 		return out
 	var node_list : Array = executor.state["node_list"].duplicate()
@@ -738,15 +738,15 @@ static func _capture_run(graph: FlowGraphResource, owner: FlowGraphNode3D, input
 		for b in range(node.generated_bulks.size()):
 			var bulk = node.generated_bulks[b]
 			for p in range(bulk.size()):
-				if bulk[p] is FlowData.Data:
+				if bulk[p] is LoomData.Data:
 					_capture_data("nodes|%s|%d|%d" % [str(node.name), b, p], bulk[p], want, out)
 	var outputs := executor.finalize()
 	for out_name in outputs:
-		if outputs[out_name] is FlowData.Data:
+		if outputs[out_name] is LoomData.Data:
 			_capture_data("outputs|%s" % str(out_name), outputs[out_name], want, out)
 	return out
 
-static func _capture_data(prefix: String, data: FlowData.Data, want, out: Dictionary) -> void:
+static func _capture_data(prefix: String, data: LoomData.Data, want, out: Dictionary) -> void:
 	for stream_name in data.streams:
 		var address := "%s|%s" % [prefix, str(stream_name)]
 		if want is Dictionary and not want.has(address):
@@ -754,7 +754,7 @@ static func _capture_data(prefix: String, data: FlowData.Data, want, out: Dictio
 		var container = data.streams[stream_name].container
 		if want == null and float_components(container).is_empty():
 			continue
-		out[address] = { "container": container.duplicate(), "hash": FlowNodeIO.snapshot_hash_container(container) }
+		out[address] = { "container": container.duplicate(), "hash": LoomNodeIO.snapshot_hash_container(container) }
 	for attr_name in data.data_attrs:
 		var address := "%s|@attr:%s" % [prefix, str(attr_name)]
 		if want is Dictionary and not want.has(address):
@@ -763,7 +763,7 @@ static func _capture_data(prefix: String, data: FlowData.Data, want, out: Dictio
 		var value = record.get("value", null) if record is Dictionary else record
 		if want == null and float_components([value]).is_empty():
 			continue
-		out[address] = { "container": [value], "hash": FlowNodeIO.snapshot_hash_container([value]) }
+		out[address] = { "container": [value], "hash": LoomNodeIO.snapshot_hash_container([value]) }
 
 
 # --- sidecar generation --------------------------------------------------------------------

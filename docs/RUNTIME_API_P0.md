@@ -8,8 +8,8 @@ here keeps its current behaviour.
 Precedence for a node setting value at evaluation time, highest first:
 
 1. a wired parameter port (`getSettingValue` reads the connected stream)
-2. a per-instance override (`FlowGraphNode3D.overrides`)
-3. a `$param` binding (`NodeSettings.bindings`)
+2. a per-instance override (`LoomGraphNode3D.overrides`)
+3. a `$param` binding (`LoomNodeSettings.bindings`)
 4. the value saved in the graph resource
 
 Back-compat rule: with `seed == 0`, no overrides, no bindings and no new calls, every
@@ -17,10 +17,10 @@ existing graph produces byte-identical output.
 
 ---
 
-## 1. `FlowGraphNode3D` (`flow_node.gd`)
+## 1. `LoomGraphNode3D` (`flow_node.gd`)
 
 ```gdscript
-@export var graph : FlowGraphResource            # unchanged
+@export var graph : LoomGraphResource            # unchanged
 @export var args : Dictionary = {}               # unchanged: graph input values
 @export var seed : int = 0                       # graph seed; 0 = legacy (per-node seeds only)
 @export var params : Dictionary = {}             # baseline runtime_params for every evaluation
@@ -43,7 +43,7 @@ func is_generating() -> bool
 func execute() -> void                            # kept; identical to generate() with defaults, ignores return
 ```
 
-- `generate` builds the context via `FlowNodeIO.make_context(self, seed, merged_params)`
+- `generate` builds the context via `LoomNodeIO.make_context(self, seed, merged_params)`
   where `merged_params = params.merged(extra_params, true)`, feeds
   `args.merged(inputs, true)` as the input map, runs `evaluate_graph`, stores
   `last_outputs`, emits `generated`, returns the outputs. Synchronous.
@@ -54,21 +54,21 @@ func execute() -> void                            # kept; identical to generate(
 - `regenerate` = `cleanup()` then `generate(...)`.
 - `_ready` calls `generate()` only when `generate_on_ready` is true and not in the editor.
 
-## 2. `FlowData.EvaluationContext` (`flow_data.gd`)
+## 2. `LoomData.EvaluationContext` (`flow_data.gd`)
 
 ```gdscript
-var owner : FlowGraphNode3D          # MAY BE NULL
+var owner : LoomGraphNode3D          # MAY BE NULL
 var eval_id : int = 0                # evaluation counter again; never a seed
 var seed : int = 0                   # graph seed
 var component_id : int = 0           # owner.get_instance_id() or 0
-var graph : FlowGraphResource
+var graph : LoomGraphResource
 var gedit_nodes_by_name : Dictionary
 var runtime_params : Dictionary = {} # always contains "seed" mirrored from ctx.seed
 var variables : Dictionary = {}
 var overrides : Dictionary = {}      # see §4
 ```
 
-### Seed derivation (in `FlowNodeBase.preExecute`)
+### Seed derivation (in `LoomNodeBase.preExecute`)
 
 ```gdscript
 var effective_seed := settings.random_seed
@@ -77,27 +77,27 @@ if ctx.seed != 0:
 rng.seed = effective_seed
 ```
 
-Nodes must read `rng.seed` (or a new `func effective_seed() -> int` on `FlowNodeBase`)
+Nodes must read `rng.seed` (or a new `func effective_seed() -> int` on `LoomNodeBase`)
 instead of `settings.random_seed` when they build local RNGs or call
-`FlowData.point_seed(pos, node_seed)`. Migrate every stock node that currently reads
+`LoomData.point_seed(pos, node_seed)`. Migrate every stock node that currently reads
 `settings.random_seed` directly.
 
 Nested evaluations: `subgraph` passes the parent `ctx.seed` through unchanged. `loop`
 gives iteration `i` a child seed of `hash([ctx.seed, i]) & 0x7fffffff` when
 `ctx.seed != 0`, otherwise 0.
 
-## 3. `FlowNodeIO` (`flow_nodes_io.gd`)
+## 3. `LoomNodeIO` (`flow_nodes_io.gd`)
 
 ```gdscript
-static func make_context(owner : Node3D = null, seed : int = 0, params : Dictionary = {}) -> FlowData.EvaluationContext
-static func evaluate(graph : FlowGraphResource, inputs : Dictionary = {}, seed : int = 0,
+static func make_context(owner : Node3D = null, seed : int = 0, params : Dictionary = {}) -> LoomData.EvaluationContext
+static func evaluate(graph : LoomGraphResource, inputs : Dictionary = {}, seed : int = 0,
                      params : Dictionary = {}, owner : Node3D = null) -> Dictionary
 static func evaluate_graph(graph, input_data_map, parent_ctx, runtime_params := {}, depth := 0) -> Dictionary   # unchanged signature
 ```
 
 - `evaluate_graph` must work with `parent_ctx.owner == null`. Nodes that need an owner
   (spawners, `apply_on_actor`, scene scanners) call `setError("<Node> needs an owner
-  node; generate through a FlowGraphNode3D or pass owner to FlowNodeIO.evaluate")` and
+  node; generate through a LoomGraphNode3D or pass owner to LoomNodeIO.evaluate")` and
   pass their input through to output 0. No crash, no push_error spam beyond that one.
 - `_build_evaluation_state` copies `seed`, `component_id` and `overrides` from the
   parent context into the child context.
@@ -108,7 +108,7 @@ static func evaluate_graph(graph, input_data_map, parent_ctx, runtime_params := 
 
 ### Per-instance overrides
 
-`FlowGraphNode3D.overrides` (and `EvaluationContext.overrides`) map
+`LoomGraphNode3D.overrides` (and `EvaluationContext.overrides`) map
 `"<node_name>/<property>"` to a value. In `_build_evaluation_state`, after
 `dict_to_resource(saved_settings, instance.settings)` and before `refreshFromSettings`:
 
@@ -126,7 +126,7 @@ is a `push_warning` once per evaluation.
 
 ### `$param` bindings
 
-`NodeSettings` gains, under "Common Settings":
+`LoomNodeSettings` gains, under "Common Settings":
 
 ```gdscript
 @export var bindings : Dictionary = {}    # "property_name" -> "param_name"
@@ -154,7 +154,7 @@ Spawned subtree roots carry `flow_owner` meta. New value shape:
 { "component": ctx.component_id, "node": name }
 ```
 
-`removeInstanced*` in every spawner and `FlowGraphNode3D.cleanup()` treat a match as
+`removeInstanced*` in every spawner and `LoomGraphNode3D.cleanup()` treat a match as
 `component == ctx.component_id and node == name` (spawner) or
 `component == self.get_instance_id()` (cleanup). Both still accept the legacy String
 form (matched by node name only) so scenes saved before this change clean up.
@@ -170,9 +170,9 @@ emits. `Data.first`, `Data.container` and the `@data.` selector all keep working
 subgraph and component boundaries as a result.
 
 ```gdscript
-# FlowData.Data
+# LoomData.Data
 static func scalar(name : String, value, data_type : DataType = DataType.Invalid) -> Data
-    # one-element stream `name`; type inferred via FlowNodeBase.getFlowDataTypeFromObject when Invalid
+    # one-element stream `name`; type inferred via LoomNodeBase.getFlowDataTypeFromObject when Invalid
 func first(name : String, default = null)          # element 0 of stream `name` (or @data.<name>), else default
 func container(name : String)                      # the packed container / Array, or null
 func set_data_attr(name : String, value, data_type : DataType = DataType.Invalid) -> void
@@ -198,7 +198,7 @@ func get_data_attr(name : String, default = null)
 The implementation round follows the contract above except where listed here.
 Callers should code against this section where the two differ.
 
-- **`owner` is typed `Node3D`**, not `FlowGraphNode3D`: `EvaluationContext.owner`,
+- **`owner` is typed `Node3D`**, not `LoomGraphNode3D`: `EvaluationContext.owner`,
   `make_context(owner)` and `evaluate(..., owner)` all take any `Node3D` as spawn
   parent and scene anchor. Component features (`args`, `overrides`,
   `transient_output`) are read only when the owner has them.
@@ -206,11 +206,11 @@ Callers should code against this section where the two differ.
   (`make_context(owner, seed, params, overrides)`,
   `evaluate(graph, inputs, seed, params, owner, overrides)`), merged over the
   owner's own `overrides`. The seed formula is exposed as
-  `FlowNodeBase.derive_seed(graph_seed, node_seed)`.
+  `LoomNodeBase.derive_seed(graph_seed, node_seed)`.
 - **Scene-source nodes emit an empty output when owner-less**, not a pass-through
   (they have no input to pass). `scan_meshes`, `scan_nodes`, `scan_splines`,
   `navigation_region_sampler`, `points_from_gridmap` and `points_from_tilemap` report
-  the §3 error through `FlowNodeBase.reportMissingOwner`; the scanners and
+  the §3 error through `LoomNodeBase.reportMissingOwner`; the scanners and
   `navigation_region_sampler` then emit their usual streams with zero points (an
   empty schema, so downstream nodes still find their columns), the gridmap and
   tilemap sources an empty Data. Nodes with an input to pass through (spawners,
@@ -220,7 +220,7 @@ Callers should code against this section where the two differ.
   a `flow_owner` meta whose `component` is 0 or names an instance that no longer
   exists (content saved into the scene by an earlier session) counts as this
   component's content, in `removeInstanced*` for the spawning node and in
-  `FlowGraphNode3D.cleanup()` for the component's own subtree.
+  `LoomGraphNode3D.cleanup()` for the component's own subtree.
 - **`copy` keeps `SourceOnly` as its default** `attribute_inheritance` (SourceToTargets
   mode), so existing graphs produce the same streams; `SourceFirst`, `TargetFirst`
   and `TargetOnly` are opt-in.
@@ -233,16 +233,16 @@ Callers should code against this section where the two differ.
   the editor dock's context (`flow_editor.gd` `_new_preview_context`) and is
   inherited by nested evaluations. `require_input`, `reportMissingOwner` and the
   stock nodes stay silent (emitting empty Data) only when
-  `FlowNodeBase.is_ownerless_preview(ctx)` holds: preview set and no owner. Any other
+  `LoomNodeBase.is_ownerless_preview(ctx)` holds: preview set and no owner. Any other
   owner-less evaluation, including `@tool` scripts in the editor, gets the
   documented errors.
 - **Node errors reach runtime callers.** Every `setError` raised during
-  `FlowNodeIO.evaluate()` or `FlowGraphNode3D.generate()` / `generate_async()`,
+  `LoomNodeIO.evaluate()` or `LoomGraphNode3D.generate()` / `generate_async()`,
   nested subgraph and loop evaluations included, is recorded as
-  `{ "node", "template", "message" }` in the static `FlowNodeIO.last_errors`
-  (reset per top-level evaluation) and in `FlowGraphNode3D.last_errors`, which is
+  `{ "node", "template", "message" }` in the static `LoomNodeIO.last_errors`
+  (reset per top-level evaluation) and in `LoomGraphNode3D.last_errors`, which is
   set before `generated` is emitted. The `generated(outputs)` signal is unchanged,
   so existing one-argument handlers keep working. A context built by hand and passed
-  to `evaluate_graph` collects nothing unless `FlowNodeIO.start_error_log(ctx)` was
+  to `evaluate_graph` collects nothing unless `LoomNodeIO.start_error_log(ctx)` was
   called on it, or the call happens inside a synchronous `evaluate()` / `generate()`
   (a custom node running its own subgraph evaluation reports into that run).

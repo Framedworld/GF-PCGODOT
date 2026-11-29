@@ -1,6 +1,6 @@
 @tool
-extends FlowNodeBase
-class_name FlowNodeAssets
+extends LoomNodeBase
+class_name LoomNodeAssets
 
 func _init():
 	meta_node = {
@@ -22,8 +22,8 @@ const discarded_props = {
 	"data" : 1,
 }
 
-func execute( _ctx : FlowData.EvaluationContext ):
-	var output := FlowData.Data.new()
+func execute( _ctx : LoomData.EvaluationContext ):
+	var output := LoomData.Data.new()
 	
 	var new_streams = {}
 	
@@ -40,25 +40,25 @@ func execute( _ctx : FlowData.EvaluationContext ):
 				continue
 			if settings.trace:
 				print( "Prop: %d Name:%s" % [ prop.type, prop.name ])
-			var new_type = FlowData.DataType.Invalid
+			var new_type = LoomData.DataType.Invalid
 			match prop.type:
 				TYPE_BOOL:
-					new_type = FlowData.DataType.Bool
+					new_type = LoomData.DataType.Bool
 				TYPE_INT:
-					new_type = FlowData.DataType.Int
+					new_type = LoomData.DataType.Int
 				TYPE_FLOAT:
-					new_type = FlowData.DataType.Float
+					new_type = LoomData.DataType.Float
 				TYPE_VECTOR3:
-					new_type = FlowData.DataType.Vector
+					new_type = LoomData.DataType.Vector
 				TYPE_COLOR:
-					new_type = FlowData.DataType.Vector
+					new_type = LoomData.DataType.Vector
 				TYPE_STRING:
-					new_type = FlowData.DataType.String
+					new_type = LoomData.DataType.String
 				TYPE_OBJECT:
-					new_type = FlowData.DataType.Resource
+					new_type = LoomData.DataType.Resource
 				_:
 					push_error("Property %s has unsupported type (%d)" % [ prop.name, prop.type ])
-			if new_type == FlowData.DataType.Invalid:
+			if new_type == LoomData.DataType.Invalid:
 				continue
 			if new_streams.has( prop.name ) and new_streams[ prop.name ] != new_type:
 				push_warning("Assets: property '%s' is exposed with different types across assets — the last type wins" % prop.name)
@@ -70,31 +70,31 @@ func execute( _ctx : FlowData.EvaluationContext ):
 			print( "Stream: Type:%d Name:%s" % [ prop_type, prop_name ])
 		match prop_type:
 
-			FlowData.DataType.Bool:
+			LoomData.DataType.Bool:
 				var container : PackedByteArray = output.addStream( prop_name, prop_type )
 				container.resize( count )
 				for idx in range(count):
 					container[idx] = 1 if _asset_value( idx, prop_name, false ) else 0
 
-			FlowData.DataType.Int:
+			LoomData.DataType.Int:
 				var container : PackedInt32Array = output.addStream( prop_name, prop_type )
 				container.resize( count )
 				for idx in range(count):
 					container[idx] = int(_asset_value( idx, prop_name, 0 ))
 
-			FlowData.DataType.Float:
+			LoomData.DataType.Float:
 				var container : PackedFloat32Array = output.addStream( prop_name, prop_type )
 				container.resize( count )
 				for idx in range(count):
 					container[idx] = float(_asset_value( idx, prop_name, 0.0 ))
 
-			FlowData.DataType.String:
+			LoomData.DataType.String:
 				var container : PackedStringArray = output.addStream( prop_name, prop_type )
 				container.resize( count )
 				for idx in range(count):
 					container[idx] = str(_asset_value( idx, prop_name, "" ))
 
-			FlowData.DataType.Vector:
+			LoomData.DataType.Vector:
 				var container : PackedVector3Array = output.addStream( prop_name, prop_type )
 				container.resize( count )
 				for idx in range(count):

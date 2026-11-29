@@ -1,5 +1,5 @@
 @tool
-class_name FlowWorld3D
+class_name LoomWorld3D
 extends Node3D
 
 ## Hierarchical and runtime generation of one graph over a world (Unreal's
@@ -9,9 +9,9 @@ extends Node3D
 ## The graph is split into levels at compile time: nodes downstream of a
 ## grid_size marker run once per cell of that size, nodes with no marker
 ## upstream once for the whole world (the Unbounded level, level 0). Each
-## generated cell is a FlowGraphNode3D child named FlowCell_L<level>_<x>_<z>
-## (FlowCell_L0_0_0 for the Unbounded run) that evaluates only its level's
-## nodes (FlowGraphNode3D.generate_cell). The outputs of coarser levels a cell
+## generated cell is a LoomGraphNode3D child named LoomCell_L<level>_<x>_<z>
+## (LoomCell_L0_0_0 for the Unbounded run) that evaluates only its level's
+## nodes (LoomGraphNode3D.generate_cell). The outputs of coarser levels a cell
 ## consumes are handed in whole from the coarser cell that contains it, which is
 ## generated first and whose results are kept while it is generated. Spawners
 ## spawn into the cell component, so cleaning a cell up frees exactly its
@@ -28,14 +28,14 @@ extends Node3D
 ##            are cleaned up and their components pooled.
 ##
 ## Coordinates: world_bounds, cells and sources are in global space. Keep the
-## FlowWorld3D at the identity transform (cells are children at identity, like
-## the content of a FlowGraphNode3D).
+## LoomWorld3D at the identity transform (cells are children at identity, like
+## the content of a LoomGraphNode3D).
 
 enum GenerationMode { Manual, OnLoad, Runtime }
 ## Scheduler state of a cell. NONE: the world has no record of it.
 enum CellState { NONE = -1, Queued = 0, Generating = 1, Generated = 2, CleaningUp = 3 }
 
-## Group of the nodes that act as generation sources (see FlowGenerationSource).
+## Group of the nodes that act as generation sources (see LoomGenerationSource).
 const SOURCE_GROUP := &"flow_generation_source"
 ## The Unbounded level.
 const UNBOUNDED := 0
@@ -56,15 +56,15 @@ signal cell_cleaned_up(level : int, coord : Vector2i)
 ## generating.
 signal all_generated
 
-@export var graph : FlowGraphResource
+@export var graph : LoomGraphResource
 ## Graph seed, passed unchanged to every cell (position-hashed randomness stays
 ## continuous across cell edges). 0 keeps every node's own random_seed.
 @export var seed : int = 0
-## Graph input values, as FlowGraphNode3D.args.
+## Graph input values, as LoomGraphNode3D.args.
 @export var args : Dictionary = {}
 ## Runtime parameters for every cell (EvaluationContext.runtime_params).
 @export var params : Dictionary = {}
-## Per-node setting overrides for every cell, as FlowGraphNode3D.overrides.
+## Per-node setting overrides for every cell, as LoomGraphNode3D.overrides.
 @export var overrides : Dictionary = {}
 ## The generated area, global space. Cells cover it on XZ; its Y range is the
 ## height of every cell.
@@ -98,11 +98,11 @@ signal all_generated
 
 @export_group("Execution")
 ## Synchronous cell generation runs independent pure nodes on worker threads
-## (FlowGraphNode3D.threaded). The time-sliced scheduler keeps each cell's
+## (LoomGraphNode3D.threaded). The time-sliced scheduler keeps each cell's
 ## top level sequential, as generate_async does.
 @export var threaded : bool = false
 ## Reuse the outputs of pure nodes across cells and regenerations
-## (FlowGraphNode3D.output_cache).
+## (LoomGraphNode3D.output_cache).
 @export var output_cache : bool = false
 
 ## Injectable clock for the scheduler budget: () -> int microseconds. Defaults
@@ -127,8 +127,8 @@ class CellRecord:
 	var coord : Vector2i = Vector2i.ZERO
 	var key : Vector3i = Vector3i.ZERO
 	var state : int = 0
-	var component : FlowGraphNode3D = null
-	var run : FlowCellRun = null
+	var component : LoomGraphNode3D = null
+	var run : LoomCellRun = null
 	var outputs : Dictionary = {}
 	var captured : Dictionary = {}
 	var variables : Dictionary = {}
@@ -144,7 +144,7 @@ class CellRecord:
 
 var _cells : Dictionary = {}		# Vector3i key -> CellRecord
 var _active : Array = []			# records in Generating, time-sliced
-var _pool : Array = []				# pooled FlowGraphNode3D components (out of the tree)
+var _pool : Array = []				# pooled LoomGraphNode3D components (out of the tree)
 var _rr : int = 0
 var _was_busy : bool = false
 var _cap_warned : Dictionary = {}	# level -> true once the radius cap warned
@@ -206,11 +206,11 @@ func get_levels() -> PackedInt32Array:
 
 ## Execution bounds of a cell (cell box intersected with world_bounds).
 func get_cell_bounds(level : int, coord : Vector2i) -> AABB:
-	return FlowWorldGrid.execution_bounds(coord, level, world_bounds)
+	return LoomWorldGrid.execution_bounds(coord, level, world_bounds)
 
 ## Cell of `level` that owns `world_pos` (half-open).
 func get_cell_at(world_pos : Vector3, level : int) -> Vector2i:
-	return FlowWorldGrid.coord_of(world_pos, level)
+	return LoomWorldGrid.coord_of(world_pos, level)
 
 ## Keys Vector3i(level, x, z) of the coarser cells (every coarser level of the
 ## graph, Unbounded included) that contain cell (level, coord), coarsest first.
@@ -222,8 +222,8 @@ func get_parent_cells(level : int, coord : Vector2i) -> Array[Vector3i]:
 static func _parent_keys(levels : PackedInt32Array, level : int, coord : Vector2i) -> Array[Vector3i]:
 	var result : Array[Vector3i] = []
 	for parent_level in levels:
-		if FlowWorldGrid.is_coarser(parent_level, level):
-			result.append(FlowWorldCell.key_of(parent_level, FlowWorldGrid.parent_coord(coord, level, parent_level)))
+		if LoomWorldGrid.is_coarser(parent_level, level):
+			result.append(LoomWorldCell.key_of(parent_level, LoomWorldGrid.parent_coord(coord, level, parent_level)))
 	return result
 
 ## CellState of a cell (CellState.NONE when the world has no record of it).
@@ -231,7 +231,7 @@ func get_cell_state(level : int, coord : Vector2i) -> int:
 	var record : CellRecord = _cells.get(_key(level, coord))
 	return record.state if record != null else CellState.NONE
 
-## Outputs of a generated cell (output name -> FlowData.Data), {} otherwise.
+## Outputs of a generated cell (output name -> LoomData.Data), {} otherwise.
 func get_cell_outputs(level : int, coord : Vector2i) -> Dictionary:
 	var record : CellRecord = _cells.get(_key(level, coord))
 	return record.outputs if record != null else {}
@@ -241,8 +241,8 @@ func get_cell_errors(level : int, coord : Vector2i) -> Array:
 	var record : CellRecord = _cells.get(_key(level, coord))
 	return record.errors if record != null else []
 
-## The FlowGraphNode3D of a cell (null when it has none).
-func get_cell_component(level : int, coord : Vector2i) -> FlowGraphNode3D:
+## The LoomGraphNode3D of a cell (null when it has none).
+func get_cell_component(level : int, coord : Vector2i) -> LoomGraphNode3D:
 	var record : CellRecord = _cells.get(_key(level, coord))
 	return record.component if record != null else null
 
@@ -282,7 +282,7 @@ func generate_bounds(aabb : AABB) -> void:
 			if _overlaps_world(aabb):
 				generate_cell(UNBOUNDED, Vector2i.ZERO)
 			continue
-		for coord in FlowWorldGrid.cells_in(aabb, level, world_bounds):
+		for coord in LoomWorldGrid.cells_in(aabb, level, world_bounds):
 			generate_cell(level, coord)
 	all_generated.emit()
 
@@ -293,12 +293,12 @@ func generate_cell(level : int, coord : Vector2i, force : bool = false) -> Dicti
 	if graph == null:
 		return {}
 	if not get_levels().has(level):
-		push_error("FlowWorld3D: the graph has no level %d (levels: %s)" % [level, get_levels()])
+		push_error("LoomWorld3D: the graph has no level %d (levels: %s)" % [level, get_levels()])
 		return {}
 	if level != UNBOUNDED:
 		var bounds := get_cell_bounds(level, coord)
 		if bounds.size.x <= 0.0 or bounds.size.z <= 0.0:
-			push_error("FlowWorld3D: cell %s is outside world_bounds" % FlowWorldGrid.cell_name(level, coord))
+			push_error("LoomWorld3D: cell %s is outside world_bounds" % LoomWorldGrid.cell_name(level, coord))
 			return {}
 	else:
 		coord = Vector2i.ZERO
@@ -333,7 +333,7 @@ func cleanup_cell(level : int, coord : Vector2i) -> void:
 ## Cleans up every cell, finest level first, and clears the queue.
 func cleanup_all() -> void:
 	var records : Array = _cells.values()
-	records.sort_custom(func(a, b): return FlowWorldGrid.is_coarser(b.level, a.level))
+	records.sort_custom(func(a, b): return LoomWorldGrid.is_coarser(b.level, a.level))
 	for record in records:
 		_cleanup(record)
 	_active.clear()
@@ -350,7 +350,7 @@ func queue_bounds(aabb : AABB) -> void:
 	for level in get_levels():
 		var coords : Array[Vector2i] = []
 		if level != UNBOUNDED:
-			coords = FlowWorldGrid.cells_in(aabb, level, world_bounds)
+			coords = LoomWorldGrid.cells_in(aabb, level, world_bounds)
 		elif _overlaps_world(aabb):
 			coords.append(Vector2i.ZERO)
 		for coord in coords:
@@ -390,7 +390,7 @@ func tick() -> void:
 	for key in _cells:
 		if _cells[key].state == CellState.CleaningUp:
 			doomed.append(_cells[key])
-	doomed.sort_custom(func(a, b): return FlowWorldGrid.is_coarser(b.level, a.level))
+	doomed.sort_custom(func(a, b): return LoomWorldGrid.is_coarser(b.level, a.level))
 	for record in doomed:
 		if worked and _now() - start >= budget_us:
 			break
@@ -445,12 +445,12 @@ func get_generation_radius(level : int) -> float:
 
 # --- Internals: records ----------------------------------------------------------------------
 
-func _compiled() -> FlowCompiledGraph:
-	return FlowCompiledGraph.for_graph(graph) if graph != null else null
+func _compiled() -> LoomCompiledGraph:
+	return LoomCompiledGraph.for_graph(graph) if graph != null else null
 
 # The Unbounded level has a single cell, (0, 0), whatever coordinate is asked.
 static func _key(level : int, coord : Vector2i) -> Vector3i:
-	return FlowWorldCell.key_of(level, coord if level != UNBOUNDED else Vector2i.ZERO)
+	return LoomWorldCell.key_of(level, coord if level != UNBOUNDED else Vector2i.ZERO)
 
 func _new_record(level : int, coord : Vector2i) -> CellRecord:
 	var record := CellRecord.new()
@@ -474,7 +474,7 @@ func _now() -> int:
 
 # Starts the evaluation of `record` on a (pooled or new) component.
 func _start(record : CellRecord, time_sliced : bool) -> void:
-	var cell := FlowWorldCell.for_graph(graph, record.level, record.coord, world_bounds)
+	var cell := LoomWorldCell.for_graph(graph, record.level, record.coord, world_bounds)
 	var preseeded := {}
 	var variables := {}
 	var compiled := _compiled()
@@ -486,7 +486,7 @@ func _start(record : CellRecord, time_sliced : bool) -> void:
 			variables[variable_name] = parent.variables[variable_name]
 	for node_name in compiled.level_plan(record.level)["preseed"]:
 		var src_level := compiled.level_of(node_name)
-		var parent_key := _key(src_level, FlowWorldGrid.parent_coord(record.coord, record.level, src_level))
+		var parent_key := _key(src_level, LoomWorldGrid.parent_coord(record.coord, record.level, src_level))
 		var parent : CellRecord = _cells.get(parent_key)
 		if parent != null and parent.captured.has(node_name):
 			preseeded[node_name] = parent.captured[node_name]
@@ -532,8 +532,8 @@ func _cleanup(record : CellRecord) -> void:
 	if had_content:
 		cell_cleaned_up.emit(record.level, record.coord)
 
-func _acquire_component(record : CellRecord) -> FlowGraphNode3D:
-	var comp : FlowGraphNode3D = null
+func _acquire_component(record : CellRecord) -> LoomGraphNode3D:
+	var comp : LoomGraphNode3D = null
 	while comp == null and not _pool.is_empty():
 		var pooled = _pool.pop_back()
 		if is_instance_valid(pooled):
@@ -541,10 +541,10 @@ func _acquire_component(record : CellRecord) -> FlowGraphNode3D:
 	if comp != null:
 		components_reused += 1
 	else:
-		comp = FlowGraphNode3D.new()
+		comp = LoomGraphNode3D.new()
 		components_created += 1
 	_configure_component(comp)
-	comp.name = FlowWorldGrid.cell_name(record.level, record.coord)
+	comp.name = LoomWorldGrid.cell_name(record.level, record.coord)
 	comp.set_meta(&"flow_cell", record.key)
 	comp.transform = Transform3D.IDENTITY
 	if comp.get_parent() == null:
@@ -552,7 +552,7 @@ func _acquire_component(record : CellRecord) -> FlowGraphNode3D:
 	return comp
 
 # Copies the world's generation settings onto a cell component.
-func _configure_component(comp : FlowGraphNode3D) -> void:
+func _configure_component(comp : LoomGraphNode3D) -> void:
 	comp.generate_on_ready = false
 	comp.transient_output = true
 	comp.async_generation = false
@@ -564,7 +564,7 @@ func _configure_component(comp : FlowGraphNode3D) -> void:
 	comp.threaded = threaded
 	comp.output_cache = output_cache
 
-func _release_component(comp : FlowGraphNode3D) -> void:
+func _release_component(comp : LoomGraphNode3D) -> void:
 	if not is_instance_valid(comp):
 		return
 	comp.cleanup()
@@ -617,7 +617,7 @@ func _parents_ready(record : CellRecord, levels : PackedInt32Array) -> bool:
 
 static func _before(a : CellRecord, b : CellRecord) -> bool:
 	if a.level != b.level:
-		return FlowWorldGrid.is_coarser(a.level, b.level)
+		return LoomWorldGrid.is_coarser(a.level, b.level)
 	if a.distance != b.distance:
 		return a.distance < b.distance
 	if a.coord.y != b.coord.y:
@@ -654,7 +654,7 @@ static func _source_entry(node : Node3D) -> Dictionary:
 func _cells_near(p : Vector3, r : float, level : int) -> Array[Vector2i]:
 	var result : Array[Vector2i] = []
 	if level <= 0 or r < 0.0 or is_inf(r):
-		return result if not is_inf(r) else FlowWorldGrid.cells_in(world_bounds, level, world_bounds)
+		return result if not is_inf(r) else LoomWorldGrid.cells_in(world_bounds, level, world_bounds)
 	# Clamp to the world's cell range before converting to int: (p -/+ r) / level
 	# can be far outside the int64 range for a huge finite radius.
 	var x0 := int(maxf(ceilf((p.x - r) / level) - 1.0, floorf(world_bounds.position.x / level)))
@@ -672,13 +672,13 @@ func _cells_near(p : Vector3, r : float, level : int) -> Array[Vector2i]:
 		z1 = mini(z1, cz + half)
 		if not _cap_warned.has(level):
 			_cap_warned[level] = true
-			push_warning("FlowWorld3D: generation radius %s at grid size %d covers more than %d cells around a source; only the %d x %d cells nearest each source are generated (MAX_RUNTIME_CELLS_PER_LEVEL)." % [r, level, MAX_RUNTIME_CELLS_PER_LEVEL, 2 * half + 1, 2 * half + 1])
+			push_warning("LoomWorld3D: generation radius %s at grid size %d covers more than %d cells around a source; only the %d x %d cells nearest each source are generated (MAX_RUNTIME_CELLS_PER_LEVEL)." % [r, level, MAX_RUNTIME_CELLS_PER_LEVEL, 2 * half + 1, 2 * half + 1])
 	for cz in range(z0, z1 + 1):
 		for cx in range(x0, x1 + 1):
 			var bounds := get_cell_bounds(level, Vector2i(cx, cz))
 			if bounds.size.x <= 0.0 or bounds.size.z <= 0.0:
 				continue
-			if FlowWorldGrid.distance_to_footprint(p, bounds) <= r:
+			if LoomWorldGrid.distance_to_footprint(p, bounds) <= r:
 				result.append(Vector2i(cx, cz))
 	return result
 
@@ -695,7 +695,7 @@ func _update_runtime_targets() -> void:
 			var p : Vector3 = src.position
 			var r : float = base_radius * float(src.radius_scale)
 			if level == UNBOUNDED:
-				if FlowWorldGrid.distance_to_footprint(p, world_bounds) <= r:
+				if LoomWorldGrid.distance_to_footprint(p, world_bounds) <= r:
 					var k0 := _key(UNBOUNDED, Vector2i.ZERO)
 					wanted[k0] = minf(wanted.get(k0, INF), _center_distance(p, UNBOUNDED, Vector2i.ZERO))
 				continue
@@ -739,7 +739,7 @@ func _update_runtime_targets() -> void:
 			if not keep and record.state != CellState.Queued:
 				var bounds := get_cell_bounds(record.level, record.coord) if level != UNBOUNDED else world_bounds
 				for src in srcs:
-					if FlowWorldGrid.distance_to_footprint(src.position, bounds) <= cleanup_radius * float(src.radius_scale):
+					if LoomWorldGrid.distance_to_footprint(src.position, bounds) <= cleanup_radius * float(src.radius_scale):
 						keep = true
 						break
 			if keep:

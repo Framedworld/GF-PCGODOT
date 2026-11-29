@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const GridFillBoundsNodeSettings = preload("res://addons/pcgodot/nodes/grid_fill_bounds_settings.gd")
 
@@ -70,11 +70,11 @@ func _append_bounds(center : Vector3, size : Vector3, cell_size : Vector3, out_p
 					return out_positions
 	return out_positions
 
-func _copy_input_streams(in_data : FlowData.Data, source_indices : PackedInt32Array) -> FlowData.Data:
-	var out_data := FlowData.Data.new()
+func _copy_input_streams(in_data : LoomData.Data, source_indices : PackedInt32Array) -> LoomData.Data:
+	var out_data := LoomData.Data.new()
 	for stream_name in in_data.streams:
 		var stream = in_data.streams[stream_name]
-		var out_container = FlowData.Data.newContainerOfType(stream.data_type)
+		var out_container = LoomData.Data.newContainerOfType(stream.data_type)
 		out_container.resize(source_indices.size())
 		for out_idx : int in range(source_indices.size()):
 			out_container[out_idx] = stream.container[source_indices[out_idx]]
@@ -82,19 +82,19 @@ func _copy_input_streams(in_data : FlowData.Data, source_indices : PackedInt32Ar
 	out_data.tags = in_data.tags.duplicate()
 	return out_data
 
-func execute(_ctx : FlowData.EvaluationContext):
+func execute(_ctx : LoomData.EvaluationContext):
 	var cell_size := _safe_cell_size()
 	var positions := PackedVector3Array()
 	var source_indices := PackedInt32Array()
 	var seen := {}
-	var in_data : FlowData.Data = get_optional_input(0)
+	var in_data : LoomData.Data = get_optional_input(0)
 
 	if settings.use_input_bounds and in_data != null and in_data.size() > 0:
-		var in_positions := in_data.getVector3Container(FlowData.AttrPosition)
-		var in_sizes := in_data.getVector3Container(FlowData.AttrSize)
+		var in_positions := in_data.getVector3Container(LoomData.AttrPosition)
+		var in_sizes := in_data.getVector3Container(LoomData.AttrSize)
 		if in_positions.size() != in_data.size():
 			if is_ownerless_preview(_ctx):
-				set_output(0, FlowData.Data.new())
+				set_output(0, LoomData.Data.new())
 				return
 			setError("Input bounds must provide position for each point")
 			return
@@ -108,47 +108,47 @@ func execute(_ctx : FlowData.EvaluationContext):
 			if positions.size() >= settings.max_points:
 				break
 	elif settings.use_input_bounds and in_data != null and in_data.size() == 0:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 	else:
 		positions = _append_bounds(settings.bounds_center, settings.bounds_size, cell_size, positions, source_indices, seen, 0)
 
-	var out_data := FlowData.Data.new()
+	var out_data := LoomData.Data.new()
 	if settings.copy_input_attributes and in_data != null and in_data.size() > 0:
 		out_data = _copy_input_streams(in_data, source_indices)
 	else:
 		out_data.addCommonStreams(positions.size())
-	var out_positions = out_data.cloneStream(FlowData.AttrPosition)
+	var out_positions = out_data.cloneStream(LoomData.AttrPosition)
 	if out_positions == null:
-		out_positions = out_data.addStream(FlowData.AttrPosition, FlowData.DataType.Vector)
+		out_positions = out_data.addStream(LoomData.AttrPosition, LoomData.DataType.Vector)
 		out_positions.resize(positions.size())
-	var out_sizes = out_data.cloneStream(FlowData.AttrSize)
+	var out_sizes = out_data.cloneStream(LoomData.AttrSize)
 	if out_sizes == null:
-		out_sizes = out_data.addStream(FlowData.AttrSize, FlowData.DataType.Vector)
+		out_sizes = out_data.addStream(LoomData.AttrSize, LoomData.DataType.Vector)
 		out_sizes.resize(positions.size())
-	if not out_data.hasStream(FlowData.AttrRotation):
-		var out_rotations = out_data.addStream(FlowData.AttrRotation, FlowData.DataType.Vector)
+	if not out_data.hasStream(LoomData.AttrRotation):
+		var out_rotations = out_data.addStream(LoomData.AttrRotation, LoomData.DataType.Vector)
 		out_rotations.resize(positions.size())
 	for idx : int in range(positions.size()):
 		out_positions[idx] = positions[idx]
 		out_sizes[idx] = cell_size
 	if settings.source_index_attribute != "":
-		out_data.registerStream(settings.source_index_attribute, source_indices, FlowData.DataType.Int)
+		out_data.registerStream(settings.source_index_attribute, source_indices, LoomData.DataType.Int)
 
 	# Density + per-point seed streams (UE parity). Density copied from the
 	# source bounds (copy_input_attributes) is kept; seeds are always
 	# recomputed because the cell positions are new points.
 	var num_cells : int = positions.size()
-	if not out_data.hasStream(FlowData.AttrDensity):
+	if not out_data.hasStream(LoomData.AttrDensity):
 		var sdensity := PackedFloat32Array()
 		sdensity.resize(num_cells)
 		sdensity.fill(1.0)
-		out_data.registerStream(FlowData.AttrDensity, sdensity, FlowData.DataType.Float)
+		out_data.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
 	var node_seed : int = effective_seed()
 	var sseed := PackedInt32Array()
 	sseed.resize(num_cells)
 	for idx : int in range(num_cells):
-		sseed[idx] = FlowData.point_seed(positions[idx], node_seed)
-	out_data.registerStream(FlowData.AttrSeed, sseed, FlowData.DataType.Int)
+		sseed[idx] = LoomData.point_seed(positions[idx], node_seed)
+	out_data.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)
 
 	set_output(0, out_data)

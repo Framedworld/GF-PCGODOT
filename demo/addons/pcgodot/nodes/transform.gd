@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -11,27 +11,27 @@ func _init():
 		"tooltip" : "Applies the random translation/rotation/scale to each point",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = get_input(0)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = get_input(0)
 	if in_data == null:
 		if is_ownerless_preview(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input 'In' is not connected")
 		return null
-	var out_data : FlowData.Data = in_data.duplicate()
-	if not out_data.hasStream(FlowData.AttrPosition) or not out_data.hasStream(FlowData.AttrRotation) or not out_data.hasStream(FlowData.AttrSize):
+	var out_data : LoomData.Data = in_data.duplicate()
+	if not out_data.hasStream(LoomData.AttrPosition) or not out_data.hasStream(LoomData.AttrRotation) or not out_data.hasStream(LoomData.AttrSize):
 		if is_ownerless_preview(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input must provide position, rotation, and size streams")
 		return
-	var spos = out_data.cloneStream( FlowData.AttrPosition )
-	var srot = out_data.cloneStream( FlowData.AttrRotation )
-	var ssizes = out_data.cloneStream( FlowData.AttrSize )
+	var spos = out_data.cloneStream( LoomData.AttrPosition )
+	var srot = out_data.cloneStream( LoomData.AttrRotation )
+	var ssizes = out_data.cloneStream( LoomData.AttrSize )
 	if spos == null or srot == null or ssizes == null:
 		if is_ownerless_preview(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input must provide position, rotation, and size streams")
 		return
@@ -46,12 +46,12 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# Per-point seeded randomness (UE parity): each point's random TRS is derived
 	# from its own seed/position, so the result is stable under reordering and
 	# upstream count changes instead of depending on the node-global RNG draw order.
-	var point_seeds = out_data.getContainerChecked( FlowData.AttrSeed, FlowData.DataType.Int )
+	var point_seeds = out_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
 	if point_seeds != null and point_seeds.size() != spos.size() and point_seeds.size() != 1:
 		point_seeds = null
 	var node_seed : int = effective_seed()
 	var prng := RandomNumberGenerator.new()
-	# Loop invariants, and the bodies of FlowData.resolve_seed, point_seed,
+	# Loop invariants, and the bodies of LoomData.resolve_seed, point_seed,
 	# eulerToBasis and basisToEuler inlined: the same expressions on the same
 	# values (bit-identical), without four static calls per point.
 	var seeds : PackedInt32Array = point_seeds if point_seeds != null else PackedInt32Array()

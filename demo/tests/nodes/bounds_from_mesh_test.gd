@@ -1,7 +1,7 @@
 # bounds_from_mesh_test.gd
 class_name BoundsFromMeshTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/bounds_from_mesh.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/bounds_from_mesh_settings.gd")
@@ -35,7 +35,7 @@ func test_per_point_mesh_attribute_with_fallback() -> void:
 	s.mesh_attribute = "mesh"
 	var d = H.points([Vector3.ZERO, Vector3.ONE, Vector3(2, 0, 0)])
 	var meshes : Array[Resource] = [_box(Vector3(4, 4, 4)), null, StandardMaterial3D.new()]
-	d.registerStream("mesh", meshes, FlowDataScript.DataType.Resource)
+	d.registerStream("mesh", meshes, LoomDataScript.DataType.Resource)
 	var out = H.port(H.exec(NodeScript, s, [d]), 0)
 	assert_vector(out.value_at("bounds_max", 0)).is_equal(Vector3(2, 2, 2))
 	assert_vector(out.value_at("bounds_max", 1)).is_equal(Vector3(1, 1, 1))
@@ -47,7 +47,7 @@ func test_points_without_mesh_keep_bounds() -> void:
 	var d = H.points([Vector3.ZERO])
 	d.getVector3Container("size")[0] = Vector3(6, 6, 6)
 	var meshes : Array[Resource] = [null]
-	d.registerStream("mesh", meshes, FlowDataScript.DataType.Resource)
+	d.registerStream("mesh", meshes, LoomDataScript.DataType.Resource)
 	var out = H.port(H.exec(NodeScript, s, [d]), 0)
 	assert_vector(out.value_at("bounds_max", 0)).is_equal(Vector3(3, 3, 3))
 

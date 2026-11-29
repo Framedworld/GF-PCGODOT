@@ -1,6 +1,6 @@
 @tool
 class_name SpawnSplineMeshSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 enum eSegmentation {
 	## One mesh per curve segment between consecutive control points (Unreal's
@@ -26,11 +26,11 @@ enum eSegmentSelection {
 @export var mesh : Mesh = preload( "res://addons/pcgodot/resources/unit_cube.tres" )
 ## Mesh descriptors chosen per segment (material, shadows, visibility range,
 ## layers, GI and collision from the entry; custom data does not apply).
-@export var mesh_entries : Array[FlowMeshSpawnEntry] = []
+@export var mesh_entries : Array[LoomMeshSpawnEntry] = []
 ## How each segment picks its entry.
 @export var segment_selection : eSegmentSelection = eSegmentSelection.Cycle
 ## Mesh axis that runs along the spline.
-@export var forward_axis : FlowSplineBend.eAxis = FlowSplineBend.eAxis.Z
+@export var forward_axis : LoomSplineBend.eAxis = LoomSplineBend.eAxis.Z
 ## How segments are cut from the spline.
 @export var segmentation : eSegmentation = eSegmentation.ControlPoints
 ## TileMesh only: tile length as a multiple of the mesh length on forward_axis.
@@ -40,9 +40,9 @@ enum eSegmentSelection {
 ## Cross-section scale (side, up) at the end of each segment.
 @export var scale_across_end : Vector2 = Vector2.ONE
 ## Curve: follow the curve's tangents. Linear: straight chord per segment.
-@export var tangent_mode : FlowSplineBend.eTangentMode = FlowSplineBend.eTangentMode.Curve
+@export var tangent_mode : LoomSplineBend.eTangentMode = LoomSplineBend.eTangentMode.Curve
 ## Up vector of the cross-section: the curve's up vectors (tilt) or world up.
-@export var up_mode : FlowSplineBend.eUpMode = FlowSplineBend.eUpMode.CurveUp
+@export var up_mode : LoomSplineBend.eUpMode = LoomSplineBend.eUpMode.CurveUp
 ## Stream holding the Path3D nodes (scan_splines / create_spline output).
 @export var spline_attribute : String = "node"
 ## Scene tree path under which the segment meshes are grouped.

@@ -1,5 +1,5 @@
 // Copyright 2026 Framedworld. Licensed under the Apache License, Version 2.0.
-#include "pcg_point_index.h"
+#include "loom_point_index.h"
 
 #include <godot_cpp/core/class_db.hpp>
 
@@ -26,14 +26,14 @@ inline real_t distance_sq(const Vector3 &p_a, const Vector3 &p_b) {
 
 } // namespace
 
-void PcgPointIndex::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("build", "points"), &PcgPointIndex::build);
-	ClassDB::bind_method(D_METHOD("size"), &PcgPointIndex::size);
-	ClassDB::bind_method(D_METHOD("nearest", "position"), &PcgPointIndex::nearest);
-	ClassDB::bind_method(D_METHOD("nearest_many", "positions"), &PcgPointIndex::nearest_many);
+void LoomPointIndex::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("build", "points"), &LoomPointIndex::build);
+	ClassDB::bind_method(D_METHOD("size"), &LoomPointIndex::size);
+	ClassDB::bind_method(D_METHOD("nearest", "position"), &LoomPointIndex::nearest);
+	ClassDB::bind_method(D_METHOD("nearest_many", "positions"), &LoomPointIndex::nearest_many);
 }
 
-void PcgPointIndex::build(const PackedVector3Array &p_points) {
+void LoomPointIndex::build(const PackedVector3Array &p_points) {
 	const int64_t count = p_points.size();
 	points.assign(p_points.ptr(), p_points.ptr() + count);
 	slots.resize(count);
@@ -47,12 +47,12 @@ void PcgPointIndex::build(const PackedVector3Array &p_points) {
 	}
 }
 
-int PcgPointIndex::size() const {
+int LoomPointIndex::size() const {
 	return static_cast<int>(points.size());
 }
 
 // Builds the branch covering slots [p_first, p_last) and returns its index.
-int32_t PcgPointIndex::grow(int32_t p_first, int32_t p_last) {
+int32_t LoomPointIndex::grow(int32_t p_first, int32_t p_last) {
 	const int32_t self = static_cast<int32_t>(branches.size());
 	branches.emplace_back();
 	branches[self].first = p_first;
@@ -106,7 +106,7 @@ int32_t PcgPointIndex::grow(int32_t p_first, int32_t p_last) {
 	return self;
 }
 
-void PcgPointIndex::descend(int32_t p_branch, const Vector3 &p_query, Best &r_best) const {
+void LoomPointIndex::descend(int32_t p_branch, const Vector3 &p_query, Best &r_best) const {
 	const Branch &b = branches[p_branch];
 	if (b.low < 0) {
 		for (int32_t s = b.first; s < b.last; ++s) {
@@ -131,7 +131,7 @@ void PcgPointIndex::descend(int32_t p_branch, const Vector3 &p_query, Best &r_be
 	}
 }
 
-int PcgPointIndex::nearest(const Vector3 &p_position) const {
+int LoomPointIndex::nearest(const Vector3 &p_position) const {
 	if (branches.empty()) {
 		return -1;
 	}
@@ -140,7 +140,7 @@ int PcgPointIndex::nearest(const Vector3 &p_position) const {
 	return best.index == std::numeric_limits<int32_t>::max() ? -1 : best.index;
 }
 
-PackedInt32Array PcgPointIndex::nearest_many(const PackedVector3Array &p_positions) const {
+PackedInt32Array LoomPointIndex::nearest_many(const PackedVector3Array &p_positions) const {
 	PackedInt32Array found;
 	const int64_t count = p_positions.size();
 	found.resize(count);

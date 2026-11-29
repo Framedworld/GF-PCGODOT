@@ -1,7 +1,7 @@
 # sample_terrain_layers_test.gd
 class_name SampleTerrainLayersTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SampleTerrainLayersNode = preload("res://addons/pcgodot/nodes/sample_terrain_layers.gd")
 const SampleTerrainLayersSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
 
@@ -41,25 +41,25 @@ func _make_uv_settings(layers: Array, uv_attr: String = "uv") -> SampleTerrainLa
 		s.layers.append(entry)
 	return s
 
-func _make_position_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_position_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _run(input: FlowData.Data, s: SampleTerrainLayersNodeSettings) -> SampleTerrainLayersNode:
+func _run(input: LoomData.Data, s: SampleTerrainLayersNodeSettings) -> SampleTerrainLayersNode:
 	var node := SampleTerrainLayersNode.new()
 	node.name = "test_sample_terrain_layers"
 	node.settings = s
 	node.inputs = [input]
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: SampleTerrainLayersNode) -> FlowData.Data:
+func _output(node: SampleTerrainLayersNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -118,8 +118,8 @@ func test_uv_attribute_vector_stream() -> void:
 	var entry := _make_layer_entry("sand", tex)
 	var s := _make_uv_settings([entry], "uv")
 
-	var d := FlowDataScript.Data.new()
-	d.registerStream("uv", PackedVector3Array([Vector3(0.5, 0.5, 0.0), Vector3(0.0, 0.0, 0.0)]), FlowDataScript.DataType.Vector)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("uv", PackedVector3Array([Vector3(0.5, 0.5, 0.0), Vector3(0.0, 0.0, 0.0)]), LoomDataScript.DataType.Vector)
 	var node := _run(d, s)
 
 	assert_str(node.err).is_empty()
@@ -136,8 +136,8 @@ func test_uv_attribute_color_stream() -> void:
 	var entry := _make_layer_entry("snow", tex)
 	var s := _make_uv_settings([entry], "uv_color")
 
-	var d := FlowDataScript.Data.new()
-	d.registerStream("uv_color", PackedColorArray([Color(0.5, 0.5, 0.0, 1.0)]), FlowDataScript.DataType.Color)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("uv_color", PackedColorArray([Color(0.5, 0.5, 0.0, 1.0)]), LoomDataScript.DataType.Color)
 	var node := _run(d, s)
 
 	assert_str(node.err).is_empty()
@@ -184,8 +184,8 @@ func test_empty_input_data_passthrough() -> void:
 	var entry := _make_layer_entry("grass", tex)
 	var s := _make_world_xz_settings([entry])
 
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream(FlowData.AttrPosition, PackedVector3Array([]), FlowDataScript.DataType.Vector)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream(LoomData.AttrPosition, PackedVector3Array([]), LoomDataScript.DataType.Vector)
 	var node := _run(in_data, s)
 
 	assert_str(node.err).is_empty()
@@ -201,8 +201,8 @@ func test_error_missing_input() -> void:
 	node.name = "test_missing_input"
 	node.settings = s
 	node.inputs = []
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -244,8 +244,8 @@ func test_error_missing_position_stream_for_world_xz() -> void:
 	var entry := _make_layer_entry("grass", tex)
 	var s := _make_world_xz_settings([entry])
 
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("density", PackedFloat32Array([1.0, 1.0]), FlowDataScript.DataType.Float)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("density", PackedFloat32Array([1.0, 1.0]), LoomDataScript.DataType.Float)
 	var node := _run(in_data, s)
 
 	assert_str(node.err).is_not_empty()
@@ -267,8 +267,8 @@ func test_error_missing_uv_attribute() -> void:
 	var entry := _make_layer_entry("grass", tex)
 	var s := _make_uv_settings([entry], "uv")
 
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("density", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("density", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node := _run(in_data, s)
 
 	assert_str(node.err).is_not_empty()
@@ -278,8 +278,8 @@ func test_error_uv_attribute_wrong_type() -> void:
 	var entry := _make_layer_entry("grass", tex)
 	var s := _make_uv_settings([entry], "uv")
 
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("uv", PackedFloat32Array([0.5, 0.5]), FlowDataScript.DataType.Float)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("uv", PackedFloat32Array([0.5, 0.5]), LoomDataScript.DataType.Float)
 	var node := _run(in_data, s)
 
 	assert_str(node.err).is_not_empty()
@@ -298,14 +298,14 @@ func test_output_preserves_existing_streams() -> void:
 	var entry := _make_layer_entry("grass", tex)
 	var s := _make_world_xz_settings([entry])
 
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream(FlowData.AttrPosition, PackedVector3Array([Vector3(0.0, 0.0, 0.0), Vector3(10.0, 0.0, 10.0)]), FlowDataScript.DataType.Vector)
-	in_data.registerStream("density", PackedFloat32Array([0.5, 0.8]), FlowDataScript.DataType.Float)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream(LoomData.AttrPosition, PackedVector3Array([Vector3(0.0, 0.0, 0.0), Vector3(10.0, 0.0, 10.0)]), LoomDataScript.DataType.Vector)
+	in_data.registerStream("density", PackedFloat32Array([0.5, 0.8]), LoomDataScript.DataType.Float)
 	var node := _run(in_data, s)
 
 	assert_str(node.err).is_empty()
 	var out := _output(node)
 	assert_object(out).is_not_null()
-	assert_object(out.findStream(FlowData.AttrPosition)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrPosition)).is_not_null()
 	assert_object(out.findStream("density")).is_not_null()
 	assert_object(out.findStream("layer_grass")).is_not_null()

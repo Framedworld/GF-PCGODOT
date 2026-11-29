@@ -3,7 +3,7 @@
 	"format": 1,
 	"generated_with_native_library": true,
 	"graphs": {
-		"res://demos/demo_attribute_domains.tscn::FlowGraphNode3D": {
+		"res://demos/demo_attribute_domains.tscn::LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"id_0001_grid": [
@@ -158,7 +158,7 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
-		"res://demos/demo_compute_kernel.tscn::FlowGraphNode3D": {
+		"res://demos/demo_compute_kernel.tscn::LoomGraphNode3D": {
 			"node_errors": [
 				"id_0037_compute_kernel : create_local_rendering_device() returned null (no compute-capable GPU/driver). Input passed through unchanged."
 			],
@@ -259,7 +259,7 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
-		"res://demos/demo_density_difference.tscn::FlowGraphNode3D": {
+		"res://demos/demo_density_difference.tscn::LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"id_0020_grid": [
@@ -402,7 +402,7 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
-		"res://demos/demo_dungeon.tscn::FlowGraphNode3D": {
+		"res://demos/demo_dungeon.tscn::LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"candidate_sampler": [
@@ -4317,7 +4317,7 @@
 			"spawned": 1897.0,
 			"status": "ok"
 		},
-		"res://demos/demo_flashy_colonnade.tscn::FlowGraphNode3D": {
+		"res://demos/demo_flashy_colonnade.tscn::LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"id_0001_scan": [
@@ -4762,7 +4762,7 @@
 			"spawned": 6.0,
 			"status": "ok"
 		},
-		"res://demos/demo_flashy_colonnade.tscn::FlowGraphNode3D/FlowGraphNode3D": {
+		"res://demos/demo_flashy_colonnade.tscn::LoomGraphNode3D/LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"id_0001_scan": [
@@ -5207,7 +5207,7 @@
 			"spawned": 6.0,
 			"status": "ok"
 		},
-		"res://demos/demo_grid_size.tscn::FlowGraphNode3D": {
+		"res://demos/demo_grid_size.tscn::LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"id_0038_grid": [
@@ -5306,7 +5306,7 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
-		"res://demos/demo_regenerate.tscn::FlowGraphNode3D": {
+		"res://demos/demo_regenerate.tscn::LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"id_0005_subgraph": [
@@ -5423,7 +5423,7 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
-		"res://demos/demo_rotator_op.tscn::FlowGraphNode3D": {
+		"res://demos/demo_rotator_op.tscn::LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"id_0001_grid": [
@@ -5522,7 +5522,7 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
-		"res://demos/demo_subdivide_segment.tscn::FlowGraphNode3D": {
+		"res://demos/demo_subdivide_segment.tscn::LoomGraphNode3D": {
 			"node_errors": [],
 			"nodes": {
 				"id_0001_scan_splines": [
@@ -5639,7 +5639,7 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
-		"res://demos/demo_terrain_layers.tscn::FlowGraphNode3D": {
+		"res://demos/demo_terrain_layers.tscn::LoomGraphNode3D": {
 			"node_errors": [
 				"id_0037_attribute_filter_range : Input not connected",
 				"id_0040_sample_terrain_layers : Layer 'grass': failed to read texture image data (texture may not be imported yet)"

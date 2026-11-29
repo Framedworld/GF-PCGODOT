@@ -1,12 +1,12 @@
 # loop_test.gd
 class_name LoopTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
 const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
 
-func _points(xs: Array) -> FlowData.Data:
+func _points(xs: Array) -> LoomData.Data:
 	var positions := []
 	for x in xs:
 		positions.append(Vector3(x, 0, 0))
@@ -14,21 +14,21 @@ func _points(xs: Array) -> FlowData.Data:
 
 ## Body graph: item -> output "result" (plus a per-iteration "tag" stream so the
 ## concatenation order is visible).
-func _passthrough_body() -> FlowGraphResource:
+func _passthrough_body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "out", 0) \
 		.build()
 
 ## Body graph with feedback: result = item, acc = merge(acc, item).
-func _feedback_body() -> FlowGraphResource:
+func _feedback_body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.in_param("acc", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
-		.node("in_acc", "input_acc", {"name": "acc", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.in_param("acc", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
+		.node("in_acc", "input_acc", {"name": "acc", "data_type": LoomData.DataType.Vector}) \
 		.node("grow", "merge") \
 		.node("out_result", "output", {"name": "result"}) \
 		.node("out_acc", "output", {"name": "acc"}) \
@@ -38,7 +38,7 @@ func _feedback_body() -> FlowGraphResource:
 		.link("grow", 0, "out_acc", 0) \
 		.build()
 
-func _make(graph: FlowGraphResource, output_name := "result", item_name := "item", feedback := "") -> FlowNodeBase:
+func _make(graph: LoomGraphResource, output_name := "result", item_name := "item", feedback := "") -> LoomNodeBase:
 	var node = LoopNode.new()
 	node.name = "test_loop"
 	var s = LoopSettings.new()
@@ -81,8 +81,8 @@ func test_meta_ports_follow_graph_params() -> void:
 func test_iterates_one_point_at_a_time_and_concatenates_in_order() -> void:
 	TestGraph.register_probes()
 	var body = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("spy", "test_probe_final") \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "spy", 0) \
@@ -99,7 +99,7 @@ func test_iterates_one_point_at_a_time_and_concatenates_in_order() -> void:
 
 func test_concatenates_all_streams_of_each_iteration() -> void:
 	var input = _points([0, 1])
-	input.registerStream("weight", PackedFloat32Array([0.25, 0.75]), FlowData.DataType.Float)
+	input.registerStream("weight", PackedFloat32Array([0.25, 0.75]), LoomData.DataType.Float)
 	var node = _make(_passthrough_body())
 	_run(node, [input])
 	var out = _out(node)
@@ -110,7 +110,7 @@ func test_concatenates_all_streams_of_each_iteration() -> void:
 
 func test_empty_input_emits_empty_data_without_iterating() -> void:
 	var node = _make(_passthrough_body())
-	_run(node, [FlowDataScript.Data.new()])
+	_run(node, [LoomDataScript.Data.new()])
 	assert_str(node.err).is_empty()
 	var out = _out(node)
 	assert_object(out).is_not_null()
@@ -124,7 +124,7 @@ func test_missing_input_emits_empty_data() -> void:
 func test_empty_input_with_feedback_forwards_initial_feedback() -> void:
 	var node = _make(_feedback_body(), "result", "item", "acc")
 	var initial = _points([9])
-	_run(node, [FlowDataScript.Data.new(), initial])
+	_run(node, [LoomDataScript.Data.new(), initial])
 	assert_int(_out(node, 0).size()).is_equal(0)
 	assert_object(_out(node, 1)).is_same(initial)
 
@@ -151,9 +151,9 @@ func test_output_name_must_be_a_plain_output_template() -> void:
 	# Current behaviour: only template "output" nodes count; an "output_<name>"
 	# template with the right name is not recognised by the loop.
 	var body = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.out_param("result", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.out_param("result", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("out", "output_result", {"name": "result"}) \
 		.link("in_item", 0, "out", 0) \
 		.build()
@@ -178,10 +178,10 @@ func test_feedback_without_initial_value_starts_empty() -> void:
 
 func test_extra_graph_inputs_are_forwarded_to_every_iteration() -> void:
 	var body = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.in_param("extra", FlowData.DataType.Float, 0.0) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
-		.node("in_extra", "input_extra", {"name": "extra", "data_type": FlowData.DataType.Float}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.in_param("extra", LoomData.DataType.Float, 0.0) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
+		.node("in_extra", "input_extra", {"name": "extra", "data_type": LoomData.DataType.Float}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_extra", 0, "out", 0) \
 		.build()

@@ -1,6 +1,6 @@
 @tool
 class_name PartitionNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Partition")
 

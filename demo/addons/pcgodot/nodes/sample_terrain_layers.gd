@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const SampleTerrainLayersNodeSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
 
@@ -50,7 +50,7 @@ func _resolve_uv(pos_stream, uv_stream, i : int) -> Dictionary:
 		var pos_size : int = pos_stream.container.size()
 		if pos_size == 0:
 			return { "ok": false, "uv": Vector2.ZERO }
-		var read_idx : int = FlowData.bcast_idx(pos_size, i)
+		var read_idx : int = LoomData.bcast_idx(pos_size, i)
 		var p : Vector3 = pos_stream.container[read_idx]
 		var wmin : Vector2 = settings.world_min
 		var wmax : Vector2 = settings.world_max
@@ -70,12 +70,12 @@ func _resolve_uv(pos_stream, uv_stream, i : int) -> Dictionary:
 		var uv_size : int = uv_stream.container.size()
 		if uv_size == 0:
 			return { "ok": false, "uv": Vector2.ZERO }
-		var read_idx : int = FlowData.bcast_idx(uv_size, i)
+		var read_idx : int = LoomData.bcast_idx(uv_size, i)
 		match uv_stream.data_type:
-			FlowData.DataType.Vector:
+			LoomData.DataType.Vector:
 				var v : Vector3 = uv_stream.container[read_idx]
 				return { "ok": true, "uv": Vector2(v.x, v.y) }
-			FlowData.DataType.Color:
+			LoomData.DataType.Color:
 				var c : Color = uv_stream.container[read_idx]
 				return { "ok": true, "uv": Vector2(c.r, c.g) }
 			_:
@@ -117,15 +117,15 @@ func _sample_image(image : Image, uv : Vector2) -> float:
 func _uses_terrain() -> bool:
 	return settings != null and settings.get("layer_source") == SampleTerrainLayersNodeSettings.eLayerSource.TerrainAdapter
 
-func _detect_terrain(ctx : FlowData.EvaluationContext) -> Dictionary:
-	return FlowTerrainAdapter.detect(ctx.owner, settings.terrain_node_path, settings.terrain_group_name, {
+func _detect_terrain(ctx : LoomData.EvaluationContext) -> Dictionary:
+	return LoomTerrainAdapter.detect(ctx.owner, settings.terrain_node_path, settings.terrain_group_name, {
 		"layer_names": settings.terrain_layer_names,
 		"splat_layers": settings.terrain_splat_layers,
 	})
 
 ## Textures: the scene is never read (unchanged). TerrainAdapter: the terrain
 ## node, its transform and a probe of its heights and weights.
-func computeSceneFingerprint(ctx : FlowData.EvaluationContext) -> Variant:
+func computeSceneFingerprint(ctx : LoomData.EvaluationContext) -> Variant:
 	if not _uses_terrain():
 		return SCENE_INDEPENDENT
 	if ctx == null or ctx.owner == null:
@@ -134,29 +134,29 @@ func computeSceneFingerprint(ctx : FlowData.EvaluationContext) -> Variant:
 	if found.adapter == null:
 		return hash(["no terrain", found.error])
 	var n : Node = found.node
-	return [String(n.get_path()) if n.is_inside_tree() else String(n.name), found.adapter.fingerprint(), FlowSpatialSources.fingerprint(ctx.owner, [n])].hash()
+	return [String(n.get_path()) if n.is_inside_tree() else String(n.name), found.adapter.fingerprint(), LoomSpatialSources.fingerprint(ctx.owner, [n])].hash()
 
-func _execute_terrain(ctx : FlowData.EvaluationContext, in_data : FlowData.Data) -> void:
+func _execute_terrain(ctx : LoomData.EvaluationContext, in_data : LoomData.Data) -> void:
 	if reportMissingOwner(ctx) or ctx == null or ctx.owner == null:
 		return
 	var found := _detect_terrain(ctx)
 	if found.adapter == null:
 		setError("Sample Terrain Layers: %s" % found.error)
 		return
-	var adapter : FlowTerrainAdapter = found.adapter
+	var adapter : LoomTerrainAdapter = found.adapter
 	var available := adapter.get_layer_names()
 	var wanted : PackedStringArray = settings.terrain_layers if not settings.terrain_layers.is_empty() else available
 	for lname in wanted:
 		if not available.has(lname):
 			setError("Terrain '%s' has no layer '%s' (layers: %s)" % [adapter.source_name, lname, ", ".join(available)])
 			return
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var num_points : int = in_data.size()
 	if num_points == 0:
 		set_output(0, out_data)
 		return
-	var pos_stream = in_data.findStream(FlowData.AttrPosition)
-	if pos_stream == null or pos_stream.data_type != FlowData.DataType.Vector:
+	var pos_stream = in_data.findStream(LoomData.AttrPosition)
+	if pos_stream == null or pos_stream.data_type != LoomData.DataType.Vector:
 		setError("Input has no Vector 'position' stream required for terrain layer sampling")
 		return
 	var positions : PackedVector3Array = pos_stream.container
@@ -164,10 +164,10 @@ func _execute_terrain(ctx : FlowData.EvaluationContext, in_data : FlowData.Data)
 		var values := PackedFloat32Array()
 		values.resize(num_points)
 		for i in range(num_points):
-			var p : Vector3 = positions[FlowData.bcast_idx(positions.size(), i)]
+			var p : Vector3 = positions[LoomData.bcast_idx(positions.size(), i)]
 			values[i] = adapter.get_layer_weight(lname, p.x, p.z)
 		var stream_name : String = settings.stream_prefix + lname
-		var err = out_data.registerStream(stream_name, values, FlowData.DataType.Float)
+		var err = out_data.registerStream(stream_name, values, LoomData.DataType.Float)
 		if err:
 			setError("Failed to register stream '%s': %s" % [stream_name, err])
 			return
@@ -177,8 +177,8 @@ func _execute_terrain(ctx : FlowData.EvaluationContext, in_data : FlowData.Data)
 # execute
 # ---------------------------------------------------------------------------
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx, "Input 'In'")
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx, "Input 'In'")
 	if in_data == null:
 		return
 
@@ -220,11 +220,11 @@ func execute(_ctx : FlowData.EvaluationContext):
 	var uv_stream = null
 
 	if settings.use_world_xz:
-		pos_stream = in_data.findStream(FlowData.AttrPosition)
+		pos_stream = in_data.findStream(LoomData.AttrPosition)
 		if pos_stream == null:
 			setError("Input has no 'position' stream required for world-XZ mapping")
 			return
-		if pos_stream.data_type != FlowData.DataType.Vector:
+		if pos_stream.data_type != LoomData.DataType.Vector:
 			setError("'position' stream must be of type Vector")
 			return
 	else:
@@ -236,7 +236,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 		if uv_stream == null:
 			setError("UV attribute '%s' not found on input data" % uv_attr)
 			return
-		if uv_stream.data_type != FlowData.DataType.Vector and uv_stream.data_type != FlowData.DataType.Color:
+		if uv_stream.data_type != LoomData.DataType.Vector and uv_stream.data_type != LoomData.DataType.Color:
 			setError("UV attribute '%s' must be of type Vector or Color" % uv_attr)
 			return
 		var uv_size : int = uv_stream.container.size()
@@ -270,7 +270,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 
 	# Build an output Data copy and register one stream per layer.
 	# We fill a temporary PackedFloat32Array per layer and register it.
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 
 	for layer_idx in range(num_layers):
 		var entry = layer_list[layer_idx]
@@ -289,7 +289,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 			values[pt_idx] = _sample_image(img, _apply_wrap(uv_res.uv))
 
 		var stream_name : String = prefix + entry.layer_name
-		var err = out_data.registerStream(stream_name, values, FlowData.DataType.Float)
+		var err = out_data.registerStream(stream_name, values, LoomData.DataType.Float)
 		if err:
 			setError("Failed to register stream '%s': %s" % [stream_name, err])
 			return

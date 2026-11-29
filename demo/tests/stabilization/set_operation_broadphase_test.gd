@@ -3,7 +3,7 @@
 # for points with bounds_min/bounds_max streams and for points with plain size.
 class_name SetOperationBroadphaseTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const Difference = preload("res://addons/pcgodot/nodes/difference.gd")
 const Intersection = preload("res://addons/pcgodot/nodes/intersection.gd")
@@ -38,10 +38,10 @@ func _random_points(rng : RandomNumberGenerator, n : int, id_base : int, with_bo
 			bmax.append(hi)
 		else:
 			sizes[i] = Vector3(rng.randf_range(0.4, 4.0), rng.randf_range(0.4, 4.0), rng.randf_range(0.4, 4.0))
-	d.registerStream("pid", ids, FlowDataScript.DataType.Int)
+	d.registerStream("pid", ids, LoomDataScript.DataType.Int)
 	if with_bounds:
-		d.registerStream("bounds_min", bmin, FlowDataScript.DataType.Vector)
-		d.registerStream("bounds_max", bmax, FlowDataScript.DataType.Vector)
+		d.registerStream("bounds_min", bmin, LoomDataScript.DataType.Vector)
+		d.registerStream("bounds_max", bmax, LoomDataScript.DataType.Vector)
 	return d
 
 ## World boxes computed independently of the node code.

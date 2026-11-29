@@ -1,7 +1,7 @@
 # sample_mesh_test.gd
 class_name SampleMeshTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SampleMeshNode = preload("res://addons/pcgodot/nodes/sample_mesh.gd")
 const SampleMeshSettings = preload("res://addons/pcgodot/nodes/sample_mesh_settings.gd")
 
@@ -14,16 +14,16 @@ func _run_sample_mesh(mi: MeshInstance3D, mode: int, custom_settings_cb: Callabl
 	if custom_settings_cb.is_valid():
 		custom_settings_cb.call(node.settings)
 	
-	var in_data := FlowDataScript.Data.new()
+	var in_data := LoomDataScript.Data.new()
 	var nodes: Array[Node] = [mi]
-	in_data.registerStream("node", nodes, FlowDataScript.DataType.NodeMesh)
+	in_data.registerStream("node", nodes, LoomDataScript.DataType.NodeMesh)
 	
 	node.inputs = []
 	node.inputs.resize(1)
 	node.inputs[0] = in_data
 	
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy_owner = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy_owner = LoomGraphNode3D.new()
 	ctx.owner = dummy_owner
 	
 	node.preExecute(ctx)
@@ -32,7 +32,7 @@ func _run_sample_mesh(mi: MeshInstance3D, mode: int, custom_settings_cb: Callabl
 	dummy_owner.free()
 	return node
 
-func _get_output_data(node: SampleMeshNode) -> FlowData.Data:
+func _get_output_data(node: SampleMeshNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -51,16 +51,16 @@ func test_one_per_vertex() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	# Deduplicated BoxMesh vertices should be exactly 8 points (corners of cube)
 	assert_int(positions.size()).is_equal(8)
 	
 	# Verify other streams exist
-	assert_object(out.findStream(FlowDataScript.AttrNormal)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrRotation)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSize)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrDensity)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSeed)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrNormal)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrRotation)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSize)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrDensity)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSeed)).is_not_null()
 	
 	remove_child(mi)
 	mi.free()
@@ -76,7 +76,7 @@ func test_face_centers() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	# 6 faces of BoxMesh * 2 triangles per face = 12 face center points
 	assert_int(positions.size()).is_equal(12)
 	
@@ -96,7 +96,7 @@ func test_use_num_samples() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(15)
 	
 	remove_child(mi)
@@ -118,7 +118,7 @@ func test_use_density() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(15)
 	
 	remove_child(mi)
@@ -141,7 +141,7 @@ func test_discard_hard_edges() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	# With 50 initial samples, some should be discarded since the threshold is 0.4 on a 1x1x1 cube
 	assert_bool(positions.size() < 50).is_true()
 	
@@ -156,7 +156,7 @@ func test_discard_hard_edges() -> void:
 
 ## Rotation is built with the normal on the basis Z axis (basisFromNormal).
 func _rotation_normal_axis(euler_deg: Vector3) -> Vector3:
-	return FlowDataScript.eulerToBasis(euler_deg).z
+	return LoomDataScript.eulerToBasis(euler_deg).z
 
 func test_plane_mesh_area_weighted_normals_face_up() -> void:
 	var mi = MeshInstance3D.new()
@@ -167,8 +167,8 @@ func test_plane_mesh_area_weighted_normals_face_up() -> void:
 	)
 	assert_str(node.err).is_empty()
 	var out = _get_output_data(node)
-	var normals = out.findStream(FlowDataScript.AttrNormal).container
-	var rots = out.getVector3Container(FlowDataScript.AttrRotation)
+	var normals = out.findStream(LoomDataScript.AttrNormal).container
+	var rots = out.getVector3Container(LoomDataScript.AttrRotation)
 	assert_int(normals.size()).is_equal(16)
 	for i in range(normals.size()):
 		assert_float(normals[i].y).is_greater(0.99)
@@ -182,8 +182,8 @@ func test_plane_mesh_face_center_normals_face_up() -> void:
 	add_child(mi)
 	var node = _run_sample_mesh(mi, SampleMeshSettings.eMode.FaceCenters)
 	var out = _get_output_data(node)
-	var normals = out.findStream(FlowDataScript.AttrNormal).container
-	var rots = out.getVector3Container(FlowDataScript.AttrRotation)
+	var normals = out.findStream(LoomDataScript.AttrNormal).container
+	var rots = out.getVector3Container(LoomDataScript.AttrRotation)
 	assert_int(normals.size()).is_equal(2)
 	for i in range(normals.size()):
 		assert_float(normals[i].y).is_greater(0.99)
@@ -202,8 +202,8 @@ func test_box_mesh_normals_point_outward() -> void:
 			s.num_samples = 60
 		)
 		var out = _get_output_data(node)
-		var positions = out.getVector3Container(FlowDataScript.AttrPosition)
-		var normals = out.findStream(FlowDataScript.AttrNormal).container
+		var positions = out.getVector3Container(LoomDataScript.AttrPosition)
+		var normals = out.findStream(LoomDataScript.AttrNormal).container
 		var top_count := 0
 		for i in range(positions.size()):
 			assert_float(normals[i].dot(positions[i])).is_greater(0.0)
@@ -274,10 +274,10 @@ func test_non_indexed_surface_samples_in_every_mode() -> void:
 		var out = _get_output_data(node)
 		assert_object(out).override_failure_message("mode %d produced no output" % c[0]).is_not_null()
 		if out != null:
-			var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+			var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 			assert_int(positions.size()).override_failure_message(
 				"mode %d: expected %d points, got %d" % [c[0], c[1], positions.size()]).is_equal(c[1])
-			var normals = out.findStream(FlowDataScript.AttrNormal).container
+			var normals = out.findStream(LoomDataScript.AttrNormal).container
 			for i in range(normals.size()):
 				assert_float(normals[i].y).is_greater(0.99)
 	remove_child(mi)
@@ -298,7 +298,7 @@ func test_non_indexed_surface_hard_edges() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	if out != null:
-		var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+		var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 		assert_int(positions.size()).is_greater(0)
 		assert_int(positions.size()).is_less(40)
 	remove_child(mi)

@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const MakeTransformSettings = preload("res://addons/pcgodot/nodes/make_transform_attribute_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -18,9 +18,9 @@ func _init():
 		"category" : "Metadata",
 	}
 
-func _read_or_default( in_data : FlowData.Data, attr : String, n : int, fallback, label : String, allowed : Array ) -> Dictionary:
+func _read_or_default( in_data : LoomData.Data, attr : String, n : int, fallback, label : String, allowed : Array ) -> Dictionary:
 	if attr.strip_edges() == "":
-		return { "ok": true, "values": Ops.constant_values( fallback, n ), "data_type": FlowData.DataType.Vector }
+		return { "ok": true, "values": Ops.constant_values( fallback, n ), "data_type": LoomData.DataType.Vector }
 	var read := Ops.read_values( in_data, attr, n, label )
 	if not read.ok:
 		return read
@@ -28,13 +28,13 @@ func _read_or_default( in_data : FlowData.Data, attr : String, n : int, fallback
 		return { "ok": false, "error": "%s '%s' is %s; expected %s" % [ label, attr, Ops.type_label( read.data_type ), " or ".join( allowed.map( func( t ): return Ops.type_label( t ) ) ) ] }
 	return read
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var D := FlowData.DataType
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var D := LoomData.DataType
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 	var n : int = in_data.size()
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	if n == 0:
 		set_output( 0, out_data )
 		return
@@ -55,7 +55,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	for i in range( n ):
 		var rot = r.values[i]
 		if r.data_type == D.Vector4:
-			rot = FlowData.vec4ToQuat( rot )
+			rot = LoomData.vec4ToQuat( rot )
 		results[i] = Ops.make_transform( t.values[i], rot, s.values[i] )
 	var err := Ops.write_stream( out_data, settings.out_name, results, D.Transform )
 	if err != "":

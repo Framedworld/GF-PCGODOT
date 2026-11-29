@@ -1,8 +1,8 @@
 extends Object
-class_name FlowData
+class_name LoomData
 
 # Defines the DataTypes and Data class that is passed between nodes
-# A FlowData.Data is basically a dict of streams, where each stream is:
+# A LoomData.Data is basically a dict of streams, where each stream is:
 #   Container: Continuous typed array of the actual data stored
 #   data_type
 #   name
@@ -32,14 +32,14 @@ enum DataType {
 # Spatial data type lattice marker. A Data is a bag of point streams by default;
 # `kind` says what the data *represents* so consumers (e.g. filter_data_by_type)
 # can classify it honestly instead of heuristically. When a Data carries a
-# FlowSpatial `shape` (spatial/flow_spatial.gd), `kind` follows shape.get_kind().
+# LoomSpatial `shape` (spatial/flow_spatial.gd), `kind` follows shape.get_kind().
 # Absent/Points = identical to historical behavior, so existing .tres / graphs
 # are untouched.
 enum Kind {
 	Points,     # default: per-point streams
-	Spline,     # spline data (FlowSplineShape, or a NodePath 'node' stream)
-	Surface,    # surface data (FlowPolygonSurface / FlowMeshSurface / FlowHeightfieldSurface / surface composites)
-	Volume,     # volume data (FlowBoxVolume / FlowSphereVolume / FlowMeshVolume / volume composites)
+	Spline,     # spline data (LoomSplineShape, or a NodePath 'node' stream)
+	Surface,    # surface data (LoomPolygonSurface / LoomMeshSurface / LoomHeightfieldSurface / surface composites)
+	Volume,     # volume data (LoomBoxVolume / LoomSphereVolume / LoomMeshVolume / volume composites)
 	AttrSet     # an attribute set with no spatial role
 }
 
@@ -136,13 +136,13 @@ static func _data_type_label( data_type : DataType ) -> String:
 	return String( key ) if key != null else str( data_type )
 
 # Per-evaluation state shared by every node of one graph evaluation. Build one
-# with FlowNodeIO.make_context(); nested subgraph/loop evaluations derive a
-# child context from it (see FlowNodeIO._build_evaluation_state).
+# with LoomNodeIO.make_context(); nested subgraph/loop evaluations derive a
+# child context from it (see LoomNodeIO._build_evaluation_state).
 class EvaluationContext:
-	## The host of this evaluation: normally a FlowGraphNode3D, but any Node3D
+	## The host of this evaluation: normally a LoomGraphNode3D, but any Node3D
 	## works as the spawn parent / scene anchor (component features such as
 	## args, transient_output and overrides are read only when present).
-	## MAY BE NULL (owner-less evaluation via FlowNodeIO.evaluate); nodes that
+	## MAY BE NULL (owner-less evaluation via LoomNodeIO.evaluate); nodes that
 	## need a scene (spawners, scanners, apply_on_actor) then report an error
 	## and pass their input through.
 	var owner : Node3D
@@ -154,7 +154,7 @@ class EvaluationContext:
 	## owner.get_instance_id(), or 0. Stamped into spawned nodes' flow_owner
 	## meta so components sharing a spawn parent never clean up each other.
 	var component_id : int = 0
-	var graph : FlowGraphResource
+	var graph : LoomGraphResource
 	var gedit_nodes_by_name : Dictionary
 	## Always contains "seed" mirrored from `seed` once the evaluator built it.
 	var runtime_params : Dictionary = {}
@@ -164,16 +164,16 @@ class EvaluationContext:
 	## True only for the editor dock's live preview (flow_editor.gd sets it);
 	## nested subgraph/loop evaluations inherit it. In a preview with no owner
 	## (a graph opened on its own) nodes stay silent about missing inputs and
-	## the missing owner and emit empty Data (FlowNodeBase.is_ownerless_preview).
+	## the missing owner and emit empty Data (LoomNodeBase.is_ownerless_preview).
 	## Runtime callers, @tool scripts included, leave it false and get real errors.
 	var preview : bool = false
-	# --- Hierarchical (world) generation, set by FlowWorld3D (WP5) -------------
+	# --- Hierarchical (world) generation, set by LoomWorld3D (WP5) -------------
 	# All zero / false outside world generation. Nested subgraph and loop
-	# evaluations inherit them (FlowExecutor.build_state).
+	# evaluations inherit them (LoomExecutor.build_state).
 	## Execution bounds of the current cell: the cell box intersected with the
 	## world bounds (the whole world bounds on the Unbounded level). World space.
 	var bounds : AABB = AABB()
-	## True while a FlowWorld3D cell (or its Unbounded run) is being generated.
+	## True while a LoomWorld3D cell (or its Unbounded run) is being generated.
 	var has_bounds : bool = false
 	## Cell size of the current level in world units (a power of two); 0 on the
 	## Unbounded level and outside world generation.
@@ -313,7 +313,7 @@ class TransformsStream:
 	var quats : PackedVector4Array
 	var use_quats : bool = false
 
-	# The bodies of FlowData.eulerToBasis and quatToBasis(vec4ToQuat()) are
+	# The bodies of LoomData.eulerToBasis and quatToBasis(vec4ToQuat()) are
 	# inlined below (bit-identical: the same engine calls on the same values);
 	# the nested static calls cost more than the basis itself.
 	func basisAt( id: int ) -> Basis:
@@ -351,19 +351,19 @@ class Data:
 	var data_attrs : Dictionary = {}
 	# Spatial data type lattice marker. Defaults to Points so absent == today.
 	var kind : Kind = Kind.Points
-	# Deferred spatial description (a FlowSpatial: spline, surface, volume, composite)
+	# Deferred spatial description (a LoomSpatial: spline, surface, volume, composite)
 	# carried alongside — or instead of — point streams. null for plain point data.
 	# Shapes are immutable value objects, so copies share the reference. A
 	# shape-bearing Data may have zero points. Setting a shape makes `kind` follow
 	# shape.get_kind(); clearing it (null) leaves `kind` as it was.
-	var shape : FlowSpatial = null:
+	var shape : LoomSpatial = null:
 		set( value ):
 			shape = value
 			if value != null:
 				kind = value.get_kind() as Kind
 
 	## A zero-point Data carrying `spatial` (kind follows the shape).
-	static func from_shape( spatial : FlowSpatial ) -> Data:
+	static func from_shape( spatial : LoomSpatial ) -> Data:
 		var d := Data.new()
 		d.shape = spatial
 		return d
@@ -488,7 +488,7 @@ class Data:
 			DataType.Quaternion:
 				var typed_container : PackedVector4Array = container
 				if value is Quaternion:
-					typed_container[index] = FlowData.quatToVec4( value )
+					typed_container[index] = LoomData.quatToVec4( value )
 				else:
 					typed_container[index] = value
 			DataType.Vector2:
@@ -502,7 +502,7 @@ class Data:
 				if value is Vector4 or value is Vector4i:
 					typed_container[index] = Vector4( value )
 				elif value is Quaternion:
-					typed_container[index] = FlowData.quatToVec4( value )
+					typed_container[index] = LoomData.quatToVec4( value )
 				elif value is Color:
 					typed_container[index] = Vector4( value.r, value.g, value.b, value.a )
 				else:
@@ -528,28 +528,28 @@ class Data:
 	# when the container type isn't one of the recognized packed arrays.
 	static func _inferContainerType( container ) -> DataType:
 		if container is PackedFloat32Array:
-			return FlowData.DataType.Float
+			return LoomData.DataType.Float
 		elif container is PackedInt32Array:
-			return FlowData.DataType.Int
+			return LoomData.DataType.Int
 		elif container is PackedVector3Array:
-			return FlowData.DataType.Vector
+			return LoomData.DataType.Vector
 		elif container is PackedColorArray:
-			return FlowData.DataType.Color
+			return LoomData.DataType.Color
 		elif container is PackedVector4Array:
-			return FlowData.DataType.Quaternion
+			return LoomData.DataType.Quaternion
 		elif container is PackedStringArray:
-			return FlowData.DataType.String
+			return LoomData.DataType.String
 		elif container is PackedByteArray:
-			return FlowData.DataType.Bool
+			return LoomData.DataType.Bool
 		elif container is PackedVector2Array:
-			return FlowData.DataType.Vector2
+			return LoomData.DataType.Vector2
 		elif container is PackedInt64Array:
-			return FlowData.DataType.Int64
+			return LoomData.DataType.Int64
 		elif container is PackedFloat64Array:
-			return FlowData.DataType.Double
+			return LoomData.DataType.Double
 		elif container is Array and container.get_typed_builtin() == TYPE_TRANSFORM3D:
-			return FlowData.DataType.Transform
-		return FlowData.DataType.Invalid
+			return LoomData.DataType.Transform
+		return LoomData.DataType.Invalid
 
 	## True when `container` is the storage newContainerOfType( data_type )
 	## creates. Resource / NodeMesh / NodePath accept any Array (historically
@@ -607,7 +607,7 @@ class Data:
 	static func scalar( name : String, value, data_type : DataType = DataType.Invalid ) -> Data:
 		var data := Data.new()
 		if data_type == DataType.Invalid:
-			data_type = FlowData.canonical_numeric_type( name, _inferValueType( value ) )
+			data_type = LoomData.canonical_numeric_type( name, _inferValueType( value ) )
 		if data_type == DataType.Invalid:
 			push_warning( "Data.scalar('%s'): unsupported value type %s" % [ name, type_string( typeof( value ) ) ] )
 			return data
@@ -618,7 +618,7 @@ class Data:
 		writeValue( new_container, 0, value, data_type )
 		return data
 
-	# Same mapping as FlowNodeBase.getFlowDataTypeFromObject (kept local so
+	# Same mapping as LoomNodeBase.getFlowDataTypeFromObject (kept local so
 	# flow_data.gd does not depend on node.gd), plus StringName, Quaternion and
 	# Node values.
 	static func _inferValueType( value ) -> DataType:
@@ -689,14 +689,14 @@ class Data:
 
 	## Value of stream `name` for point `i`, honouring broadcast: a one-element
 	## stream (and a per-data attribute, "@data.<name>" or a plain name with no
-	## stream) applies to every point (FlowData.bcast_idx). Returns `default`
+	## stream) applies to every point (LoomData.bcast_idx). Returns `default`
 	## when the name resolves to nothing or `i` is outside the stream. Bool
 	## streams come back as bool, like first(). Same selectors as first().
 	func value_at( name : String, i : int, default = null ):
 		var stream = _findStreamQuiet( name )
 		if stream != null and stream.container.size() > 0:
 			var count : int = stream.container.size()
-			var idx := FlowData.bcast_idx( count, i )
+			var idx := LoomData.bcast_idx( count, i )
 			if i < 0 or idx >= count:
 				return default
 			return _readElement( stream, idx )
@@ -769,13 +769,13 @@ class Data:
 				push_error( "@last is not valid" )
 			return last_added_stream_name
 		if name == "Yaw":
-			return "%s.Y" % FlowData.AttrRotation
+			return "%s.Y" % LoomData.AttrRotation
 		if name == "Pitch":
-			return "%s.X" % FlowData.AttrRotation
+			return "%s.X" % LoomData.AttrRotation
 		if name == "Roll":
-			return "%s.Z" % FlowData.AttrRotation
+			return "%s.Z" % LoomData.AttrRotation
 		if name.begins_with( "$" ) and not streams.has( name ):
-			var alias := FlowData.resolveSelectorAlias( name )
+			var alias := LoomData.resolveSelectorAlias( name )
 			if alias != "":
 				return alias
 		return name
@@ -827,7 +827,7 @@ class Data:
 			push_error( "Vector parent does not support W/A component" )
 			return null
 		if subcomp_idx >= _componentCount( stream.data_type ):
-			push_error( "%s parent does not support component %s" % [ FlowData._data_type_label( stream.data_type ), sub_comp ] )
+			push_error( "%s parent does not support component %s" % [ LoomData._data_type_label( stream.data_type ), sub_comp ] )
 			return null
 		var big_container = stream.container
 		var new_container = PackedFloat32Array()
@@ -849,7 +849,7 @@ class Data:
 		if stream.data_type == DataType.Vector and subcomp_idx == 3:
 			return "Vector parent does not support W/A component"
 		if subcomp_idx >= _componentCount( stream.data_type ):
-			return "%s parent does not support component %s" % [ FlowData._data_type_label( stream.data_type ), sub_comp ]
+			return "%s parent does not support component %s" % [ LoomData._data_type_label( stream.data_type ), sub_comp ]
 		var big_container = stream.container
 		if sub_container.size() != big_container.size():
 			return "Container sizes do not match (%d vs %d)" % [sub_container.size(), big_container.size()]
@@ -896,7 +896,7 @@ class Data:
 				var new_container := PackedVector3Array()
 				new_container.resize(eulers.size())
 				for idx in range(eulers.size()):
-					var basis := FlowData.eulerToBasis(eulers[idx])
+					var basis := LoomData.eulerToBasis(eulers[idx])
 					match name_lower:
 						"front":
 							new_container[idx] = -basis.z
@@ -935,7 +935,7 @@ class Data:
 			return null
 		return streams.get( name, null )
 	
-	func registerStream( name : String, container, data_type : DataType = FlowData.DataType.Invalid ):
+	func registerStream( name : String, container, data_type : DataType = LoomData.DataType.Invalid ):
 		if not name:
 			print( "registerStream empty name!. Container size:", container.size() )
 			push_error("registerStream name can't be empty of data_type %d" % [ data_type ] )
@@ -948,9 +948,9 @@ class Data:
 		# read as a broadcast: element 0 (if any) is stored as the data value.
 		if name.length() > DataAttrPrefix.length() and name.begins_with( DataAttrPrefix ):
 			var attr_name := name.substr( DataAttrPrefix.length() )
-			if data_type == FlowData.DataType.Invalid:
+			if data_type == LoomData.DataType.Invalid:
 				data_type = _inferContainerType( container )
-			if data_type == FlowData.DataType.Invalid:
+			if data_type == LoomData.DataType.Invalid:
 				return "Invalid container type"
 			if container.size() > 1:
 				# Semantics unchanged this round (element 0 wins), but a
@@ -970,15 +970,15 @@ class Data:
 		elif parts.size() > 2:
 			return "Too many '.' in stream name"
 		else:
-			if data_type == FlowData.DataType.Invalid:
+			if data_type == LoomData.DataType.Invalid:
 				data_type = _inferContainerType( container )
 
-			if data_type == FlowData.DataType.Invalid:
+			if data_type == LoomData.DataType.Invalid:
 				print( "Invalid data type ", name, " Container:", container)
 				return "Invalid container type"
 
 			# Canonical attributes have one fixed type (CANONICAL_ATTRIBUTE_TYPES).
-			var canonical_error := FlowData.canonical_type_error( name, data_type )
+			var canonical_error := LoomData.canonical_type_error( name, data_type )
 			if canonical_error != "":
 				push_error( "registerStream: " + canonical_error )
 				return canonical_error
@@ -988,7 +988,7 @@ class Data:
 			# Double), so a mistyped stream fails here instead of downstream.
 			if not containerMatchesType( container, data_type ):
 				var mismatch := "registerStream: '%s' declared %s but the container is a %s; registration refused" % [
-					name, FlowData._data_type_label( data_type ), type_string( typeof( container ) ) ]
+					name, LoomData._data_type_label( data_type ), type_string( typeof( container ) ) ]
 				if isExtendedType( data_type ) or isExtendedType( _inferContainerType( container ) ):
 					push_error( mismatch )
 					return mismatch
@@ -1267,7 +1267,7 @@ class Data:
 				gathered = new_container != null
 			if gathered and _isPlainStreamName( old_stream.name ):
 				var key : String = old_stream.name
-				var expected = FlowData.CANONICAL_ATTRIBUTE_TYPES.get( StringName( key ), null )
+				var expected = LoomData.CANONICAL_ATTRIBUTE_TYPES.get( StringName( key ), null )
 				var count : int = new_container.size()
 				if not new_data.streams.has( key ) \
 						and ( expected == null or expected == old_stream.data_type ) \
@@ -1298,13 +1298,13 @@ class Data:
 	func addCommonStreams( num_points : int ):
 		
 		# Initialize with zeros
-		var spos = addStream( FlowData.AttrPosition, FlowData.DataType.Vector )
+		var spos = addStream( LoomData.AttrPosition, LoomData.DataType.Vector )
 		spos.resize( num_points )
-		var srot = addStream( FlowData.AttrRotation, FlowData.DataType.Vector )
+		var srot = addStream( LoomData.AttrRotation, LoomData.DataType.Vector )
 		srot.resize( num_points )
 		
 		# Initialize with ones
-		var ssizes : PackedVector3Array = addStream( FlowData.AttrSize, FlowData.DataType.Vector )
+		var ssizes : PackedVector3Array = addStream( LoomData.AttrSize, LoomData.DataType.Vector )
 		ssizes.resize( num_points )
 		var init_value := Vector3.ONE
 		for idx : int in range( num_points ):
@@ -1363,7 +1363,7 @@ class Data:
 			var bmax : PackedVector3Array = getVector3Container( AttrBoundsMax )
 			# Defensive: if either container is empty/malformed, fall back to size.
 			if bmin.size() >= 1 and bmax.size() >= 1:
-				# FlowData.bcast_idx inlined (index i, or 0 for a broadcast stream).
+				# LoomData.bcast_idx inlined (index i, or 0 for a broadcast stream).
 				var bmin_bcast : bool = bmin.size() <= 1
 				var bmax_bcast : bool = bmax.size() <= 1
 				for i in range( n ):
@@ -1398,7 +1398,7 @@ class Data:
 			return out
 		var typed : PackedFloat32Array = src
 		for i in range( n ):
-			out[i] = clampf( typed[ FlowData.bcast_idx( typed.size(), i ) ], 0.0, 1.0 )
+			out[i] = clampf( typed[ LoomData.bcast_idx( typed.size(), i ) ], 0.0, 1.0 )
 		return out
 
 	func getVector4Container( stream_name : StringName ) -> PackedVector4Array:

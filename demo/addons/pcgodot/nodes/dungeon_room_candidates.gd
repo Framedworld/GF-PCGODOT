@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const DungeonRoomCandidatesSettings = preload("res://addons/pcgodot/nodes/dungeon_room_candidates_settings.gd")
 
@@ -14,8 +14,8 @@ func _init():
 		"tooltip" : "Generates a random set of room candidates snapped to grid, with priority, ID, and bounds.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var output := FlowData.Data.new()
+func execute( ctx : LoomData.EvaluationContext ):
+	var output := LoomData.Data.new()
 	
 	var w : int = getSettingValue(ctx, "grid_width", 24)
 	var h : int = getSettingValue(ctx, "grid_height", 24)
@@ -33,9 +33,9 @@ func execute( ctx : FlowData.EvaluationContext ):
 	rng.seed = seed_val
 
 	output.addCommonStreams(n_candidates)
-	var spos = output.getVector3Container(FlowData.AttrPosition)
-	var srot = output.getVector3Container(FlowData.AttrRotation)
-	var ssize = output.getVector3Container(FlowData.AttrSize)
+	var spos = output.getVector3Container(LoomData.AttrPosition)
+	var srot = output.getVector3Container(LoomData.AttrRotation)
+	var ssize = output.getVector3Container(LoomData.AttrSize)
 	
 	var ids = PackedInt32Array()
 	var widths = PackedFloat32Array()
@@ -70,19 +70,19 @@ func execute( ctx : FlowData.EvaluationContext ):
 		heights[i] = float(rh)
 		priorities[i] = rng.randf()
 		
-	output.registerStream("RoomID", ids, FlowData.DataType.Int)
-	output.registerStream("RoomWidth", widths, FlowData.DataType.Float)
-	output.registerStream("RoomHeight", heights, FlowData.DataType.Float)
-	output.registerStream("RoomPriority", priorities, FlowData.DataType.Float)
+	output.registerStream("RoomID", ids, LoomData.DataType.Int)
+	output.registerStream("RoomWidth", widths, LoomData.DataType.Float)
+	output.registerStream("RoomHeight", heights, LoomData.DataType.Float)
+	output.registerStream("RoomPriority", priorities, LoomData.DataType.Float)
 	
 	var types = PackedFloat32Array()
 	types.resize(n_candidates)
 	types.fill(4.0)
-	output.registerStream("type", types, FlowData.DataType.Float)
+	output.registerStream("type", types, LoomData.DataType.Float)
 	
 	var b_selected = PackedByteArray()
 	b_selected.resize(n_candidates)
 	b_selected.fill(0) # false
-	output.registerStream("bSelectedRoom", b_selected, FlowData.DataType.Bool)
+	output.registerStream("bSelectedRoom", b_selected, LoomData.DataType.Bool)
 	
 	set_output(0, output)

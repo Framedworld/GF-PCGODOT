@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,11 +12,11 @@ func _init():
 		"tooltip" : "Remove streams from the input connection.\nNames are matched exactly. Keep mode deletes everything except the listed names — including position/rotation/size if they are not listed.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if in_data == null:
 		return
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	
 	var streams_to_remove = settings.names
 	if settings.keep_selected_attributes:

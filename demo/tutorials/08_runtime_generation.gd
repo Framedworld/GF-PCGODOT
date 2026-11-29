@@ -5,7 +5,7 @@ extends Node3D
 ## two seconds with a new seed and a new value for the "rows" runtime parameter,
 ## which the Grid node reads through its bindings ({ "x": "rows", "z": "rows" }).
 
-@onready var pcg : FlowGraphNode3D = $PCG
+@onready var pcg : LoomGraphNode3D = $PCG
 
 var _round := 0
 

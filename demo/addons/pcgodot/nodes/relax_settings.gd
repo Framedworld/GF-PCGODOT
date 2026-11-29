@@ -1,6 +1,6 @@
 @tool
 class_name RelaxNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Relax")
 

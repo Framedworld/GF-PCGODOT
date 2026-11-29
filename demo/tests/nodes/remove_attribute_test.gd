@@ -1,18 +1,18 @@
 # remove_attribute_test.gd
 class_name RemoveAttributeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const RemoveAttributeNode = preload("res://addons/pcgodot/nodes/remove_attribute.gd")
 const RemoveAttributeSettings = preload("res://addons/pcgodot/nodes/remove_attribute_settings.gd")
 
-func _create_test_data() -> FlowData.Data:
-	var data := FlowDataScript.Data.new()
-	data.registerStream("val1", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
-	data.registerStream("val2", PackedInt32Array([10, 20]), FlowDataScript.DataType.Int)
-	data.registerStream("val3", PackedStringArray(["a", "b"]), FlowDataScript.DataType.String)
+func _create_test_data() -> LoomData.Data:
+	var data := LoomDataScript.Data.new()
+	data.registerStream("val1", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
+	data.registerStream("val2", PackedInt32Array([10, 20]), LoomDataScript.DataType.Int)
+	data.registerStream("val3", PackedStringArray(["a", "b"]), LoomDataScript.DataType.String)
 	return data
 
-func _run_remove_attribute(in_data: FlowData.Data, names: Array[String], keep_selected_attributes := false) -> RemoveAttributeNode:
+func _run_remove_attribute(in_data: LoomData.Data, names: Array[String], keep_selected_attributes := false) -> RemoveAttributeNode:
 	var node = RemoveAttributeNode.new()
 	node.name = "remove_attribute_test_node"
 	node.settings = RemoveAttributeSettings.new()
@@ -23,8 +23,8 @@ func _run_remove_attribute(in_data: FlowData.Data, names: Array[String], keep_se
 	node.inputs.resize(1)
 	node.inputs[0] = in_data
 	
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy_owner = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy_owner = LoomGraphNode3D.new()
 	ctx.owner = dummy_owner
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -32,7 +32,7 @@ func _run_remove_attribute(in_data: FlowData.Data, names: Array[String], keep_se
 	dummy_owner.free()
 	return node
 
-func _get_output_data(node: RemoveAttributeNode) -> FlowData.Data:
+func _get_output_data(node: RemoveAttributeNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -81,10 +81,10 @@ func test_remove_system_attributes() -> void:
 	in_data.addCommonStreams(2) # Adds position, rotation, size
 
 	# Remove position and size
-	var node = _run_remove_attribute(in_data, [str(FlowDataScript.AttrPosition), str(FlowDataScript.AttrSize)])
+	var node = _run_remove_attribute(in_data, [str(LoomDataScript.AttrPosition), str(LoomDataScript.AttrSize)])
 	assert_str(node.err).is_empty()
 	var out = _get_output_data(node)
 
-	assert_object(out.findStream(str(FlowDataScript.AttrRotation))).is_not_null()
-	assert_object(out.findStream(str(FlowDataScript.AttrPosition))).is_null()
-	assert_object(out.findStream(str(FlowDataScript.AttrSize))).is_null()
+	assert_object(out.findStream(str(LoomDataScript.AttrRotation))).is_not_null()
+	assert_object(out.findStream(str(LoomDataScript.AttrPosition))).is_null()
+	assert_object(out.findStream(str(LoomDataScript.AttrSize))).is_null()

@@ -1,6 +1,6 @@
 @tool
 class_name RemapNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Remap")
 

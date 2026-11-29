@@ -1,6 +1,6 @@
 @tool
-class_name FlowHeightfieldSurface
-extends FlowSpatial
+class_name LoomHeightfieldSurface
+extends LoomSpatial
 
 ## Height-field surface (UE `UPCGLandscapeData` equivalent): a regular grid of
 ## heights. Sample (i, j) sits at local (origin.x + i * cell_size,
@@ -25,7 +25,7 @@ var transform : Transform3D = Transform3D.IDENTITY
 var vertical_tolerance : float = -1.0
 ## Optional paint-layer weights (terrain adapters). Set only through
 ## attach_layers() by a builder, before the shape is shared.
-var layers : FlowSurfaceLayers = null
+var layers : LoomSurfaceLayers = null
 
 var _inv : Transform3D
 var _bounds : AABB
@@ -54,22 +54,22 @@ func _init( height_values : PackedFloat32Array = PackedFloat32Array(), map_width
 			hmax = 0.0
 		var local := AABB( origin + Vector3( 0.0, hmin, 0.0 ), Vector3( ( width - 1 ) * cell_size, hmax - hmin, ( depth - 1 ) * cell_size ) )
 		_bounds = transform * local
-	_hash = hash( [ "heightfield", heights, width, depth, cell_size, origin, FlowSpatial.hash_transform( transform ), vertical_tolerance ] )
+	_hash = hash( [ "heightfield", heights, width, depth, cell_size, origin, LoomSpatial.hash_transform( transform ), vertical_tolerance ] )
 
 ## From a HeightMapShape3D (centred on its CollisionShape3D, one unit per cell,
 ## as Godot's physics uses it) placed by `xform`.
-static func from_heightmap_shape( shape : HeightMapShape3D, xform : Transform3D = Transform3D.IDENTITY ) -> FlowHeightfieldSurface:
+static func from_heightmap_shape( shape : HeightMapShape3D, xform : Transform3D = Transform3D.IDENTITY ) -> LoomHeightfieldSurface:
 	if shape == null:
 		return null
 	var w := shape.map_width
 	var d := shape.map_depth
 	var local_origin := Vector3( -( w - 1 ) * 0.5, 0.0, -( d - 1 ) * 0.5 )
-	return FlowHeightfieldSurface.new( shape.map_data, w, d, 1.0, local_origin, xform )
+	return LoomHeightfieldSurface.new( shape.map_data, w, d, 1.0, local_origin, xform )
 
 ## From a heightmap Image: pixel (x, y) is sample (i = x, j = y), height =
 ## red channel (0..1 for 8-bit formats, raw value for float formats) * height_scale.
 ## `centered` places the grid centre at the local origin.
-static func from_image( image : Image, cell : float = 1.0, height_scale : float = 1.0, xform : Transform3D = Transform3D.IDENTITY, centered : bool = true ) -> FlowHeightfieldSurface:
+static func from_image( image : Image, cell : float = 1.0, height_scale : float = 1.0, xform : Transform3D = Transform3D.IDENTITY, centered : bool = true ) -> LoomHeightfieldSurface:
 	if image == null or image.is_empty():
 		return null
 	var img := image
@@ -84,22 +84,22 @@ static func from_image( image : Image, cell : float = 1.0, height_scale : float 
 		for i in range( w ):
 			values[j * w + i] = img.get_pixel( i, j ).r * height_scale
 	var local_origin := Vector3( -( w - 1 ) * 0.5 * cell, 0.0, -( d - 1 ) * 0.5 * cell ) if centered else Vector3.ZERO
-	return FlowHeightfieldSurface.new( values, w, d, cell, local_origin, xform )
+	return LoomHeightfieldSurface.new( values, w, d, cell, local_origin, xform )
 
 ## Builder step: attach paint layers and fold them into the content hash.
 ## Call once, right after construction; shapes are immutable once shared.
-func attach_layers( surface_layers : FlowSurfaceLayers ) -> FlowHeightfieldSurface:
+func attach_layers( surface_layers : LoomSurfaceLayers ) -> LoomHeightfieldSurface:
 	layers = surface_layers
 	if layers != null:
 		_hash = hash( [ _hash, layers.content_hash() ] )
 	return self
 
-func get_layers() -> FlowSurfaceLayers:
+func get_layers() -> LoomSurfaceLayers:
 	return layers
 
 ## Copy with another vertical tolerance (same grid, transform and layers).
-func with_tolerance( tolerance : float ) -> FlowHeightfieldSurface:
-	var out := FlowHeightfieldSurface.new( heights, width, depth, cell_size, origin, transform, tolerance )
+func with_tolerance( tolerance : float ) -> LoomHeightfieldSurface:
+	var out := LoomHeightfieldSurface.new( heights, width, depth, cell_size, origin, transform, tolerance )
 	return out.attach_layers( layers )
 
 ## Local-space XZ footprint of the grid: Rect2(origin.xz, size).
@@ -117,7 +117,7 @@ func clamped_hit( x : float, z : float ) -> Dictionary:
 	return _to_world( _local_hit( clampf( l.x, r.position.x, r.end.x ), clampf( l.z, r.position.y, r.end.y ) ) )
 
 func get_kind() -> int:
-	return FlowData.Kind.Surface
+	return LoomData.Kind.Surface
 
 func get_type_name() -> String:
 	return "Heightfield Surface"
@@ -157,7 +157,7 @@ func _to_world( local_hit : Dictionary ) -> Dictionary:
 		return {}
 	return {
 		"position": transform * local_hit.position,
-		"normal": FlowSpatial.transform_normal( transform, local_hit.normal ),
+		"normal": LoomSpatial.transform_normal( transform, local_hit.normal ),
 		"density": 1.0,
 	}
 
@@ -171,13 +171,13 @@ func sample_density( world_pos : Vector3 ) -> float:
 		return 1.0 if w.distance_to( world_pos ) <= vertical_tolerance else 0.0
 	return 1.0
 
-## BoundsBox overlap (FlowSpatial.box_overlap). The base XZ broad phase assumes
+## BoundsBox overlap (LoomSpatial.box_overlap). The base XZ broad phase assumes
 ## the density column is world-vertical; when the local Y axis is not (XY / YZ
 ## planes, tilted transforms) the column runs along another world axis, so the
 ## sample set is evaluated without that broad phase.
 func box_overlap( box_min : Vector3, box_max : Vector3 ) -> Vector2:
-	if not FlowSpatial.column_is_world_y( transform ):
-		return FlowSpatial.box_overlap_sampled( self, box_min, box_max )
+	if not LoomSpatial.column_is_world_y( transform ):
+		return LoomSpatial.box_overlap_sampled( self, box_min, box_max )
 	return super.box_overlap( box_min, box_max )
 
 func project( world_pos : Vector3 ) -> Dictionary:

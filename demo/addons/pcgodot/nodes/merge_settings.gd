@@ -1,6 +1,6 @@
 @tool
 class_name MergeNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Merge")
 

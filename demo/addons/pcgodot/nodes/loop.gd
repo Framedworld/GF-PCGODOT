@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 ## Loop: runs a graph once per iteration and collects the results.
 ##
@@ -38,7 +38,7 @@ const PARAM_KEY := "iteration_key"
 ## Double partition value); Get Loop Key stores the key with it.
 const PARAM_KEY_TYPE := "iteration_key_type"
 
-var _connected_graph: FlowGraphResource = null
+var _connected_graph: LoomGraphResource = null
 # Entries mode: every entry of the Stream pin, gathered by run().
 var _entries_override = null
 
@@ -47,8 +47,8 @@ func _init():
 		"title" : "Loop",
 		"category" : "ControlFlow",
 		"settings" : LoopNodeSettings,
-		"ins" : [{ "label" : "Stream", "data_type" : FlowData.DataType.Invalid }],
-		"outs" : [{ "label" : "Out", "data_type" : FlowData.DataType.Invalid }],
+		"ins" : [{ "label" : "Stream", "data_type" : LoomData.DataType.Invalid }],
+		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.Invalid }],
 		"tooltip" : "Runs a graph once per iteration of Stream: per point, per data entry, per attribute partition or per chunk of points",
 	}
 
@@ -70,7 +70,7 @@ func _disconnect_graph():
 			_connected_graph.in_params_changed.disconnect(_on_graph_params_changed)
 	_connected_graph = null
 
-func _connect_graph(graph: FlowGraphResource):
+func _connect_graph(graph: LoomGraphResource):
 	_disconnect_graph()
 	if is_instance_valid(graph):
 		_connected_graph = graph
@@ -81,8 +81,8 @@ func _on_graph_params_changed():
 	initFromScript()
 
 func getMeta() -> Dictionary:
-	var ins = [{ "label" : "Stream", "data_type" : FlowData.DataType.Invalid }]
-	var outs = [{ "label" : "Out", "data_type" : FlowData.DataType.Invalid }]
+	var ins = [{ "label" : "Stream", "data_type" : LoomData.DataType.Invalid }]
+	var outs = [{ "label" : "Out", "data_type" : LoomData.DataType.Invalid }]
 	if settings and settings.graph:
 		for param in settings.graph.in_params:
 			if param and param.name != settings.item_input_name:
@@ -96,18 +96,18 @@ func getMeta() -> Dictionary:
 					var node_settings = n_data.get("settings", {})
 					var out_name = node_settings.get("name", "out_val")
 					if out_name == settings.output_attribute_name:
-						var out_type = node_settings.get("data_type", FlowData.DataType.Float)
+						var out_type = node_settings.get("data_type", LoomData.DataType.Float)
 						outs[0].data_type = out_type
 						outs[0].label = out_name
 						break
 		if settings.feedback_param_name != "":
-			var fb_type = FlowData.DataType.Invalid
+			var fb_type = LoomData.DataType.Invalid
 			if settings.graph.data and settings.graph.data.has("nodes"):
 				for n_data in settings.graph.data["nodes"]:
 					if n_data.get("template") == "output":
 						var node_settings = n_data.get("settings", {})
 						if node_settings.get("name", "out_val") == settings.feedback_param_name:
-							fb_type = node_settings.get("data_type", FlowData.DataType.Float)
+							fb_type = node_settings.get("data_type", LoomData.DataType.Float)
 							break
 			outs.append({
 				"label": settings.feedback_param_name,
@@ -145,7 +145,7 @@ func onPropChanged( prop_name : String ):
 			_connect_graph(settings.graph)
 		initFromScript()
 
-func computeSceneFingerprint( _ctx : FlowData.EvaluationContext ) -> Variant:
+func computeSceneFingerprint( _ctx : LoomData.EvaluationContext ) -> Variant:
 	# A dynamic graph is only known per iteration: treat it as scene-dependent.
 	if settings and settings.graph_attribute != "":
 		return null
@@ -156,14 +156,14 @@ func computeSceneFingerprint( _ctx : FlowData.EvaluationContext ) -> Variant:
 ## Graph seed for the loop iteration with key `key` (an int index, or any
 ## partition value) given the loop's graph seed (the ctx.seed the loop runs
 ## with): 0 (legacy, every body node keeps its own random_seed) when the graph
-## seed is 0, else FlowNodeBase.derive_seed(loop_graph_seed, key_seed(key)).
+## seed is 0, else LoomNodeBase.derive_seed(loop_graph_seed, key_seed(key)).
 ## For an int key this is the historical hash([seed, index]) & 0x7fffffff, so
 ## Points mode keeps its seeds; a partition keeps its seed whatever other
 ## partitions exist.
 static func iteration_seed( loop_graph_seed : int, key ) -> int:
 	if loop_graph_seed == 0:
 		return 0
-	return FlowNodeBase.derive_seed( loop_graph_seed, key_seed( key ) )
+	return LoomNodeBase.derive_seed( loop_graph_seed, key_seed( key ) )
 
 ## Integer form of an iteration key used for seeding: an int as is, a bool as
 ## 0/1, anything else hash(key_string(key)) & 0x7fffffff (stable across runs
@@ -226,17 +226,17 @@ static func key_less( a, b ) -> bool:
 
 # One iteration: { "item": Data, "key": Variant, "attrs": Dictionary, "key_type": int }.
 # key_type is the key's declared DataType, or Invalid when the Variant says it all.
-static func _iteration( item : FlowData.Data, key, attrs : Dictionary = {}, key_type : int = FlowData.DataType.Invalid ) -> Dictionary:
+static func _iteration( item : LoomData.Data, key, attrs : Dictionary = {}, key_type : int = LoomData.DataType.Invalid ) -> Dictionary:
 	return { "item": item, "key": key, "attrs": attrs, "key_type": key_type }
 
 ## The iterations of `in_data` in Points, Partitions or Chunks mode, or of
 ## `entries` in Entries mode. Returns { "iterations": Array, "error": String }.
-func build_iterations( in_data : FlowData.Data, entries : Array ) -> Dictionary:
+func build_iterations( in_data : LoomData.Data, entries : Array ) -> Dictionary:
 	var iterations : Array = []
 	match int( settings.iteration_mode ):
 		IterationMode.Entries:
 			for i in range( entries.size() ):
-				var entry : FlowData.Data = entries[i]
+				var entry : LoomData.Data = entries[i]
 				var key = i
 				if settings.key_attribute != "":
 					var found = entry.first( settings.key_attribute, null )
@@ -260,7 +260,7 @@ func build_iterations( in_data : FlowData.Data, entries : Array ) -> Dictionary:
 				iterations.append( _iteration( in_data.filter( PackedInt32Array( [ idx ] ) ), idx ) )
 	return { "iterations": iterations, "error": "" }
 
-func _partition_iterations( in_data : FlowData.Data ) -> Dictionary:
+func _partition_iterations( in_data : LoomData.Data ) -> Dictionary:
 	var attribute : String = settings.partition_attribute.strip_edges()
 	if attribute == "":
 		return { "iterations": [], "error": "Loop Partitions mode needs a partition_attribute" }
@@ -278,10 +278,10 @@ func _partition_iterations( in_data : FlowData.Data ) -> Dictionary:
 			keys.append( value )
 		groups[ value ].append( i )
 	keys.sort_custom( key_less )
-	var attr_name := attribute.trim_prefix( FlowData.DataAttrPrefix )
+	var attr_name := attribute.trim_prefix( LoomData.DataAttrPrefix )
 	# Stamp the value with the attribute's own type: inferring it from the
 	# Variant would store an Int64 key as Int (low 32 bits) and a Double as Float.
-	var key_type : int = FlowData.DataType.Invalid
+	var key_type : int = LoomData.DataType.Invalid
 	var key_stream = in_data._findStreamQuiet( attribute )
 	if key_stream != null:
 		key_type = key_stream.data_type
@@ -297,7 +297,7 @@ func _partition_iterations( in_data : FlowData.Data ) -> Dictionary:
 		iterations.append( _iteration( item, key, _data_attr_values( item ), key_type ) )
 	return { "iterations": iterations, "error": "" }
 
-static func _data_attr_values( data : FlowData.Data ) -> Dictionary:
+static func _data_attr_values( data : LoomData.Data ) -> Dictionary:
 	var values := {}
 	for attr_name in data.data_attrs:
 		values[ String( attr_name ) ] = data.get_data_attr( attr_name )
@@ -307,7 +307,7 @@ static func _data_attr_values( data : FlowData.Data ) -> Dictionary:
 
 ## The problem that keeps `graph` from running as this loop's body, or "".
 ## The messages are the historical ones.
-func graph_problem( graph : FlowGraphResource ) -> String:
+func graph_problem( graph : LoomGraphResource ) -> String:
 	if not graph.findInParamByName(settings.item_input_name):
 		return "Loop graph does not have input parameter: %s" % settings.item_input_name
 	if graph.data and graph.data.has("nodes"):
@@ -320,13 +320,13 @@ func graph_problem( graph : FlowGraphResource ) -> String:
 
 # Graph of one iteration with graph_attribute set: { "graph", "error" }.
 # `memo` caches each resolved path and each validated graph for this run.
-func _resolve_iteration_graph( item : FlowData.Data, memo : Dictionary ) -> Dictionary:
+func _resolve_iteration_graph( item : LoomData.Data, memo : Dictionary ) -> Dictionary:
 	var missing := RefCounted.new()
 	var value = item.first( settings.graph_attribute, missing )
 	if is_same( value, missing ):
 		return { "graph": null, "error": "attribute '%s' not found" % settings.graph_attribute }
-	var resolved : Dictionary = FlowNodeIO.resolve_graph_reference( value, settings.graph, memo )
-	var graph : FlowGraphResource = resolved.graph
+	var resolved : Dictionary = LoomNodeIO.resolve_graph_reference( value, settings.graph, memo )
+	var graph : LoomGraphResource = resolved.graph
 	if graph == null:
 		return resolved
 	var problem_key := "__problem_%d" % graph.get_instance_id()
@@ -339,7 +339,7 @@ func _resolve_iteration_graph( item : FlowData.Data, memo : Dictionary ) -> Dict
 		return { "graph": null, "error": "%s (%s)" % [ problem, _graph_label( graph ) ] }
 	return resolved
 
-static func _graph_label( graph : FlowGraphResource ) -> String:
+static func _graph_label( graph : LoomGraphResource ) -> String:
 	if graph.resource_path != "":
 		return graph.resource_path
 	return "unsaved graph"
@@ -362,7 +362,7 @@ func _interface_inputs() -> Dictionary:
 
 ## Entries mode needs every entry of the Stream pin at once; the other modes
 ## run once per entry (the base per-bulk execution).
-func run( ctx : FlowData.EvaluationContext ):
+func run( ctx : LoomData.EvaluationContext ):
 	if settings == null or int( settings.iteration_mode ) != IterationMode.Entries:
 		super.run( ctx )
 		return
@@ -373,7 +373,7 @@ func run( ctx : FlowData.EvaluationContext ):
 		if first_inputs == null:
 			first_inputs = inputs
 		var entry = inputs[0] if inputs.size() > 0 else null
-		if entry is FlowData.Data:
+		if entry is LoomData.Data:
 			entries.append( entry )
 	# The other pins (extra graph inputs, feedback) are read from the first entry.
 	if first_inputs != null:
@@ -384,7 +384,7 @@ func run( ctx : FlowData.EvaluationContext ):
 	execute( ctx )
 	_entries_override = null
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var dynamic : bool = settings.graph_attribute != ""
 	if not dynamic:
 		if not settings.graph:
@@ -397,11 +397,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	var extras := _interface_inputs()
 	var feedback_enabled : bool = settings.feedback_param_name != ""
-	var feedback_data : FlowData.Data = null
+	var feedback_data : LoomData.Data = null
 	if feedback_enabled:
 		feedback_data = extras.get( settings.feedback_param_name, null )
 		if not feedback_data:
-			feedback_data = FlowData.Data.new()
+			feedback_data = LoomData.Data.new()
 
 	var mode := int( settings.iteration_mode )
 	var in_data = get_optional_input(0)
@@ -409,11 +409,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 	if mode == IterationMode.Entries:
 		if _entries_override is Array:
 			entries = _entries_override
-		elif in_data is FlowData.Data:
+		elif in_data is LoomData.Data:
 			entries = [ in_data ]
 	var is_empty : bool = entries.is_empty() if mode == IterationMode.Entries else ( not in_data or in_data.size() == 0 )
 	if is_empty:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		if feedback_enabled:
 			set_output(1, feedback_data)
 		return
@@ -425,7 +425,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var iterations : Array = built.iterations
 	var count := iterations.size()
 
-	var FlowNodeIOClass = load("res://addons/pcgodot/flow_nodes_io.gd")
+	var LoomNodeIOClass = load("res://addons/pcgodot/flow_nodes_io.gd")
 	# Recursion guard: evaluate_graph stamps its depth on the ctx it builds;
 	# editor-built contexts have no meta, so default to 0 there.
 	var depth : int = ctx.get_meta("flow_eval_depth", 0)
@@ -435,7 +435,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var memo := {}
 	for idx in range( count ):
 		var iteration : Dictionary = iterations[idx]
-		var graph : FlowGraphResource = settings.graph
+		var graph : LoomGraphResource = settings.graph
 		if dynamic:
 			var resolved := _resolve_iteration_graph( iteration.item, memo )
 			if resolved.graph == null:
@@ -452,7 +452,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		for param in graph.in_params:
 			if param and param.name != settings.item_input_name:
 				if param.name == settings.feedback_param_name:
-					input_data_map[param.name] = feedback_data.duplicate() if feedback_data != null else FlowData.Data.new()
+					input_data_map[param.name] = feedback_data.duplicate() if feedback_data != null else LoomData.Data.new()
 				else:
 					var extra_in = extras.get( param.name, null )
 					if extra_in:
@@ -464,20 +464,20 @@ func execute( ctx : FlowData.EvaluationContext ):
 		params[ PARAM_INDEX ] = idx
 		params[ PARAM_COUNT ] = count
 		params[ PARAM_KEY ] = iteration.key
-		if iteration.get( "key_type", FlowData.DataType.Invalid ) != FlowData.DataType.Invalid:
+		if iteration.get( "key_type", LoomData.DataType.Invalid ) != LoomData.DataType.Invalid:
 			params[ PARAM_KEY_TYPE ] = iteration.key_type
 
 		# Per-iteration seed (docs/_round2/WP8.md): derived from the loop's graph
 		# seed and the iteration key; seed 0 stays 0 (legacy). The child context
 		# copies ctx.seed, so set it around the call.
-		if child_depth > FlowExecutor.MAX_EVAL_DEPTH:
+		if child_depth > LoomExecutor.MAX_EVAL_DEPTH:
 			# The executor refuses the evaluation with only a console error;
 			# report it on the loop so it reaches the runtime error log.
-			setError( "Loop iteration %d: graph %s exceeds the maximum nesting depth (%d); a graph probably runs itself" % [ idx, _graph_label( graph ), FlowExecutor.MAX_EVAL_DEPTH ] )
+			setError( "Loop iteration %d: graph %s exceeds the maximum nesting depth (%d); a graph probably runs itself" % [ idx, _graph_label( graph ), LoomExecutor.MAX_EVAL_DEPTH ] )
 			break
 		var parent_seed : int = ctx.seed
 		ctx.seed = iteration_seed( parent_seed, iteration.key )
-		var outputs = FlowNodeIOClass.evaluate_graph(graph, input_data_map, ctx, params, child_depth)
+		var outputs = LoomNodeIOClass.evaluate_graph(graph, input_data_map, ctx, params, child_depth)
 		ctx.seed = parent_seed
 
 		var result_data = outputs.get(settings.output_attribute_name, null)
@@ -488,7 +488,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if feedback_enabled:
 			feedback_data = outputs.get(settings.feedback_param_name, null)
 			if not feedback_data:
-				feedback_data = FlowData.Data.new()
+				feedback_data = LoomData.Data.new()
 		feedbacks.append( feedback_data )
 
 	if int( settings.output_mode ) == OutputMode.Collection:
@@ -501,8 +501,8 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 ## Merge output: the iteration results concatenated in iteration order. A
 ## stream missing from some results is padded with default values.
-static func merge_results( results : Array ) -> FlowData.Data:
-	var out_data := FlowData.Data.new()
+static func merge_results( results : Array ) -> LoomData.Data:
+	var out_data := LoomData.Data.new()
 	var offset = 0
 	for res in results:
 		if res == null:
@@ -523,15 +523,15 @@ static func merge_results( results : Array ) -> FlowData.Data:
 				# Another iteration (e.g. another dynamic graph) wrote this
 				# attribute with another type: append_array would fail. Numbers
 				# convert to the first type; anything else is left at defaults.
-				if FlowAttributeOps.is_numeric_type(stream.data_type) and FlowAttributeOps.is_numeric_type(out_stream.data_type):
+				if LoomAttributeOps.is_numeric_type(stream.data_type) and LoomAttributeOps.is_numeric_type(out_stream.data_type):
 					var start : int = out_stream.container.size()
 					out_stream.container.resize(start + res_size)
 					var count : int = stream.container.size()
 					for i in range(res_size):
 						if count > 0:
-							FlowData.Data.writeValue(out_stream.container, start + i, stream.container[FlowData.bcast_idx(count, i)], out_stream.data_type)
+							LoomData.Data.writeValue(out_stream.container, start + i, stream.container[LoomData.bcast_idx(count, i)], out_stream.data_type)
 				else:
-					push_warning("Loop merge: '%s' is %s in one iteration and %s in another; those values are left at their defaults" % [stream_name, FlowData.DataType.find_key(out_stream.data_type), FlowData.DataType.find_key(stream.data_type)])
+					push_warning("Loop merge: '%s' is %s in one iteration and %s in another; those values are left at their defaults" % [stream_name, LoomData.DataType.find_key(out_stream.data_type), LoomData.DataType.find_key(stream.data_type)])
 			elif stream.container.size() == 1 and res_size > 1:
 				# A broadcast (length-1) stream holds one value for every point.
 				for _i in range(res_size):
@@ -551,16 +551,16 @@ static func merge_results( results : Array ) -> FlowData.Data:
 # empty Data when the iteration produced none) and, with feedback, the
 # feedback value after that iteration on port 1. No iteration ran: one empty
 # bulk (plus the current feedback), like an empty input.
-func _emit_collection( results : Array, feedbacks : Array, feedback_data : FlowData.Data ) -> void:
+func _emit_collection( results : Array, feedbacks : Array, feedback_data : LoomData.Data ) -> void:
 	var feedback_enabled : bool = settings.feedback_param_name != ""
 	if results.is_empty():
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		if feedback_enabled:
-			set_output(1, feedback_data if feedback_data != null else FlowData.Data.new())
+			set_output(1, feedback_data if feedback_data != null else LoomData.Data.new())
 		return
 	for i in range( results.size() ):
 		var res = results[i]
-		set_output(0, res if res is FlowData.Data else FlowData.Data.new())
+		set_output(0, res if res is LoomData.Data else LoomData.Data.new())
 		if feedback_enabled:
 			set_output(1, feedbacks[i])
 

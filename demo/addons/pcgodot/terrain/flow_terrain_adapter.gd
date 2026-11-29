@@ -1,5 +1,5 @@
 @tool
-class_name FlowTerrainAdapter
+class_name LoomTerrainAdapter
 extends RefCounted
 
 ## Uniform read access to a terrain (UE Landscape parity for Get Landscape Data
@@ -15,9 +15,9 @@ extends RefCounted
 ##   get_normal(x, z) -> Vector3         unit world normal (same clamping, never NaN)
 ##   get_layer_names() -> PackedStringArray
 ##   get_layer_weight(name, x, z) -> float   0..1, 0 for an unknown layer
-##   to_surface() -> FlowSpatial         an immutable surface shape
-##                                       (FlowHeightfieldSurface or FlowMeshSurface)
-##                                       carrying the layer weights (FlowSurfaceLayers)
+##   to_surface() -> LoomSpatial         an immutable surface shape
+##                                       (LoomHeightfieldSurface or LoomMeshSurface)
+##                                       carrying the layer weights (LoomSurfaceLayers)
 ##
 ## Adapters read the scene, so they are created and queried on the main thread
 ## (get_surface_data and sample_terrain_layers are main-thread nodes). The
@@ -25,10 +25,10 @@ extends RefCounted
 ## anywhere.
 ##
 ## Options (Dictionary passed to the builders, all optional):
-##   vertical_tolerance : float = -1    surface density band, see FlowHeightfieldSurface
+##   vertical_tolerance : float = -1    surface density band, see LoomHeightfieldSurface
 ##   max_resolution : int = 1024        cap on grid samples per axis for snapshots
 ##   layer_names : PackedStringArray    renames the adapter's layers in order
-##   splat_layers : Array               FlowTerrainSplatLayer resources, extra
+##   splat_layers : Array               LoomTerrainSplatLayer resources, extra
 ##                                      image layers over the terrain footprint
 ##   bounds : AABB                      explicit bounds (Terrain3D when its
 ##                                      regions cannot be read)
@@ -40,7 +40,7 @@ var source_name : String = ""
 var error : String = ""
 
 ## Splat-image layers over get_bounds() (options.splat_layers), built lazily.
-var _splat : FlowSurfaceLayers = null
+var _splat : LoomSurfaceLayers = null
 var _splat_built := false
 
 func _init( adapter_options : Dictionary = {} ) -> void:
@@ -104,7 +104,7 @@ func get_layer_weight( layer_name : String, x : float, z : float ) -> float:
 		return splat.get_weight( layer_name, x, z )
 	return 0.0
 
-func to_surface() -> FlowSpatial:
+func to_surface() -> LoomSpatial:
 	return _grid_surface()
 
 ## Cheap summary of what the adapter reads, for scene fingerprints: bounds and
@@ -152,7 +152,7 @@ func _max_resolution() -> int:
 
 ## Image layers from options.splat_layers, each image covering the rectangle
 ## of _splat_mapping() (the terrain footprint), built once.
-func _splat_layers() -> FlowSurfaceLayers:
+func _splat_layers() -> LoomSurfaceLayers:
 	if _splat_built:
 		return _splat
 	_splat_built = true
@@ -174,7 +174,7 @@ func _splat_layers() -> FlowSurfaceLayers:
 	if names.is_empty():
 		return null
 	var m := _splat_mapping()
-	_splat = FlowSurfaceLayers.from_images( names, images, channels, m.min, m.max, m.to_layer )
+	_splat = LoomSurfaceLayers.from_images( names, images, channels, m.min, m.max, m.to_layer )
 	return _splat
 
 ## Where layer images sit: { min : Vector2, max : Vector2 (layer-space XZ
@@ -184,19 +184,19 @@ func _splat_mapping() -> Dictionary:
 	var b := get_bounds()
 	return { "min": Vector2( b.position.x, b.position.z ), "max": Vector2( b.end.x, b.end.z ), "to_layer": Transform3D.IDENTITY }
 
-## Every layer (native and splat) as one FlowSurfaceLayers: splat layers keep
+## Every layer (native and splat) as one LoomSurfaceLayers: splat layers keep
 ## their images; native layers are snapshotted on `w` x `d` grid points over the
 ## footprint (the same lattice as the height snapshot).
-func _snapshot_layers( w : int, d : int ) -> FlowSurfaceLayers:
+func _snapshot_layers( w : int, d : int ) -> LoomSurfaceLayers:
 	var native := _native_layer_names()
 	var b := get_bounds()
-	var out : FlowSurfaceLayers = null
+	var out : LoomSurfaceLayers = null
 	if not native.is_empty():
-		out = FlowSurfaceLayers.from_function( native, Callable( self, "_native_layer_weight" ), Vector2( b.position.x, b.position.z ), Vector2( b.end.x, b.end.z ), w, d )
+		out = LoomSurfaceLayers.from_function( native, Callable( self, "_native_layer_weight" ), Vector2( b.position.x, b.position.z ), Vector2( b.end.x, b.end.z ), w, d )
 		out = out.renamed( _renamed( native ) )
 	var splat := _splat_layers()
 	if splat != null:
-		out = splat if out == null else FlowSurfaceLayers.merged( out, splat )
+		out = splat if out == null else LoomSurfaceLayers.merged( out, splat )
 	return out
 
 ## Grid lattice size for a snapshot of the footprint at get_sample_spacing(),
@@ -212,7 +212,7 @@ func _grid_size() -> Vector2i:
 ## Default to_surface(): get_height sampled on a world grid spanning exactly the
 ## footprint (square cells when both axes share a spacing, otherwise unit cells
 ## scaled per axis by the grid transform), with layer weights.
-func _grid_surface() -> FlowSpatial:
+func _grid_surface() -> LoomSpatial:
 	var b := get_bounds()
 	if b.size.x <= 0.0 or b.size.z <= 0.0:
 		return null
@@ -229,7 +229,7 @@ func _grid_surface() -> FlowSpatial:
 		for j in range( d ):
 			for i in range( w ):
 				heights[j * w + i] = get_height( b.position.x + i * cell, b.position.z + j * cell )
-		var hf := FlowHeightfieldSurface.new( heights, w, d, cell, Vector3( b.position.x, 0.0, b.position.z ), Transform3D.IDENTITY, _tolerance() )
+		var hf := LoomHeightfieldSurface.new( heights, w, d, cell, Vector3( b.position.x, 0.0, b.position.z ), Transform3D.IDENTITY, _tolerance() )
 		return hf.attach_layers( _snapshot_layers( gs.x, gs.y ) )
 	# Different spacings per axis: one square cell would overshoot the shorter
 	# axis by up to a cell (clamped heights, density 1 beyond the terrain). Use
@@ -240,7 +240,7 @@ func _grid_surface() -> FlowSpatial:
 		for i in range( gs.x ):
 			heights_xz[j * gs.x + i] = get_height( b.position.x + i * cx, b.position.z + j * cz )
 	var xform := Transform3D( Basis.from_scale( Vector3( cx, 1.0, cz ) ), Vector3( b.position.x, 0.0, b.position.z ) )
-	var grid := FlowHeightfieldSurface.new( heights_xz, gs.x, gs.y, 1.0, Vector3.ZERO, xform, _tolerance() )
+	var grid := LoomHeightfieldSurface.new( heights_xz, gs.x, gs.y, 1.0, Vector3.ZERO, xform, _tolerance() )
 	return grid.attach_layers( _snapshot_layers( gs.x, gs.y ) )
 
 # --- detection and construction ---------------------------------------------------------------
@@ -287,18 +287,18 @@ static func is_terrain_plugin_node( node : Object ) -> bool:
 ## Adapter for `node`, or null when the node is not a terrain source.
 ## Accepted: Terrain3D-like and HTerrain-like nodes, a CollisionShape3D with a
 ## HeightMapShape3D, a MeshInstance3D with a mesh.
-static func for_node( node : Node, adapter_options : Dictionary = {} ) -> FlowTerrainAdapter:
+static func for_node( node : Node, adapter_options : Dictionary = {} ) -> LoomTerrainAdapter:
 	if node == null or not is_instance_valid( node ):
 		return null
-	var adapter : FlowTerrainAdapter = null
+	var adapter : LoomTerrainAdapter = null
 	if is_terrain3d( node ):
-		adapter = FlowTerrain3DAdapter.new( node, adapter_options )
+		adapter = LoomTerrain3DAdapter.new( node, adapter_options )
 	elif is_hterrain( node ):
-		adapter = FlowHTerrainAdapter.new( node, adapter_options )
+		adapter = LoomHTerrainAdapter.new( node, adapter_options )
 	elif node is CollisionShape3D and ( node as CollisionShape3D ).shape is HeightMapShape3D:
-		adapter = FlowHeightMapShapeTerrainAdapter.from_collision_shape( node, adapter_options )
+		adapter = LoomHeightMapShapeTerrainAdapter.from_collision_shape( node, adapter_options )
 	elif node is MeshInstance3D and ( node as MeshInstance3D ).mesh != null:
-		adapter = FlowMeshTerrainAdapter.from_mesh_instance( node, adapter_options )
+		adapter = LoomMeshTerrainAdapter.from_mesh_instance( node, adapter_options )
 	if adapter != null:
 		adapter.source_name = String( node.get_path() ) if node.is_inside_tree() else String( node.name )
 	return adapter
@@ -307,7 +307,7 @@ static func for_node( node : Node, adapter_options : Dictionary = {} ) -> FlowTe
 ## absolute) that node must be a terrain source. Without it, the scene (or the
 ## members of `group_name` and their descendants) is scanned for terrain plugin
 ## nodes; exactly one must exist.
-## Returns { adapter : FlowTerrainAdapter or null, node : Node or null, error : String }.
+## Returns { adapter : LoomTerrainAdapter or null, node : Node or null, error : String }.
 static func detect( owner : Node, explicit_path : NodePath = NodePath(), group_name : String = "", adapter_options : Dictionary = {} ) -> Dictionary:
 	if owner == null or not is_instance_valid( owner ):
 		return { "adapter": null, "node": null, "error": "no owner node to search the scene from" }
@@ -321,7 +321,7 @@ static func detect( owner : Node, explicit_path : NodePath = NodePath(), group_n
 		if not a.is_valid():
 			return { "adapter": null, "node": n, "error": "terrain '%s': %s" % [ str( explicit_path ), a.error ] }
 		return { "adapter": a, "node": n, "error": "" }
-	var found := FlowSpatialSources.collect( owner, group_name, true, &"", func( n ): return FlowTerrainAdapter.is_terrain_plugin_node( n ) )
+	var found := LoomSpatialSources.collect( owner, group_name, true, &"", func( n ): return LoomTerrainAdapter.is_terrain_plugin_node( n ) )
 	if found.is_empty():
 		return { "adapter": null, "node": null, "error": "no terrain node found%s (looked for Terrain3D-like nodes whose data answers get_height/get_normal and HTerrain-like nodes whose get_data() answers get_interpolated_height_at); set terrain_node_path, or use the Scene source for meshes and HeightMapShape3D" % ( " in group '%s'" % group_name if group_name != "" else "" ) }
 	if found.size() > 1:

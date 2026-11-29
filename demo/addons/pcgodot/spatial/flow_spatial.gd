@@ -1,13 +1,13 @@
 @tool
-class_name FlowSpatial
+class_name LoomSpatial
 extends RefCounted
 
 ## Spatial data (UE `UPCGSpatialData` parity): a deferred description of a spline,
-## surface or volume carried on `FlowData.Data.shape`, alongside or instead of
+## surface or volume carried on `LoomData.Data.shape`, alongside or instead of
 ## point streams.
 ##
 ## Contract (docs/PARITY_ROUND2.md, WP2):
-##   get_kind()              FlowData.Kind.Spline / Surface / Volume
+##   get_kind()              LoomData.Kind.Spline / Surface / Volume
 ##   get_bounds()            world-space AABB of the region where density can be > 0
 ##   sample_density(p)       0..1 at a world position, steepness-aware where the
 ##                           shape has a falloff
@@ -51,7 +51,7 @@ var _hash : int = 0
 # --- Virtual interface ------------------------------------------------------
 
 func get_kind() -> int:
-	return FlowData.Kind.Volume
+	return LoomData.Kind.Volume
 
 func get_bounds() -> AABB:
 	return AABB()
@@ -68,12 +68,12 @@ func project( _world_pos : Vector3 ) -> Dictionary:
 func project_vertical( _x : float, _z : float ) -> Dictionary:
 	return {}
 
-func to_points( settings : Dictionary = {} ) -> FlowData.Data:
+func to_points( settings : Dictionary = {} ) -> LoomData.Data:
 	match get_kind():
-		FlowData.Kind.Surface:
-			return FlowSpatial.sample_surface( self, settings )
+		LoomData.Kind.Surface:
+			return LoomSpatial.sample_surface( self, settings )
 		_:
-			return FlowSpatial.sample_volume( self, settings )
+			return LoomSpatial.sample_volume( self, settings )
 
 func content_hash() -> int:
 	return _hash
@@ -84,7 +84,7 @@ func get_type_name() -> String:
 
 ## Paint-layer weights carried by a surface (terrain adapters attach them), or
 ## null. Samplers write one weight attribute per layer when present (WP6).
-func get_layers() -> FlowSurfaceLayers:
+func get_layers() -> LoomSurfaceLayers:
 	return null
 
 ## Leaves of nested unions (or [self]). Lets spline consumers treat a merged
@@ -93,13 +93,13 @@ func union_leaves() -> Array:
 	return [ self ]
 
 func is_surface() -> bool:
-	return get_kind() == FlowData.Kind.Surface
+	return get_kind() == LoomData.Kind.Surface
 
 func is_volume() -> bool:
-	return get_kind() == FlowData.Kind.Volume
+	return get_kind() == LoomData.Kind.Volume
 
 func is_spline() -> bool:
-	return get_kind() == FlowData.Kind.Spline
+	return get_kind() == LoomData.Kind.Spline
 
 ## sample_density for many positions.
 func sample_density_batch( positions : PackedVector3Array ) -> PackedFloat32Array:
@@ -123,7 +123,7 @@ func box_overlap( box_min : Vector3, box_max : Vector3 ) -> Vector2:
 	var b := get_bounds()
 	if box_max.x < b.position.x or box_min.x > b.end.x or box_max.z < b.position.z or box_min.z > b.end.z:
 		return Vector2.ZERO
-	return FlowSpatial.box_overlap_sampled( self, box_min, box_max )
+	return LoomSpatial.box_overlap_sampled( self, box_min, box_max )
 
 ## True when `t` maps the local Y axis onto the world Y axis, i.e. the infinite
 ## density column of a polygon or heightfield surface is world-vertical. Only
@@ -150,7 +150,7 @@ static func box_sample_points( box_min : Vector3, box_max : Vector3 ) -> PackedV
 	return out
 
 ## Vector2(peak, coverage) of `shape` over a box from the fixed sample set.
-static func box_overlap_sampled( shape : FlowSpatial, box_min : Vector3, box_max : Vector3 ) -> Vector2:
+static func box_overlap_sampled( shape : LoomSpatial, box_min : Vector3, box_max : Vector3 ) -> Vector2:
 	var peak := 0.0
 	var total := 0.0
 	var samples := box_sample_points( box_min, box_max )
@@ -241,16 +241,16 @@ static func hash_transform( t : Transform3D ) -> int:
 # --- Point-data builder -------------------------------------------------------------
 
 ## Builds a sampler-convention point Data: position, rotation (Euler degrees),
-## size, density, seed (FlowData.point_seed of the position and `node_seed`),
+## size, density, seed (LoomData.point_seed of the position and `node_seed`),
 ## symmetric bounds from `extents` (full extent per point, or one shared value)
 ## and, when given, normal and steepness streams.
-static func make_points_data( positions : PackedVector3Array, rotations : PackedVector3Array, normals : PackedVector3Array, densities : PackedFloat32Array, extent : Vector3, node_seed : int, point_size : Vector3 = Vector3.ONE, point_steepness : float = -1.0 ) -> FlowData.Data:
+static func make_points_data( positions : PackedVector3Array, rotations : PackedVector3Array, normals : PackedVector3Array, densities : PackedFloat32Array, extent : Vector3, node_seed : int, point_size : Vector3 = Vector3.ONE, point_steepness : float = -1.0 ) -> LoomData.Data:
 	var n := positions.size()
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams( 0 )
-	var spos := out.getVector3Container( FlowData.AttrPosition )
-	var srot := out.getVector3Container( FlowData.AttrRotation )
-	var ssize := out.getVector3Container( FlowData.AttrSize )
+	var spos := out.getVector3Container( LoomData.AttrPosition )
+	var srot := out.getVector3Container( LoomData.AttrRotation )
+	var ssize := out.getVector3Container( LoomData.AttrSize )
 	spos.append_array( positions )
 	if rotations.size() == n:
 		srot.append_array( rotations )
@@ -263,21 +263,21 @@ static func make_points_data( positions : PackedVector3Array, rotations : Packed
 	extents.fill( extent )
 	out.setSymmetricBounds( extents )
 	if normals.size() == n and n > 0:
-		out.registerStream( FlowData.AttrNormal, normals, FlowData.DataType.Vector )
+		out.registerStream( LoomData.AttrNormal, normals, LoomData.DataType.Vector )
 	var sdens := PackedFloat32Array()
 	if densities.size() == n:
 		sdens = densities
 	else:
 		sdens.resize( n )
 		sdens.fill( 1.0 )
-	out.registerStream( FlowData.AttrDensity, sdens, FlowData.DataType.Float )
-	var sseed := FlowData.point_seed_stream( positions, node_seed )
-	out.registerStream( FlowData.AttrSeed, sseed, FlowData.DataType.Int )
+	out.registerStream( LoomData.AttrDensity, sdens, LoomData.DataType.Float )
+	var sseed := LoomData.point_seed_stream( positions, node_seed )
+	out.registerStream( LoomData.AttrSeed, sseed, LoomData.DataType.Int )
 	if point_steepness >= 0.0:
 		var ssteep := PackedFloat32Array()
 		ssteep.resize( n )
 		ssteep.fill( clampf( point_steepness, 0.0, 1.0 ) )
-		out.registerStream( FlowData.AttrSteepness, ssteep, FlowData.DataType.Float )
+		out.registerStream( LoomData.AttrSteepness, ssteep, LoomData.DataType.Float )
 	return out
 
 # --- Generic samplers ---------------------------------------------------------------
@@ -308,7 +308,7 @@ static func cell_seed( node_seed : int, cx : int, cz : int ) -> int:
 ## the hit density: composites (surface minus a volume, surface inside another
 ## surface) are therefore sampled before any points exist.
 ## `errors`, when given, receives a message on failure.
-static func sample_surface( shape : FlowSpatial, settings : Dictionary = {}, errors : Array = [] ) -> FlowData.Data:
+static func sample_surface( shape : LoomSpatial, settings : Dictionary = {}, errors : Array = [] ) -> LoomData.Data:
 	var extents : Vector3 = settings.get( "point_extents", Vector3.ONE )
 	extents = extents.abs()
 	var looseness := clampf( float( settings.get( "looseness", 1.0 ) ), 0.0, 1.0 )
@@ -355,7 +355,7 @@ static func sample_surface( shape : FlowSpatial, settings : Dictionary = {}, err
 			var fz1 := floorf( bounds.end.z / cell )
 			var num_cells := ( fx1 - fx0 + 1.0 ) * ( fz1 - fz0 + 1.0 )
 			if not is_finite( num_cells ) or num_cells > float( max_candidates ):
-				errors.append( "Surface sampling would test %s candidates (cap %d); lower points_per_square_meter" % [ FlowSpatial._count_text( num_cells ), max_candidates ] )
+				errors.append( "Surface sampling would test %s candidates (cap %d); lower points_per_square_meter" % [ LoomSpatial._count_text( num_cells ), max_candidates ] )
 				return make_points_data( positions, rotations, normals, densities, extents * 2.0, node_seed, point_size, point_steepness )
 			var cx0 := int( fx0 )
 			var cx1 := int( fx1 )
@@ -381,7 +381,7 @@ static func sample_surface( shape : FlowSpatial, settings : Dictionary = {}, err
 ## per layer, `layer_prefix` + name (settings write_layers = true by default,
 ## layer_prefix = "layer_", the Sample Terrain Layers prefix). Shapes without
 ## layers are untouched.
-static func _write_layers( shape : FlowSpatial, out : FlowData.Data, settings : Dictionary, errors : Array ) -> void:
+static func _write_layers( shape : LoomSpatial, out : LoomData.Data, settings : Dictionary, errors : Array ) -> void:
 	if not bool( settings.get( "write_layers", true ) ):
 		return
 	var layers := shape.get_layers()
@@ -391,7 +391,7 @@ static func _write_layers( shape : FlowSpatial, out : FlowData.Data, settings : 
 	if err != "":
 		errors.append( err )
 
-static func _accept_surface_hit( shape : FlowSpatial, x : float, z : float, keep_zero : bool, apply_density : bool, align : bool, positions : PackedVector3Array, rotations : PackedVector3Array, normals : PackedVector3Array, densities : PackedFloat32Array ) -> bool:
+static func _accept_surface_hit( shape : LoomSpatial, x : float, z : float, keep_zero : bool, apply_density : bool, align : bool, positions : PackedVector3Array, rotations : PackedVector3Array, normals : PackedVector3Array, densities : PackedFloat32Array ) -> bool:
 	var hit := shape.project_vertical( x, z )
 	if hit.is_empty():
 		return false
@@ -401,7 +401,7 @@ static func _accept_surface_hit( shape : FlowSpatial, x : float, z : float, keep
 	var n : Vector3 = hit.get( "normal", Vector3.UP )
 	positions.append( hit.position )
 	normals.append( n )
-	rotations.append( FlowData.basisToEuler( FlowData.basisFromNormal( n, Vector3.UP, "y" ) ) if align else Vector3.ZERO )
+	rotations.append( LoomData.basisToEuler( LoomData.basisFromNormal( n, Vector3.UP, "y" ) ) if align else Vector3.ZERO )
 	densities.append( d if apply_density else 1.0 )
 	return true
 
@@ -420,7 +420,7 @@ static func _intersect_xz( a : AABB, b : AABB ) -> AABB:
 ##   keep_zero_density : bool = false
 ##   point_steepness : float = -1 (no steepness stream)
 ##   max_candidates : int = 4000000
-static func sample_volume( shape : FlowSpatial, settings : Dictionary = {}, errors : Array = [] ) -> FlowData.Data:
+static func sample_volume( shape : LoomSpatial, settings : Dictionary = {}, errors : Array = [] ) -> LoomData.Data:
 	var voxel : Vector3 = settings.get( "voxel_size", Vector3.ONE )
 	voxel = voxel.abs()
 	var node_seed := int( settings.get( "seed", 0 ) )
@@ -444,7 +444,7 @@ static func sample_volume( shape : FlowSpatial, settings : Dictionary = {}, erro
 		var span : float = hi[axis] - lo[axis] + 1.0
 		total *= span if span > 0.0 or is_nan( span ) else 0.0
 	if not is_finite( total ) or total > float( max_candidates ):
-		errors.append( "Volume sampling would test %s voxels (cap %d); raise voxel_size" % [ FlowSpatial._count_text( total ), max_candidates ] )
+		errors.append( "Volume sampling would test %s voxels (cap %d); raise voxel_size" % [ LoomSpatial._count_text( total ), max_candidates ] )
 		return make_points_data( positions, PackedVector3Array(), PackedVector3Array(), densities, voxel, node_seed, Vector3.ONE, point_steepness )
 	if total <= 0.0:
 		return make_points_data( positions, PackedVector3Array(), PackedVector3Array(), densities, voxel, node_seed, Vector3.ONE, point_steepness )

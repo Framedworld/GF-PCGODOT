@@ -1,6 +1,6 @@
 @tool
 class_name SampleTerrainLayersNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Terrain Layers")
 
@@ -54,7 +54,7 @@ enum eLayerSource {
 
 ## TerrainAdapter source: extra layers from splat image channels covering the
 ## terrain footprint.
-@export var terrain_splat_layers : Array[FlowTerrainSplatLayer] = []:
+@export var terrain_splat_layers : Array[LoomTerrainSplatLayer] = []:
 	set(value):
 		terrain_splat_layers = value
 		emit_changed()

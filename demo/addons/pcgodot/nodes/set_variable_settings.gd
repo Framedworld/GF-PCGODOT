@@ -1,6 +1,6 @@
 @tool
 class_name SetVariableNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Set Variable")
 

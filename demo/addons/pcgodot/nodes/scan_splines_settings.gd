@@ -1,6 +1,6 @@
 @tool
 class_name ScanSplinesNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Scan Splines")
 

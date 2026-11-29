@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const AttributeRenameNodeSettings = preload("res://addons/pcgodot/nodes/attribute_rename_settings.gd")
 
@@ -14,8 +14,8 @@ func _init():
 		"category" : "Metadata",
 	}
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx)
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx)
 	if in_data == null:
 		return
 
@@ -34,7 +34,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 		setError("'%s' is a reserved/virtual stream name and can't be used as destination" % to_name)
 		return
 
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	# Resolve aliases like @last/Yaw to the real stream key, then require the
 	# result to be a REAL stream. findStream() can also resolve synthetic
 	# streams (index, front/up/right, sub-components like "pos.x") that are
@@ -48,7 +48,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 			setError("Input does not contain attribute '%s'" % settings.from_name.strip_edges())
 		return
 
-	if from_name in [String(FlowData.AttrPosition), String(FlowData.AttrRotation), String(FlowData.AttrSize)]:
+	if from_name in [String(LoomData.AttrPosition), String(LoomData.AttrRotation), String(LoomData.AttrSize)]:
 		push_warning("Attribute Rename: renaming canonical stream '%s' will break downstream transform-dependent nodes" % from_name)
 
 	if out_data.hasStream(to_name):

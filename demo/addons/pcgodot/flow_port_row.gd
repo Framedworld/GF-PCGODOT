@@ -1,5 +1,5 @@
 @tool
-class_name FlowPortRow
+class_name LoomPortRow
 extends HBoxContainer
 ## One row of a graph node: an input label on the left, an output label on the
 ## right. The node widget fills in the texts and the slot colours; the editor
@@ -44,5 +44,5 @@ func is_parameter() -> bool:
 	return bool(port_info.get("is_parameter", false))
 
 ## The node widget this row belongs to.
-func node_widget() -> FlowNodeWidget:
-	return get_parent() as FlowNodeWidget
+func node_widget() -> LoomNodeWidget:
+	return get_parent() as LoomNodeWidget

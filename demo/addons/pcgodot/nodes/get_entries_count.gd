@@ -6,13 +6,13 @@ func _init():
 		"title" : "Get Entries Count",
 		"settings" : SizeNodeSettings,
 		"ins" : [{ "label" : "In"}],
-		"outs" : [{ "label" : "Count", "data_type" : FlowData.DataType.Int }],
+		"outs" : [{ "label" : "Count", "data_type" : LoomData.DataType.Int }],
 		"aliases" : ["Entries Count"],
 		"category" : "Utility",
 		"tooltip" : "Returns the number of entries in the input data (same behavior as Get Data Count / Get Points Count).",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	if require_input(0, ctx, "Input 'In'") == null:
 		return
 	super.execute(ctx)

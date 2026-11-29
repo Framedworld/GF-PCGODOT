@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const CreateSurfaceFromPolygonSettings = preload("res://addons/pcgodot/nodes/create_surface_from_polygon_settings.gd")
 
@@ -54,7 +54,7 @@ func _bounds(points : PackedVector3Array) -> AABB:
 	return aabb
 
 # Returns the grouped point arrays, or null after setError on a malformed group stream
-func _group_points(in_data : FlowData.Data, positions : PackedVector3Array):
+func _group_points(in_data : LoomData.Data, positions : PackedVector3Array):
 	var group_attr : String = settings.group_attribute.strip_edges()
 	if group_attr == "":
 		return [positions]
@@ -68,7 +68,7 @@ func _group_points(in_data : FlowData.Data, positions : PackedVector3Array):
 	var groups := {}
 	var order : Array = []
 	for i in range(positions.size()):
-		var key = stream.container[FlowData.bcast_idx(stream_size, i)]
+		var key = stream.container[LoomData.bcast_idx(stream_size, i)]
 		if not groups.has(key):
 			groups[key] = PackedVector3Array()
 			order.append(key)
@@ -82,34 +82,34 @@ func _group_points(in_data : FlowData.Data, positions : PackedVector3Array):
 ## with @data area / perimeter attributes named like the Points mode streams.
 func _emit_shapes(surfaces : Array, areas : PackedFloat32Array, perimeters : PackedFloat32Array) -> void:
 	if surfaces.is_empty():
-		var empty := FlowData.Data.new()
-		empty.kind = FlowData.Kind.Surface
+		var empty := LoomData.Data.new()
+		empty.kind = LoomData.Kind.Surface
 		set_output(0, empty)
 		return
 	var area_attr : String = settings.out_area_attribute.strip_edges()
 	var perimeter_attr : String = settings.out_perimeter_attribute.strip_edges()
 	if settings.merge_shapes:
-		var merged := FlowData.Data.from_shape(FlowCompositeShape.union_of(surfaces))
+		var merged := LoomData.Data.from_shape(LoomCompositeShape.union_of(surfaces))
 		if area_attr != "":
 			var total := 0.0
 			for a in areas:
 				total += a
-			merged.set_data_attr(area_attr, total, FlowData.DataType.Float)
+			merged.set_data_attr(area_attr, total, LoomData.DataType.Float)
 		set_output(0, merged)
 		return
 	for i in range(surfaces.size()):
-		var d := FlowData.Data.from_shape(surfaces[i])
+		var d := LoomData.Data.from_shape(surfaces[i])
 		if area_attr != "":
-			d.set_data_attr(area_attr, areas[i], FlowData.DataType.Float)
+			d.set_data_attr(area_attr, areas[i], LoomData.DataType.Float)
 		if perimeter_attr != "":
-			d.set_data_attr(perimeter_attr, perimeters[i], FlowData.DataType.Float)
+			d.set_data_attr(perimeter_attr, perimeters[i], LoomData.DataType.Float)
 		set_output(0, d)
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx, "Polygon Points input")
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx, "Polygon Points input")
 	if in_data == null:
 		return
-	var positions := in_data.getVector3Container(FlowData.AttrPosition)
+	var positions := in_data.getVector3Container(LoomData.AttrPosition)
 	if positions.size() != in_data.size() or positions.size() < 3:
 		setError("Polygon input must provide at least three position points")
 		return
@@ -132,7 +132,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 			var pts : PackedVector3Array = group
 			if pts.size() < 3:
 				continue
-			surfaces.append(FlowPolygonSurface.from_world_points(pts, settings.plane))
+			surfaces.append(LoomPolygonSurface.from_world_points(pts, settings.plane))
 			shape_areas.append(_area(pts))
 			shape_perimeters.append(_perimeter(pts))
 		_emit_shapes(surfaces, shape_areas, shape_perimeters)
@@ -154,11 +154,11 @@ func execute(_ctx : FlowData.EvaluationContext):
 	if dropped_groups > 0:
 		push_warning("Create Surface From Polygon: %d group(s) with fewer than 3 points were dropped" % dropped_groups)
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(out_positions.size())
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var orot := out.getVector3Container(FlowData.AttrRotation)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var orot := out.getVector3Container(LoomData.AttrRotation)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	# UE parity: unit scale; the polygon AABB extent is recorded as bounds. The
 	# opt-in legacy bridge keeps size = extent (old size-as-scale) when requested.
 	var legacy : bool = settings.legacy_scale_from_extent
@@ -169,9 +169,9 @@ func execute(_ctx : FlowData.EvaluationContext):
 	if not legacy:
 		out.setSymmetricBounds(out_sizes)
 	if settings.out_area_attribute.strip_edges() != "":
-		out.registerStream(settings.out_area_attribute, areas, FlowData.DataType.Float)
+		out.registerStream(settings.out_area_attribute, areas, LoomData.DataType.Float)
 	if settings.out_perimeter_attribute.strip_edges() != "":
-		out.registerStream(settings.out_perimeter_attribute, perimeters, FlowData.DataType.Float)
+		out.registerStream(settings.out_perimeter_attribute, perimeters, LoomData.DataType.Float)
 	if settings.out_point_count_attribute.strip_edges() != "":
-		out.registerStream(settings.out_point_count_attribute, counts, FlowData.DataType.Int)
+		out.registerStream(settings.out_point_count_attribute, counts, LoomData.DataType.Int)
 	set_output(0, out)

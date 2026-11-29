@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const BitwiseOpSettings = preload("res://addons/pcgodot/nodes/bitwise_op_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -21,16 +21,16 @@ func getTitle() -> String:
 	return "Bitwise %s" % BitwiseOpSettings.eOperation.keys()[ clampi( settings.operation, 0, BitwiseOpSettings.eOperation.size() - 1 ) ]
 
 static func _is_int_like( t : int ) -> bool:
-	return t == FlowData.DataType.Bool or t == FlowData.DataType.Int or t == FlowData.DataType.Int64
+	return t == LoomData.DataType.Bool or t == LoomData.DataType.Int or t == LoomData.DataType.Int64
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var D := FlowData.DataType
+func execute( ctx : LoomData.EvaluationContext ):
+	var D := LoomData.DataType
 	var E := BitwiseOpSettings.eOperation
-	var in_a : FlowData.Data = require_input( 0, ctx, "Input A" )
+	var in_a : LoomData.Data = require_input( 0, ctx, "Input A" )
 	if in_a == null:
 		return
 	var n : int = in_a.size()
-	var out_data : FlowData.Data = in_a.duplicate()
+	var out_data : LoomData.Data = in_a.duplicate()
 	if n == 0:
 		set_output( 0, out_data )
 		return

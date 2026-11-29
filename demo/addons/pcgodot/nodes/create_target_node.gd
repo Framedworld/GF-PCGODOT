@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 ## Create Target Node (Unreal's Create Target Actor): creates (or reuses) a named
 ## Node3D container under the owner and outputs a reference to it, so spawners
@@ -11,7 +11,7 @@ extends FlowNodeBase
 ## `<attribute_name>` NodePath stream and the same per-data attribute.
 ##
 ## Ownership: the container carries `flow_owner` meta {component, node} like any
-## spawned content, so FlowGraphNode3D.cleanup() frees it together with
+## spawned content, so LoomGraphNode3D.cleanup() frees it together with
 ## everything spawned under it. Re-running reuses the container of the same
 ## component and name instead of recreating it.
 
@@ -46,7 +46,7 @@ func _find_existing( parent : Node, node_name : String, ctx ) -> Node3D:
 # they do not stay next to the current one. Containers of the current
 # generation (several bulks, loop iterations) are kept.
 func _remove_previous_containers( parent : Node, target : Node3D, ctx ) -> void:
-	for p in FlowSpawnUtil.unique_parents( previousContentParents( ctx ), parent ):
+	for p in LoomSpawnUtil.unique_parents( previousContentParents( ctx ), parent ):
 		var doomed : Array[Node] = []
 		for child in p.get_children():
 			if child == target or not child.has_meta( META_TARGET_NAME ) or not child.has_meta( "flow_owner" ):
@@ -59,37 +59,37 @@ func _remove_previous_containers( parent : Node, target : Node3D, ctx ) -> void:
 			p.remove_child( child )
 			child.queue_free()
 
-func _output( in_data, target : Node3D ) -> FlowData.Data:
+func _output( in_data, target : Node3D ) -> LoomData.Data:
 	var attr : String = settings.attribute_name.strip_edges()
 	if attr == "":
 		attr = "target"
-	var out := FlowData.Data.new()
-	if in_data is FlowData.Data:
+	var out := LoomData.Data.new()
+	if in_data is LoomData.Data:
 		# Shares the input's streams (like a pass-through) and adds the reference.
 		out.streams = in_data.streams.duplicate()
 		out.last_added_stream_name = in_data.last_added_stream_name
 		out.copy_meta_from( in_data )
 	else:
-		out.registerStream( attr, Array( [ target ], TYPE_OBJECT, "Node", null ), FlowData.DataType.NodePath )
-		out.kind = FlowData.Kind.AttrSet
-	out.set_data_attr( attr, target, FlowData.DataType.NodePath )
+		out.registerStream( attr, Array( [ target ], TYPE_OBJECT, "Node", null ), LoomData.DataType.NodePath )
+		out.kind = LoomData.Kind.AttrSet
+	out.set_data_attr( attr, target, LoomData.DataType.NodePath )
 	return out
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var in_data = get_optional_input( 0 )
 	if handleMissingOwner( ctx ):
 		return
 	var root : Node3D = ctx.owner
 	if root == null or not is_instance_valid( root ):
 		# Owner-less editor preview: nothing to create.
-		set_output( 0, in_data if in_data is FlowData.Data else FlowData.Data.new() )
+		set_output( 0, in_data if in_data is LoomData.Data else LoomData.Data.new() )
 		return
 	var node_name : String = settings.node_name.strip_edges()
 	if node_name == "":
 		setError( "Create Target Node needs a node_name" )
-		set_output( 0, in_data if in_data is FlowData.Data else FlowData.Data.new() )
+		set_output( 0, in_data if in_data is LoomData.Data else LoomData.Data.new() )
 		return
-	var parent : Node3D = FlowSpawnUtil.resolve_path_parent( self, root, settings.parent_path )
+	var parent : Node3D = LoomSpawnUtil.resolve_path_parent( self, root, settings.parent_path )
 
 	var target := _find_existing( parent, node_name, ctx )
 	if target == null:
@@ -97,7 +97,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		target.name = node_name
 		tagFlowContent( target, ctx )
 		target.set_meta( META_TARGET_NAME, node_name )
-		FlowSpawnUtil.add_spawned_child( parent, target )
+		LoomSpawnUtil.add_spawned_child( parent, target )
 	else:
 		tagFlowContent( target, ctx )
 	_remove_previous_containers( parent, target, ctx )
@@ -105,7 +105,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	if settings.owner_policy == CreateTargetNodeSettings.eOwnerPolicy.Transient:
 		target.owner = null
 	else:
-		FlowSpawnUtil.claim_spawned( self, target, FlowSpawnUtil.scene_owner_for( root ), ctx )
+		LoomSpawnUtil.claim_spawned( self, target, LoomSpawnUtil.scene_owner_for( root ), ctx )
 
 	# Groups this node added on an earlier run (META_TARGET_GROUPS) and no
 	# longer lists leave the reused container; groups it found already set

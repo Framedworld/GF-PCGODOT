@@ -1,14 +1,14 @@
 @tool
-class_name FlowMeshTerrainAdapter
-extends FlowTerrainAdapter
+class_name LoomMeshTerrainAdapter
+extends LoomTerrainAdapter
 
 ## A terrain mesh (MeshInstance3D, or meshes with transforms) through
-## FlowMeshSurface: get_height is the top-most vertical hit. Beyond the mesh
+## LoomMeshSurface: get_height is the top-most vertical hit. Beyond the mesh
 ## footprint the position is clamped onto the bounds; if the vertical still
 ## misses (a gap or a non-rectangular footprint) the nearest point of the mesh
 ## answers. Splat images cover the XZ footprint of the mesh bounds.
 
-var _surface : FlowMeshSurface = null
+var _surface : LoomMeshSurface = null
 var _attached := false
 
 func _init( meshes : Array = [], transforms : Array = [], adapter_options : Dictionary = {} ) -> void:
@@ -16,14 +16,14 @@ func _init( meshes : Array = [], transforms : Array = [], adapter_options : Dict
 	if meshes.is_empty():
 		error = "no mesh"
 		return
-	_surface = FlowMeshSurface.from_meshes( meshes, transforms, _tolerance() )
+	_surface = LoomMeshSurface.from_meshes( meshes, transforms, _tolerance() )
 	if _surface.get_triangle_count() == 0:
 		error = "the mesh has no triangles"
 
-static func from_mesh_instance( mi : MeshInstance3D, adapter_options : Dictionary = {} ) -> FlowMeshTerrainAdapter:
+static func from_mesh_instance( mi : MeshInstance3D, adapter_options : Dictionary = {} ) -> LoomMeshTerrainAdapter:
 	if mi == null or mi.mesh == null:
-		return FlowMeshTerrainAdapter.new( [], [], adapter_options )
-	return FlowMeshTerrainAdapter.new( [ mi.mesh ], [ FlowSpatialSources.world_transform( mi ) ], adapter_options )
+		return LoomMeshTerrainAdapter.new( [], [], adapter_options )
+	return LoomMeshTerrainAdapter.new( [ mi.mesh ], [ LoomSpatialSources.world_transform( mi ) ], adapter_options )
 
 func get_type_name() -> String:
 	return "Mesh"
@@ -59,7 +59,7 @@ func get_normal( x : float, z : float ) -> Vector3:
 	return n.normalized() if n.is_finite() and n.length_squared() > 0.0 else Vector3.UP
 
 ## The mesh surface itself, with the splat layers attached.
-func to_surface() -> FlowSpatial:
+func to_surface() -> LoomSpatial:
 	if _surface == null:
 		return null
 	if not _attached:

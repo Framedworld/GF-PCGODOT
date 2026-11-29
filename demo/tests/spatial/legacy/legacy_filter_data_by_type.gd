@@ -4,7 +4,7 @@
 # tests/spatial/spatial_legacy_paths_test.gd to prove the
 # current node produces byte-identical output for point inputs and default
 # settings. Never edit; never register as a template.
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -17,8 +17,8 @@ func _init():
 		"tooltip" : "Separates data based on their type, as dictated by the Target Type.\nPointData = has position/rotation/size streams; SplineData = has a NodePath 'node' stream; AttributeSet = any other non-empty data.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 
@@ -29,19 +29,19 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# node has set it to a non-default value. Falls back to the historical
 	# stream-shape heuristic when kind is unset/default (Points), so older data
 	# and graphs that never stamp `kind` behave exactly as before.
-	if in_data.kind != FlowData.Kind.Points:
+	if in_data.kind != LoomData.Kind.Points:
 		match target:
 			FilterDataByTypeNodeSettings.eTargetType.PointData:
 				# Explicit non-Points kind means this is not plain point data.
 				match_found = false
 			FilterDataByTypeNodeSettings.eTargetType.SplineData:
-				match_found = in_data.kind == FlowData.Kind.Spline
+				match_found = in_data.kind == LoomData.Kind.Spline
 			FilterDataByTypeNodeSettings.eTargetType.AttributeSet:
-				match_found = in_data.kind == FlowData.Kind.AttrSet
+				match_found = in_data.kind == LoomData.Kind.AttrSet
 	else:
-		var has_rotation = in_data.hasStream(FlowData.AttrRotation) or in_data.hasStream(FlowData.AttrRotationQuat)
-		var has_points = in_data.hasStream(FlowData.AttrPosition) and has_rotation and in_data.hasStream(FlowData.AttrSize)
-		var has_splines = in_data.hasStream("node") and in_data.streams["node"].data_type == FlowData.DataType.NodePath
+		var has_rotation = in_data.hasStream(LoomData.AttrRotation) or in_data.hasStream(LoomData.AttrRotationQuat)
+		var has_points = in_data.hasStream(LoomData.AttrPosition) and has_rotation and in_data.hasStream(LoomData.AttrSize)
+		var has_splines = in_data.hasStream("node") and in_data.streams["node"].data_type == LoomData.DataType.NodePath
 
 		if target == FilterDataByTypeNodeSettings.eTargetType.PointData:
 			match_found = has_points
@@ -50,7 +50,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		elif target == FilterDataByTypeNodeSettings.eTargetType.AttributeSet:
 			match_found = not has_points and not has_splines and in_data.streams.size() > 0
 		
-	var empty_data = FlowData.Data.new()
+	var empty_data = LoomData.Data.new()
 	if match_found:
 		set_output(0, in_data)
 		set_output(1, empty_data)

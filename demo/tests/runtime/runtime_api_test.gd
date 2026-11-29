@@ -1,18 +1,18 @@
 # runtime_api_test.gd
 #
-# P0 runtime API (docs/RUNTIME_API_P0.md §1, §2, §3, §5, §6): FlowGraphNode3D
-# generate/cleanup/seed, FlowNodeIO.make_context/evaluate, owner-less
+# P0 runtime API (docs/RUNTIME_API_P0.md §1, §2, §3, §5, §6): LoomGraphNode3D
+# generate/cleanup/seed, LoomNodeIO.make_context/evaluate, owner-less
 # evaluation, generated-content ownership, boundary data and Data helpers.
 class_name RuntimeApiTest extends GdUnitTestSuite
 
 # flow_data.gd first: preloading a node script before it hits a pre-existing
 # script-load cycle (node.gd <-> flow_nodes_io.gd <-> assets.gd).
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SpawnMeshesNode = preload("res://addons/pcgodot/nodes/spawn_meshes.gd")
 const ApplyOnActorNode = preload("res://addons/pcgodot/nodes/apply_on_actor.gd")
 const OutputNode = preload("res://addons/pcgodot/nodes/output.gd")
 const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
-const OWNER_ERROR := "needs an owner node; generate through a FlowGraphNode3D or pass owner to FlowNodeIO.evaluate"
+const OWNER_ERROR := "needs an owner node; generate through a LoomGraphNode3D or pass owner to LoomNodeIO.evaluate"
 
 
 # --- graph builders ----------------------------------------------------------
@@ -25,20 +25,20 @@ func _link(from_node : String, to_node : String, from_port := 0, to_port := 0) -
 	return { "from_node": StringName(from_node), "from_port": from_port, "to_node": StringName(to_node), "to_port": to_port }
 
 
-func _param(param_name : String, data_type : int = FlowData.DataType.Float) -> GraphInputParameter:
-	var p := GraphInputParameter.new()
+func _param(param_name : String, data_type : int = LoomData.DataType.Float) -> LoomGraphParameter:
+	var p := LoomGraphParameter.new()
 	p.name = param_name
 	p.data_type = data_type
 	return p
 
 
-func _graph(nodes : Array, links : Array, in_names : Array = [], out_names : Array = []) -> FlowGraphResource:
-	var g := FlowGraphResource.new()
+func _graph(nodes : Array, links : Array, in_names : Array = [], out_names : Array = []) -> LoomGraphResource:
+	var g := LoomGraphResource.new()
 	g.data = { "nodes": nodes, "links": links }
-	var ins : Array[GraphInputParameter] = []
+	var ins : Array[LoomGraphParameter] = []
 	for n in in_names:
 		ins.append(_param(n))
-	var outs : Array[GraphInputParameter] = []
+	var outs : Array[LoomGraphParameter] = []
 	for n in out_names:
 		outs.append(_param(n))
 	g.in_params = ins
@@ -47,7 +47,7 @@ func _graph(nodes : Array, links : Array, in_names : Array = [], out_names : Arr
 
 
 # grid (3x1x3, emits a per-point seed stream) -> attribute_random "r" -> output "out_val"
-func _random_graph() -> FlowGraphResource:
+func _random_graph() -> LoomGraphResource:
 	return _graph(
 		[
 			_node("grid", "grid", { "x": 3, "y": 1, "z": 3, "random_seed": 4242 }),
@@ -58,7 +58,7 @@ func _random_graph() -> FlowGraphResource:
 
 
 # grid -> spawn_meshes (optionally into a shared parent) -> output "out_val"
-func _spawn_graph(spawn_parent_path : String = "") -> FlowGraphResource:
+func _spawn_graph(spawn_parent_path : String = "") -> LoomGraphResource:
 	return _graph(
 		[
 			_node("grid", "grid", { "x": 2, "y": 1, "z": 2 }),
@@ -76,28 +76,28 @@ func _stream(outputs : Dictionary, out_name : String, stream_name : String):
 	return data.container(stream_name)
 
 
-func _component(g : FlowGraphResource, parent : Node = self) -> FlowGraphNode3D:
-	var c := FlowGraphNode3D.new()
+func _component(g : LoomGraphResource, parent : Node = self) -> LoomGraphNode3D:
+	var c := LoomGraphNode3D.new()
 	c.generate_on_ready = false
 	c.graph = g
 	parent.add_child(c)
 	return c
 
 
-func _legacy_evaluate(g : FlowGraphResource, owner_node : FlowGraphNode3D) -> Dictionary:
-	var ctx = FlowData.EvaluationContext.new()
+func _legacy_evaluate(g : LoomGraphResource, owner_node : LoomGraphNode3D) -> Dictionary:
+	var ctx = LoomData.EvaluationContext.new()
 	ctx.owner = owner_node
 	ctx.eval_id = 0
 	ctx.gedit_nodes_by_name = {}
 	ctx.runtime_params = {}
-	return FlowNodeIO.evaluate_graph(g, {}, ctx, {}, 0)
+	return LoomNodeIO.evaluate_graph(g, {}, ctx, {}, 0)
 
 
 func _generated_children(parent : Node) -> Array:
 	return parent.get_children().filter(func(c): return c.has_meta("flow_owner"))
 
 
-# --- §1 FlowGraphNode3D ------------------------------------------------------
+# --- §1 LoomGraphNode3D ------------------------------------------------------
 
 func test_generate_returns_outputs_and_emits_generated() -> void:
 	var c := _component(_random_graph())
@@ -135,13 +135,13 @@ func test_execute_is_a_thin_wrapper_over_generate() -> void:
 
 
 func test_generate_on_ready_controls_automatic_generation() -> void:
-	var off := FlowGraphNode3D.new()
+	var off := LoomGraphNode3D.new()
 	off.graph = _random_graph()
 	off.generate_on_ready = false
 	add_child(off)
 	assert_bool(off.last_outputs.is_empty()).is_true()
 
-	var on := FlowGraphNode3D.new()
+	var on := LoomGraphNode3D.new()
 	on.graph = _random_graph()
 	add_child(on)
 	assert_bool(on.last_outputs.has("out_val")).is_true()
@@ -170,7 +170,7 @@ func test_generate_without_graph_returns_empty_silently() -> void:
 	assert_bool(c.generate().is_empty()).is_true()
 	assert_bool(received.is_empty()).is_true()
 	# generate_on_ready with no graph is a silent no-op as well.
-	var on := FlowGraphNode3D.new()
+	var on := LoomGraphNode3D.new()
 	on.graph = null
 	add_child(on)
 	assert_bool(on.last_outputs.is_empty()).is_true()
@@ -186,22 +186,22 @@ func test_seed_zero_reproduces_legacy_output_bit_for_bit() -> void:
 	var outputs := c.generate()
 	assert_array(_stream(outputs, "out_val", "r")).is_equal(_stream(legacy, "out_val", "r"))
 	assert_array(_stream(outputs, "out_val", "seed")).is_equal(_stream(legacy, "out_val", "seed"))
-	var evaluated := FlowNodeIO.evaluate(g, {}, 0, {}, c)
+	var evaluated := LoomNodeIO.evaluate(g, {}, 0, {}, c)
 	assert_array(_stream(evaluated, "out_val", "r")).is_equal(_stream(legacy, "out_val", "r"))
 
 
 func test_seed_changes_output_and_is_deterministic() -> void:
 	var g := _random_graph()
-	var base : PackedFloat32Array = _stream(FlowNodeIO.evaluate(g), "out_val", "r")
-	var s5 : PackedFloat32Array = _stream(FlowNodeIO.evaluate(g, {}, 5), "out_val", "r")
-	var s5_again : PackedFloat32Array = _stream(FlowNodeIO.evaluate(g, {}, 5), "out_val", "r")
-	var s6 : PackedFloat32Array = _stream(FlowNodeIO.evaluate(g, {}, 6), "out_val", "r")
+	var base : PackedFloat32Array = _stream(LoomNodeIO.evaluate(g), "out_val", "r")
+	var s5 : PackedFloat32Array = _stream(LoomNodeIO.evaluate(g, {}, 5), "out_val", "r")
+	var s5_again : PackedFloat32Array = _stream(LoomNodeIO.evaluate(g, {}, 5), "out_val", "r")
+	var s6 : PackedFloat32Array = _stream(LoomNodeIO.evaluate(g, {}, 6), "out_val", "r")
 	assert_array(s5).is_equal(s5_again)
 	assert_array(s5).is_not_equal(base)
 	assert_array(s6).is_not_equal(s5)
 	# The per-point seed stream written by the grid is decorrelated too.
-	var seeds0 = _stream(FlowNodeIO.evaluate(g), "out_val", "seed")
-	var seeds5 = _stream(FlowNodeIO.evaluate(g, {}, 5), "out_val", "seed")
+	var seeds0 = _stream(LoomNodeIO.evaluate(g), "out_val", "seed")
+	var seeds5 = _stream(LoomNodeIO.evaluate(g, {}, 5), "out_val", "seed")
 	assert_array(seeds5).is_not_equal(seeds0)
 
 
@@ -209,14 +209,14 @@ func test_component_seed_drives_generation() -> void:
 	var g := _random_graph()
 	var c := _component(g)
 	c.seed = 5
-	assert_array(_stream(c.generate(), "out_val", "r")).is_equal(_stream(FlowNodeIO.evaluate(g, {}, 5), "out_val", "r"))
+	assert_array(_stream(c.generate(), "out_val", "r")).is_equal(_stream(LoomNodeIO.evaluate(g, {}, 5), "out_val", "r"))
 
 
 func test_effective_seed_formula() -> void:
 	var node = OutputNode.new()
 	node.settings = OutputNodeSettings.new()
 	node.settings.random_seed = 77
-	var ctx := FlowNodeIO.make_context(null, 0)
+	var ctx := LoomNodeIO.make_context(null, 0)
 	node.preExecute(ctx)
 	assert_int(node.effective_seed()).is_equal(77)
 	assert_int(node.rng.seed).is_equal(77)
@@ -228,9 +228,9 @@ func test_effective_seed_formula() -> void:
 
 
 func test_derive_seed_is_the_shared_static_formula() -> void:
-	assert_int(FlowNodeBase.derive_seed(0, 77)).is_equal(77)
-	assert_int(FlowNodeBase.derive_seed(31, 77)).is_equal(int(hash([31, 77]) & 0x7fffffff))
-	assert_int(FlowNodeBase.derive_seed(31, 77)).is_not_equal(FlowNodeBase.derive_seed(32, 77))
+	assert_int(LoomNodeBase.derive_seed(0, 77)).is_equal(77)
+	assert_int(LoomNodeBase.derive_seed(31, 77)).is_equal(int(hash([31, 77]) & 0x7fffffff))
+	assert_int(LoomNodeBase.derive_seed(31, 77)).is_not_equal(LoomNodeBase.derive_seed(32, 77))
 
 
 func test_subgraph_passes_seed_through() -> void:
@@ -239,12 +239,12 @@ func test_subgraph_passes_seed_through() -> void:
 		[ _node("sub", "subgraph", { "graph": inner }), _node("out", "output", { "name": "out_val" }) ],
 		[ _link("sub", "out") ])
 	for s in [0, 5]:
-		var direct = _stream(FlowNodeIO.evaluate(inner, {}, s), "out_val", "r")
-		var nested = _stream(FlowNodeIO.evaluate(outer, {}, s), "out_val", "r")
+		var direct = _stream(LoomNodeIO.evaluate(inner, {}, s), "out_val", "r")
+		var nested = _stream(LoomNodeIO.evaluate(outer, {}, s), "out_val", "r")
 		assert_array(nested).is_equal(direct)
 
 
-func _loop_graph() -> FlowGraphResource:
+func _loop_graph() -> LoomGraphResource:
 	# Body: item -> attribute_random "r" -> output "result". A one-element item
 	# has no position/seed stream, so the random value depends only on the seed.
 	var body := _graph(
@@ -265,30 +265,30 @@ func _loop_graph() -> FlowGraphResource:
 
 func test_loop_derives_per_iteration_seed() -> void:
 	var g := _loop_graph()
-	var items := FlowData.Data.new()
-	items.registerStream("items", PackedFloat32Array([1.0, 2.0, 3.0]), FlowData.DataType.Float)
-	var legacy : PackedFloat32Array = _stream(FlowNodeIO.evaluate(g, { "items": items }, 0), "out_val", "r")
+	var items := LoomData.Data.new()
+	items.registerStream("items", PackedFloat32Array([1.0, 2.0, 3.0]), LoomData.DataType.Float)
+	var legacy : PackedFloat32Array = _stream(LoomNodeIO.evaluate(g, { "items": items }, 0), "out_val", "r")
 	assert_int(legacy.size()).is_equal(3)
 	# seed 0: every iteration runs with the same node seed (legacy behaviour)
 	assert_float(legacy[1]).is_equal(legacy[0])
 	assert_float(legacy[2]).is_equal(legacy[0])
-	var seeded : PackedFloat32Array = _stream(FlowNodeIO.evaluate(g, { "items": items }, 9), "out_val", "r")
+	var seeded : PackedFloat32Array = _stream(LoomNodeIO.evaluate(g, { "items": items }, 9), "out_val", "r")
 	assert_int(seeded.size()).is_equal(3)
 	assert_float(seeded[1]).is_not_equal(seeded[0])
 	assert_float(seeded[2]).is_not_equal(seeded[1])
-	assert_array(_stream(FlowNodeIO.evaluate(g, { "items": items }, 9), "out_val", "r")).is_equal(seeded)
+	assert_array(_stream(LoomNodeIO.evaluate(g, { "items": items }, 9), "out_val", "r")).is_equal(seeded)
 
 
 func test_loop_iteration_seed_formula() -> void:
 	assert_int(LoopNode.iteration_seed(0, 3)).is_equal(0)
 	assert_int(LoopNode.iteration_seed(9, 3)).is_equal(int(hash([9, 3]) & 0x7fffffff))
-	assert_int(LoopNode.iteration_seed(9, 3)).is_equal(FlowNodeBase.derive_seed(9, 3))
+	assert_int(LoopNode.iteration_seed(9, 3)).is_equal(LoomNodeBase.derive_seed(9, 3))
 
 
-# --- §3 FlowNodeIO -----------------------------------------------------------
+# --- §3 LoomNodeIO -----------------------------------------------------------
 
 func test_make_context_fields() -> void:
-	var ctx := FlowNodeIO.make_context(null, 17, { "knob": 2 })
+	var ctx := LoomNodeIO.make_context(null, 17, { "knob": 2 })
 	assert_object(ctx.owner).is_null()
 	assert_int(ctx.seed).is_equal(17)
 	assert_int(ctx.component_id).is_equal(0)
@@ -298,52 +298,52 @@ func test_make_context_fields() -> void:
 
 	var c := _component(_random_graph())
 	c.overrides = { "rand/max_value": 5.0, "rand/min_value": 1.0 }
-	var owned := FlowNodeIO.make_context(c, 3)
+	var owned := LoomNodeIO.make_context(c, 3)
 	assert_object(owned.owner).is_same(c)
 	assert_int(owned.component_id).is_equal(c.get_instance_id())
 	assert_dict(owned.overrides).is_equal({ "rand/max_value": 5.0, "rand/min_value": 1.0 })
 	assert_int(owned.runtime_params["seed"]).is_equal(3)
 	# Explicit overrides are merged over the owner's.
-	var merged := FlowNodeIO.make_context(c, 3, {}, { "rand/max_value": 9.0, "grid/x": 2 })
+	var merged := LoomNodeIO.make_context(c, 3, {}, { "rand/max_value": 9.0, "grid/x": 2 })
 	assert_dict(merged.overrides).is_equal({ "rand/max_value": 9.0, "rand/min_value": 1.0, "grid/x": 2 })
 	assert_dict(c.overrides).is_equal({ "rand/max_value": 5.0, "rand/min_value": 1.0 })
-	assert_dict(FlowNodeIO.make_context(null, 0, {}, { "a/b": 1 }).overrides).is_equal({ "a/b": 1 })
+	assert_dict(LoomNodeIO.make_context(null, 0, {}, { "a/b": 1 }).overrides).is_equal({ "a/b": 1 })
 
 
 func test_child_context_copies_seed_component_and_overrides() -> void:
-	var parent := FlowNodeIO.make_context(null, 11)
+	var parent := LoomNodeIO.make_context(null, 11)
 	parent.component_id = 99
 	parent.overrides = { "a/b": 1 }
-	var state : Dictionary = FlowNodeIO._build_evaluation_state(_random_graph(), {}, parent, {}, 1)
+	var state : Dictionary = LoomNodeIO._build_evaluation_state(_random_graph(), {}, parent, {}, 1)
 	var child = state["ctx"]
 	assert_int(child.seed).is_equal(11)
 	assert_int(child.component_id).is_equal(99)
 	assert_dict(child.overrides).is_equal({ "a/b": 1 })
 	assert_int(child.runtime_params["seed"]).is_equal(11)
-	FlowNodeIO._finalize_evaluation(state)
+	LoomNodeIO._finalize_evaluation(state)
 	# The mirrored seed is local to each evaluation and never published upward.
 	assert_int(parent.runtime_params["seed"]).is_equal(11)
 
 
 func test_evaluate_without_owner() -> void:
-	var outputs := FlowNodeIO.evaluate(_random_graph(), {}, 0, {}, null)
+	var outputs := LoomNodeIO.evaluate(_random_graph(), {}, 0, {}, null)
 	assert_int(_stream(outputs, "out_val", "r").size()).is_equal(9)
 
 
 func test_evaluate_without_owner_spawner_passes_input_through() -> void:
-	var outputs := FlowNodeIO.evaluate(_spawn_graph())
+	var outputs := LoomNodeIO.evaluate(_spawn_graph())
 	# spawn_meshes reports the owner error and forwards its 4 grid points.
 	assert_int(_stream(outputs, "out_val", "position").size()).is_equal(4)
 
 
 func test_spawner_without_owner_reports_documented_error() -> void:
-	var points := FlowData.Data.new()
+	var points := LoomData.Data.new()
 	points.addCommonStreams(3)
 	var node = SpawnMeshesNode.new()
 	node.name = "spawn"
 	node.settings = SpawnMeshesNodeSettings.new()
 	node.inputs = [points]
-	var ctx := FlowNodeIO.make_context(null)
+	var ctx := LoomNodeIO.make_context(null)
 	node.preExecute(ctx)
 	node.execute(ctx)
 	assert_str(node.err).is_equal("Spawn Meshes " + OWNER_ERROR)
@@ -351,13 +351,13 @@ func test_spawner_without_owner_reports_documented_error() -> void:
 
 
 func test_apply_on_actor_without_owner_reports_documented_error() -> void:
-	var points := FlowData.Data.new()
+	var points := LoomData.Data.new()
 	points.addCommonStreams(1)
 	var node = ApplyOnActorNode.new()
 	node.name = "apply"
 	node.settings = ApplyOnActorNode.ApplyOnActorSettings.new()
 	node.inputs = [points]
-	var ctx := FlowNodeIO.make_context(null)
+	var ctx := LoomNodeIO.make_context(null)
 	node.preExecute(ctx)
 	node.execute(ctx)
 	assert_str(node.err).contains(OWNER_ERROR)
@@ -367,13 +367,13 @@ func test_apply_on_actor_without_owner_reports_documented_error() -> void:
 func test_plain_node3d_can_host_an_evaluation() -> void:
 	var plain := Node3D.new()
 	add_child(plain)
-	var ctx := FlowNodeIO.make_context(plain, 1)
+	var ctx := LoomNodeIO.make_context(plain, 1)
 	assert_object(ctx.owner).is_same(plain)
 	assert_int(ctx.component_id).is_equal(plain.get_instance_id())
 	assert_dict(ctx.overrides).is_empty()
 	assert_int(ctx.seed).is_equal(1)
 	# Spawners parent under it and tag it; graph inputs fall back to defaults.
-	var outputs := FlowNodeIO.evaluate(_spawn_graph(), {}, 0, {}, plain)
+	var outputs := LoomNodeIO.evaluate(_spawn_graph(), {}, 0, {}, plain)
 	assert_int(_stream(outputs, "out_val", "position").size()).is_equal(4)
 	var spawned := _generated_children(plain)
 	assert_int(spawned.size()).is_equal(1)
@@ -381,23 +381,23 @@ func test_plain_node3d_can_host_an_evaluation() -> void:
 	var g := _graph(
 		[ _node("in", "input", { "name": "value" }), _node("out", "output", { "name": "value_out" }) ],
 		[ _link("in", "out") ], ["value"], ["value_out"])
-	assert_float(_stream(FlowNodeIO.evaluate(g, {}, 0, {}, plain), "value_out", "value")[0]).is_equal(0.0)
+	assert_float(_stream(LoomNodeIO.evaluate(g, {}, 0, {}, plain), "value_out", "value")[0]).is_equal(0.0)
 
 
 func test_eval_id_is_inherited_verbatim_and_is_not_a_seed() -> void:
 	var g := _random_graph()
-	var ctx = FlowData.EvaluationContext.new()
+	var ctx = LoomData.EvaluationContext.new()
 	ctx.eval_id = 987
 	ctx.runtime_params = {}
-	var state : Dictionary = FlowNodeIO._build_evaluation_state(g, {}, ctx, {}, 0)
+	var state : Dictionary = LoomNodeIO._build_evaluation_state(g, {}, ctx, {}, 0)
 	assert_int(state["ctx"].eval_id).is_equal(987)
-	FlowNodeIO._finalize_evaluation(state)
+	LoomNodeIO._finalize_evaluation(state)
 	# Legacy callers that stash a seed in eval_id get the same output as eval_id 0.
-	var with_id = _stream(FlowNodeIO.evaluate_graph(g, {}, ctx, {}, 0), "out_val", "r")
-	var plain_ctx = FlowData.EvaluationContext.new()
-	var without_id = _stream(FlowNodeIO.evaluate_graph(g, {}, plain_ctx, {}, 0), "out_val", "r")
+	var with_id = _stream(LoomNodeIO.evaluate_graph(g, {}, ctx, {}, 0), "out_val", "r")
+	var plain_ctx = LoomData.EvaluationContext.new()
+	var without_id = _stream(LoomNodeIO.evaluate_graph(g, {}, plain_ctx, {}, 0), "out_val", "r")
 	assert_array(with_id).is_equal(without_id)
-	assert_int(FlowNodeIO.make_context(null, 5).eval_id).is_equal(0)
+	assert_int(LoomNodeIO.make_context(null, 5).eval_id).is_equal(0)
 
 
 # --- §5 generated-content ownership --------------------------------------------
@@ -491,38 +491,38 @@ func test_assign_spawn_owner_honours_transient_output() -> void:
 	var scene_root := Node3D.new()
 	add_child(scene_root)
 	var c := _component(_random_graph(), scene_root)
-	var ctx := FlowNodeIO.make_context(c)
+	var ctx := LoomNodeIO.make_context(c)
 	var kept := Node3D.new()
 	c.add_child(kept)
-	FlowNodeBase.assignSpawnOwner(kept, scene_root, ctx)
+	LoomNodeBase.assignSpawnOwner(kept, scene_root, ctx)
 	assert_object(kept.owner).is_same(scene_root)
 	c.transient_output = true
 	var transient := Node3D.new()
 	c.add_child(transient)
-	FlowNodeBase.assignSpawnOwner(transient, scene_root, ctx)
+	LoomNodeBase.assignSpawnOwner(transient, scene_root, ctx)
 	assert_object(transient.owner).is_null()
 
 
 # --- §6 boundary data ----------------------------------------------------------
 
 func test_output_node_preserves_tags_data_attrs_and_kind() -> void:
-	var in_data := FlowData.Data.new()
-	in_data.registerStream("v", PackedFloat32Array([1.0, 2.0]), FlowData.DataType.Float)
+	var in_data := LoomData.Data.new()
+	in_data.registerStream("v", PackedFloat32Array([1.0, 2.0]), LoomData.DataType.Float)
 	in_data.tags = PackedStringArray(["room", "north"])
 	in_data.set_data_attr("room_id", 12)
-	in_data.kind = FlowData.Kind.Spline
+	in_data.kind = LoomData.Kind.Spline
 	var node = OutputNode.new()
 	node.name = "out"
 	node.settings = OutputNodeSettings.new()
 	node.settings.name = "result"
 	node.inputs = [in_data]
-	var ctx := FlowNodeIO.make_context(null)
+	var ctx := LoomNodeIO.make_context(null)
 	node.preExecute(ctx)
 	node.execute(ctx)
-	var out : FlowData.Data = node.generated_bulks[0][0]
+	var out : LoomData.Data = node.generated_bulks[0][0]
 	assert_array(out.tags).is_equal(PackedStringArray(["room", "north"]))
 	assert_int(out.get_data_attr("room_id")).is_equal(12)
-	assert_int(out.kind).is_equal(FlowData.Kind.Spline)
+	assert_int(out.kind).is_equal(LoomData.Kind.Spline)
 
 
 func test_data_crosses_graph_boundaries_whole() -> void:
@@ -536,51 +536,51 @@ func test_data_crosses_graph_boundaries_whole() -> void:
 			_node("out", "output", { "name": "result" }),
 		],
 		[ _link("in", "sub"), _link("sub", "out") ], ["feed"], ["result"])
-	var feed := FlowData.Data.new()
-	feed.registerStream("v", PackedFloat32Array([3.0]), FlowData.DataType.Float)
+	var feed := LoomData.Data.new()
+	feed.registerStream("v", PackedFloat32Array([3.0]), LoomData.DataType.Float)
 	feed.tags = PackedStringArray(["t1"])
 	feed.set_data_attr("direction", Vector3(1, 0, 0))
-	feed.kind = FlowData.Kind.AttrSet
+	feed.kind = LoomData.Kind.AttrSet
 	for g in [inner, outer]:
-		var result : FlowData.Data = FlowNodeIO.evaluate(g, { "feed": feed }).get("result")
+		var result : LoomData.Data = LoomNodeIO.evaluate(g, { "feed": feed }).get("result")
 		assert_object(result).is_not_null()
 		assert_array(result.tags).is_equal(PackedStringArray(["t1"]))
 		assert_that(result.first("@data.direction")).is_equal(Vector3(1, 0, 0))
 		assert_that(result.first("direction")).is_equal(Vector3(1, 0, 0))
-		assert_int(result.kind).is_equal(FlowData.Kind.AttrSet)
+		assert_int(result.kind).is_equal(LoomData.Kind.AttrSet)
 		assert_float(result.first("v")).is_equal(3.0)
 
 
 # --- §6 Data helpers ----------------------------------------------------------
 
 func test_data_scalar_infers_types() -> void:
-	assert_int(FlowData.Data.scalar("f", 1.5).streams["f"].data_type).is_equal(FlowData.DataType.Float)
-	assert_int(FlowData.Data.scalar("i", 3).streams["i"].data_type).is_equal(FlowData.DataType.Int)
-	assert_int(FlowData.Data.scalar("b", true).streams["b"].data_type).is_equal(FlowData.DataType.Bool)
-	assert_int(FlowData.Data.scalar("s", "x").streams["s"].data_type).is_equal(FlowData.DataType.String)
-	assert_int(FlowData.Data.scalar("v", Vector3.ONE).streams["v"].data_type).is_equal(FlowData.DataType.Vector)
-	assert_int(FlowData.Data.scalar("c", Color.RED).streams["c"].data_type).is_equal(FlowData.DataType.Color)
+	assert_int(LoomData.Data.scalar("f", 1.5).streams["f"].data_type).is_equal(LoomData.DataType.Float)
+	assert_int(LoomData.Data.scalar("i", 3).streams["i"].data_type).is_equal(LoomData.DataType.Int)
+	assert_int(LoomData.Data.scalar("b", true).streams["b"].data_type).is_equal(LoomData.DataType.Bool)
+	assert_int(LoomData.Data.scalar("s", "x").streams["s"].data_type).is_equal(LoomData.DataType.String)
+	assert_int(LoomData.Data.scalar("v", Vector3.ONE).streams["v"].data_type).is_equal(LoomData.DataType.Vector)
+	assert_int(LoomData.Data.scalar("c", Color.RED).streams["c"].data_type).is_equal(LoomData.DataType.Color)
 	var mesh := BoxMesh.new()
-	var res := FlowData.Data.scalar("m", mesh)
-	assert_int(res.streams["m"].data_type).is_equal(FlowData.DataType.Resource)
+	var res := LoomData.Data.scalar("m", mesh)
+	assert_int(res.streams["m"].data_type).is_equal(LoomData.DataType.Resource)
 	assert_object(res.first("m")).is_same(mesh)
-	var explicit := FlowData.Data.scalar("n", 2, FlowData.DataType.Float)
-	assert_int(explicit.streams["n"].data_type).is_equal(FlowData.DataType.Float)
+	var explicit := LoomData.Data.scalar("n", 2, LoomData.DataType.Float)
+	assert_int(explicit.streams["n"].data_type).is_equal(LoomData.DataType.Float)
 	assert_float(explicit.first("n")).is_equal(2.0)
-	assert_int(FlowData.Data.scalar("x", 4).size()).is_equal(1)
-	assert_bool(FlowData.Data.scalar("b", true).first("b")).is_true()
+	assert_int(LoomData.Data.scalar("x", 4).size()).is_equal(1)
+	assert_bool(LoomData.Data.scalar("b", true).first("b")).is_true()
 
 
 func test_data_first_and_container_accept_all_selectors() -> void:
-	var d := FlowData.Data.new()
+	var d := LoomData.Data.new()
 	d.addCommonStreams(2)
 	var pos : PackedVector3Array = d.container("position")
 	pos[0] = Vector3(4, 5, 6)
-	d.registerStream("position", pos, FlowData.DataType.Vector)
+	d.registerStream("position", pos, LoomData.DataType.Vector)
 	var rot : PackedVector3Array = d.container("rotation")
 	rot[0] = Vector3(0, 90, 0)
-	d.registerStream("rotation", rot, FlowData.DataType.Vector)
-	d.registerStream("label", PackedStringArray(["a", "b"]), FlowData.DataType.String)
+	d.registerStream("rotation", rot, LoomData.DataType.Vector)
+	d.registerStream("label", PackedStringArray(["a", "b"]), LoomData.DataType.String)
 	d.set_data_attr("level", 3)
 
 	assert_that(d.first("position")).is_equal(Vector3(4, 5, 6))
@@ -599,27 +599,27 @@ func test_data_first_and_container_accept_all_selectors() -> void:
 	assert_int(d.container("@data.level")[0]).is_equal(3)
 	assert_object(d.container("missing")).is_null()
 
-	var empty := FlowData.Data.new()
+	var empty := LoomData.Data.new()
 	assert_object(empty.first("@last")).is_null()
 	assert_int(empty.first("x", 7)).is_equal(7)
 
 
 func test_data_attr_helpers() -> void:
-	var d := FlowData.Data.new()
+	var d := LoomData.Data.new()
 	d.set_data_attr("flag", true)
 	d.set_data_attr("name", "hall")
-	d.set_data_attr("count", 2.0, FlowData.DataType.Int)
+	d.set_data_attr("count", 2.0, LoomData.DataType.Int)
 	assert_bool(d.get_data_attr("flag")).is_true()
 	assert_str(d.get_data_attr("name")).is_equal("hall")
-	assert_int(d.data_attrs["count"].data_type).is_equal(FlowData.DataType.Int)
+	assert_int(d.data_attrs["count"].data_type).is_equal(LoomData.DataType.Int)
 	assert_int(typeof(d.get_data_attr("count"))).is_equal(TYPE_INT)
 	assert_int(d.get_data_attr("count")).is_equal(2)
 	assert_str(d.get_data_attr("missing", "none")).is_equal("none")
 	# Readable through the @data selector like any registered attribute.
 	assert_str(d.findStream("@data.name").container[0]).is_equal("hall")
 	# Attributes registered through the selector read back the same way.
-	d.registerStream("@data.opened", PackedByteArray([1]), FlowData.DataType.Bool)
+	d.registerStream("@data.opened", PackedByteArray([1]), LoomData.DataType.Bool)
 	assert_bool(d.get_data_attr("opened")).is_true()
 	# A multi-element @data write keeps element 0 (and warns); unchanged semantics.
-	d.registerStream("@data.first_of_many", PackedInt32Array([4, 5, 6]), FlowData.DataType.Int)
+	d.registerStream("@data.first_of_many", PackedInt32Array([4, 5, 6]), LoomData.DataType.Int)
 	assert_int(d.get_data_attr("first_of_many")).is_equal(4)

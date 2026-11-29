@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const ApplyOnActorSettings = preload("res://addons/pcgodot/nodes/apply_on_actor_settings.gd")
 
@@ -15,18 +15,18 @@ func _init():
 		"category" : "Spawner",
 	}
 
-func _scene_root(ctx : FlowData.EvaluationContext) -> Node:
+func _scene_root(ctx : LoomData.EvaluationContext) -> Node:
 	if ctx.owner and ctx.owner.get_tree():
 		return ctx.owner.get_tree().current_scene if ctx.owner.get_tree().current_scene else ctx.owner
 	if Engine.is_editor_hint():
 		return editor_edited_scene_root()
 	return null
 
-func _targets_from_stream(in_data : FlowData.Data) -> Array:
+func _targets_from_stream(in_data : LoomData.Data) -> Array:
 	var stream = in_data.findStream(settings.target_stream_attribute)
 	if stream == null:
 		return []
-	if stream.data_type != FlowData.DataType.NodePath and stream.data_type != FlowData.DataType.NodeMesh:
+	if stream.data_type != LoomData.DataType.NodePath and stream.data_type != LoomData.DataType.NodeMesh:
 		setError("Target stream '%s' must contain nodes" % settings.target_stream_attribute)
 		return []
 	var out : Array = []
@@ -66,7 +66,7 @@ func _resolve_assign_target(node : Node) -> Node:
 			return child
 	return node
 
-func _apply_transform(node : Node, in_data : FlowData.Data, idx : int) -> void:
+func _apply_transform(node : Node, in_data : LoomData.Data, idx : int) -> void:
 	if not settings.apply_transform_to_node3d:
 		return
 	var node3d := node as Node3D
@@ -77,8 +77,8 @@ func _apply_transform(node : Node, in_data : FlowData.Data, idx : int) -> void:
 		return
 	node3d.global_transform = trs.atIndex(idx)
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, ctx)
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if in_data == null:
 		return
 	if handleMissingOwner(ctx):
@@ -109,7 +109,7 @@ func execute(ctx : FlowData.EvaluationContext):
 
 	var overrides : Array = []
 	if not settings.property_overrides.is_empty():
-		var prepared = FlowSpawnUtil.prepare_property_overrides(self, in_data, settings.property_overrides)
+		var prepared = LoomSpawnUtil.prepare_property_overrides(self, in_data, settings.property_overrides)
 		if prepared == null:
 			return
 		overrides = prepared
@@ -123,14 +123,14 @@ func execute(ctx : FlowData.EvaluationContext):
 		_apply_transform(target, in_data, i)
 		for item in streams_to_assign:
 			var stream = item.stream
-			var read_idx : int = FlowData.bcast_idx(stream.container.size(), i)
+			var read_idx : int = LoomData.bcast_idx(stream.container.size(), i)
 			if read_idx < stream.container.size():
 				target.set(item.property, stream.container[read_idx])
 		# Property overrides resolve from the target actor itself (not
 		# target_child_path), like Spawn Scenes resolves from the instance root.
 		if not overrides.is_empty() and targets[target_idx] is Node:
-			FlowSpawnUtil.apply_property_overrides(targets[target_idx], overrides, i, override_problems, false)
-	FlowSpawnUtil.report_override_problems(self, override_problems)
+			LoomSpawnUtil.apply_property_overrides(targets[target_idx], overrides, i, override_problems, false)
+	LoomSpawnUtil.report_override_problems(self, override_problems)
 
 	if Engine.is_editor_hint():
 		editor_mark_scene_unsaved()

@@ -1,9 +1,9 @@
 @tool
-class_name FlowTriangleGrid
+class_name LoomTriangleGrid
 extends RefCounted
 
 ## Immutable triangle soup with a uniform XZ acceleration grid (compressed sparse
-## rows: cell -> triangle ids). Shared by FlowMeshSurface and FlowMeshVolume.
+## rows: cell -> triangle ids). Shared by LoomMeshSurface and LoomMeshVolume.
 ##
 ## Every triangle is registered in each grid cell its XZ bounding rectangle
 ## overlaps. The cell size targets about two triangles per cell, so:
@@ -238,7 +238,7 @@ func nearest( p : Vector3 ) -> Dictionary:
 					if seen.has( t ):
 						continue
 					seen[t] = true
-					var q := FlowSpatial.closest_point_on_triangle( p, vertices[t * 3], vertices[t * 3 + 1], vertices[t * 3 + 2] )
+					var q := LoomSpatial.closest_point_on_triangle( p, vertices[t * 3], vertices[t * 3 + 1], vertices[t * 3 + 2] )
 					var d2 := p.distance_squared_to( q )
 					if d2 < best_d2:
 						best_d2 = d2

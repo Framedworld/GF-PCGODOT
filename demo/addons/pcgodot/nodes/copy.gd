@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -11,14 +11,14 @@ func _init():
 		"category" : "Spatial",
 	}
 
-func _linear_copy(ctx : FlowData.EvaluationContext, in_data : FlowData.Data) -> FlowData.Data:
-	var out_data := FlowData.Data.new()
+func _linear_copy(ctx : LoomData.EvaluationContext, in_data : LoomData.Data) -> LoomData.Data:
+	var out_data := LoomData.Data.new()
 	var trace := settings.trace
 	var num_copies : int = getSettingValue(ctx, "num_copies")
 	if trace:
 		print("Copy.num_copies %d" % [num_copies])
 	if num_copies <= 0:
-		return FlowData.Data.new()
+		return LoomData.Data.new()
 
 	# First create all the containers with the correct type. Pass the data_type
 	# explicitly: Resource/Node streams use plain Array containers that fail
@@ -49,10 +49,10 @@ func _linear_copy(ctx : FlowData.EvaluationContext, in_data : FlowData.Data) -> 
 		var step_translation = getSettingValue(ctx, "translation")
 		var step_rotation = getSettingValue(ctx, "rotation")
 		step3d.origin = step_translation
-		step3d.basis = FlowData.eulerToBasis(step_rotation)
+		step3d.basis = LoomData.eulerToBasis(step_rotation)
 
-		var spos := out_data.getVector3Container(FlowData.AttrPosition)
-		var srot := out_data.getVector3Container(FlowData.AttrRotation)
+		var spos := out_data.getVector3Container(LoomData.AttrPosition)
+		var srot := out_data.getVector3Container(LoomData.AttrRotation)
 
 		var acc_transforms : Array[Transform3D]
 		var delta : Transform3D = Transform3D.IDENTITY
@@ -66,7 +66,7 @@ func _linear_copy(ctx : FlowData.EvaluationContext, in_data : FlowData.Data) -> 
 				var base := n * isize
 				var otrans : Transform3D = itrans * acc_transforms[n]
 				spos[base + j] = otrans.origin
-				srot[base + j] = FlowData.basisToEuler(otrans.basis)
+				srot[base + j] = LoomData.basisToEuler(otrans.basis)
 
 	if settings.generate_copy_id.strip_edges() != "":
 		var container = PackedInt32Array()
@@ -98,13 +98,13 @@ func _pick_source_index(target_idx : int, source_size : int, point_seed : int = 
 ## attribute inheritance: a target rotation_quat, for instance, would otherwise
 ## win over the recomputed Euler rotation downstream.
 const TRANSFORM_STREAMS := [
-	FlowData.AttrPosition, FlowData.AttrRotation, FlowData.AttrRotationQuat,
-	FlowData.AttrSize, FlowData.AttrBoundsMin, FlowData.AttrBoundsMax,
+	LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrRotationQuat,
+	LoomData.AttrSize, LoomData.AttrBoundsMin, LoomData.AttrBoundsMax,
 ]
 
 ## Applies UE-style attribute inheritance to `out_data` (the source points already
 ## picked per target, so row i corresponds to target point i).
-func _apply_attribute_inheritance(out_data : FlowData.Data, targets_data : FlowData.Data, mode : int) -> void:
+func _apply_attribute_inheritance(out_data : LoomData.Data, targets_data : LoomData.Data, mode : int) -> void:
 	if mode == CopyNodeSettings.eAttributeInheritance.SourceOnly:
 		return
 	if mode == CopyNodeSettings.eAttributeInheritance.TargetOnly:
@@ -137,13 +137,13 @@ func _apply_attribute_inheritance(out_data : FlowData.Data, targets_data : FlowD
 			continue
 		out_data.data_attrs[attr_name] = targets_data.data_attrs[attr_name].duplicate(true)
 
-func _source_to_targets_copy(source_data : FlowData.Data, targets_data : FlowData.Data) -> FlowData.Data:
+func _source_to_targets_copy(source_data : LoomData.Data, targets_data : LoomData.Data) -> LoomData.Data:
 	var source_size = source_data.size()
 	var target_size = targets_data.size()
 	if source_size == 0 or target_size == 0:
-		return FlowData.Data.new()
+		return LoomData.Data.new()
 
-	var target_seeds = targets_data.getContainerChecked(FlowData.AttrSeed, FlowData.DataType.Int)
+	var target_seeds = targets_data.getContainerChecked(LoomData.AttrSeed, LoomData.DataType.Int)
 	if target_seeds != null and target_seeds.size() != target_size:
 		target_seeds = null
 
@@ -157,11 +157,11 @@ func _source_to_targets_copy(source_data : FlowData.Data, targets_data : FlowDat
 	var source_trs = source_data.getTransformsStream()
 	var target_trs = targets_data.getTransformsStream()
 	if source_trs == null or target_trs == null:
-		push_warning("Copy: SourceToTargets needs %s/%s/%s on both inputs — copies keep their source transforms" % [FlowData.AttrPosition, FlowData.AttrRotation, FlowData.AttrSize])
+		push_warning("Copy: SourceToTargets needs %s/%s/%s on both inputs — copies keep their source transforms" % [LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrSize])
 	if source_trs and target_trs:
-		var out_pos = out_data.getVector3Container(FlowData.AttrPosition)
-		var out_rot = out_data.getVector3Container(FlowData.AttrRotation)
-		var out_size = out_data.getVector3Container(FlowData.AttrSize)
+		var out_pos = out_data.getVector3Container(LoomData.AttrPosition)
+		var out_rot = out_data.getVector3Container(LoomData.AttrRotation)
+		var out_size = out_data.getVector3Container(LoomData.AttrSize)
 
 		for i in range(target_size):
 			var src_idx = selected_source[i]
@@ -175,7 +175,7 @@ func _source_to_targets_copy(source_data : FlowData.Data, targets_data : FlowDat
 				final_tr = tgt_tr
 
 			out_pos[i] = final_tr.origin
-			out_rot[i] = FlowData.basisToEuler(final_tr.basis)
+			out_rot[i] = LoomData.basisToEuler(final_tr.basis)
 			if settings.inherit_target_scale:
 				out_size[i] = target_trs.sizes[i]
 
@@ -184,27 +184,27 @@ func _source_to_targets_copy(source_data : FlowData.Data, targets_data : FlowDat
 		copy_ids.resize(target_size)
 		for i in range(target_size):
 			copy_ids[i] = selected_source[i]
-		out_data.registerStream(settings.generate_copy_id, copy_ids, FlowData.DataType.Int)
+		out_data.registerStream(settings.generate_copy_id, copy_ids, LoomData.DataType.Int)
 
 	if settings.write_target_index_attribute.strip_edges() != "":
 		var target_ids := PackedInt32Array()
 		target_ids.resize(target_size)
 		for i in range(target_size):
 			target_ids[i] = i
-		out_data.registerStream(settings.write_target_index_attribute, target_ids, FlowData.DataType.Int)
+		out_data.registerStream(settings.write_target_index_attribute, target_ids, LoomData.DataType.Int)
 
 	return out_data
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, ctx, "Source input")
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, ctx, "Source input")
 	if in_data == null:
 		return
 
 	if settings.mode == CopyNodeSettings.eMode.SourceToTargets:
-		var targets_data : FlowData.Data = get_optional_input(1)
+		var targets_data : LoomData.Data = get_optional_input(1)
 		if targets_data == null:
 			if is_ownerless_preview(ctx):
-				set_output(0, FlowData.Data.new())
+				set_output(0, LoomData.Data.new())
 				return
 			setError("Targets input is required for SourceToTargets mode")
 			return

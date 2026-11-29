@@ -1,20 +1,20 @@
 # copy_attribute_test.gd
 class_name CopyAttributeNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const CopyNode = preload("res://addons/pcgodot/nodes/copy_attribute.gd")
 const CopySettings = preload("res://addons/pcgodot/nodes/copy_attribute_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
-func _target() -> FlowData.Data:
+func _target() -> LoomData.Data:
 	return H.data({
 		"position": [PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(100, 0, 0)]), D.Vector],
 		"key": [PackedInt32Array([2, 7, 1]), D.Int],
 	})
 
-func _source() -> FlowData.Data:
+func _source() -> LoomData.Data:
 	return H.data({
 		"position": [PackedVector3Array([Vector3(9, 0, 0), Vector3(1, 0, 0), Vector3(50, 0, 0)]), D.Vector],
 		"id": [PackedInt64Array([1, 2, 3]), D.Int64],
@@ -88,7 +88,7 @@ func test_copy_all_attributes_skips_point_properties() -> void:
 	assert_array(H.values(r2.out, "position")).is_equal(H.values(_source(), "position"))
 
 func test_new_types_copy_by_match() -> void:
-	var xf = FlowDataScript.Data.newContainerOfType(D.Transform)
+	var xf = LoomDataScript.Data.newContainerOfType(D.Transform)
 	xf.append(Transform3D(Basis.IDENTITY, Vector3(1, 1, 1)))
 	xf.append(Transform3D(Basis.IDENTITY, Vector3(2, 2, 2)))
 	var src = H.data({

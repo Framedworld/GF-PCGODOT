@@ -7,16 +7,16 @@
 # streams must give byte-identical outputs and the same logged messages.
 class_name PointOffsetsHoistedTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/point_offsets.gd")
 const ReferenceScript = preload("res://tests/nodes/support/point_offsets_reference.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/point_offsets_settings.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
-static func _anchors(n : int, quats : bool) -> FlowData.Data:
+static func _anchors(n : int, quats : bool) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
 	var positions := []
@@ -80,10 +80,10 @@ func test_degenerate_inputs_match_the_reference() -> void:
 	var one := _anchors(1, false)
 	var bad := _anchors(4, false)
 	bad.streams["short"] = { "container": PackedFloat32Array([1, 2]), "name": "short", "data_type": T.Float }
-	var no_rot := FlowDataScript.Data.new()
+	var no_rot := LoomDataScript.Data.new()
 	no_rot.registerStream("position", PackedVector3Array([Vector3.ONE]), T.Vector)
 	var empty_offsets = _settings(3, false)
 	empty_offsets.offsets = _vecs([])
-	for input in [one, bad, no_rot, FlowDataScript.Data.new()]:
+	for input in [one, bad, no_rot, LoomDataScript.Data.new()]:
 		assert_array(R.exec_logged(NodeScript, _settings(3, false), [input])).is_equal(R.exec_logged(ReferenceScript, _settings(3, false), [input]))
 	assert_array(R.exec_logged(NodeScript, empty_offsets, [one])).is_equal(R.exec_logged(ReferenceScript, empty_offsets, [one]))

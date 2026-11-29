@@ -1,6 +1,6 @@
 @tool
 class_name PrintStringNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Print String")
 

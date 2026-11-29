@@ -1,35 +1,35 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
 		"title" : "Create Spline",
 		"settings" : CreateSplineNodeSettings,
 		"ins" : [{ "label": "In" }],
-		"outs" : [{ "label" : "Splines", "data_type": FlowData.DataType.NodePath }],
+		"outs" : [{ "label" : "Splines", "data_type": LoomData.DataType.NodePath }],
 		"tooltip" : "Generates a spline from all the input points.",
 		"aliases" : ["Create Spline"],
 		"category" : "Spatial",
 	}
 
-func removeInstancedNodes( root : Node, ctx : FlowData.EvaluationContext = null ):
+func removeInstancedNodes( root : Node, ctx : LoomData.EvaluationContext = null ):
 	removeOwnFlowContent( root, ctx )
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if in_data == null:
 		return
 	if handleMissingOwner( ctx ):
 		return
 	var in_trs := in_data.getTransformsStream()
 	if in_trs == null:
-		setError( "Invalid input. Missing required attributes %s/%s/%s" % [ FlowData.AttrPosition, FlowData.AttrRotation, FlowData.AttrSize ])
+		setError( "Invalid input. Missing required attributes %s/%s/%s" % [ LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrSize ])
 		return
 
 	var root = ctx.owner
 	if root == null or root.get_tree() == null:
 		if Engine.is_editor_hint():
-			set_output( 0, FlowData.Data.new() )
+			set_output( 0, LoomData.Data.new() )
 			return
 		setError( "Create Spline needs a scene owner to spawn the Path3D under" )
 		return
@@ -61,6 +61,6 @@ func execute( ctx : FlowData.EvaluationContext ):
 			out_tan = ndir
 		path.curve.add_point( pos, in_tan, out_tan )
 		#print( "  pos[%d]: = %s" % [idx, pos ] )
-	var output := FlowData.Data.new()
-	output.registerStream( "node", [path], FlowData.DataType.NodePath )
+	var output := LoomData.Data.new()
+	output.registerStream( "node", [path], LoomData.DataType.NodePath )
 	set_output( 0, output )

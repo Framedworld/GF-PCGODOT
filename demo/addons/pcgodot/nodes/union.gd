@@ -12,7 +12,7 @@ func _init():
 		"tooltip" : "Union alias. Merges all incoming point sets.",
 	}
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	# Force the Union operation WITHOUT mutating the saved settings resource
 	# (which would dirty/rewrite the shared .tres and make the inspector's
 	# operation dropdown a lie). Mirror intersection.gd's duplicate-and-restore.

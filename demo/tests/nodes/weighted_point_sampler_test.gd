@@ -1,7 +1,7 @@
 # weighted_point_sampler_test.gd
 class_name WeightedPointSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/weighted_point_sampler.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/weighted_point_sampler_settings.gd")
@@ -13,7 +13,7 @@ func _settings(count : int, weight : String = "", replace : bool = false):
 	s.with_replacement = replace
 	return s
 
-func _line(count : int, weights = null) -> FlowData.Data:
+func _line(count : int, weights = null) -> LoomData.Data:
 	var pts := []
 	var ids := PackedInt32Array()
 	for i in range(count):

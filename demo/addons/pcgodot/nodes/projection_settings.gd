@@ -1,6 +1,6 @@
 @tool
 class_name ProjectionNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Projection")
 

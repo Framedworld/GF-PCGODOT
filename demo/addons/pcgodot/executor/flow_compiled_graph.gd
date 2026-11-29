@@ -1,21 +1,21 @@
 @tool
-class_name FlowCompiledGraph
+class_name LoomCompiledGraph
 extends RefCounted
 
-## A FlowGraphResource parsed once for repeated evaluation (Unreal's
+## A LoomGraphResource parsed once for repeated evaluation (Unreal's
 ## FPCGGraphCompiler output): node descriptors (template, name, node script,
 ## saved settings, a settings prototype), links, the execution order, finals,
 ## input and output nodes and the migrated graph data.
 ##
-## FlowCompiledGraph.for_graph(graph) returns the instance cached on the graph
-## object (FlowGraphResource._flow_compiled, never saved), so it lives exactly
+## LoomCompiledGraph.for_graph(graph) returns the instance cached on the graph
+## object (LoomGraphResource._flow_compiled, never saved), so it lives exactly
 ## as long as the graph and keeps nothing alive that the graph's own data does
 ## not. It is rebuilt when graph.data changes (a new dictionary, or the same
 ## dictionary with different content: its hash is compared on every lookup)
 ## or when the node registry changes (a node directory registered or removed).
 ## The compiled graph refers back to the graph weakly.
 ##
-## Elements are still created fresh for every run (FlowExecutor.build_state),
+## Elements are still created fresh for every run (LoomExecutor.build_state),
 ## and every run gets its own settings resources, duplicated from the
 ## prototype, because overrides and $param bindings write into them. The parts
 ## that need an element (the settings class, traits, connection lists with the
@@ -36,10 +36,10 @@ class NodeDesc:
 	## Settings with the saved values (and the stabilized missing seed) applied,
 	## built once from the first run's element. Never handed to an element. Null
 	## until the first run prepared the descriptor.
-	var settings_prototype : NodeSettings = null
+	var settings_prototype : LoomNodeSettings = null
 	## How new_settings() rebuilds the run's settings: the settings script (or
-	## null for the base NodeSettings), then exactly the assignments
-	## FlowNodeIO.dict_to_resource makes for the saved values, already parsed:
+	## null for the base LoomNodeSettings), then exactly the assignments
+	## LoomNodeIO.dict_to_resource makes for the saved values, already parsed:
 	## [property, value, is_typed_array] in property-list order, then the
 	## stabilized random_seed when the saved settings had none (-1 otherwise).
 	var settings_script : Script = null
@@ -49,44 +49,44 @@ class NodeDesc:
 	## dependencies included, in the order the evaluator always built them.
 	var deps : Array[Dictionary] = []
 	var dependants : Array[Dictionary] = []
-	## FlowNodeTraits of the template.
+	## LoomNodeTraits of the template.
 	var main_thread : bool = true
 	var cacheable : bool = false
 	## Settings the execution order depends on: [disabled, inspect_enabled,
 	## debug_enabled, variable_name]. A run whose bindings change one of them
 	## orders itself instead of using the compiled order.
 	var order_signature : Array = []
-	## FlowOutputCache settings key of the saved settings (filled on first use).
+	## LoomOutputCache settings key of the saved settings (filled on first use).
 	var settings_key = null
 
 	## Builds the settings prototype and traits from a fresh element of this
 	## node (its settings class comes from the element's metadata).
-	func prepare(element : FlowNodeBase) -> void:
+	func prepare(element : LoomNodeBase) -> void:
 		var meta = element.getMeta()
-		var settings : NodeSettings
+		var settings : LoomNodeSettings
 		# Nodes without a settings class (e.g. merge_points) fall back to the
-		# base NodeSettings: the evaluator reads settings.disabled and
+		# base LoomNodeSettings: the evaluator reads settings.disabled and
 		# settings.debug_enabled on every node.
 		if meta.has("settings") and meta.settings:
 			settings = meta.settings.new()
 		else:
-			settings = NodeSettings.new()
+			settings = LoomNodeSettings.new()
 		settings_script = settings.get_script()
-		assignments = FlowNodeIO.settings_assignments(saved_settings, settings)
+		assignments = LoomNodeIO.settings_assignments(saved_settings, settings)
 		_apply_assignments(settings)
-		FlowNodeIO._stabilize_missing_seed(settings, name, template, saved_settings)
+		LoomNodeIO._stabilize_missing_seed(settings, name, template, saved_settings)
 		if "random_seed" in settings and not saved_settings.has("random_seed"):
 			stable_seed = int(settings.random_seed)
-		var traits := FlowNodeTraits.for_element(element)
+		var traits := LoomNodeTraits.for_element(element)
 		main_thread = traits.main_thread
 		cacheable = traits.cacheable
-		order_signature = FlowCompiledGraph.order_signature_of(settings)
+		order_signature = LoomCompiledGraph.order_signature_of(settings)
 		settings_prototype = settings
 
 	## Fresh settings for one run: a new settings object with the saved values
 	## assigned exactly as dict_to_resource assigns them.
-	func new_settings() -> NodeSettings:
-		var settings : NodeSettings = settings_script.new() if settings_script != null else NodeSettings.new()
+	func new_settings() -> LoomNodeSettings:
+		var settings : LoomNodeSettings = settings_script.new() if settings_script != null else LoomNodeSettings.new()
 		_apply_assignments(settings)
 		if stable_seed >= 0:
 			settings.set("random_seed", stable_seed)
@@ -102,7 +102,7 @@ class NodeDesc:
 			else:
 				settings.set(assignment[0], assignment[1])
 
-## Weak reference to the compiled FlowGraphResource.
+## Weak reference to the compiled LoomGraphResource.
 var graph_ref : WeakRef
 ## graph.data at compile time (compared by identity) and its content hash.
 var data_ref : Dictionary = {}
@@ -116,19 +116,19 @@ var links : Array = []
 ## True once a run filled the connection lists and the execution order.
 var ordered : bool = false
 ## Sequential execution order (indices into `nodes`), as
-## FlowNodeIO.build_execution_order computes it for the saved settings.
+## LoomNodeIO.build_execution_order computes it for the saved settings.
 var execution_order : PackedInt32Array = PackedInt32Array()
 ## Execution roots (outputs, finals, inspected or debugged nodes).
 var finals : PackedInt32Array = PackedInt32Array()
 var input_nodes : PackedInt32Array = PackedInt32Array()
 var output_nodes : PackedInt32Array = PackedInt32Array()
 ## Errors found while compiling (unknown template, unloadable script);
-## FlowExecutor reports them on every run, as the evaluator always did.
+## LoomExecutor reports them on every run, as the evaluator always did.
 var errors : PackedStringArray = PackedStringArray()
 
 ## Hierarchical generation (WP5): node name -> level, the grid size (a power
 ## of two, int) set by the nearest grid_size marker upstream, the smallest one
-## when several markers are upstream, or 0 (FlowWorldGrid.UNBOUNDED) when no
+## when several markers are upstream, or 0 (LoomWorldGrid.UNBOUNDED) when no
 ## marker is upstream. A grid_size marker is on its own level (or a smaller
 ## upstream one). Computed at compile time from the links, the virtual
 ## set_variable -> get_variable dependencies and the saved cell_size of each
@@ -145,12 +145,12 @@ static var compile_count : int = 0
 static var _mutex := Mutex.new()
 
 ## The compiled form of `graph`, compiled now if missing or stale.
-static func for_graph(graph : FlowGraphResource) -> FlowCompiledGraph:
+static func for_graph(graph : LoomGraphResource) -> LoomCompiledGraph:
 	if graph == null:
 		return null
 	_mutex.lock()
 	var compiled = graph._flow_compiled
-	if compiled is FlowCompiledGraph and compiled.is_valid_for(graph):
+	if compiled is LoomCompiledGraph and compiled.is_valid_for(graph):
 		_mutex.unlock()
 		return compiled
 	compiled = compile(graph)
@@ -159,7 +159,7 @@ static func for_graph(graph : FlowGraphResource) -> FlowCompiledGraph:
 	return compiled
 
 ## Drops the compiled form of `graph`; the next evaluation compiles it again.
-static func invalidate(graph : FlowGraphResource) -> void:
+static func invalidate(graph : LoomGraphResource) -> void:
 	if graph == null:
 		return
 	_mutex.lock()
@@ -167,10 +167,10 @@ static func invalidate(graph : FlowGraphResource) -> void:
 	_mutex.unlock()
 
 ## True while this compilation still describes `graph`.
-func is_valid_for(graph : FlowGraphResource) -> bool:
+func is_valid_for(graph : LoomGraphResource) -> bool:
 	if graph_ref == null or graph_ref.get_ref() != graph:
 		return false
-	if registry_version != FlowNodeRegistry.get_version():
+	if registry_version != LoomNodeRegistry.get_version():
 		return false
 	var data : Dictionary = graph.data
 	if not is_same(data, data_ref):
@@ -178,20 +178,20 @@ func is_valid_for(graph : FlowGraphResource) -> bool:
 	return hash(data) == data_hash
 
 ## Parses `graph` into descriptors. Does not instantiate elements.
-static func compile(graph : FlowGraphResource) -> FlowCompiledGraph:
-	var compiled := FlowCompiledGraph.new()
+static func compile(graph : LoomGraphResource) -> LoomCompiledGraph:
+	var compiled := LoomCompiledGraph.new()
 	compile_count += 1
 	compiled.graph_ref = weakref(graph)
-	compiled.registry_version = FlowNodeRegistry.get_version()
+	compiled.registry_version = LoomNodeRegistry.get_version()
 	var raw_data : Dictionary = graph.data
 	compiled.data_ref = raw_data
 	compiled.data_hash = hash(raw_data)
 	# Upgrade old graph data to the current format. Returns the resource's own
 	# dictionary when already current; never writes back.
-	compiled.graph_data = FlowGraphMigrations.migrate(raw_data)
+	compiled.graph_data = LoomGraphMigrations.migrate(raw_data)
 	for n_data in compiled.graph_data.get("nodes", []):
 		var template = n_data.template
-		var script_path = FlowNodeRegistry.get_node_script_path(template)
+		var script_path = LoomNodeRegistry.get_node_script_path(template)
 		if script_path.is_empty():
 			compiled.errors.append("Failed to resolve node script for template: %s. Make sure its provider addon registered its node directory before evaluation." % template)
 			continue
@@ -268,9 +268,9 @@ func level_plan(level : int) -> Dictionary:
 			continue
 		var src_level := int(node_levels[src])
 		var dst_level := int(node_levels[dst])
-		if dst_level == level and FlowWorldGrid.is_coarser(src_level, level) and not preseed.has(src):
+		if dst_level == level and LoomWorldGrid.is_coarser(src_level, level) and not preseed.has(src):
 			preseed.append(src)
-		if src_level == level and FlowWorldGrid.is_coarser(level, dst_level) and not capture.has(src):
+		if src_level == level and LoomWorldGrid.is_coarser(level, dst_level) and not capture.has(src):
 			capture.append(src)
 	plan = { "run": run, "preseed": preseed, "capture": capture }
 	_level_plans[level] = plan
@@ -289,7 +289,7 @@ func _compute_levels() -> void:
 	for desc in nodes:
 		var r := _UNBOUNDED_RANK
 		if desc.template == "grid_size":
-			r = FlowWorldGrid.snap_grid_size(float(desc.saved_settings.get("cell_size", 64.0)))
+			r = LoomWorldGrid.snap_grid_size(float(desc.saved_settings.get("cell_size", 64.0)))
 		rank[desc.name] = r
 		if desc.template == "set_variable" or desc.template == "get_variable":
 			var variable_name := String(desc.saved_settings.get("variable_name", "")).strip_edges()
@@ -331,10 +331,10 @@ func _compute_levels() -> void:
 
 ## Records the connection lists and execution order computed on one run's
 ## elements (`descs` and `elements` side by side, `ordered_nodes` in execution
-## order). Called by FlowExecutor for a run whose settings match the saved ones.
+## order). Called by LoomExecutor for a run whose settings match the saved ones.
 func store_order(descs : Array, elements : Array, ordered_nodes : Array) -> void:
 	for i in range(elements.size()):
-		var element : FlowNodeBase = elements[i]
+		var element : LoomNodeBase = elements[i]
 		descs[i].deps = element.deps.duplicate()
 		descs[i].dependants = element.dependants.duplicate()
 	execution_order = PackedInt32Array()
@@ -344,9 +344,9 @@ func store_order(descs : Array, elements : Array, ordered_nodes : Array) -> void
 	input_nodes = PackedInt32Array()
 	output_nodes = PackedInt32Array()
 	for i in range(elements.size()):
-		var element : FlowNodeBase = elements[i]
+		var element : LoomNodeBase = elements[i]
 		var index : int = descs[i].index
-		if FlowNodeIO._is_topo_final_root(element) and not element.settings.disabled:
+		if LoomNodeIO._is_topo_final_root(element) and not element.settings.disabled:
 			finals.append(index)
 		if element.node_template == "input" or element.node_template.begins_with("input_"):
 			input_nodes.append(index)
@@ -355,7 +355,7 @@ func store_order(descs : Array, elements : Array, ordered_nodes : Array) -> void
 	ordered = true
 
 ## Settings values the execution order depends on.
-static func order_signature_of(settings : NodeSettings) -> Array:
+static func order_signature_of(settings : LoomNodeSettings) -> Array:
 	if settings == null:
 		return []
 	var variable_name = settings.get("variable_name") if "variable_name" in settings else null

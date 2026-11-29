@@ -1,5 +1,5 @@
 @tool
-class_name FlowColumnSplitter
+class_name LoomColumnSplitter
 extends ColorRect
 ## A thin vertical handle between two column titles. Dragging it resizes the
 ## control just before it in the parent container.

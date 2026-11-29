@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const BreakTransformSettings = preload("res://addons/pcgodot/nodes/break_transform_attribute_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -17,13 +17,13 @@ func _init():
 		"category" : "Metadata",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var D := FlowData.DataType
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var D := LoomData.DataType
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 	var n : int = in_data.size()
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	if n == 0:
 		set_output( 0, out_data )
 		return

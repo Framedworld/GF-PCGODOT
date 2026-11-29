@@ -1,6 +1,6 @@
 @tool
 class_name ComputeKernelNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 # Settings for the `compute_kernel` node: a pragmatic GPU escape hatch that runs
 # a user-supplied GLSL compute shader over the incoming point streams via

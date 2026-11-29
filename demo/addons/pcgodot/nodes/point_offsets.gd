@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PointOffsetsNodeSettings = preload("res://addons/pcgodot/nodes/point_offsets_settings.gd")
 
@@ -14,11 +14,11 @@ func _init():
 		"category" : "Spatial",
 	}
 
-func _copy_streams(in_data : FlowData.Data, out_count : int, offsets_count : int) -> FlowData.Data:
-	var out_data := FlowData.Data.new()
+func _copy_streams(in_data : LoomData.Data, out_count : int, offsets_count : int) -> LoomData.Data:
+	var out_data := LoomData.Data.new()
 	for stream_name in in_data.streams:
 		var stream = in_data.streams[stream_name]
-		var out_container = FlowData.Data.newContainerOfType(stream.data_type)
+		var out_container = LoomData.Data.newContainerOfType(stream.data_type)
 		out_container.resize(out_count)
 		var src_container = stream.container
 		var src_size : int = src_container.size()
@@ -26,7 +26,7 @@ func _copy_streams(in_data : FlowData.Data, out_count : int, offsets_count : int
 			var dst_idx : int = 0
 			for src_idx : int in range(in_data.size()):
 				# Honor broadcast (size-1) streams instead of indexing out of bounds
-				# (FlowData.bcast_idx, inlined).
+				# (LoomData.bcast_idx, inlined).
 				var value = src_container[src_idx if src_size > 1 else 0]
 				for offset_idx : int in range(offsets_count):
 					out_container[dst_idx] = value
@@ -42,33 +42,33 @@ func _setting_vec(values : Array[Vector3], idx : int, fallback : Vector3) -> Vec
 		return values[idx]
 	return values[values.size() - 1]
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, ctx, "Anchors input")
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, ctx, "Anchors input")
 	if in_data == null:
 		return
 
 	if in_data.size() == 0:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 
 	var transforms := in_data.getTransformsStream()
 	if transforms == null:
 		if is_ownerless_preview(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Anchors must provide position, rotation, and size streams")
 		return
 
 	var offsets_count : int = settings.offsets.size()
 	if offsets_count == 0:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 
 	var out_count : int = in_data.size() * offsets_count
 	var out_data := _copy_streams(in_data, out_count, offsets_count)
-	var out_positions : PackedVector3Array = out_data.cloneStream(FlowData.AttrPosition)
-	var out_rotations : PackedVector3Array = out_data.cloneStream(FlowData.AttrRotation)
-	var out_sizes : PackedVector3Array = out_data.cloneStream(FlowData.AttrSize)
+	var out_positions : PackedVector3Array = out_data.cloneStream(LoomData.AttrPosition)
+	var out_rotations : PackedVector3Array = out_data.cloneStream(LoomData.AttrRotation)
+	var out_sizes : PackedVector3Array = out_data.cloneStream(LoomData.AttrSize)
 
 	var parent_indices := PackedInt32Array()
 	var offset_indices := PackedInt32Array()
@@ -82,7 +82,7 @@ func execute(ctx : FlowData.EvaluationContext):
 
 	# Everything that depends only on the offset index is resolved once, and
 	# the settings are read once (a settings read or _setting_vec call per
-	# output point cost more than the point itself). FlowData.eulerToBasis and
+	# output point cost more than the point itself). LoomData.eulerToBasis and
 	# basisToEuler are inlined (the same engine calls, bit-identical).
 	var scale_offsets : bool = settings.scale_offsets_by_anchor_size
 	var local_space : bool = settings.local_space
@@ -138,10 +138,10 @@ func execute(ctx : FlowData.EvaluationContext):
 			dst_idx += 1
 
 	if parent_indices.size() > 0:
-		out_data.registerStream(settings.parent_index_attribute, parent_indices, FlowData.DataType.Int)
+		out_data.registerStream(settings.parent_index_attribute, parent_indices, LoomData.DataType.Int)
 	if offset_indices.size() > 0:
-		out_data.registerStream(settings.offset_index_attribute, offset_indices, FlowData.DataType.Int)
+		out_data.registerStream(settings.offset_index_attribute, offset_indices, LoomData.DataType.Int)
 	if offset_labels.size() > 0:
-		out_data.registerStream(settings.label_attribute, offset_labels, FlowData.DataType.String)
+		out_data.registerStream(settings.label_attribute, offset_labels, LoomData.DataType.String)
 
 	set_output(0, out_data)

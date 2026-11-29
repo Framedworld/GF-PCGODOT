@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FlowGraphResource" format=3 uid="uid://csx5rbkvpakpb"]
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3 uid="uid://csx5rbkvpakpb"]
 
 [ext_resource type="PackedScene" uid="uid://blfy027ki20vn" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/table_long.gltf.glb" id="1_x7rkb"]
 [ext_resource type="PackedScene" uid="uid://cpaovd4yfflnk" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/table_long_tablecloth.gltf.glb" id="2_dgih6"]

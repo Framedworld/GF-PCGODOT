@@ -1,15 +1,15 @@
 extends RefCounted
 
 ## Runs one node element outside a graph: settings + inputs -> execute -> outputs.
-## Works whether FlowNodeBase is a Node (freed here) or a RefCounted element.
+## Works whether LoomNodeBase is a Node (freed here) or a RefCounted element.
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 static func run(node_script, settings, inputs: Array):
 	var node = node_script.new()
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	node.preExecute(ctx)
 	node.execute(ctx)
 	return node
@@ -39,9 +39,9 @@ static func dispose(node) -> void:
 	if node is Node and is_instance_valid(node):
 		node.free()
 
-static func data(streams: Dictionary) -> FlowData.Data:
+static func data(streams: Dictionary) -> LoomData.Data:
 	# streams: name -> [container, DataType]
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	for stream_name in streams:
 		var spec : Array = streams[stream_name]
 		var err = d.registerStream(stream_name, spec[0], spec[1])

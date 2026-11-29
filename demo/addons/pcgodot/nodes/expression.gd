@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -22,10 +22,10 @@ func _init():
 	}
 	
 var _container
-var _data_type : FlowData.DataType = FlowData.DataType.Invalid
+var _data_type : LoomData.DataType = LoomData.DataType.Invalid
 var _expression : Expression
 var _in_size : int
-var _out_data : FlowData.Data
+var _out_data : LoomData.Data
 	
 func shorten(text: String) -> String:
 	return text.substr(0, 32) + "..." if text.length() > 32 else text
@@ -89,7 +89,7 @@ func _translate_ue_attribute_names( expr : String, names : Array ) -> String:
 		else:
 			# UE selector aliases ($Scale -> size, $BoundsMin -> bounds_min, ...)
 			# when the canonical stream is bound.
-			var alias := FlowData.resolveSelectorAlias( "$" + raw_name )
+			var alias := LoomData.resolveSelectorAlias( "$" + raw_name )
 			if alias != "" and names.has( alias ):
 				resolved = alias
 		out += resolved
@@ -97,29 +97,29 @@ func _translate_ue_attribute_names( expr : String, names : Array ) -> String:
 	out += expr.substr( last )
 	return out
 
-const _NUMERIC_TYPES := [ FlowData.DataType.Bool, FlowData.DataType.Int, FlowData.DataType.Float, FlowData.DataType.Int64, FlowData.DataType.Double ]
+const _NUMERIC_TYPES := [ LoomData.DataType.Bool, LoomData.DataType.Int, LoomData.DataType.Float, LoomData.DataType.Int64, LoomData.DataType.Double ]
 
 ## Result types the base mapping (getFlowDataTypeFromGdScriptType) does not
 ## know: they register with their explicit type (a Vector4 result would
 ## otherwise infer as Quaternion).
 const _EXTRA_RESULT_TYPES := {
-	TYPE_VECTOR2: FlowData.DataType.Vector2,
-	TYPE_VECTOR4: FlowData.DataType.Vector4,
-	TYPE_QUATERNION: FlowData.DataType.Quaternion,
-	TYPE_TRANSFORM3D: FlowData.DataType.Transform,
+	TYPE_VECTOR2: LoomData.DataType.Vector2,
+	TYPE_VECTOR4: LoomData.DataType.Vector4,
+	TYPE_QUATERNION: LoomData.DataType.Quaternion,
+	TYPE_TRANSFORM3D: LoomData.DataType.Transform,
 }
 
-func _result_data_type( result ) -> FlowData.DataType:
+func _result_data_type( result ) -> LoomData.DataType:
 	var flow_data_type = getFlowDataTypeFromGdScriptType( typeof( result ) )
-	if flow_data_type == FlowData.DataType.Invalid:
-		flow_data_type = _EXTRA_RESULT_TYPES.get( typeof( result ), FlowData.DataType.Invalid )
+	if flow_data_type == LoomData.DataType.Invalid:
+		flow_data_type = _EXTRA_RESULT_TYPES.get( typeof( result ), LoomData.DataType.Invalid )
 	return flow_data_type
 
 ## When the output stream already exists as Bool/Int/Float and the result is
 ## numeric too, keep the existing stream's type (the result is converted into
 ## it by writeValue) instead of retyping the stream with a conflict warning.
 ## Any other combination keeps the result's own type.
-func _output_type_for_result( result_type : FlowData.DataType ) -> FlowData.DataType:
+func _output_type_for_result( result_type : LoomData.DataType ) -> LoomData.DataType:
 	if not _NUMERIC_TYPES.has( result_type ):
 		return result_type
 	var existing = _out_data.streams.get( settings.out_name, null )
@@ -133,18 +133,18 @@ func evaluateAndSaveResult( idx : int, values : Array ):
 	if not _expression.has_execute_failed():
 		if _container == null:
 			var flow_data_type = _result_data_type( result )
-			if flow_data_type != FlowData.DataType.Invalid:
+			if flow_data_type != LoomData.DataType.Invalid:
 				var result_type = flow_data_type
 				flow_data_type = _output_type_for_result( flow_data_type )
 				var init_value = result
 				if flow_data_type != result_type:
 					# Coerced numeric: pre-convert the fill value for the typed container.
 					match flow_data_type:
-						FlowData.DataType.Bool: init_value = 1 if bool( result ) else 0
-						FlowData.DataType.Int, FlowData.DataType.Int64: init_value = int( result )
-						FlowData.DataType.Float, FlowData.DataType.Double: init_value = float( result )
+						LoomData.DataType.Bool: init_value = 1 if bool( result ) else 0
+						LoomData.DataType.Int, LoomData.DataType.Int64: init_value = int( result )
+						LoomData.DataType.Float, LoomData.DataType.Double: init_value = float( result )
 				if init_value is Quaternion:
-					init_value = FlowData.quatToVec4( init_value )
+					init_value = LoomData.quatToVec4( init_value )
 				var stream = newStream( _in_size, settings.out_name, init_value, flow_data_type )
 				if settings.trace:
 					print( "Created container of type %d %s" % [ flow_data_type, stream ])
@@ -159,36 +159,36 @@ func evaluateAndSaveResult( idx : int, values : Array ):
 		# container correctly (e.g. Bool -> 0/1 byte). Godot 4.4+ rejects a direct
 		# `byte_array[i] = <bool>` assignment, which a raw `_container[idx] = result`
 		# would attempt for bool-valued expressions.
-		FlowData.Data.writeValue( _container, idx, result, _data_type )
+		LoomData.Data.writeValue( _container, idx, result, _data_type )
 		return true
 	setError( _expression.get_error_text() )	
 	return false
 
 ## typeof() a result must have to be stored with a plain indexed write into
 ## the output container of `data_type`; for these pairs the write gives exactly
-## what FlowData.Data.writeValue stores. -1: always go through writeValue.
-static func _direct_store_type( data_type : FlowData.DataType ) -> int:
+## what LoomData.Data.writeValue stores. -1: always go through writeValue.
+static func _direct_store_type( data_type : LoomData.DataType ) -> int:
 	match data_type:
-		FlowData.DataType.Float, FlowData.DataType.Double:
+		LoomData.DataType.Float, LoomData.DataType.Double:
 			return TYPE_FLOAT
-		FlowData.DataType.Int, FlowData.DataType.Int64:
+		LoomData.DataType.Int, LoomData.DataType.Int64:
 			return TYPE_INT
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return TYPE_BOOL
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			return TYPE_VECTOR3
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			return TYPE_COLOR
-		FlowData.DataType.String:
+		LoomData.DataType.String:
 			return TYPE_STRING
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			return TYPE_VECTOR2
-		FlowData.DataType.Vector4:
+		LoomData.DataType.Vector4:
 			return TYPE_VECTOR4
 	return -1
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 	_out_data = in_data.duplicate()
@@ -200,7 +200,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	
 	_expression = Expression.new()
 	_container = null
-	_data_type = FlowData.DataType.Invalid
+	_data_type = LoomData.DataType.Invalid
 
 	var stream_names : Array = in_data.streams.keys()
 	var containers : Array = in_data.streams.values().map( func( s ): return s.container )
@@ -262,7 +262,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 				values[0] = idx
 				for k in range( containers.size() ):
 					# Broadcast (length-1) streams apply their one value to every point.
-					values[ k0 + k ] = containers[k][ FlowData.bcast_idx( containers[k].size(), idx ) ]
+					values[ k0 + k ] = containers[k][ LoomData.bcast_idx( containers[k].size(), idx ) ]
 				if not evaluateAndSaveResult( idx, values ):
 					break
 	else:
@@ -274,7 +274,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if settings.trace:
 			print( "Registering stream %s with %s" % [ settings.out_name, _container ])
 		var err_msg
-		if FlowData.Data.isExtendedType( _data_type ) or _data_type == FlowData.DataType.Quaternion:
+		if LoomData.Data.isExtendedType( _data_type ) or _data_type == LoomData.DataType.Quaternion:
 			err_msg = _out_data.registerStream( settings.out_name, _container, _data_type )
 		else:
 			err_msg = _out_data.registerStream( settings.out_name, _container )
@@ -287,7 +287,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 ## evaluateAndSaveResult for every point: the first point goes through it (it
 ## creates the typed output container); later points store results of the
 ## container's own type with a plain indexed write and hand anything else to
-## FlowData.Data.writeValue, as evaluateAndSaveResult does. In per-point mode
+## LoomData.Data.writeValue, as evaluateAndSaveResult does. In per-point mode
 ## the bound stream values are copied with unrolled locals for up to four
 ## streams (a nested loop over an untyped Array costs about 150 ns per stream
 ## and point).
@@ -337,13 +337,13 @@ func _evaluate_points( values : Array, containers : Array ) -> void:
 			_:
 				var k := k0
 				for c in containers:
-					values[k] = c[ FlowData.bcast_idx( c.size(), idx ) ]
+					values[k] = c[ LoomData.bcast_idx( c.size(), idx ) ]
 					k += 1
 		if direct_type == -2:
 			if not evaluateAndSaveResult( idx, values ):
 				break
 			direct_type = _direct_store_type( _data_type )
-			as_byte = _data_type == FlowData.DataType.Bool
+			as_byte = _data_type == LoomData.DataType.Bool
 			out = _container
 			continue
 		var result = expression.execute( values )
@@ -356,4 +356,4 @@ func _evaluate_points( values : Array, containers : Array ) -> void:
 			else:
 				out[idx] = result
 		else:
-			FlowData.Data.writeValue( out, idx, result, _data_type )
+			LoomData.Data.writeValue( out, idx, result, _data_type )

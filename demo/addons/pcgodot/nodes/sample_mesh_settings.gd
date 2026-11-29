@@ -1,6 +1,6 @@
 @tool
 class_name SampleMeshNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Sample Mesh")
 

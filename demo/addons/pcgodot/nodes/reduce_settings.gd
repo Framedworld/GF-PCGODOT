@@ -1,6 +1,6 @@
 @tool
 class_name ReduceNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Reduce")
 

@@ -1,5 +1,5 @@
 extends Object
-class_name FlowVariableEval
+class_name LoomVariableEval
 
 ## Fast evaluation for Set/Get Variable relay nodes.
 ## These nodes only read/write ctx.variables; they do not need full bulk iteration or debug summaries.
@@ -9,7 +9,7 @@ static func is_relay_template(node_template: String) -> bool:
 	return node_template == "set_variable" or node_template == "get_variable"
 
 
-## `node` is a FlowNodeBase element or a FlowNodeWidget showing one.
+## `node` is a LoomNodeBase element or a LoomNodeWidget showing one.
 static func should_refresh_debug_draw(node) -> bool:
 	if not is_relay_template(node.node_template):
 		return true
@@ -18,7 +18,7 @@ static func should_refresh_debug_draw(node) -> bool:
 	return bool(node.settings.inspect_enabled) or bool(node.settings.debug_enabled)
 
 
-## `node` is a FlowNodeBase element or a FlowNodeWidget showing one.
+## `node` is a LoomNodeBase element or a LoomNodeWidget showing one.
 static func variable_name_from_node(node) -> String:
 	if node.settings == null or not ("variable_name" in node.settings):
 		return ""
@@ -26,8 +26,8 @@ static func variable_name_from_node(node) -> String:
 
 
 static func try_fast_execute(
-	node: FlowNodeBase,
-	ctx: FlowData.EvaluationContext,
+	node: LoomNodeBase,
+	ctx: LoomData.EvaluationContext,
 	instances: Dictionary = {}
 ) -> bool:
 	match node.node_template:
@@ -39,14 +39,14 @@ static func try_fast_execute(
 
 
 static func _fast_execute_set(
-	node: FlowNodeBase,
-	ctx: FlowData.EvaluationContext,
+	node: LoomNodeBase,
+	ctx: LoomData.EvaluationContext,
 	instances: Dictionary
 ) -> bool:
 	_wire_inputs_from_deps(node, ctx, instances)
-	var in_data: FlowData.Data = node.get_optional_input(0)
+	var in_data: LoomData.Data = node.get_optional_input(0)
 	if in_data == null:
-		in_data = FlowData.Data.new()
+		in_data = LoomData.Data.new()
 	var variable_name := variable_name_from_node(node)
 	if variable_name.is_empty():
 		node.setError("Variable name can't be empty")
@@ -58,23 +58,23 @@ static func _fast_execute_set(
 	return true
 
 
-static func _fast_execute_get(node: FlowNodeBase, ctx: FlowData.EvaluationContext) -> bool:
+static func _fast_execute_get(node: LoomNodeBase, ctx: LoomData.EvaluationContext) -> bool:
 	var variable_name := variable_name_from_node(node)
 	if variable_name.is_empty():
 		node.setError("No variable selected")
-		node.set_output(0, FlowData.Data.new())
+		node.set_output(0, LoomData.Data.new())
 		return true
 	var data: Variant = ctx.variables.get(variable_name, null)
 	if data == null:
 		node.setError("Variable '%s' is not set" % variable_name)
-		node.set_output(0, FlowData.Data.new())
+		node.set_output(0, LoomData.Data.new())
 		return true
 	node.set_output(0, data)
 	_mirror_variables_to_runtime(ctx)
 	return true
 
 
-static func _mirror_variables_to_runtime(ctx: FlowData.EvaluationContext) -> void:
+static func _mirror_variables_to_runtime(ctx: LoomData.EvaluationContext) -> void:
 	if ctx == null:
 		return
 	if ctx.runtime_params == null:
@@ -83,8 +83,8 @@ static func _mirror_variables_to_runtime(ctx: FlowData.EvaluationContext) -> voi
 
 
 static func _wire_inputs_from_deps(
-	node: FlowNodeBase,
-	ctx: FlowData.EvaluationContext,
+	node: LoomNodeBase,
+	ctx: LoomData.EvaluationContext,
 	instances: Dictionary
 ) -> void:
 	var nodes_by_name: Dictionary = instances if not instances.is_empty() else ctx.gedit_nodes_by_name
@@ -96,7 +96,7 @@ static func _wire_inputs_from_deps(
 	for conn in node.deps:
 		if conn.get("virtual_variable", false):
 			continue
-		var src: FlowNodeBase = nodes_by_name.get(conn.from_node)
+		var src: LoomNodeBase = nodes_by_name.get(conn.from_node)
 		if src == null or src.generated_bulks.is_empty():
 			continue
 		var src_bulk: Array = src.generated_bulks[src.generated_bulks.size() - 1]

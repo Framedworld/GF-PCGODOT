@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const AttributeFilterRangeNodeSettings = preload("res://addons/pcgodot/nodes/attribute_filter_range_settings.gd")
 
@@ -18,24 +18,24 @@ func _stream_value_as_float(stream, index : int) -> Array:
 	var size = stream.container.size()
 	if size <= 0:
 		return [false, 0.0]
-	var read_idx = FlowData.bcast_idx(size, index)
+	var read_idx = LoomData.bcast_idx(size, index)
 	if read_idx < 0 or read_idx >= size:
 		return [false, 0.0]
 
 	match stream.data_type:
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			return [true, float(stream.container[read_idx])]
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			return [true, float(stream.container[read_idx])]
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return [true, 1.0 if stream.container[read_idx] != 0 else 0.0]
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			var v : Vector3 = stream.container[read_idx]
 			return [true, v.length()]
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			var c : Color = stream.container[read_idx]
 			return [true, (c.r + c.g + c.b) / 3.0]
-		FlowData.DataType.String:
+		LoomData.DataType.String:
 			var s = String(stream.container[read_idx]).strip_edges()
 			if s.is_valid_float():
 				return [true, s.to_float()]
@@ -47,8 +47,8 @@ func _passes_range(value : float, range_min : float, range_max : float) -> bool:
 		return false
 	return value <= range_max if settings.inclusive_max else value < range_max
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx)
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx)
 	if in_data == null:
 		return
 
@@ -94,7 +94,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 		var inside := PackedInt32Array()
 		var outside := PackedInt32Array()
 		for i in range(num_points):
-			var read_idx: int = FlowData.bcast_idx(stream_size, i)
+			var read_idx: int = LoomData.bcast_idx(stream_size, i)
 			var val: String = str(stream.container[read_idx])
 			var test_val: String = val if is_case_sensitive else val.to_lower()
 			if allowed.has(test_val):
@@ -109,7 +109,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 	# --- Numeric range mode (original behaviour) ---
 	# Reject non-coercible stream types upfront; per-point failures (e.g. a single
 	# non-parseable String) route that point to Outside instead of aborting the node.
-	if stream.data_type not in [FlowData.DataType.Float, FlowData.DataType.Int, FlowData.DataType.Bool, FlowData.DataType.Vector, FlowData.DataType.Color, FlowData.DataType.String]:
+	if stream.data_type not in [LoomData.DataType.Float, LoomData.DataType.Int, LoomData.DataType.Bool, LoomData.DataType.Vector, LoomData.DataType.Color, LoomData.DataType.String]:
 		setError("Attribute '%s' must be Float/Int/Bool/Vector/Color/String(float-compatible)" % attr_name)
 		return
 
@@ -127,24 +127,24 @@ func execute(_ctx : FlowData.EvaluationContext):
 	var valid := PackedByteArray()
 	var broadcast : bool = stream_size == 1
 	match stream.data_type:
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			var c : PackedFloat32Array = stream.container
 			for i in range(num_points):
 				values[i] = c[0 if broadcast else i]
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			var c : PackedInt32Array = stream.container
 			for i in range(num_points):
 				values[i] = float(c[0 if broadcast else i])
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			var c : PackedByteArray = stream.container
 			for i in range(num_points):
 				values[i] = 1.0 if c[0 if broadcast else i] != 0 else 0.0
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			var c : PackedVector3Array = stream.container
 			for i in range(num_points):
 				var v : Vector3 = c[0 if broadcast else i]
 				values[i] = v.length()
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			var c : PackedColorArray = stream.container
 			for i in range(num_points):
 				var col : Color = c[0 if broadcast else i]

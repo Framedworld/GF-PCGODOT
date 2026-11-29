@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -14,12 +14,12 @@ func _init():
 	}
 
 
-func _is_numeric_stream_type(data_type : FlowData.DataType) -> bool:
-	return data_type == FlowData.DataType.Float \
-		or data_type == FlowData.DataType.Int \
-		or data_type == FlowData.DataType.Bool \
-		or data_type == FlowData.DataType.Int64 \
-		or data_type == FlowData.DataType.Double
+func _is_numeric_stream_type(data_type : LoomData.DataType) -> bool:
+	return data_type == LoomData.DataType.Float \
+		or data_type == LoomData.DataType.Int \
+		or data_type == LoomData.DataType.Bool \
+		or data_type == LoomData.DataType.Int64 \
+		or data_type == LoomData.DataType.Double
 
 
 func _numeric_as_float(value) -> float:
@@ -89,28 +89,28 @@ static func _as_float64(container, data_type : int, count : int) -> PackedFloat6
 	if count <= 0 or container == null or container.size() < count:
 		return out
 	match data_type:
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			if not (container is PackedFloat32Array):
 				return out
 			var c : PackedFloat32Array = container
 			out.resize(count)
 			for i in count:
 				out[i] = c[i]
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			if not (container is PackedInt32Array):
 				return out
 			var c : PackedInt32Array = container
 			out.resize(count)
 			for i in count:
 				out[i] = c[i]
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			if not (container is PackedByteArray):
 				return out
 			var c : PackedByteArray = container
 			out.resize(count)
 			for i in count:
 				out[i] = c[i]
-		FlowData.DataType.Double:
+		LoomData.DataType.Double:
 			if not (container is PackedFloat64Array):
 				return out
 			out = container.slice(0, count)
@@ -166,8 +166,8 @@ static func _split_float64(a : PackedFloat64Array, b : PackedFloat64Array, count
 				outside.append(i)
 
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_dataA : FlowData.Data = require_input(0, ctx, "Input A")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_dataA : LoomData.Data = require_input(0, ctx, "Input A")
 	if in_dataA == null:
 		return
 	if in_dataA.size() == 0:
@@ -177,7 +177,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var sA = in_dataA.findStream( settings.in_nameA )
 	if sA == null:
 		if is_ownerless_preview(ctx):
-			var empty_out = FlowData.Data.new()
+			var empty_out = LoomData.Data.new()
 			set_output( 0, empty_out )
 			set_output( 1, empty_out )
 			return
@@ -208,7 +208,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		else:
 			if requires_two_operands:
 				if is_ownerless_preview(ctx):
-					var empty_out = FlowData.Data.new()
+					var empty_out = LoomData.Data.new()
 					set_output( 0, empty_out )
 					set_output( 1, empty_out )
 					return
@@ -223,7 +223,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			num_elemsB = num_elemsA
 		else:
 			if is_ownerless_preview(ctx):
-				var empty_out = FlowData.Data.new()
+				var empty_out = LoomData.Data.new()
 				set_output( 0, empty_out )
 				set_output( 1, empty_out )
 				return
@@ -251,7 +251,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		else:
 			# Broadcast (length-1) streams apply their one value to every point.
 			for i in num_elems:
-				if _passes_numeric_condition(inA[FlowData.bcast_idx(inA.size(), i)], inB[FlowData.bcast_idx(inB.size(), i)], condition, threshold):
+				if _passes_numeric_condition(inA[LoomData.bcast_idx(inA.size(), i)], inB[LoomData.bcast_idx(inB.size(), i)], condition, threshold):
 					indices_true.append(i)
 				else:
 					indices_false.append(i)
@@ -261,13 +261,13 @@ func execute( ctx : FlowData.EvaluationContext ):
 		match settings.condition:
 			FilterNodeSettings.eCondition.IsNull:
 				for i in num_elems:
-					if !inA[FlowData.bcast_idx(inA.size(), i)]:
+					if !inA[LoomData.bcast_idx(inA.size(), i)]:
 						indices_true.append(i)
 					else:
 						indices_false.append(i)
 	else:
 		if is_ownerless_preview(ctx):
-			var empty_out = FlowData.Data.new()
+			var empty_out = LoomData.Data.new()
 			set_output( 0, empty_out )
 			set_output( 1, empty_out )
 			return

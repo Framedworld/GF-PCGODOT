@@ -1,5 +1,5 @@
 @tool
-class_name FlowSplineBend
+class_name LoomSplineBend
 extends RefCounted
 
 ## Mesh deformation along a Curve3D segment (Unreal's spline mesh component,

@@ -7,7 +7,7 @@
 # same headless dock, every registered template, every bool / enum setting.
 class_name EditorWidgetModesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const EDITOR_SCENE := "res://addons/pcgodot/flow_editor.tscn"
 const WidgetPortChecks = preload("res://tests/editor/support/widget_port_checks.gd")
 
@@ -81,8 +81,8 @@ func after_test() -> void:
 	await get_tree().process_frame
 
 
-func _open_empty_graph() -> FlowGraphResource:
-	var graph := FlowGraphResource.new()
+func _open_empty_graph() -> LoomGraphResource:
+	var graph := LoomGraphResource.new()
 	_editor.clear_graph()
 	_editor.current_resource = graph
 	_editor.resource_owner = null
@@ -100,10 +100,10 @@ func _clear_gdunit_script_errors() -> void:
 
 
 ## Every bool / enum property a node's own settings declare (not the common
-## NodeSettings ones), as [name, values].
-static func mode_properties(settings: NodeSettings) -> Array:
+## LoomNodeSettings ones), as [name, values].
+static func mode_properties(settings: LoomNodeSettings) -> Array:
 	var common := {}
-	for p in NodeSettings.new().get_property_list():
+	for p in LoomNodeSettings.new().get_property_list():
 		common[p.name] = true
 	var out := []
 	for p in settings.get_property_list():
@@ -114,9 +114,9 @@ static func mode_properties(settings: NodeSettings) -> Array:
 		if p.type == TYPE_BOOL:
 			out.append([p.name, [false, true]])
 		elif p.type == TYPE_INT and p.hint == PROPERTY_HINT_ENUM:
-			# FlowData.DataType's Invalid (999) is not a value to pick: nodes
+			# LoomData.DataType's Invalid (999) is not a value to pick: nodes
 			# index DataType.keys() with their data_type (a pre-existing limit).
-			out.append([p.name, enum_values(p.hint_string).filter(func(v): return v != FlowData.DataType.Invalid)])
+			out.append([p.name, enum_values(p.hint_string).filter(func(v): return v != LoomData.DataType.Invalid)])
 	return out
 
 
@@ -133,7 +133,7 @@ static func enum_values(hint_string: String) -> Array:
 	return out
 
 
-static func _input_labels(widget: FlowNodeWidget) -> Array:
+static func _input_labels(widget: LoomNodeWidget) -> Array:
 	var out := []
 	for in_data in widget.getMeta().get("ins", []):
 		out.append(str(in_data.get("label", "")))
@@ -157,7 +157,7 @@ func test_every_template_rebuilds_ports_for_every_mode_setting(timeout := 600000
 	for template in templates:
 		index += 1
 		var widget = _editor.addNodeFromTemplate(template, "m_%d" % index)
-		if not (widget is FlowNodeWidget):
+		if not (widget is LoomNodeWidget):
 			failures.append("%s: no widget" % template)
 			continue
 		widget.show_disconnected_inputs = true
@@ -198,7 +198,7 @@ func test_wp2_wp3_nodes_mode_settings() -> void:
 	for template in LISTED_MODE_SETTINGS:
 		index += 1
 		var widget = _editor.addNodeFromTemplate(template, "w_%d" % index)
-		if not (widget is FlowNodeWidget):
+		if not (widget is LoomNodeWidget):
 			failures.append("%s: not registered" % template)
 			continue
 		for prop_name in LISTED_MODE_SETTINGS[template]:
@@ -243,10 +243,10 @@ func _connections_into(node_name: StringName) -> Dictionary:
 	return out
 
 
-func _toggle(widget: FlowNodeWidget, prop: String, value, through_inspector: bool) -> void:
+func _toggle(widget: LoomNodeWidget, prop: String, value, through_inspector: bool) -> void:
 	widget.settings.set(prop, value)
 	if through_inspector:
-		# What FlowEditor.onNodePropertyChanged does for the inspected node.
+		# What LoomEditor.onNodePropertyChanged does for the inspected node.
 		widget.onPropChanged(prop)
 		widget.refreshFromSettings()
 	widget.settings.emit_changed()
@@ -257,7 +257,7 @@ func _check_link_behaviour(template: String, prop: String, off_value, on_value, 
 	var src_in = _editor.addNodeFromTemplate("grid", "src_in")
 	var src_param = _editor.addNodeFromTemplate("grid", "src_param")
 	var src_extra = _editor.addNodeFromTemplate("grid", "src_extra")
-	var w : FlowNodeWidget = _editor.addNodeFromTemplate(template, "target")
+	var w : LoomNodeWidget = _editor.addNodeFromTemplate(template, "target")
 	w.show_disconnected_inputs = true
 	w.initFromScript()
 	# The first parameter: in the default mode it sits right after the single
@@ -280,7 +280,7 @@ func _check_link_behaviour(template: String, prop: String, off_value, on_value, 
 
 	# Wire the new input, save, reload: every link keeps its index.
 	_editor.connect_nodes(&"src_extra", 0, &"target", 1)
-	FlowNodeIO.saveToResource(_editor)
+	LoomNodeIO.saveToResource(_editor)
 	var saved_links := {}
 	for link in graph.data.links:
 		if link.to_node == &"target":
@@ -288,7 +288,7 @@ func _check_link_behaviour(template: String, prop: String, off_value, on_value, 
 	assert_that(saved_links).is_equal({ 0: "src_in", 1: "src_extra", 2: "src_param" })
 	_editor.clear_graph()
 	_editor.current_resource = graph
-	FlowNodeIO.loadFromResource(_editor)
+	LoomNodeIO.loadFromResource(_editor)
 	w = _editor.gedit_nodes_by_name[&"target"]
 	assert_int(w.getMeta().ins.size()).is_equal(2)
 	conns = _connections_into(&"target")
@@ -328,17 +328,17 @@ func test_projection_links_follow_projection_mode_from_the_inspector() -> void:
 ## sample_points' distribution parameters) are rebuilt with their slot types.
 func test_exposed_parameters_follow_their_mode_setting() -> void:
 	_open_empty_graph()
-	var w : FlowNodeWidget = _editor.addNodeFromTemplate("add_attribute", "attr")
+	var w : LoomNodeWidget = _editor.addNodeFromTemplate("add_attribute", "attr")
 	w.show_disconnected_inputs = true
 	w.initFromScript()
-	for t in [FlowData.DataType.Vector2, FlowData.DataType.Transform, FlowData.DataType.Vector4, FlowData.DataType.Quaternion, FlowData.DataType.Float]:
+	for t in [LoomData.DataType.Vector2, LoomData.DataType.Transform, LoomData.DataType.Vector4, LoomData.DataType.Quaternion, LoomData.DataType.Float]:
 		w.settings.data_type = t
 		w.settings.emit_changed()
 		assert_array(WidgetPortChecks.port_mismatches(w)).is_empty()
-		var expected_param : String = "cte_" + FlowData.DataType.keys()[t].to_lower()
+		var expected_param : String = "cte_" + LoomData.DataType.keys()[t].to_lower()
 		assert_bool(w.args_ports_by_name.has(expected_param)).override_failure_message("no %s port" % expected_param).is_true()
 		assert_int(w.get_slot_type_left(w.args_ports_by_name[expected_param].port)).is_equal(t)
-	var sp : FlowNodeWidget = _editor.addNodeFromTemplate("sample_points", "sp")
+	var sp : LoomNodeWidget = _editor.addNodeFromTemplate("sample_points", "sp")
 	sp.show_disconnected_inputs = true
 	sp.initFromScript()
 	# Default QuasiRandom2D exposes "phase"; UniformGrid exposes the grid

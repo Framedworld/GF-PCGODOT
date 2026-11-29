@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -15,9 +15,9 @@ func _init():
 func getTitle() -> String:
 	return "Substract" if settings.operation == SubstractSettings.eOperation.A_Minus_B else "Intersection"
 
-func execute( _ctx : FlowData.EvaluationContext ):
-	var in_dataA: FlowData.Data = get_input(0)
-	var in_dataB : FlowData.Data = get_input(1)
+func execute( _ctx : LoomData.EvaluationContext ):
+	var in_dataA: LoomData.Data = get_input(0)
+	var in_dataB : LoomData.Data = get_input(1)
 	
 	if in_dataA == null:
 		setError( "Input A not found")
@@ -27,17 +27,17 @@ func execute( _ctx : FlowData.EvaluationContext ):
 		setError( "Input B not found")
 		return
 
-	var tA = FlowAccel.box_index()
-	var posA = in_dataA.getVector3Container( FlowData.AttrPosition )
-	var szA = in_dataA.getVector3Container( FlowData.AttrSize )
+	var tA = LoomAccel.box_index()
+	var posA = in_dataA.getVector3Container( LoomData.AttrPosition )
+	var szA = in_dataA.getVector3Container( LoomData.AttrSize )
 	tA.insert( posA, szA )
 	
-	var posB = in_dataB.getVector3Container( FlowData.AttrPosition )
-	var szB = in_dataB.getVector3Container( FlowData.AttrSize )
+	var posB = in_dataB.getVector3Container( LoomData.AttrPosition )
+	var szB = in_dataB.getVector3Container( LoomData.AttrSize )
 	
 	var inverse_result = settings.operation == SubstractSettings.eOperation.A_Intersection_B
 	var kept : PackedInt32Array = tA.query( posB, szB, inverse_result )
 	
-	var out_data : FlowData.Data = in_dataA.filter( kept )
+	var out_data : LoomData.Data = in_dataA.filter( kept )
 		
 	set_output( 0, out_data )

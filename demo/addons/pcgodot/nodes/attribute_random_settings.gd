@@ -1,6 +1,6 @@
 @tool
 class_name AttributeRandomNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Attribute Random")
 ## The name of the attribute stream to create or write the random values to.

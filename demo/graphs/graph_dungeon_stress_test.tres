@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FlowGraphResource" format=3 uid="uid://dfju7khx788ud"]
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3 uid="uid://dfju7khx788ud"]
 
 [ext_resource type="Resource" uid="uid://xxv8byn3what" path="res://graphs/subgraph_dungeon_select_rooms.tres" id="1_admjt"]
 [ext_resource type="Resource" uid="uid://ck1mnk4ux41ch" path="res://graphs/subgraph_dungeon_floor.tres" id="2_lefd7"]

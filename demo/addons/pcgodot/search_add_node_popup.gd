@@ -1,6 +1,6 @@
 @tool
 extends PopupMenu
-class_name SearchAddNodePopup
+class_name LoomAddNodePopup
 
 signal node_selected(template_name: String)
 signal action_selected(item_id: int)
@@ -35,18 +35,18 @@ const _CATEGORY_MAP := {
 func _ready():
 	id_pressed.connect(_on_id_pressed)
 
-func setup(p_node_types: Dictionary, p_inputs: Array, p_outputs: Array, p_has_selected_nodes: bool, p_req_in: int = FlowData.DataType.Invalid, p_req_out: int = FlowData.DataType.Invalid):
+func setup(p_node_types: Dictionary, p_inputs: Array, p_outputs: Array, p_has_selected_nodes: bool, p_req_in: int = LoomData.DataType.Invalid, p_req_out: int = LoomData.DataType.Invalid):
 	clear()
 	_id_to_item.clear()
 	_clear_submenus()
 
 	var next_node_id = IDM_NODE_BASE
 
-	if p_has_selected_nodes and p_req_in == FlowData.DataType.Invalid and p_req_out == FlowData.DataType.Invalid:
+	if p_has_selected_nodes and p_req_in == LoomData.DataType.Invalid and p_req_out == LoomData.DataType.Invalid:
 		add_item("Collapse Selected to Subgraph", IDM_COLLAPSE_TO_SUBGRAPH)
 		_id_to_item[IDM_COLLAPSE_TO_SUBGRAPH] = {"type": "action", "key": IDM_COLLAPSE_TO_SUBGRAPH}
 
-	if p_req_in == FlowData.DataType.Invalid and p_req_out == FlowData.DataType.Invalid:
+	if p_req_in == LoomData.DataType.Invalid and p_req_out == LoomData.DataType.Invalid:
 		for idx in range(p_inputs.size()):
 			var input_name = p_inputs[idx].name
 			var input_id = IDM_INPUT_BASE + idx
@@ -65,10 +65,10 @@ func setup(p_node_types: Dictionary, p_inputs: Array, p_outputs: Array, p_has_se
 		if not meta.get("auto_register", true):
 			continue
 
-		if p_req_in != FlowData.DataType.Invalid or p_req_out != FlowData.DataType.Invalid:
+		if p_req_in != LoomData.DataType.Invalid or p_req_out != LoomData.DataType.Invalid:
 			var has_compatible_port = false
-			var ports = meta.ins if p_req_in != FlowData.DataType.Invalid else meta.outs
-			var required_type = p_req_in if p_req_in != FlowData.DataType.Invalid else p_req_out
+			var ports = meta.ins if p_req_in != LoomData.DataType.Invalid else meta.outs
+			var required_type = p_req_in if p_req_in != LoomData.DataType.Invalid else p_req_out
 			for port in ports:
 				if port.get("data_type", 0) == required_type:
 					has_compatible_port = true

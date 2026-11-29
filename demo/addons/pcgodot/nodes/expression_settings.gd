@@ -1,6 +1,6 @@
 @tool
 class_name ExpressionNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Expression")
 

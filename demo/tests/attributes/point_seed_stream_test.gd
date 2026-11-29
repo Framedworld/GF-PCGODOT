@@ -1,11 +1,11 @@
 # point_seed_stream_test.gd
-# Pins FlowData.point_seed_stream (WP13-P1) to FlowData.point_seed element by
+# Pins LoomData.point_seed_stream (WP13-P1) to LoomData.point_seed element by
 # element, and the generators that switched to it (grid, surface_sampler) to
 # their original implementations kept verbatim under tests/nodes/support,
 # including the negative-count paths that log resize errors.
 class_name PointSeedStreamTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
 const GridScript = preload("res://addons/pcgodot/nodes/grid.gd")
@@ -21,14 +21,14 @@ func test_stream_matches_point_seed_for_every_position() -> void:
 	for i in range(3000):
 		positions.append(Vector3(rng.randf_range(-1e4, 1e4), rng.randf_range(-10, 10), rng.randf_range(-1e4, 1e4)))
 	for node_seed in [0, 1, -7, 123456789, 0x7fffffff, -0x80000000]:
-		var stream := FlowDataScript.point_seed_stream(positions, node_seed)
+		var stream := LoomDataScript.point_seed_stream(positions, node_seed)
 		assert_int(stream.size()).is_equal(positions.size())
 		var mismatches := 0
 		for i in range(positions.size()):
-			if stream[i] != FlowDataScript.point_seed(positions[i], node_seed):
+			if stream[i] != LoomDataScript.point_seed(positions[i], node_seed):
 				mismatches += 1
 		assert_int(mismatches).is_equal(0)
-	assert_int(FlowDataScript.point_seed_stream(PackedVector3Array(), 5).size()).is_equal(0)
+	assert_int(LoomDataScript.point_seed_stream(PackedVector3Array(), 5).size()).is_equal(0)
 
 static func _grid_settings(x : int, y : int, z : int):
 	var s = GridNodeSettings.new()

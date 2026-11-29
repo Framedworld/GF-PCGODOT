@@ -1,12 +1,12 @@
 # set_variable_test.gd
 class_name SetVariableTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SetVariableNode = preload("res://addons/pcgodot/nodes/set_variable.gd")
 const SetVariableSettings = preload("res://addons/pcgodot/nodes/set_variable_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -15,8 +15,8 @@ func _run(inputs: Array, settings) -> SetVariableNode:
 	node.name = "test_set_variable"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -28,15 +28,15 @@ func _run_with_ctx(inputs: Array, settings) -> Array:
 	node.name = "test_set_variable_ctx"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return [node, ctx]
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -45,13 +45,13 @@ func _output(node) -> FlowData.Data:
 func test_stores_float_data_in_variable() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = "my_floats"
-	var in_data = _make_data("value", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("value", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	var node = SetVariableNode.new()
 	node.name = "test_set_variable"
 	node.settings = s
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -63,7 +63,7 @@ func test_stores_float_data_in_variable() -> void:
 func test_passthrough_output_unchanged() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = "pass_through"
-	var in_data = _make_data("density", PackedFloat32Array([0.1, 0.5, 0.9]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("density", PackedFloat32Array([0.1, 0.5, 0.9]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -72,13 +72,13 @@ func test_passthrough_output_unchanged() -> void:
 func test_stores_vector_data_in_variable() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = "positions"
-	var in_data = _make_data("position", PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), LoomDataScript.DataType.Vector)
 	var node = SetVariableNode.new()
 	node.name = "test_set_variable"
 	node.settings = s
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -93,13 +93,13 @@ func test_stores_vector_data_in_variable() -> void:
 func test_stores_int_data_in_variable() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = "counters"
-	var in_data = _make_data("count", PackedInt32Array([10, 20, 30]), FlowDataScript.DataType.Int)
+	var in_data = _make_data("count", PackedInt32Array([10, 20, 30]), LoomDataScript.DataType.Int)
 	var node = SetVariableNode.new()
 	node.name = "test_set_variable"
 	node.settings = s
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -114,13 +114,13 @@ func test_stores_int_data_in_variable() -> void:
 func test_stores_color_data_in_variable() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = "palette"
-	var in_data = _make_data("color", PackedColorArray([Color.RED, Color.GREEN, Color.BLUE]), FlowDataScript.DataType.Color)
+	var in_data = _make_data("color", PackedColorArray([Color.RED, Color.GREEN, Color.BLUE]), LoomDataScript.DataType.Color)
 	var node = SetVariableNode.new()
 	node.name = "test_set_variable"
 	node.settings = s
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -135,14 +135,14 @@ func test_stores_color_data_in_variable() -> void:
 func test_error_when_variable_name_is_empty() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = ""
-	var in_data = _make_data("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_not_empty()
 
 func test_error_when_variable_name_is_whitespace_only() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = "   "
-	var in_data = _make_data("value", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_not_empty()
 
@@ -153,8 +153,8 @@ func test_no_input_creates_empty_data_and_stores_it() -> void:
 	node.name = "test_set_variable"
 	node.settings = s
 	node.inputs = [null]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -174,16 +174,16 @@ func test_no_input_passthrough_output_is_not_null() -> void:
 func test_multiple_streams_stored_and_passed_through() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = "rich_data"
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
-	in_data.registerStream("density", PackedFloat32Array([0.1, 0.9]), FlowDataScript.DataType.Float)
-	in_data.registerStream("seed", PackedInt32Array([42, 99]), FlowDataScript.DataType.Int)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
+	in_data.registerStream("density", PackedFloat32Array([0.1, 0.9]), LoomDataScript.DataType.Float)
+	in_data.registerStream("seed", PackedInt32Array([42, 99]), LoomDataScript.DataType.Int)
 	var node = SetVariableNode.new()
 	node.name = "test_set_variable"
 	node.settings = s
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -199,14 +199,14 @@ func test_multiple_streams_stored_and_passed_through() -> void:
 func test_overwrites_existing_variable_in_context() -> void:
 	var s = SetVariableSettings.new()
 	s.variable_name = "my_var"
-	var old_data = _make_data("old", PackedFloat32Array([9.9]), FlowDataScript.DataType.Float)
-	var new_data = _make_data("new", PackedFloat32Array([1.1, 2.2]), FlowDataScript.DataType.Float)
+	var old_data = _make_data("old", PackedFloat32Array([9.9]), LoomDataScript.DataType.Float)
+	var new_data = _make_data("new", PackedFloat32Array([1.1, 2.2]), LoomDataScript.DataType.Float)
 	var node = SetVariableNode.new()
 	node.name = "test_set_variable"
 	node.settings = s
 	node.inputs = [new_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	ctx.variables["my_var"] = old_data
 	node.preExecute(ctx)

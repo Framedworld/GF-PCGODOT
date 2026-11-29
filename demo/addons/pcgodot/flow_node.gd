@@ -1,6 +1,6 @@
 @tool
 extends Node3D
-class_name FlowGraphNode3D
+class_name LoomGraphNode3D
 
 # This is the Node3d the user will instantiate in his final 3D scenes to trigger
 # the generation of pcg
@@ -14,16 +14,16 @@ class_name FlowGraphNode3D
 #   regenerate(inputs, extra_params)               cleanup() + generate()
 #   signal generated(outputs), signal cleaned_up, var last_outputs
 #
-# Hierarchical generation (WP5, additive): FlowWorld3D creates one
-# FlowGraphNode3D per generated cell and runs it with
-#   generate_cell(cell, preseeded) -> Dictionary   one FlowWorldCell, synchronous
-#   begin_cell(cell, preseeded, time_sliced) -> FlowCellRun
+# Hierarchical generation (WP5, additive): LoomWorld3D creates one
+# LoomGraphNode3D per generated cell and runs it with
+#   generate_cell(cell, preseeded) -> Dictionary   one LoomWorldCell, synchronous
+#   begin_cell(cell, preseeded, time_sliced) -> LoomCellRun
 # Spawners use the cell component as ctx.owner, so cleanup(), flow_owner
 # ownership and transient_output work per cell exactly as for generate().
 
-const FlowNodeIOClass = preload("res://addons/pcgodot/flow_nodes_io.gd")
+const LoomNodeIOClass = preload("res://addons/pcgodot/flow_nodes_io.gd")
 
-@export var graph : FlowGraphResource :
+@export var graph : LoomGraphResource :
 	set(new_value):
 		_graph = new_value
 		graph_node_changed.emit( self, "graph_resource" )
@@ -31,11 +31,11 @@ const FlowNodeIOClass = preload("res://addons/pcgodot/flow_nodes_io.gd")
 	get:
 		return _graph
 
-var _graph : FlowGraphResource = FlowGraphResource.new()
-signal graph_node_changed( graph_node : FlowGraphNode3D, prop_name : String )
+var _graph : LoomGraphResource = LoomGraphResource.new()
+signal graph_node_changed( graph_node : LoomGraphNode3D, prop_name : String )
 
 ## Emitted after every synchronous or asynchronous generation with the graph
-## outputs (output name -> FlowData.Data).
+## outputs (output name -> LoomData.Data).
 signal generated( outputs : Dictionary )
 ## Emitted by cleanup() once this component's spawned nodes are freed.
 signal cleaned_up
@@ -81,7 +81,7 @@ signal cleaned_up
 @export var frame_budget_ms : float = 4.0
 
 ## Run independent pure nodes on WorkerThreadPool threads during synchronous
-## generate() (FlowExecutor THREADED mode). Nodes that touch the scene, physics,
+## generate() (LoomExecutor THREADED mode). Nodes that touch the scene, physics,
 ## rendering, spawn, or use graph variables stay on the main thread, in order.
 ## Output is identical to the sequential run. Off by default. With
 ## async_generation the top-level graph stays time-sliced (node by node); nested
@@ -93,13 +93,13 @@ signal cleaned_up
 ## that way run one at a time.
 @export var threaded : bool = false
 ## Reuse the outputs of pure nodes whose settings, seed and input content did
-## not change since an earlier run (FlowOutputCache, shared process-wide,
+## not change since an earlier run (LoomOutputCache, shared process-wide,
 ## bounded, LRU). Output is identical to running them. Off by default. Call
-## FlowOutputCache.clear() after editing a resource a node setting references
+## LoomOutputCache.clear() after editing a resource a node setting references
 ## in place (a Curve, a Mesh).
 @export var output_cache : bool = false
 
-## Outputs of the most recent generation (output name -> FlowData.Data).
+## Outputs of the most recent generation (output name -> LoomData.Data).
 var last_outputs : Dictionary = {}
 
 ## Node errors raised during the most recent generation, nested subgraph and
@@ -114,11 +114,11 @@ var _async_eval = null
 # True while a synchronous generate() is running.
 var _generating_sync : bool = false
 
-## The FlowWorldCell of the most recent generate_cell()/begin_cell() (null for
+## The LoomWorldCell of the most recent generate_cell()/begin_cell() (null for
 ## a component that never generated a cell).
-var last_cell : FlowWorldCell = null
+var last_cell : LoomWorldCell = null
 # Cell run in flight (begin_cell), null otherwise.
-var _cell_run : FlowCellRun = null
+var _cell_run : LoomCellRun = null
 
 ## Nodes visited by the last cleanup() (tests and benchmarks).
 var last_cleanup_visits : int = 0
@@ -167,7 +167,7 @@ func refreshInputs():
 
 			else:
 				var curr_val = args[ param_name ]
-				if not FlowNodeBase.valueMatchesFlowDataType( curr_val, in_param.data_type ):
+				if not LoomNodeBase.valueMatchesFlowDataType( curr_val, in_param.data_type ):
 					print( "  found but wrong type. Assigning default value %s" % [ curr_val ] )
 					changed = true
 					args[ param_name ] = in_param.get_default_value()
@@ -207,7 +207,7 @@ func _ready():
 ## Unlike generate(), an explicit execute() without a graph warns.
 func execute() -> void:
 	if not graph:
-		push_warning("FlowGraphNode3D: no graph resource assigned")
+		push_warning("LoomGraphNode3D: no graph resource assigned")
 		return
 	if async_generation:
 		generate_async()
@@ -218,13 +218,13 @@ func _merged_inputs( inputs : Dictionary ) -> Dictionary:
 	var base : Dictionary = args if args != null else {}
 	return base.merged( inputs, true ) if inputs else base.duplicate()
 
-func _make_context( extra_params : Dictionary ) -> FlowData.EvaluationContext:
+func _make_context( extra_params : Dictionary ) -> LoomData.EvaluationContext:
 	var base : Dictionary = params if params != null else {}
 	var merged_params : Dictionary = base.merged( extra_params, true ) if extra_params else base
-	return FlowNodeIOClass.make_context( self, seed, merged_params )
+	return LoomNodeIOClass.make_context( self, seed, merged_params )
 
 ## Evaluate the graph synchronously and return its outputs (output name ->
-## FlowData.Data). `inputs` are merged over `args` (graph input values);
+## LoomData.Data). `inputs` are merged over `args` (graph input values);
 ## `extra_params` over `params` (runtime parameters). Stores last_outputs and
 ## emits `generated`. Does not clean up earlier output; see regenerate().
 func generate( inputs : Dictionary = {}, extra_params : Dictionary = {} ) -> Dictionary:
@@ -239,7 +239,7 @@ func generate( inputs : Dictionary = {}, extra_params : Dictionary = {} ) -> Dic
 	_generating_sync = true
 	# Root evaluation starts the recursion guard at depth 0; nested
 	# subgraph/loop nodes call evaluate_graph with depth + 1.
-	var result : Dictionary = FlowNodeIOClass.evaluate_collecting_errors( graph, _merged_inputs( inputs ), ctx )
+	var result : Dictionary = LoomNodeIOClass.evaluate_collecting_errors( graph, _merged_inputs( inputs ), ctx )
 	var outputs : Dictionary = result.outputs
 	_generating_sync = false
 	_on_generation_finished( outputs, result.errors )
@@ -257,12 +257,12 @@ func generate_async( inputs : Dictionary = {}, extra_params : Dictionary = {} ) 
 	_cancel_cell_run()
 	var ctx := _make_context( extra_params )
 	var input_map := _merged_inputs( inputs )
-	_async_errors = FlowNodeIOClass.start_error_log( ctx )
-	_async_eval = FlowNodeIOClass.begin_evaluation( graph, input_map, ctx, {}, 0 )
+	_async_errors = LoomNodeIOClass.start_error_log( ctx )
+	_async_eval = LoomNodeIOClass.begin_evaluation( graph, input_map, ctx, {}, 0 )
 	# begin_evaluation returns null only on the recursion guard (depth 0 here),
 	# but stay defensive: fall back to synchronous so generation still happens.
 	if _async_eval == null:
-		var result : Dictionary = FlowNodeIOClass.evaluate_collecting_errors( graph, input_map, ctx )
+		var result : Dictionary = LoomNodeIOClass.evaluate_collecting_errors( graph, input_map, ctx )
 		_on_generation_finished( result.outputs, result.errors )
 		return
 	set_process(true)
@@ -270,43 +270,43 @@ func generate_async( inputs : Dictionary = {}, extra_params : Dictionary = {} ) 
 ## Evaluates one cell of hierarchical generation synchronously and returns its
 ## outputs. Only the nodes of the cell's level run (cell.run_nodes); nodes of
 ## coarser levels whose outputs they consume are taken from `preseeded` (node
-## name -> generated bulks, Array of Array of FlowData.Data) and not run. The
+## name -> generated bulks, Array of Array of LoomData.Data) and not run. The
 ## context carries the cell bounds, grid size, coordinate and hierarchy level
 ## (EvaluationContext.bounds / has_bounds / grid_size / cell_coord /
 ## hierarchy_level) and the graph variables of the coarser cells. Runs threaded
-## when `threaded` is set and through FlowOutputCache when `output_cache` is
+## when `threaded` is set and through LoomOutputCache when `output_cache` is
 ## set, exactly like generate(). Stores last_outputs, last_errors and last_cell
 ## and emits `generated`. Does not clean up earlier output.
-func generate_cell( cell : FlowWorldCell, preseeded : Dictionary = {} ) -> Dictionary:
+func generate_cell( cell : LoomWorldCell, preseeded : Dictionary = {} ) -> Dictionary:
 	var run := begin_cell( cell, preseeded, false )
 	if run == null:
 		return {}
 	return run.run()
 
-## Starts a cell evaluation and returns its FlowCellRun without running any
+## Starts a cell evaluation and returns its LoomCellRun without running any
 ## node. With `time_sliced` the caller drives it with run.step(budget_ms) (one
 ## element per step(0)); otherwise run.run() executes it (threaded when
 ## `threaded` is set). A cell run in flight on this component is cancelled
 ## first. Returns null without a graph.
-func begin_cell( cell : FlowWorldCell, preseeded : Dictionary = {}, time_sliced : bool = false ) -> FlowCellRun:
+func begin_cell( cell : LoomWorldCell, preseeded : Dictionary = {}, time_sliced : bool = false ) -> LoomCellRun:
 	if not graph or cell == null:
 		return null
 	_finish_async_now( false )
 	_cancel_cell_run()
 	var ctx := _make_context( {} )
 	cell.apply_to_context( ctx )
-	var error_log := FlowNodeIOClass.start_error_log( ctx )
-	var executor := FlowExecutor.new()
+	var error_log := LoomNodeIOClass.start_error_log( ctx )
+	var executor := LoomExecutor.new()
 	if time_sliced:
-		executor.mode = FlowExecutor.Mode.TIME_SLICED
-	elif ctx.get_meta( FlowExecutor.THREADED_META, false ):
-		executor.mode = FlowExecutor.Mode.THREADED
+		executor.mode = LoomExecutor.Mode.TIME_SLICED
+	elif ctx.get_meta( LoomExecutor.THREADED_META, false ):
+		executor.mode = LoomExecutor.Mode.THREADED
 	executor.node_filter = cell.node_filter()
 	executor.preseeded = preseeded
 	executor.capture_nodes = cell.capture_nodes
 	last_cell = cell
 	var started := executor.begin( graph, _merged_inputs( {} ), ctx, {}, 0 )
-	var run := FlowCellRun.new( self, cell, executor if started else null, ctx, error_log )
+	var run := LoomCellRun.new( self, cell, executor if started else null, ctx, error_log )
 	_cell_run = run
 	return run
 
@@ -319,8 +319,8 @@ func _cancel_cell_run() -> void:
 		_cell_run.cancel()
 	_cell_run = null
 
-# FlowCellRun callback: a finished run publishes like generate() does.
-func _on_cell_run_finished( run : FlowCellRun, completed : bool ) -> void:
+# LoomCellRun callback: a finished run publishes like generate() does.
+func _on_cell_run_finished( run : LoomCellRun, completed : bool ) -> void:
 	if run == _cell_run:
 		_cell_run = null
 	if completed:
@@ -363,7 +363,7 @@ func cleanup() -> void:
 	cleaned_up.emit()
 
 ## Records spawned content of this component (called by
-## FlowNodeBase.tagFlowContent), so cleanup() can find content spawned outside
+## LoomNodeBase.tagFlowContent), so cleanup() can find content spawned outside
 ## this node's subtree through its parent. Released by cleanup().
 func note_spawned_content( node : Node ) -> void:
 	if node == null:
@@ -460,7 +460,7 @@ func _collect_owned( node : Node, my_id : int, own_subtree : bool, doomed : Arra
 			var mine := false
 			if meta is Dictionary:
 				var comp := int( meta.get( "component", 0 ) )
-				mine = comp == my_id or ( own_subtree and FlowNodeBase.isStaleFlowComponent( comp, child, self ) )
+				mine = comp == my_id or ( own_subtree and LoomNodeBase.isStaleFlowComponent( comp, child, self ) )
 			else:
 				mine = own_subtree
 			if mine:

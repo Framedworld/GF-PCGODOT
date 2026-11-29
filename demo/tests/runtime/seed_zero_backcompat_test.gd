@@ -9,11 +9,11 @@
 # uses only the legacy calling convention (hand-built EvaluationContext fed to
 # the evaluator), which exists on both sides of the change. Compare mode then
 # checks the legacy path (every node's bulks, the outputs and the generated
-# scene content), FlowNodeIO.evaluate() and FlowGraphNode3D.generate()
+# scene content), LoomNodeIO.evaluate() and LoomGraphNode3D.generate()
 # (outputs and generated scene content) against the same hashes.
 #
 # Two sets are covered:
-#   - every FlowGraphResource under res://graphs, res://demos and the project
+#   - every LoomGraphResource under res://graphs, res://demos and the project
 #     root, evaluated against a bare owner;
 #   - every demo scene under res://demos, instantiated in the tree (so scan,
 #     ray-cast and physics nodes see real scene content) with previously saved
@@ -33,8 +33,8 @@ const BASELINE_PATH := "res://tests/runtime/seed_zero_baseline.json"
 const FLOW_NODES_IO_PATH := "res://addons/pcgodot/flow_nodes_io.gd"
 
 const MODE_LEGACY := "legacy evaluate_graph"
-const MODE_EVALUATE := "FlowNodeIO.evaluate"
-const MODE_GENERATE := "FlowGraphNode3D.generate"
+const MODE_EVALUATE := "LoomNodeIO.evaluate"
+const MODE_GENERATE := "LoomGraphNode3D.generate"
 
 
 func _available_modes() -> Array:
@@ -43,7 +43,7 @@ func _available_modes() -> Array:
 		if method.name == "evaluate":
 			modes.append(MODE_EVALUATE)
 			break
-	var probe := FlowGraphNode3D.new()
+	var probe := LoomGraphNode3D.new()
 	if probe.has_method("generate"):
 		modes.append(MODE_GENERATE)
 	probe.free()
@@ -53,11 +53,11 @@ func _available_modes() -> Array:
 # Evaluate `graph` for `flow_node` through one of the three entry points.
 # Returns { "outputs": Dictionary, "nodes": String }; "nodes" (the hash of every
 # node's generated bulks) is only observable on the legacy path.
-func _run(mode : String, flow_node : FlowGraphNode3D, graph : FlowGraphResource, args : Dictionary) -> Dictionary:
+func _run(mode : String, flow_node : LoomGraphNode3D, graph : LoomGraphResource, args : Dictionary) -> Dictionary:
 	match mode:
 		MODE_LEGACY:
 			# The pre-runtime-API convention every game used.
-			var ctx = FlowData.EvaluationContext.new()
+			var ctx = LoomData.EvaluationContext.new()
 			ctx.owner = flow_node
 			ctx.eval_id = 0
 			ctx.gedit_nodes_by_name = {}
@@ -76,8 +76,8 @@ func _run(mode : String, flow_node : FlowGraphNode3D, graph : FlowGraphResource,
 
 
 # Returns { "result": "<outputs>:<generated>", "nodes": "<per-node hash>" }.
-func _hash_graph_resource(mode : String, graph : FlowGraphResource) -> Dictionary:
-	var owner_node := FlowGraphNode3D.new()
+func _hash_graph_resource(mode : String, graph : LoomGraphResource) -> Dictionary:
+	var owner_node := LoomGraphNode3D.new()
 	owner_node.graph = null
 	add_child(owner_node)
 	var run := _run(mode, owner_node, graph, {})

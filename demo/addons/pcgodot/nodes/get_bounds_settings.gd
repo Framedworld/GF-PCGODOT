@@ -1,5 +1,5 @@
 @tool
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Get Bounds")
 

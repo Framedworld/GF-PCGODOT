@@ -1,5 +1,5 @@
 @tool
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Get Surface Data")
 
@@ -70,7 +70,7 @@ enum eOutputMode {
 @export var terrain_layer_names : PackedStringArray
 ## Terrain and HeightmapImage sources: extra paint layers read from splat image
 ## channels covering the terrain footprint.
-@export var terrain_splat_layers : Array[FlowTerrainSplatLayer] = []
+@export var terrain_splat_layers : Array[LoomTerrainSplatLayer] = []
 
 func _init():
 	super._init()

@@ -1,10 +1,10 @@
 @tool
-class_name FlowNodeWidget
+class_name LoomNodeWidget
 extends GraphNode
 
 ## Editor widget of one flow graph node (the UPCGNode editor side).
 ##
-## Owns one runtime element (`element`, a FlowNodeBase) and hosts all of the
+## Owns one runtime element (`element`, a LoomNodeBase) and hosts all of the
 ## node's UI: port rows, theming, tooltips, debug draw, error text, the
 ## execution-time badge, slot types and colours. The members the graph editor
 ## has always used on nodes (settings, node_template, deps, dependants, dirty,
@@ -19,18 +19,18 @@ extends GraphNode
 
 
 ## The runtime element shown by this widget.
-var element : FlowNodeBase:
+var element : LoomNodeBase:
 	set(new_value):
 		_bind_element(new_value)
 	get:
 		return _element
 
-var _element : FlowNodeBase = null
+var _element : LoomNodeBase = null
 # Settings resource whose `changed` signal is connected to this widget.
-var _watched_settings : NodeSettings = null
+var _watched_settings : LoomNodeSettings = null
 
 # Render
-var draw_debug : NodeDrawDebug
+var draw_debug : LoomNodeDebugDraw
 var ui_scale = 1.0
 var marker_radius : float = 9
 
@@ -50,7 +50,7 @@ var _built_num_outs : int = -1
 
 # --- Delegated element state ------------------------------------------------------
 
-var settings : NodeSettings:
+var settings : LoomNodeSettings:
 	get: return _element.settings if _element else null
 	set(v):
 		if _element:
@@ -254,7 +254,7 @@ func _init():
 	if not renamed.is_connected( _sync_element_name ):
 		renamed.connect( _sync_element_name )
 
-func _bind_element( new_element : FlowNodeBase ) -> void:
+func _bind_element( new_element : LoomNodeBase ) -> void:
 	if _element == new_element:
 		return
 	if _element != null:
@@ -273,7 +273,7 @@ func _bind_element( new_element : FlowNodeBase ) -> void:
 	_element.settings_replaced.connect( _on_element_settings_replaced )
 	_watch_settings( _element.settings )
 
-func _disconnect_element_signals( e : FlowNodeBase ) -> void:
+func _disconnect_element_signals( e : LoomNodeBase ) -> void:
 	if e.error_changed.is_connected( _on_element_error_changed ):
 		e.error_changed.disconnect( _on_element_error_changed )
 	if e.redraw_requested.is_connected( _on_element_redraw_requested ):
@@ -283,7 +283,7 @@ func _disconnect_element_signals( e : FlowNodeBase ) -> void:
 	if e.settings_replaced.is_connected( _on_element_settings_replaced ):
 		e.settings_replaced.disconnect( _on_element_settings_replaced )
 
-func _watch_settings( new_settings : NodeSettings ) -> void:
+func _watch_settings( new_settings : LoomNodeSettings ) -> void:
 	if _watched_settings != null and _watched_settings.changed.is_connected( _on_settings_changed ):
 		_watched_settings.changed.disconnect( _on_settings_changed )
 	_watched_settings = new_settings
@@ -305,9 +305,9 @@ func _notification( what : int ) -> void:
 func rebind_script( script : Script ) -> void:
 	var old := _element
 	var fresh = script.new()
-	var new_element := fresh as FlowNodeBase
+	var new_element := fresh as LoomNodeBase
 	if new_element == null:
-		push_error( "FlowNodeWidget: %s is not a FlowNodeBase script" % script.resource_path )
+		push_error( "LoomNodeWidget: %s is not a LoomNodeBase script" % script.resource_path )
 		return
 	if old != null:
 		new_element.name = old.name
@@ -329,7 +329,7 @@ func _on_element_redraw_requested() -> void:
 func _on_element_refresh_requested() -> void:
 	refresh_ui()
 
-func _on_element_settings_replaced( _old_settings : NodeSettings, new_settings : NodeSettings ) -> void:
+func _on_element_settings_replaced( _old_settings : LoomNodeSettings, new_settings : LoomNodeSettings ) -> void:
 	_watch_settings( new_settings )
 
 func _on_settings_changed():
@@ -397,7 +397,7 @@ func getEditor():
 
 func checkDrawDebug():
 	if not is_instance_valid(draw_debug) or draw_debug.get_parent() != self:
-		draw_debug = NodeDrawDebug.new()
+		draw_debug = LoomNodeDebugDraw.new()
 		draw_debug.node = self
 		add_child(draw_debug)
 		# if the helper gets freed, clear our reference
@@ -417,13 +417,13 @@ func _cache_output_summaries():
 		for port_idx in range(outs.size()):
 			if port_idx >= bulk.size() or bulk[port_idx] == null:
 				continue
-			var out_data = bulk[port_idx] as FlowData.Data
+			var out_data = bulk[port_idx] as LoomData.Data
 			if out_data == null:
 				continue
 			var info := []
 			for sname in out_data.streams.keys():
 				var stream = out_data.streams[sname]
-				var type_str = FlowData.DataType.keys()[stream.data_type] if stream.data_type < FlowData.DataType.size() else "?"
+				var type_str = LoomData.DataType.keys()[stream.data_type] if stream.data_type < LoomData.DataType.size() else "?"
 				info.append({"name": str(sname), "type": type_str, "count": stream.container.size()})
 			while output_summaries.size() <= port_idx:
 				output_summaries.append(null)
@@ -472,10 +472,10 @@ func get_data_summary() -> String:
 	return "%d pts — %s" % [s.points, ", ".join(parts)]
 
 ## "shape <class> (<kind>)" for a Data carrying a spatial shape, else "".
-static func shape_summary( data : FlowData.Data ) -> String:
+static func shape_summary( data : LoomData.Data ) -> String:
 	if data == null or data.shape == null:
 		return ""
-	return "shape %s (%s)" % [ FlowDataTableModel.shape_class_name( data.shape ), FlowDataTableModel.kind_name( data.shape.get_kind() ) ]
+	return "shape %s (%s)" % [ LoomDataTableModel.shape_class_name( data.shape ), LoomDataTableModel.kind_name( data.shape.get_kind() ) ]
 
 func redrawUI():
 	queue_redraw()
@@ -625,9 +625,9 @@ func refresh_ui():
 		for idx in range(outs.size()):
 			var out_data = outs[idx]
 			if out_data:
-				var data_type = out_data.get("data_type", FlowData.DataType.Invalid)
-				if data_type == FlowData.DataType.Invalid:
-					var color = FlowNodeBase.getColorForFlowDataType(settings.data_type)
+				var data_type = out_data.get("data_type", LoomData.DataType.Invalid)
+				if data_type == LoomData.DataType.Invalid:
+					var color = LoomNodeBase.getColorForFlowDataType(settings.data_type)
 					if is_slot_enabled_right(idx):
 						set_slot_color_right(idx, color)
 						set_slot_type_right(idx, settings.data_type)
@@ -647,13 +647,13 @@ func port_signature() -> Array:
 	var meta := getMeta()
 	var ins := []
 	for in_data in meta.get( "ins", [] ):
-		ins.append( [ str( in_data.get( "label", "" ) ), int( in_data.get( "data_type", FlowData.DataType.Invalid ) ), str( in_data.get( "name", "" ) ) ] if in_data is Dictionary else null )
+		ins.append( [ str( in_data.get( "label", "" ) ), int( in_data.get( "data_type", LoomData.DataType.Invalid ) ), str( in_data.get( "name", "" ) ) ] if in_data is Dictionary else null )
 	var outs := []
 	for out_data in meta.get( "outs", [] ):
-		outs.append( [ str( out_data.get( "label", "" ) ), int( out_data.get( "data_type", FlowData.DataType.Invalid ) ) ] if out_data is Dictionary else null )
+		outs.append( [ str( out_data.get( "label", "" ) ), int( out_data.get( "data_type", LoomData.DataType.Invalid ) ) ] if out_data is Dictionary else null )
 	var params := []
 	for param in getExposedParams():
-		params.append( [ str( param.name ), int( param.get( "data_type", FlowData.DataType.Invalid ) ) ] )
+		params.append( [ str( param.name ), int( param.get( "data_type", LoomData.DataType.Invalid ) ) ] )
 	return [ ins, outs, params, show_disconnected_inputs ]
 
 func refreshLocalizedText() -> void:
@@ -669,7 +669,7 @@ func _refresh_connector_labels() -> void:
 	var outs = meta.get("outs", [])
 	var row_index := 0
 	for child in get_children():
-		var row := child as FlowPortRow
+		var row := child as LoomPortRow
 		if row == null:
 			continue
 		if row_index < num_in_ports and not row.port_info.is_empty():
@@ -685,7 +685,7 @@ func _refresh_connector_labels() -> void:
 func _localized_node_text(text: String) -> String:
 	if text.is_empty():
 		return text
-	return FlowI18n.tn(text)
+	return LoomI18n.tn(text)
 
 # --- Drawing -------------------------------------------------------------------------------
 
@@ -812,7 +812,7 @@ func initFromScript():
 
 	var new_args_ports_by_name = {}
 	for idx in range( 0, num_ports ):
-		var ctrl := FlowPortRow.new()
+		var ctrl := LoomPortRow.new()
 		add_child( ctrl )
 		# Figma: PORT_ROW = 26px height
 		ctrl.custom_minimum_size.y = 26
@@ -843,11 +843,11 @@ func initFromScript():
 			set_slot_enabled_left( idx, true )
 
 			# Change color
-			var data_type = in_data.get( "data_type", FlowData.DataType.Invalid )
-			if data_type == FlowData.DataType.Invalid and in_data.has( "type"):
-				data_type = FlowNodeBase.getFlowDataTypeFromGdScriptType( in_data.type )
-			if data_type != FlowData.DataType.Invalid:
-				var color = FlowNodeBase.getColorForFlowDataType( data_type )
+			var data_type = in_data.get( "data_type", LoomData.DataType.Invalid )
+			if data_type == LoomData.DataType.Invalid and in_data.has( "type"):
+				data_type = LoomNodeBase.getFlowDataTypeFromGdScriptType( in_data.type )
+			if data_type != LoomData.DataType.Invalid:
+				var color = LoomNodeBase.getColorForFlowDataType( data_type )
 				set_slot_color_left( idx, color )
 				set_slot_type_left( idx, data_type )
 
@@ -867,13 +867,13 @@ func initFromScript():
 				set_slot_enabled_right( idx, true )
 
 				# Change color
-				var data_type = out_data.get( "data_type", FlowData.DataType.Invalid )
-				if data_type == FlowData.DataType.Invalid and out_data.has( "type"):
-					data_type = FlowNodeBase.getFlowDataTypeFromGdScriptType( out_data.type )
-				if data_type == FlowData.DataType.Invalid and settings and "data_type" in settings and node_template != "add_attribute" and node_template != "attribute_random":
+				var data_type = out_data.get( "data_type", LoomData.DataType.Invalid )
+				if data_type == LoomData.DataType.Invalid and out_data.has( "type"):
+					data_type = LoomNodeBase.getFlowDataTypeFromGdScriptType( out_data.type )
+				if data_type == LoomData.DataType.Invalid and settings and "data_type" in settings and node_template != "add_attribute" and node_template != "attribute_random":
 					data_type = settings.data_type
-				if data_type != FlowData.DataType.Invalid:
-					var color = FlowNodeBase.getColorForFlowDataType( data_type )
+				if data_type != LoomData.DataType.Invalid:
+					var color = LoomNodeBase.getColorForFlowDataType( data_type )
 					set_slot_color_right( idx, color )
 					set_slot_type_right( idx, data_type )
 
@@ -883,7 +883,7 @@ func initFromScript():
 
 	# Add a button to show/hide all props and maybe more options in the future
 	if has_exposed_params:
-		var ctrl := FlowPortOptions.new()
+		var ctrl := LoomPortOptions.new()
 		ctrl.set_expanded( show_disconnected_inputs )
 		ctrl.expanded_changed.connect( nodeOptionsChanged )
 		add_child( ctrl )

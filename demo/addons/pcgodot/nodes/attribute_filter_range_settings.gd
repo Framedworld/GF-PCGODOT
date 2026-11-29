@@ -1,5 +1,5 @@
 @tool
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Attribute Filter Range")
 ## The name of the attribute stream to filter.

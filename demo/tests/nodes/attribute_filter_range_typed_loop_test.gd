@@ -6,14 +6,14 @@
 # non-parseable strings must split exactly as the reference below does.
 class_name AttributeFilterRangeTypedLoopTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/attribute_filter_range.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/attribute_filter_range_settings.gd")
 const DensityNodeScript = preload("res://addons/pcgodot/nodes/density_filter.gd")
 const DensitySettingsScript = preload("res://addons/pcgodot/nodes/density_filter_settings.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
 # --- reference: the per-point implementation before the rewrite ------------------------
 
@@ -21,7 +21,7 @@ static func _ref_value(stream : Dictionary, index : int) -> Array:
 	var size = stream.container.size()
 	if size <= 0:
 		return [false, 0.0]
-	var read_idx = FlowDataScript.bcast_idx(size, index)
+	var read_idx = LoomDataScript.bcast_idx(size, index)
 	match stream.data_type:
 		T.Float, T.Int:
 			return [true, float(stream.container[read_idx])]
@@ -63,8 +63,8 @@ static func _ref_split(stream : Dictionary, n : int, s) -> Array:
 # --- inputs ---------------------------------------------------------------------------
 
 ## Point data with an "id" stream (the original index) and stream "v".
-static func _data(container, data_type : int, n : int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+static func _data(container, data_type : int, n : int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	var ids := PackedInt32Array()
 	ids.resize(n)
 	for i in range(n):
@@ -149,14 +149,14 @@ func test_density_filter_matches_the_reference_and_invert() -> void:
 		s.lower_bound = 0.0
 		s.upper_bound = 5.0
 		s.invert_filter = invert
-		var data := FlowDataScript.Data.new()
+		var data := LoomDataScript.Data.new()
 		var ids := PackedInt32Array()
 		for i in range(n):
 			ids.append(i)
 		data.registerStream("id", ids, T.Int)
-		data.registerStream(FlowDataScript.AttrDensity, f, T.Float)
+		data.registerStream(LoomDataScript.AttrDensity, f, T.Float)
 		var ref_settings = _settings(true, true, false, 0.0, 5.0)
-		var expected := _ref_split(data.streams[FlowDataScript.AttrDensity], n, ref_settings)
+		var expected := _ref_split(data.streams[LoomDataScript.AttrDensity], n, ref_settings)
 		var r := H.exec(DensityNodeScript, s, [data])
 		assert_str(r.err).is_empty()
 		var first : Array = Array(expected[1]) if invert else Array(expected[0])

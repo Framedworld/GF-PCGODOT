@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # GPU execution escape hatch (PARITY_ROADMAP "GPU execution").
 #
@@ -37,7 +37,7 @@ func _init():
 
 # Passes the input through unchanged on output 0 and reports an error. Returns
 # null so callers can `return _fallback(...)`.
-func _fallback( in_data : FlowData.Data, msg : String ):
+func _fallback( in_data : LoomData.Data, msg : String ):
 	if msg:
 		setError( msg )
 	set_output( 0, in_data )
@@ -74,22 +74,22 @@ func _parse_output_binding( entry : String ):
 func _pack_stream( stream, point_count : int, packing : int ):
 	var floats := PackedFloat32Array()
 	match stream.data_type:
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			var src : PackedFloat32Array = stream.container
 			floats.resize( point_count )
 			for i in point_count:
-				floats[i] = src[ FlowData.bcast_idx( src.size(), i ) ]
-		FlowData.DataType.Int:
+				floats[i] = src[ LoomData.bcast_idx( src.size(), i ) ]
+		LoomData.DataType.Int:
 			var srci : PackedInt32Array = stream.container
 			floats.resize( point_count )
 			for i in point_count:
-				floats[i] = float( srci[ FlowData.bcast_idx( srci.size(), i ) ] )
-		FlowData.DataType.Vector:
+				floats[i] = float( srci[ LoomData.bcast_idx( srci.size(), i ) ] )
+		LoomData.DataType.Vector:
 			var srcv : PackedVector3Array = stream.container
 			if packing == ComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED:
 				floats.resize( point_count * 4 )
 				for i in point_count:
-					var v : Vector3 = srcv[ FlowData.bcast_idx( srcv.size(), i ) ]
+					var v : Vector3 = srcv[ LoomData.bcast_idx( srcv.size(), i ) ]
 					floats[i * 4 + 0] = v.x
 					floats[i * 4 + 1] = v.y
 					floats[i * 4 + 2] = v.z
@@ -97,7 +97,7 @@ func _pack_stream( stream, point_count : int, packing : int ):
 			else:
 				floats.resize( point_count * 3 )
 				for i in point_count:
-					var v : Vector3 = srcv[ FlowData.bcast_idx( srcv.size(), i ) ]
+					var v : Vector3 = srcv[ LoomData.bcast_idx( srcv.size(), i ) ]
 					floats[i * 3 + 0] = v.x
 					floats[i * 3 + 1] = v.y
 					floats[i * 3 + 2] = v.z
@@ -156,13 +156,13 @@ static func _free_gpu_resources( rd, res : Dictionary ) -> void:
 # Execute
 # ---------------------------------------------------------------------------
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 
 	# Output is always a duplicate of the input so passthrough is well defined.
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var point_count := in_data.size()
 
 	# Nothing to compute: emit the duplicate untouched.
@@ -230,7 +230,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 # Returns out_data on success, or null after calling _fallback() on failure.
 # Every RID created is recorded in `res` (see _new_gpu_resources) as soon as it
 # exists, so the caller can free it on any exit path.
-func _run_compute( rd, in_data : FlowData.Data, out_data : FlowData.Data,
+func _run_compute( rd, in_data : LoomData.Data, out_data : LoomData.Data,
 		point_count : int, local_size_x : int, packing : int,
 		input_specs : Array, output_specs : Array, res : Dictionary ):
 
@@ -322,7 +322,7 @@ func _run_compute( rd, in_data : FlowData.Data, out_data : FlowData.Data,
 			fc.resize( point_count )
 			for i in point_count:
 				fc[i] = out_floats[i] if i < out_floats.size() else 0.0
-			var err = out_data.registerStream( spec.name, fc, FlowData.DataType.Float )
+			var err = out_data.registerStream( spec.name, fc, LoomData.DataType.Float )
 			if err:
 				return _fallback( out_data, "registerStream('%s') failed: %s" % [ spec.name, err ] )
 		else: # vec3
@@ -335,7 +335,7 @@ func _run_compute( rd, in_data : FlowData.Data, out_data : FlowData.Data,
 				var y : float = out_floats[ base + 1 ] if base + 1 < out_floats.size() else 0.0
 				var z : float = out_floats[ base + 2 ] if base + 2 < out_floats.size() else 0.0
 				vc[i] = Vector3( x, y, z )
-			var err = out_data.registerStream( spec.name, vc, FlowData.DataType.Vector )
+			var err = out_data.registerStream( spec.name, vc, LoomData.DataType.Vector )
 			if err:
 				return _fallback( out_data, "registerStream('%s') failed: %s" % [ spec.name, err ] )
 

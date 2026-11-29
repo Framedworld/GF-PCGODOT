@@ -1,6 +1,6 @@
 @tool
 class_name RemoveAttributeNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Remove Attribute")
 

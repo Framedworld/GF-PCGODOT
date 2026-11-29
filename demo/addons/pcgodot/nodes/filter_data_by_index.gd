@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Filter Data By Index. In DataEntries mode every data entry
 # (bulk) arriving on the input is routed whole to "In Filter" or "Outside
@@ -58,18 +58,18 @@ static func parse_indices( spec : String, count : int ) -> Dictionary:
 	keys.sort()
 	return { "indices": PackedInt32Array( keys ), "error": error }
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var data_mode : bool = settings.mode == FilterDataByIndexNodeSettings.eMode.DataEntries
 	# Index of this data entry on the input pin: one bulk is emitted per execute.
 	var entry_index : int = num_generated_bulks
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		if num_generated_bulks > entry_index:
-			set_output( 1, FlowData.Data.new() )
+			set_output( 1, LoomData.Data.new() )
 		elif data_mode:
 			# Keep the entry indices of the following bulks aligned.
-			set_output( 0, FlowData.Data.new() )
-			set_output( 1, FlowData.Data.new() )
+			set_output( 0, LoomData.Data.new() )
+			set_output( 1, LoomData.Data.new() )
 		return
 
 	var spec : String = String( getSettingValue( ctx, "selected_indices", settings.selected_indices ) )
@@ -84,9 +84,9 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var selected : bool = parsed.indices.has( entry_index )
 		if selected != invert:
 			set_output( 0, in_data )
-			set_output( 1, FlowData.Data.new() )
+			set_output( 1, LoomData.Data.new() )
 		else:
-			set_output( 0, FlowData.Data.new() )
+			set_output( 0, LoomData.Data.new() )
 			set_output( 1, in_data )
 		return
 

@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,14 +12,14 @@ func _init():
 		"tooltip" : "Relax distance between points\nPoints push apart while closer than their combined size radius plus the padding.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx )
 	if in_data == null:
 		return
-	var out_data : FlowData.Data = in_data.duplicate()
-	var cloned = out_data.cloneStream( FlowData.AttrPosition )
+	var out_data : LoomData.Data = in_data.duplicate()
+	var cloned = out_data.cloneStream( LoomData.AttrPosition )
 	if cloned == null:
-		setError( "Input must provide a %s stream" % FlowData.AttrPosition )
+		setError( "Input must provide a %s stream" % LoomData.AttrPosition )
 		return
 	var spos : PackedVector3Array = cloned
 	var strength : float = getSettingValue( ctx, "strength" )
@@ -27,9 +27,9 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var padding : float = getSettingValue( ctx, "padding" )
 	#print( "Iterating %d" % [num_iterations])
 
-	var tA = FlowAccel.box_index()
+	var tA = LoomAccel.box_index()
 	var num_points = spos.size()
-	var szA = in_data.getVector3Container( FlowData.AttrSize )
+	var szA = in_data.getVector3Container( LoomData.AttrSize )
 	if szA.size() != num_points:
 		# Missing/mismatched size stream — fall back to unit-sized points.
 		szA = PackedVector3Array()

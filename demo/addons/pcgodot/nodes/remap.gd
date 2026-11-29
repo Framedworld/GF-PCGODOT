@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -11,8 +11,8 @@ func _init():
 		"tooltip" : "Remaps the input values using a curve\nValues outside the curve's domain (0..1 by default) are clamped.\nSet Out Name to '@in_name' to overwrite the source attribute in place.",
 	}
 
-func execute( _ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, _ctx)
+func execute( _ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, _ctx)
 	if in_data == null:
 		return
 
@@ -22,7 +22,7 @@ func execute( _ctx : FlowData.EvaluationContext ):
 		return
 		
 	# Confirm it has the correct type (float)
-	if sA.data_type != FlowData.DataType.Float:
+	if sA.data_type != LoomData.DataType.Float:
 		setError( "Input stream %s should have data type float" % [settings.in_name])
 		return
 		
@@ -30,7 +30,7 @@ func execute( _ctx : FlowData.EvaluationContext ):
 	if out_name == "@in_name":
 		out_name = sA.name
 		
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var in_container = sA.container
 		
 	var c : Curve = settings.remap_curve
@@ -42,7 +42,7 @@ func execute( _ctx : FlowData.EvaluationContext ):
 	var out_container = PackedFloat32Array()
 	out_container.resize( in_size )
 	for idx in in_size:
-		out_container[idx] = c.sample( in_container[FlowData.bcast_idx(stream_size, idx)] )
+		out_container[idx] = c.sample( in_container[LoomData.bcast_idx(stream_size, idx)] )
 	out_data.registerStream( out_name, out_container )
 	
 	set_output( 0, out_data )

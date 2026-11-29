@@ -4,7 +4,7 @@
 # tests/spatial/spatial_legacy_paths_test.gd to prove the
 # current node produces byte-identical output for point inputs and default
 # settings. Never edit; never register as a template.
-extends FlowNodeBase
+extends LoomNodeBase
 
 const SurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
@@ -19,12 +19,12 @@ func _init():
 		"tooltip" : "Samples points randomly inside the bounds of the input points,\nor across the world-space AABBs of a 'node' mesh stream (Get Landscape Data idiom).",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 	if in_data.size() == 0:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 		
 	# Sampling regions: either point transforms (position/rotation/size), or —
@@ -53,7 +53,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			var gt : Transform3D = mi.global_transform
 			centers.append(gt * aabb.get_center())
 			sizes.append(aabb.size * gt.basis.get_scale())
-			eulers.append(FlowData.basisToEuler(gt.basis.orthonormalized()))
+			eulers.append(LoomData.basisToEuler(gt.basis.orthonormalized()))
 		if centers.is_empty():
 			setError("'node' stream contains no MeshInstance3D with a mesh")
 			return
@@ -65,12 +65,12 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = seed_val
 
-	var out_data := FlowData.Data.new()
+	var out_data := LoomData.Data.new()
 	out_data.addCommonStreams(0)
 
-	var spos := out_data.getVector3Container(FlowData.AttrPosition)
-	var srot := out_data.getVector3Container(FlowData.AttrRotation)
-	var ssize := out_data.getVector3Container(FlowData.AttrSize)
+	var spos := out_data.getVector3Container(LoomData.AttrPosition)
+	var srot := out_data.getVector3Container(LoomData.AttrRotation)
+	var ssize := out_data.getVector3Container(LoomData.AttrSize)
 
 	var total_samples = centers.size() * num_pts
 	spos.resize(total_samples)
@@ -82,7 +82,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var center = centers[i]
 		var size = sizes[i]
 		var rotation = eulers[i]
-		var basis = FlowData.eulerToBasis(rotation)
+		var basis = LoomData.eulerToBasis(rotation)
 		
 		var half_size = size * 0.5
 		
@@ -103,11 +103,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var sdensity := PackedFloat32Array()
 	sdensity.resize(total_samples)
 	sdensity.fill(1.0)
-	out_data.registerStream(FlowData.AttrDensity, sdensity, FlowData.DataType.Float)
+	out_data.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
 	var sseed := PackedInt32Array()
 	sseed.resize(total_samples)
 	for i in range(total_samples):
-		sseed[i] = FlowData.point_seed(spos[i], seed_val)
-	out_data.registerStream(FlowData.AttrSeed, sseed, FlowData.DataType.Int)
+		sseed[i] = LoomData.point_seed(spos[i], seed_val)
+	out_data.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)
 
 	set_output(0, out_data)

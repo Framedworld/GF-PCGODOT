@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -15,7 +15,7 @@ func _init():
 func getTitle() -> String:
 	return MathOpNodeSettings.eOperation.keys()[settings.operation]	
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var time_start_init = Time.get_ticks_usec()	
 	
 	var is_single_arg = settings.isSingleArgument()
@@ -25,13 +25,13 @@ func execute( ctx : FlowData.EvaluationContext ):
 		return
 	
 	# Check A
-	var in_dataA: FlowData.Data = require_input(0, ctx, "Input A")
+	var in_dataA: LoomData.Data = require_input(0, ctx, "Input A")
 	if in_dataA == null:
 		return
 	var sA = in_dataA.findStream( settings.in_nameA )
 	if sA == null:
 		if is_ownerless_preview(ctx):
-			var empty_data = FlowData.Data.new()
+			var empty_data = LoomData.Data.new()
 			set_output(0, empty_data)
 			return
 		setError( "Input A %s not found" % [settings.in_nameA])
@@ -55,7 +55,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		else:
 			if not is_single_arg:
 				if is_ownerless_preview(ctx):
-					var empty_data = FlowData.Data.new()
+					var empty_data = LoomData.Data.new()
 					set_output(0, empty_data)
 					return
 				setError( "Input B %s not found, and can't be interpreted as a constant number" % [settings.in_nameB])
@@ -67,22 +67,22 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# (sB can only be null here for single-argument ops, which ignore B.)
 	if sB != null and not is_single_arg and num_elemsA != num_elemsB:
 		if num_elemsB == 1 and num_elemsA > 0:
-			if sB.data_type == FlowData.DataType.Float:
+			if sB.data_type == LoomData.DataType.Float:
 				sB = newFloatStream( num_elemsA, sA.name + " as float", sB.container[0])
-			elif sB.data_type == FlowData.DataType.Vector:
-				sB = newStream( num_elemsA, sA.name + " as vector3", sB.container[0], FlowData.DataType.Vector )
-			elif sB.data_type == FlowData.DataType.Color:
-				sB = newStream( num_elemsA, sA.name + " as color", sB.container[0], FlowData.DataType.Color )
+			elif sB.data_type == LoomData.DataType.Vector:
+				sB = newStream( num_elemsA, sA.name + " as vector3", sB.container[0], LoomData.DataType.Vector )
+			elif sB.data_type == LoomData.DataType.Color:
+				sB = newStream( num_elemsA, sA.name + " as color", sB.container[0], LoomData.DataType.Color )
 			else:
 				if is_ownerless_preview(ctx):
-					var empty_data = FlowData.Data.new()
+					var empty_data = LoomData.Data.new()
 					set_output(0, empty_data)
 					return
 				setError( "Num elements from A and B do not match (%d vs %d). But In B data type must be a float, Vector3, or Color" % [num_elemsA, num_elemsB])
 				return
 		else:
 			if is_ownerless_preview(ctx):
-				var empty_data = FlowData.Data.new()
+				var empty_data = LoomData.Data.new()
 				set_output(0, empty_data)
 				return
 			setError( "Num elements from A and B do not match (%d vs %d)" % [num_elemsA, num_elemsB])
@@ -90,16 +90,16 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var num_elems := num_elemsA
 	
 	var out_container
-	var out_data : FlowData.Data = in_dataA.duplicate()
+	var out_data : LoomData.Data = in_dataA.duplicate()
 	
 	if settings.trace: print( "Math.init: %f (%d)" % [ Time.get_ticks_usec() - time_start_init, num_elems ] )
 	
-	if sA.data_type == FlowData.DataType.Int and (is_single_arg or sB.data_type == FlowData.DataType.Float):
+	if sA.data_type == LoomData.DataType.Int and (is_single_arg or sB.data_type == LoomData.DataType.Float):
 		sA = newFloatStream( num_elemsA, sA.name + " as float", func( idx : int ) -> float: return sA.container[idx] )
 		
 	if is_single_arg:
 
-		if sA.data_type == FlowData.DataType.Float:
+		if sA.data_type == LoomData.DataType.Float:
 			var inA : PackedFloat32Array = sA.container
 			
 			if settings.operation == MathOpNodeSettings.eOperation.FloorAsInt:
@@ -142,7 +142,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 							outC[i] = sqrt( max( 0.0, inA[i] ) )
 				out_container = outC
 		
-		elif sA.data_type == FlowData.DataType.Vector:
+		elif sA.data_type == LoomData.DataType.Vector:
 			var inA : PackedVector3Array = sA.container
 			var outC := PackedVector3Array()
 			outC.resize( num_elems )
@@ -171,7 +171,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			return
 			
 	else:
-		if sA.data_type == FlowData.DataType.Float and sB.data_type == FlowData.DataType.Float:
+		if sA.data_type == LoomData.DataType.Float and sB.data_type == LoomData.DataType.Float:
 			var time_start = Time.get_ticks_usec()
 
 			var inA : PackedFloat32Array = sA.container
@@ -227,7 +227,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 					setError( "Float vs Float operation %s not supported yet" % MathOpNodeSettings.eOperation.keys()[ settings.operation ]  )
 			if settings.trace: print( "Math.Loop: %f (%d)" % [ Time.get_ticks_usec() - time_start, num_elems ] )
 			
-		elif sA.data_type == FlowData.DataType.Vector && sB.data_type == FlowData.DataType.Vector:
+		elif sA.data_type == LoomData.DataType.Vector && sB.data_type == LoomData.DataType.Vector:
 			var inA : PackedVector3Array = sA.container
 			var inB : PackedVector3Array = sB.container
 			var outC := PackedVector3Array()
@@ -253,7 +253,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 					setError( "Vector3 vs Vector3 operation not supported yet")
 			out_container = outC
 
-		elif sA.data_type == FlowData.DataType.Vector && sB.data_type == FlowData.DataType.Float:
+		elif sA.data_type == LoomData.DataType.Vector && sB.data_type == LoomData.DataType.Float:
 			var inA : PackedVector3Array = sA.container
 			var inB : PackedFloat32Array = sB.container
 			var outC := PackedVector3Array()
@@ -272,7 +272,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 					setError( "Vector3 vs Float operation not supported yet")
 			out_container = outC
 
-		elif sA.data_type == FlowData.DataType.Color && sB.data_type == FlowData.DataType.Color:
+		elif sA.data_type == LoomData.DataType.Color && sB.data_type == LoomData.DataType.Color:
 			var inA : PackedColorArray = sA.container
 			var inB : PackedColorArray = sB.container
 			var outC := PackedColorArray()
@@ -298,7 +298,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 					setError( "Color vs Color operation not supported yet")
 			out_container = outC
 
-		elif sA.data_type == FlowData.DataType.Color && sB.data_type == FlowData.DataType.Float:
+		elif sA.data_type == LoomData.DataType.Color && sB.data_type == LoomData.DataType.Float:
 			var inA : PackedColorArray = sA.container
 			var inB : PackedFloat32Array = sB.container
 			var outC := PackedColorArray()
@@ -323,7 +323,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 					setError( "Color vs Float operation not supported yet")
 			out_container = outC
 
-		elif sA.data_type == FlowData.DataType.Int && sB.data_type == FlowData.DataType.Int:
+		elif sA.data_type == LoomData.DataType.Int && sB.data_type == LoomData.DataType.Int:
 			var inA : PackedInt32Array = sA.container
 			var inB : PackedInt32Array = sB.container
 			var outC := PackedInt32Array()
@@ -362,7 +362,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	
 		else:
 			if is_ownerless_preview(ctx):
-				var empty_data = FlowData.Data.new()
+				var empty_data = LoomData.Data.new()
 				set_output(0, empty_data)
 				return
 			setError( "Input A and B have incompatible/unsupported data types (%s vs %s)" % [sA.data_type, sB.data_type])

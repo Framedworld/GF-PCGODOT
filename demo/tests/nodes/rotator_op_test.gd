@@ -1,18 +1,18 @@
 # rotator_op_test.gd
 class_name RotatorOpTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const RotatorOpNode = preload("res://addons/pcgodot/nodes/rotator_op.gd")
 const RotatorOpSettings = preload("res://addons/pcgodot/nodes/rotator_op_settings.gd")
 
-func _make_euler_data(eulers: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowDataScript.AttrRotation, eulers, FlowDataScript.DataType.Vector)
+func _make_euler_data(eulers: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomDataScript.AttrRotation, eulers, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_quat_data(quats: PackedVector4Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowDataScript.AttrRotationQuat, quats, FlowDataScript.DataType.Quaternion)
+func _make_quat_data(quats: PackedVector4Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomDataScript.AttrRotationQuat, quats, LoomDataScript.DataType.Quaternion)
 	return d
 
 func _run(inputs: Array, settings) -> RotatorOpNode:
@@ -20,15 +20,15 @@ func _run(inputs: Array, settings) -> RotatorOpNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -44,7 +44,7 @@ func test_combine_euler_identity() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowDataScript.AttrRotation)
+	var stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(2)
 
@@ -57,7 +57,7 @@ func test_invert_euler() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowDataScript.AttrRotation)
+	var stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(1)
 
@@ -72,7 +72,7 @@ func test_lerp_euler_half_alpha() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowDataScript.AttrRotation)
+	var stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(1)
 
@@ -87,7 +87,7 @@ func test_rotate_around_axis_y() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowDataScript.AttrRotation)
+	var stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(2)
 
@@ -100,9 +100,9 @@ func test_output_quaternion_representation() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var qstream = out.findStream(FlowDataScript.AttrRotationQuat)
+	var qstream = out.findStream(LoomDataScript.AttrRotationQuat)
 	assert_object(qstream).is_not_null()
-	var euler_stream = out.findStream(FlowDataScript.AttrRotation)
+	var euler_stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(euler_stream).is_null()
 
 func test_input_from_quaternion_stream() -> void:
@@ -115,7 +115,7 @@ func test_input_from_quaternion_stream() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var stream = out.findStream(FlowDataScript.AttrRotation)
+	var stream = out.findStream(LoomDataScript.AttrRotation)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(1)
 
@@ -123,7 +123,7 @@ func test_empty_input_produces_empty_output() -> void:
 	var s = RotatorOpSettings.new()
 	s.operation = RotatorOpSettings.eOperation.Combine
 	s.representation = RotatorOpSettings.eRepresentation.Euler
-	var empty_data = FlowDataScript.Data.new()
+	var empty_data = LoomDataScript.Data.new()
 	var node = _run([empty_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -133,8 +133,8 @@ func test_missing_rotation_stream_sets_error() -> void:
 	var s = RotatorOpSettings.new()
 	s.operation = RotatorOpSettings.eOperation.Combine
 	s.representation = RotatorOpSettings.eRepresentation.Euler
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3.ZERO]), FlowDataScript.DataType.Vector)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 

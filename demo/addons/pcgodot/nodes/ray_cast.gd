@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -15,7 +15,7 @@ func _init():
 					"Filter on the hit attribute (True / 1) to remove the points where the trace failed.\n"
 	}
 
-func _resolve_direction_stream(in_data : FlowData.Data, in_size : int):
+func _resolve_direction_stream(in_data : LoomData.Data, in_size : int):
 	if settings.direction_mode != RayCastNodeSettings.eDirectionMode.FromAttribute:
 		return null
 	var attr_name = settings.direction_attribute.strip_edges()
@@ -24,7 +24,7 @@ func _resolve_direction_stream(in_data : FlowData.Data, in_size : int):
 	var stream = in_data.findStream(attr_name)
 	if stream == null:
 		return null
-	if stream.data_type != FlowData.DataType.Vector:
+	if stream.data_type != LoomData.DataType.Vector:
 		setError("Direction attribute '%s' must be Vector" % attr_name)
 		return null
 	var n = stream.container.size()
@@ -33,7 +33,7 @@ func _resolve_direction_stream(in_data : FlowData.Data, in_size : int):
 		return null
 	return stream.container
 
-func _resolve_distance_stream(in_data : FlowData.Data, in_size : int):
+func _resolve_distance_stream(in_data : LoomData.Data, in_size : int):
 	var attr_name = settings.distance_attribute.strip_edges()
 	if attr_name == "":
 		return null
@@ -41,7 +41,7 @@ func _resolve_distance_stream(in_data : FlowData.Data, in_size : int):
 	if stream == null:
 		setError("Distance attribute '%s' not found" % attr_name)
 		return null
-	if stream.data_type != FlowData.DataType.Float and stream.data_type != FlowData.DataType.Int:
+	if stream.data_type != LoomData.DataType.Float and stream.data_type != LoomData.DataType.Int:
 		setError("Distance attribute '%s' must be Float or Int" % attr_name)
 		return null
 	var n = stream.container.size()
@@ -82,9 +82,9 @@ func _build_exclude_rids(root : Node) -> Array:
 			excludes.append(body.get_rid())
 	return excludes
 
-func execute( _ctx : FlowData.EvaluationContext ):
+func execute( _ctx : LoomData.EvaluationContext ):
 
-	var in_data : FlowData.Data = require_input(0, _ctx)
+	var in_data : LoomData.Data = require_input(0, _ctx)
 	if in_data == null:
 		return
 	if handleMissingOwner(_ctx):
@@ -105,8 +105,8 @@ func execute( _ctx : FlowData.EvaluationContext ):
 	var space_state = world.direct_space_state
 
 	var in_size = in_data.size()
-	var out_data : FlowData.Data = in_data.duplicate()
-	var ipos = in_data.getContainerChecked( settings.from_attribute, FlowData.DataType.Vector )
+	var out_data : LoomData.Data = in_data.duplicate()
+	var ipos = in_data.getContainerChecked( settings.from_attribute, LoomData.DataType.Vector )
 	if not ipos:
 		setError( "Stream %s of type Vector not found in input data" % settings.from_attribute )
 		return
@@ -130,8 +130,8 @@ func execute( _ctx : FlowData.EvaluationContext ):
 	var odistance : PackedFloat32Array
 	var ocollider : Array = []
 	# Assign initial values for the rotation.
-	if in_data.hasStreamOfType( FlowData.AttrRotation, FlowData.DataType.Vector ):
-		var irot = in_data.getContainerChecked( FlowData.AttrRotation, FlowData.DataType.Vector )
+	if in_data.hasStreamOfType( LoomData.AttrRotation, LoomData.DataType.Vector ):
+		var irot = in_data.getContainerChecked( LoomData.AttrRotation, LoomData.DataType.Vector )
 		if irot.size() == 1 and in_size > 1:
 			# Broadcast rotation stream — expand it.
 			orot.resize( in_size )
@@ -165,7 +165,7 @@ func execute( _ctx : FlowData.EvaluationContext ):
 			ohit[i] = 0
 			odistance[i] = 0.0
 			continue
-		query.from = source_container[FlowData.bcast_idx(pos_size, i)]
+		query.from = source_container[LoomData.bcast_idx(pos_size, i)]
 		query.to = query.from + d * ray_dist
 		var result : Dictionary = space_state.intersect_ray(query)
 		if result:
@@ -183,14 +183,14 @@ func execute( _ctx : FlowData.EvaluationContext ):
 	if settings.out_rotation_attribute:
 		for i in in_size:
 			if ohit[i]:
-				orot[i] = FlowData.basisToEuler( FlowData.basisFromNormal( onormal[i] ) ) + Vector3( 90,0,0 )
+				orot[i] = LoomData.basisToEuler( LoomData.basisFromNormal( onormal[i] ) ) + Vector3( 90,0,0 )
 		out_data.registerStream( settings.out_rotation_attribute, orot )
 	if settings.out_normal_attribute:
-		out_data.registerStream(settings.out_normal_attribute, onormal, FlowData.DataType.Vector)
+		out_data.registerStream(settings.out_normal_attribute, onormal, LoomData.DataType.Vector)
 	if settings.out_distance_attribute:
-		out_data.registerStream(settings.out_distance_attribute, odistance, FlowData.DataType.Float)
+		out_data.registerStream(settings.out_distance_attribute, odistance, LoomData.DataType.Float)
 	if settings.out_collider_attribute:
-		out_data.registerStream(settings.out_collider_attribute, ocollider, FlowData.DataType.NodePath)
+		out_data.registerStream(settings.out_collider_attribute, ocollider, LoomData.DataType.NodePath)
 	if settings.out_result_attribute:
 		out_data.registerStream( settings.out_result_attribute, ohit )
 	set_output( 0, out_data )

@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # Subdivide Segment (UE PCG parity: Subdivide Segment / Subdivide Spline).
 #
@@ -14,7 +14,7 @@ func _init():
 	meta_node = {
 		"title" : "Subdivide Segment",
 		"settings" : SubdivideSegmentSettings,
-		"ins" : [{ "label" : "In", "data_type" : FlowData.DataType.NodePath }],
+		"ins" : [{ "label" : "In", "data_type" : LoomData.DataType.NodePath }],
 		"outs" : [{ "label" : "Segments" }],
 		"aliases" : ["Subdivide Segment", "Subdivide Spline"],
 		"category" : "Sampler",
@@ -22,12 +22,12 @@ func _init():
 	}
 
 # A span is { "start": Vector3, "end": Vector3 } in world space.
-func _collect_spans(in_data : FlowData.Data) -> Array:
+func _collect_spans(in_data : LoomData.Data) -> Array:
 	var spans : Array = []
 	var mode : int = settings.input_mode
 	if mode == SubdivideSegmentSettings.eInputMode.SPLINES:
 		var stream = in_data.findStream(settings.spline_stream_attribute)
-		if stream == null or stream.data_type != FlowData.DataType.NodePath:
+		if stream == null or stream.data_type != LoomData.DataType.NodePath:
 			setError("SPLINES mode requires a Path3D node stream named '%s'" % settings.spline_stream_attribute)
 			return []
 		var interval : float = maxf(0.001, settings.bake_interval)
@@ -58,7 +58,7 @@ func _collect_spans(in_data : FlowData.Data) -> Array:
 		if start_stream == null or end_stream == null:
 			setError("SEGMENTS mode requires Vector streams '%s' and '%s'" % [settings.segment_start_attribute, settings.segment_end_attribute])
 			return []
-		if start_stream.data_type != FlowData.DataType.Vector or end_stream.data_type != FlowData.DataType.Vector:
+		if start_stream.data_type != LoomData.DataType.Vector or end_stream.data_type != LoomData.DataType.Vector:
 			setError("Segment start/end attributes must be Vector streams")
 			return []
 		var count : int = mini(start_stream.container.size(), end_stream.container.size())
@@ -134,8 +134,8 @@ func _subdivide_lengths(span_length : float) -> Array:
 					break
 	return out
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 
@@ -179,7 +179,7 @@ func execute(ctx : FlowData.EvaluationContext):
 			var d_end : float = cursor + l
 			var center : Vector3 = a + ndir * (d_start + l * 0.5)
 			positions.append(center)
-			rotations.append(FlowData.basisToEuler(basis))
+			rotations.append(LoomData.basisToEuler(basis))
 			sizes.append(Vector3(settings.cross_section_size.x, settings.cross_section_size.y, l))
 			lengths.append(l)
 			seg_indices.append(seg_idx)
@@ -189,11 +189,11 @@ func execute(ctx : FlowData.EvaluationContext):
 			seg_idx += 1
 
 	var num_points := positions.size()
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(num_points)
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var orot := out.getVector3Container(FlowData.AttrRotation)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var orot := out.getVector3Container(LoomData.AttrRotation)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	# UE parity: unit scale; the sub-segment extent (cross-section + length) goes
 	# to bounds (the `length` attribute below still carries the span). The opt-in
 	# legacy bridge keeps size = extent (old size-as-scale) when requested.
@@ -206,24 +206,24 @@ func execute(ctx : FlowData.EvaluationContext):
 		out.setSymmetricBounds(sizes)
 
 	if settings.out_length_attribute.strip_edges() != "":
-		out.registerStream(settings.out_length_attribute, lengths, FlowData.DataType.Float)
+		out.registerStream(settings.out_length_attribute, lengths, LoomData.DataType.Float)
 	if settings.out_segment_index_attribute.strip_edges() != "":
-		out.registerStream(settings.out_segment_index_attribute, seg_indices, FlowData.DataType.Int)
+		out.registerStream(settings.out_segment_index_attribute, seg_indices, LoomData.DataType.Int)
 	if settings.out_t_start_attribute.strip_edges() != "":
-		out.registerStream(settings.out_t_start_attribute, t_starts, FlowData.DataType.Float)
+		out.registerStream(settings.out_t_start_attribute, t_starts, LoomData.DataType.Float)
 	if settings.out_t_end_attribute.strip_edges() != "":
-		out.registerStream(settings.out_t_end_attribute, t_ends, FlowData.DataType.Float)
+		out.registerStream(settings.out_t_end_attribute, t_ends, LoomData.DataType.Float)
 
 	# Density + per-point seed (sampler convention / UE parity).
 	var node_seed : int = effective_seed()
 	var sdensity := PackedFloat32Array()
 	sdensity.resize(num_points)
 	sdensity.fill(1.0)
-	out.registerStream(FlowData.AttrDensity, sdensity, FlowData.DataType.Float)
+	out.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
 	var sseed := PackedInt32Array()
 	sseed.resize(num_points)
 	for i in range(num_points):
-		sseed[i] = FlowData.point_seed(op[i], node_seed)
-	out.registerStream(FlowData.AttrSeed, sseed, FlowData.DataType.Int)
+		sseed[i] = LoomData.point_seed(op[i], node_seed)
+	out.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)
 
 	set_output(0, out)

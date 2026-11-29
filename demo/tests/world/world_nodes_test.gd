@@ -3,7 +3,7 @@
 # world generation, plus their traits rows.
 class_name WorldNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const BoundsNode = preload("res://addons/pcgodot/nodes/get_execution_bounds.gd")
 const BoundsSettings = preload("res://addons/pcgodot/nodes/get_execution_bounds_settings.gd")
 const CullNode = preload("res://addons/pcgodot/nodes/cull_points_outside_bounds.gd")
@@ -11,8 +11,8 @@ const CullSettings = preload("res://addons/pcgodot/nodes/cull_points_outside_bou
 
 const CELL := AABB(Vector3(0, -5, 0), Vector3(10, 10, 10))
 
-func _cell_ctx(bounds : AABB = CELL) -> FlowData.EvaluationContext:
-	var ctx := FlowNodeIO.make_context()
+func _cell_ctx(bounds : AABB = CELL) -> LoomData.EvaluationContext:
+	var ctx := LoomNodeIO.make_context()
 	ctx.bounds = bounds
 	ctx.has_bounds = true
 	ctx.grid_size = 16.0
@@ -20,7 +20,7 @@ func _cell_ctx(bounds : AABB = CELL) -> FlowData.EvaluationContext:
 	ctx.hierarchy_level = 2
 	return ctx
 
-func _run(node : FlowNodeBase, ctx : FlowData.EvaluationContext, inputs : Array = []) -> FlowData.Data:
+func _run(node : LoomNodeBase, ctx : LoomData.EvaluationContext, inputs : Array = []) -> LoomData.Data:
 	node.preExecute(ctx)
 	node.inputs = inputs
 	node.execute(ctx)
@@ -28,16 +28,16 @@ func _run(node : FlowNodeBase, ctx : FlowData.EvaluationContext, inputs : Array 
 		return null
 	return node.generated_bulks[0][0]
 
-func _bounds_node(mode : int = 0) -> FlowNodeBase:
-	var node : FlowNodeBase = BoundsNode.new()
+func _bounds_node(mode : int = 0) -> LoomNodeBase:
+	var node : LoomNodeBase = BoundsNode.new()
 	node.name = &"bounds"
 	node.node_template = "get_execution_bounds"
 	node.settings = BoundsSettings.new()
 	node.settings.output_mode = mode
 	return node
 
-func _cull_node(use_point_bounds := false, margin := 0.0) -> FlowNodeBase:
-	var node : FlowNodeBase = CullNode.new()
+func _cull_node(use_point_bounds := false, margin := 0.0) -> LoomNodeBase:
+	var node : LoomNodeBase = CullNode.new()
 	node.name = &"cull"
 	node.node_template = "cull_points_outside_bounds"
 	node.settings = CullSettings.new()
@@ -45,19 +45,19 @@ func _cull_node(use_point_bounds := false, margin := 0.0) -> FlowNodeBase:
 	node.settings.margin = margin
 	return node
 
-func _points(positions : Array) -> FlowData.Data:
-	var d := FlowData.Data.new()
+func _points(positions : Array) -> LoomData.Data:
+	var d := LoomData.Data.new()
 	d.addCommonStreams(positions.size())
-	var pos := d.getVector3Container(FlowData.AttrPosition)
+	var pos := d.getVector3Container(LoomData.AttrPosition)
 	for i in range(positions.size()):
 		pos[i] = positions[i]
 	var ids := PackedInt32Array()
 	for i in range(positions.size()):
 		ids.append(i)
-	d.registerStream("id", ids, FlowData.DataType.Int)
+	d.registerStream("id", ids, LoomData.DataType.Int)
 	return d
 
-func _ids(data : FlowData.Data) -> Array:
+func _ids(data : LoomData.Data) -> Array:
 	return Array(data.findStream("id").container)
 
 # --- get_execution_bounds --------------------------------------------------------
@@ -67,7 +67,7 @@ func test_bounds_shape_inside_a_cell() -> void:
 	assert_bool(out.has_shape()).is_true()
 	assert_int(out.size()).is_equal(0)
 	assert_that(out.shape.get_bounds()).is_equal(CELL)
-	assert_int(out.kind).is_equal(FlowData.Kind.Volume)
+	assert_int(out.kind).is_equal(LoomData.Kind.Volume)
 	assert_that(out.get_data_attr("bounds_min")).is_equal(CELL.position)
 	assert_that(out.get_data_attr("bounds_max")).is_equal(CELL.end)
 	assert_float(out.get_data_attr("grid_size")).is_equal(16.0)
@@ -80,8 +80,8 @@ func test_bounds_points_mode() -> void:
 	var out := _run(_bounds_node(1), _cell_ctx())
 	assert_bool(out.has_shape()).is_false()
 	assert_int(out.size()).is_equal(1)
-	assert_that(out.getVector3Container(FlowData.AttrPosition)[0]).is_equal(CELL.get_center())
-	assert_that(out.getVector3Container(FlowData.AttrSize)[0]).is_equal(CELL.size)
+	assert_that(out.getVector3Container(LoomData.AttrPosition)[0]).is_equal(CELL.get_center())
+	assert_that(out.getVector3Container(LoomData.AttrSize)[0]).is_equal(CELL.size)
 	var eb := out.getEffectiveBounds()
 	assert_that(eb.min[0]).is_equal(-CELL.size * 0.5)
 	assert_that(eb.max[0]).is_equal(CELL.size * 0.5)
@@ -90,7 +90,7 @@ func test_bounds_fallback_outside_world_generation() -> void:
 	var node := _bounds_node(0)
 	var fallback := AABB(Vector3(1, 2, 3), Vector3(4, 5, 6))
 	node.settings.fallback_bounds = fallback
-	var out := _run(node, FlowNodeIO.make_context())
+	var out := _run(node, LoomNodeIO.make_context())
 	assert_that(out.shape.get_bounds()).is_equal(fallback)
 	assert_bool(out.get_data_attr("has_bounds")).is_false()
 	assert_float(out.get_data_attr("grid_size")).is_equal(0.0)
@@ -99,15 +99,15 @@ func test_bounds_runs_once_whatever_the_dependency_carries() -> void:
 	var b = preload("res://tests/evaluator/support/test_graph.gd").new()
 	b.node("marker", "grid_size", {"cell_size": 8.0}).node("bounds", "get_execution_bounds").node("out", "output", {"name": "r"})
 	b.link("marker", 0, "bounds", 0).link("bounds", 0, "out", 0)
-	var outputs := FlowNodeIO.evaluate(b.build())
+	var outputs := LoomNodeIO.evaluate(b.build())
 	assert_bool(outputs["r"].has_shape()).is_true()
-	assert_array(FlowNodeIO.last_errors).is_empty()
+	assert_array(LoomNodeIO.last_errors).is_empty()
 
 # --- cull_points_outside_bounds --------------------------------------------------------
 
 func test_cull_is_a_pass_through_outside_world_generation() -> void:
 	var data := _points([Vector3(-50, 0, 0), Vector3(5, 0, 5), Vector3(500, 0, 0)])
-	var out := _run(_cull_node(), FlowNodeIO.make_context(), [data])
+	var out := _run(_cull_node(), LoomNodeIO.make_context(), [data])
 	assert_object(out).is_same(data)
 
 func test_cull_keeps_points_inside_half_open() -> void:
@@ -146,9 +146,9 @@ func test_cull_with_point_bounds_keeps_straddling_points() -> void:
 	assert_array(_ids(_run(_cull_node(true), _cell_ctx(), [wide]))).is_equal([0, 1, 2, 3])
 
 func test_cull_passes_shape_only_data_and_empty_points() -> void:
-	var shaped := FlowData.Data.from_shape(FlowBoxVolume.from_aabb(AABB(Vector3(100, 0, 100), Vector3(1, 1, 1))))
+	var shaped := LoomData.Data.from_shape(LoomBoxVolume.from_aabb(AABB(Vector3(100, 0, 100), Vector3(1, 1, 1))))
 	assert_object(_run(_cull_node(), _cell_ctx(), [shaped])).is_same(shaped)
-	var empty := FlowData.Data.new()
+	var empty := LoomData.Data.new()
 	assert_object(_run(_cull_node(), _cell_ctx(), [empty])).is_same(empty)
 
 func test_cull_reports_a_missing_input() -> void:
@@ -157,6 +157,6 @@ func test_cull_reports_a_missing_input() -> void:
 	assert_str(node.err).contains("not connected")
 
 func test_traits_rows() -> void:
-	assert_array(FlowNodeTraits.TABLE["get_execution_bounds"]).is_equal([false, false])
-	assert_array(FlowNodeTraits.TABLE["cull_points_outside_bounds"]).is_equal([false, false])
-	assert_array(FlowNodeTraits.TABLE["grid_size"]).is_equal([true, false])
+	assert_array(LoomNodeTraits.TABLE["get_execution_bounds"]).is_equal([false, false])
+	assert_array(LoomNodeTraits.TABLE["cull_points_outside_bounds"]).is_equal([false, false])
+	assert_array(LoomNodeTraits.TABLE["grid_size"]).is_equal([true, false])

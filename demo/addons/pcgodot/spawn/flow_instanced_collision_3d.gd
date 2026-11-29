@@ -1,5 +1,5 @@
 @tool
-class_name FlowInstancedCollision3D
+class_name LoomInstancedCollision3D
 extends StaticBody3D
 
 ## Shared collision body for one MultiMesh of a spawner: ONE node, with one

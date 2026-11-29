@@ -4,7 +4,7 @@ extends RefCounted
 ## result as Markdown (the table in docs/_round2/WP9.md is produced by this).
 ## Used by node_conformance_test.gd and tools/conformance_report.gd.
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Harness = preload("res://tests/executor/conformance/conformance_harness.gd")
 const StaticScan = preload("res://tests/executor/conformance/conformance_static_scan.gd")
 
@@ -147,7 +147,7 @@ static func render(results : Array, findings : Array, total_ms : float) -> Strin
 			excluded.append("- `%s`: %s" % [ result.template, text ])
 	out.append_array(PackedStringArray(excluded) if not excluded.is_empty() else PackedStringArray([ "None." ]))
 	out.append("")
-	out.append("### Errors printed outside setError (missing from FlowNodeIO.last_errors)")
+	out.append("### Errors printed outside setError (missing from LoomNodeIO.last_errors)")
 	out.append("")
 	var console := []
 	for result in results:

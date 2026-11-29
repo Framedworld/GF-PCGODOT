@@ -1,12 +1,12 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
 		"title" : "Output",
 		"category" : "Output",
 		"settings" : OutputNodeSettings,
-		"ins" : [{ "label" : "In", "data_type" : FlowData.DataType.Float }],
+		"ins" : [{ "label" : "In", "data_type" : LoomData.DataType.Float }],
 		"outs" : [],
 		"tooltip" : "Exposes an output parameter of the Subgraph",
 		"aliases" : ["Output"],
@@ -39,7 +39,7 @@ func getMeta() -> Dictionary:
 		if settings:
 			meta_node.ins = [{ "label" : settings.name, "data_type" : settings.data_type }]
 		else:
-			meta_node.ins = [{ "label" : "In", "data_type" : FlowData.DataType.Float }]
+			meta_node.ins = [{ "label" : "In", "data_type" : LoomData.DataType.Float }]
 	return meta_node
 
 func getTitle() -> String:
@@ -105,9 +105,9 @@ func _on_add_output_pressed():
 			uname = "out_val_%d" % index
 			index += 1
 			
-		var new_output = GraphInputParameter.new()
+		var new_output = LoomGraphParameter.new()
 		new_output.name = uname
-		new_output.data_type = FlowData.DataType.Float
+		new_output.data_type = LoomData.DataType.Float
 		editor.current_resource.out_params.append( new_output )
 		if editor.has_method("notifyGraphParametersEdited"):
 			editor.call_deferred("notifyGraphParametersEdited", "out_params")
@@ -121,13 +121,13 @@ func _has_out_param_named(res, uname: String) -> bool:
 			return true
 	return false
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	if is_multi_port():
 		pass
 	else:
 		var in_data = get_optional_input( 0 )
 		if in_data:
-			var target_data = FlowData.Data.new()
+			var target_data = LoomData.Data.new()
 			for stream_name in in_data.streams:
 				var stream = in_data.streams[stream_name]
 				target_data.registerStream(stream_name, stream.container, stream.data_type)
@@ -147,7 +147,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			var main_stream = in_data.streams[main_stream_name]
 			# A port named like a canonical attribute (density, seed, ...) only
 			# aliases a main stream of that attribute's type.
-			if not target_data.hasStream(settings.name) and FlowData.canonical_type_error(settings.name, main_stream.data_type) == "":
+			if not target_data.hasStream(settings.name) and LoomData.canonical_type_error(settings.name, main_stream.data_type) == "":
 				# Register the named output with the main stream's ACTUAL data_type, not
 				# the port's declared settings.data_type. Forcing a declared type onto a
 				# container of a different type (e.g. a Float main stream exposed through a

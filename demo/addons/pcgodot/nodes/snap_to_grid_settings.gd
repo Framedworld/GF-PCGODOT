@@ -1,6 +1,6 @@
 @tool
 class_name SnapToGridNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Snap to Grid")
 ## Grid spacing size vector for snap positions.

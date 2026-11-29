@@ -1,16 +1,16 @@
 # filter_test.gd
 class_name FilterTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const FilterNode = preload("res://addons/pcgodot/nodes/filter.gd")
 const FilterSettings = preload("res://addons/pcgodot/nodes/filter_settings.gd")
 
-func _create_data_with_stream(stream_name: String, values, data_type: int) -> FlowData.Data:
-	var data := FlowDataScript.Data.new()
+func _create_data_with_stream(stream_name: String, values, data_type: int) -> LoomData.Data:
+	var data := LoomDataScript.Data.new()
 	data.registerStream(stream_name, values, data_type)
 	return data
 
-func _run_filter(in_dataA: FlowData.Data, in_dataB: FlowData.Data, condition: int, in_nameA: String = "A", in_nameB: String = "B", threshold: float = 0.1) -> FilterNode:
+func _run_filter(in_dataA: LoomData.Data, in_dataB: LoomData.Data, condition: int, in_nameA: String = "A", in_nameB: String = "B", threshold: float = 0.1) -> FilterNode:
 	var node = FilterNode.new()
 	node.name = "filter_test_node"
 	node.settings = FilterSettings.new()
@@ -24,8 +24,8 @@ func _run_filter(in_dataA: FlowData.Data, in_dataB: FlowData.Data, condition: in
 	node.inputs[0] = in_dataA
 	node.inputs[1] = in_dataB
 	
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy_owner = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy_owner = LoomGraphNode3D.new()
 	ctx.owner = dummy_owner
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -33,7 +33,7 @@ func _run_filter(in_dataA: FlowData.Data, in_dataB: FlowData.Data, condition: in
 	dummy_owner.free()
 	return node
 
-func _get_output_data(node: FilterNode, port: int) -> FlowData.Data:
+func _get_output_data(node: FilterNode, port: int) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -42,8 +42,8 @@ func _get_output_data(node: FilterNode, port: int) -> FlowData.Data:
 	return bulk[port]
 
 func test_numeric_comparisons() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0, 2.0, 3.0, 4.0]), FlowDataScript.DataType.Float)
-	var in_dataB = _create_data_with_stream("B", PackedFloat32Array([3.0, 2.0, 1.0, 4.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0, 2.0, 3.0, 4.0]), LoomDataScript.DataType.Float)
+	var in_dataB = _create_data_with_stream("B", PackedFloat32Array([3.0, 2.0, 1.0, 4.0]), LoomDataScript.DataType.Float)
 
 	# Equal
 	var node = _run_filter(in_dataA, in_dataB, FilterSettings.eCondition.Equal)
@@ -78,8 +78,8 @@ func test_numeric_comparisons() -> void:
 	assert_array(out_f.findStream("A").container).is_equal(PackedFloat32Array([1.0, 3.0]))
 
 func test_logical_comparisons() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 1, 0, 0]), FlowDataScript.DataType.Bool)
-	var in_dataB = _create_data_with_stream("B", PackedByteArray([1, 0, 1, 0]), FlowDataScript.DataType.Bool)
+	var in_dataA = _create_data_with_stream("A", PackedByteArray([1, 1, 0, 0]), LoomDataScript.DataType.Bool)
+	var in_dataB = _create_data_with_stream("B", PackedByteArray([1, 0, 1, 0]), LoomDataScript.DataType.Bool)
 
 	# AND
 	var node = _run_filter(in_dataA, in_dataB, FilterSettings.eCondition.LogicalAND)
@@ -100,9 +100,9 @@ func test_logical_comparisons() -> void:
 func test_unary_isnull() -> void:
 	# Resourcelist having some nulls and non-nulls
 	var res1 = Resource.new()
-	var in_dataA := FlowDataScript.Data.new()
+	var in_dataA := LoomDataScript.Data.new()
 	var res_array: Array[Resource] = [res1, null, null]
-	in_dataA.registerStream("A", res_array, FlowDataScript.DataType.Resource)
+	in_dataA.registerStream("A", res_array, LoomDataScript.DataType.Resource)
 
 	# IsNull
 	var node = _run_filter(in_dataA, null, FilterSettings.eCondition.IsNull)
@@ -113,7 +113,7 @@ func test_unary_isnull() -> void:
 	assert_int(out_f.size()).is_equal(1) # index 0 is not null
 
 func test_constant_fallback() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0, 3.0, 5.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0, 3.0, 5.0]), LoomDataScript.DataType.Float)
 
 	# Compare against constant "3.0"
 	var node = _run_filter(in_dataA, null, FilterSettings.eCondition.Greater, "A", "3.0")
@@ -124,8 +124,8 @@ func test_constant_fallback() -> void:
 	assert_array(out_f.findStream("A").container).is_equal(PackedFloat32Array([1.0, 3.0]))
 
 func test_broadcast_filter() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0, 3.0, 5.0]), FlowDataScript.DataType.Float)
-	var in_dataB = _create_data_with_stream("B", PackedFloat32Array([2.5]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0, 3.0, 5.0]), LoomDataScript.DataType.Float)
+	var in_dataB = _create_data_with_stream("B", PackedFloat32Array([2.5]), LoomDataScript.DataType.Float)
 
 	# Greater against broadcasted B (size 1)
 	var node = _run_filter(in_dataA, in_dataB, FilterSettings.eCondition.Greater)
@@ -136,15 +136,15 @@ func test_broadcast_filter() -> void:
 	assert_array(out_f.findStream("A").container).is_equal(PackedFloat32Array([1.0]))
 
 func test_error_handling() -> void:
-	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
-	var in_dataB_mismatch = _create_data_with_stream("B", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
+	var in_dataB_mismatch = _create_data_with_stream("B", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 
 	# Mismatched sizes
 	var node = _run_filter(in_dataA, in_dataB_mismatch, FilterSettings.eCondition.Equal)
 	assert_str(node.err).contains("do not match")
 
 	# String type comparison error (non-numeric)
-	var in_dataA_str = _create_data_with_stream("A", PackedStringArray(["a", "b"]), FlowDataScript.DataType.String)
-	var in_dataB_str = _create_data_with_stream("B", PackedStringArray(["a", "c"]), FlowDataScript.DataType.String)
+	var in_dataA_str = _create_data_with_stream("A", PackedStringArray(["a", "b"]), LoomDataScript.DataType.String)
+	var in_dataB_str = _create_data_with_stream("B", PackedStringArray(["a", "c"]), LoomDataScript.DataType.String)
 	node = _run_filter(in_dataA_str, in_dataB_str, FilterSettings.eCondition.Greater)
 	assert_str(node.err).contains("must have int/float type")

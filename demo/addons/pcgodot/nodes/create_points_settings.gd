@@ -1,11 +1,11 @@
 @tool
 class_name CreatePointsNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 enum eCoordinateSpace {
 	## Entry transforms are world-space transforms.
 	World,
-	## Entry transforms are relative to the owner node (the FlowGraphNode3D);
+	## Entry transforms are relative to the owner node (the LoomGraphNode3D);
 	## without an owner they are used as world transforms.
 	Local,
 }
@@ -13,7 +13,7 @@ enum eCoordinateSpace {
 @export_group("Create Points")
 
 ## The points to create, in output order.
-@export var points : Array[FlowPointEntry] = []:
+@export var points : Array[LoomPointEntry] = []:
 	set(value):
 		points = value
 		emit_changed()

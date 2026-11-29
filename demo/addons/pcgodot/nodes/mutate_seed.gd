@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const MutateSeedNodeSettings = preload("res://addons/pcgodot/nodes/mutate_seed_settings.gd")
 
@@ -22,11 +22,11 @@ func _seed_from_stream(stream, idx : int) -> int:
 		return idx
 	var read_idx = idx if size > 1 else 0
 	match stream.data_type:
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			return int(stream.container[read_idx])
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			return int(round(stream.container[read_idx]))
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return 1 if stream.container[read_idx] != 0 else 0
 	return idx
 
@@ -54,8 +54,8 @@ func _mutate_seed(base_seed : int, idx : int, pos : Vector3) -> int:
 		_:
 			return int(mutated)
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx)
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx)
 	if in_data == null:
 		return
 
@@ -75,7 +75,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 		in_seed_stream = in_data.findStream(in_seed_name)
 		if in_seed_stream == null:
 			push_warning("MutateSeed '%s': input seed attribute '%s' not found — falling back to the point index as base seed" % [name, in_seed_name])
-		if in_seed_stream and in_seed_stream.data_type != FlowData.DataType.Int and in_seed_stream.data_type != FlowData.DataType.Float and in_seed_stream.data_type != FlowData.DataType.Bool:
+		if in_seed_stream and in_seed_stream.data_type != LoomData.DataType.Int and in_seed_stream.data_type != LoomData.DataType.Float and in_seed_stream.data_type != LoomData.DataType.Bool:
 			setError("Input seed attribute '%s' must be Int/Float/Bool" % in_seed_name)
 			return
 		if in_seed_stream:
@@ -86,9 +86,9 @@ func execute(_ctx : FlowData.EvaluationContext):
 
 	var positions := PackedVector3Array()
 	if settings.include_position:
-		positions = in_data.getVector3Container(FlowData.AttrPosition)
+		positions = in_data.getVector3Container(LoomData.AttrPosition)
 		if positions.size() != num_points:
-			setError("Input must provide %s with %d values when include_position is enabled" % [FlowData.AttrPosition, num_points])
+			setError("Input must provide %s with %d values when include_position is enabled" % [LoomData.AttrPosition, num_points])
 			return
 
 	var out_seeds := PackedInt32Array()
@@ -99,7 +99,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 		out_seeds[i] = _mutate_seed(base_seed, i, pos)
 
 	var out_data = in_data.duplicate()
-	var err = out_data.registerStream(out_name, out_seeds, FlowData.DataType.Int)
+	var err = out_data.registerStream(out_name, out_seeds, LoomData.DataType.Int)
 	if err:
 		setError(err)
 		return

@@ -1,6 +1,6 @@
 @tool
 class_name SpawnMeshesNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Spawn Meshes")
 
@@ -30,10 +30,10 @@ extends NodeSettings
 ## material, shadows, visibility range, layers, GI, custom data and collision.
 ## When non-empty they are the mesh source and mesh, mesh_attribute and
 ## mesh_variants are ignored; when empty the node behaves exactly as before.
-@export var mesh_entries : Array[FlowMeshSpawnEntry] = []
+@export var mesh_entries : Array[LoomMeshSpawnEntry] = []
 ## How each point picks its entry: weighted random (per-point seed), entry index
 ## from an attribute, entry name from an attribute, or cycling by point index.
-@export var entry_selection : FlowSpawnUtil.eEntrySelection = FlowSpawnUtil.eEntrySelection.Weighted
+@export var entry_selection : LoomSpawnUtil.eEntrySelection = LoomSpawnUtil.eEntrySelection.Weighted
 ## Attribute read by the Attribute Index / Attribute Name selections.
 @export var entry_attribute : String = ""
 
@@ -59,7 +59,7 @@ func exposeParam(name : String) -> bool:
 	if name == "entry_selection":
 		return mesh_entries.size() > 0
 	if name == "entry_attribute":
-		return mesh_entries.size() > 0 and ( entry_selection == FlowSpawnUtil.eEntrySelection.AttributeIndex or entry_selection == FlowSpawnUtil.eEntrySelection.AttributeName )
+		return mesh_entries.size() > 0 and ( entry_selection == LoomSpawnUtil.eEntrySelection.AttributeIndex or entry_selection == LoomSpawnUtil.eEntrySelection.AttributeName )
 	return true
 
 func _get_attribute_selector_props() -> Array[Dictionary]:

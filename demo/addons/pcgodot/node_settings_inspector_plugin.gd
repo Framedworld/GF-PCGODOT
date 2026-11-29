@@ -1,23 +1,23 @@
 @tool
 extends EditorInspectorPlugin
-class_name FlowNodesInspectorPlugin
+class_name LoomNodesInspectorPlugin
 
 func _can_handle(object):
-	if FlowInspectorPropertyPolicy.is_creating_default_editor(object):
+	if LoomInspectorPropertyPolicy.is_creating_default_editor(object):
 		return false
-	return object is NodeSettings or object is FlowGraphResource or FlowInspectorPropertyPolicy.is_flow_editor_settings_proxy(object)
+	return object is LoomNodeSettings or object is LoomGraphResource or LoomInspectorPropertyPolicy.is_flow_editor_settings_proxy(object)
 
 func _parse_property(object, type, name, hint_type, hint_string, usage_flags, wide):
-	if FlowInspectorPropertyPolicy.is_flow_editor_settings_proxy(object):
+	if LoomInspectorPropertyPolicy.is_flow_editor_settings_proxy(object):
 		return _parse_flow_editor_setting_property(object, type, name, hint_type, hint_string, usage_flags, wide)
 
-	var graph_resource := object as FlowGraphResource
+	var graph_resource := object as LoomGraphResource
 	if graph_resource != null:
 		return _parse_flow_graph_resource_property(object, type, name, hint_type, hint_string, usage_flags, wide)
 
-	var settings : NodeSettings = object as NodeSettings
+	var settings : LoomNodeSettings = object as LoomNodeSettings
 	if settings != null:
-		if not FlowInspectorPropertyPolicy.should_show_property(object, name, usage_flags):
+		if not LoomInspectorPropertyPolicy.should_show_property(object, name, usage_flags):
 			return true
 		return _add_localized_property_editor(
 			object,
@@ -27,7 +27,7 @@ func _parse_property(object, type, name, hint_type, hint_string, usage_flags, wi
 			hint_string,
 			usage_flags,
 			wide,
-			FlowInspectorPropertyPolicy.localized_property_label(object, name)
+			LoomInspectorPropertyPolicy.localized_property_label(object, name)
 		)
 	return false
 
@@ -42,9 +42,9 @@ func _parse_flow_editor_setting_property(
 ) -> bool:
 	if not object.has_method("get_flow_editor_setting_label"):
 		return false
-	if not FlowInspectorPropertyPolicy.should_show_property(object, name, usage_flags):
+	if not LoomInspectorPropertyPolicy.should_show_property(object, name, usage_flags):
 		return true
-	var label := FlowInspectorPropertyPolicy.localized_property_label(object, name)
+	var label := LoomInspectorPropertyPolicy.localized_property_label(object, name)
 	return _add_localized_property_editor(object, type, name, hint_type, hint_string, usage_flags, wide, label)
 
 func _parse_flow_graph_resource_property(
@@ -56,18 +56,18 @@ func _parse_flow_graph_resource_property(
 	usage_flags,
 	wide: bool,
 ) -> bool:
-	var graph_resource := object as FlowGraphResource
+	var graph_resource := object as LoomGraphResource
 	if graph_resource == null:
 		return false
 	var label := ""
-	if not FlowInspectorPropertyPolicy.should_show_property(object, name, usage_flags):
+	if not LoomInspectorPropertyPolicy.should_show_property(object, name, usage_flags):
 		return true
 	match name:
 		"in_params":
 			_add_graph_parameters_control(
 				graph_resource,
 				"in_params",
-				FlowI18n.t("Graph Inputs"),
+				LoomI18n.t("Graph Inputs"),
 				true
 			)
 			return true
@@ -75,21 +75,21 @@ func _parse_flow_graph_resource_property(
 			_add_graph_parameters_control(
 				graph_resource,
 				"out_params",
-				FlowI18n.t("Graph Outputs"),
+				LoomI18n.t("Graph Outputs"),
 				false
 			)
 			return true
 		_:
-			label = FlowInspectorPropertyPolicy.localized_property_label(object, name)
+			label = LoomInspectorPropertyPolicy.localized_property_label(object, name)
 	return _add_localized_property_editor(object, type, name, hint_type, hint_string, usage_flags, wide, label)
 
 func _add_graph_parameters_control(
-	res: FlowGraphResource,
+	res: LoomGraphResource,
 	prop_name: String,
 	title: String,
 	include_value: bool,
 ) -> void:
-	var editor := FlowGraphParametersEditor.new()
+	var editor := LoomGraphParametersEditor.new()
 	editor.setup(res, prop_name, title, include_value)
 	editor.property_edited.connect(_notify_native_graph_parameter_edited, CONNECT_DEFERRED)
 	add_custom_control(editor)
@@ -109,7 +109,7 @@ func _add_localized_property_editor(
 	wide: bool,
 	label: String,
 ) -> bool:
-	return FlowInspectorPropertyPolicy.add_localized_property_editor(
+	return LoomInspectorPropertyPolicy.add_localized_property_editor(
 		self,
 		object,
 		type,

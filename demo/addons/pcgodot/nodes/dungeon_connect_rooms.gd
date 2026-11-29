@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const DungeonConnectRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms_settings.gd")
 
@@ -14,16 +14,16 @@ func _init():
 		"tooltip" : "Generates sequential L-shaped corridor floor points between consecutive input room points (in input order).",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 	if in_data.size() < 2:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 	# size() is the length of the first stream, so rows without positions get
 	# here too.
-	if not in_data.hasStream(FlowData.AttrPosition):
+	if not in_data.hasStream(LoomData.AttrPosition):
 		setError("Input must provide a position stream")
 		return
 
@@ -31,7 +31,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var seed_val : int = derive_seed(graph_seed, int(getSettingValue(ctx, "random_seed", 12345)))
 
 	var in_size = in_data.size()
-	var in_pos = in_data.getVector3Container(FlowData.AttrPosition)
+	var in_pos = in_data.getVector3Container(LoomData.AttrPosition)
 
 	var out_positions = PackedVector3Array()
 	var out_cell_types = PackedStringArray()
@@ -89,24 +89,24 @@ func execute( ctx : FlowData.EvaluationContext ):
 				add_cell.call(x, cy2, conn_id)
 				
 	var n_points = out_positions.size()
-	var output := FlowData.Data.new()
+	var output := LoomData.Data.new()
 	output.addCommonStreams(n_points)
 	
-	var spos = output.getVector3Container(FlowData.AttrPosition)
-	var srot = output.getVector3Container(FlowData.AttrRotation)
-	var ssize = output.getVector3Container(FlowData.AttrSize)
+	var spos = output.getVector3Container(LoomData.AttrPosition)
+	var srot = output.getVector3Container(LoomData.AttrRotation)
+	var ssize = output.getVector3Container(LoomData.AttrSize)
 	
 	for idx in range(n_points):
 		spos[idx] = out_positions[idx]
 		srot[idx] = Vector3.ZERO
 		ssize[idx] = Vector3(cell_size, 1.0, cell_size)
 		
-	output.registerStream("CellType", out_cell_types, FlowData.DataType.String)
-	output.registerStream("ConnectionID", out_connection_ids, FlowData.DataType.Int)
+	output.registerStream("CellType", out_cell_types, LoomData.DataType.String)
+	output.registerStream("ConnectionID", out_connection_ids, LoomData.DataType.Int)
 	
 	var out_types = PackedFloat32Array()
 	out_types.resize(n_points)
 	out_types.fill(0.0)
-	output.registerStream("type", out_types, FlowData.DataType.Float)
+	output.registerStream("type", out_types, LoomData.DataType.Float)
 	
 	set_output(0, output)

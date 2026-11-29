@@ -4,7 +4,7 @@
 # mode, get_loop_index (LoopIteration source) and get_loop_key.
 class_name LoopModesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const LoopNode = preload("res://addons/pcgodot/nodes/loop.gd")
 const LoopSettings = preload("res://addons/pcgodot/nodes/loop_settings.gd")
@@ -23,19 +23,19 @@ func after_test() -> void:
 
 # --- helpers -------------------------------------------------------------------------
 
-func _points(xs: Array) -> FlowData.Data:
+func _points(xs: Array) -> LoomData.Data:
 	var positions := []
 	for x in xs:
 		positions.append(Vector3(x, 0, 0))
 	return TestGraph.points(positions)
 
 ## Points at x = 0..n-1 with an Int "group" stream.
-func _grouped(groups: Array, xs: Array = []) -> FlowData.Data:
+func _grouped(groups: Array, xs: Array = []) -> LoomData.Data:
 	if xs.is_empty():
 		for i in range(groups.size()):
 			xs.append(i)
 	var d := _points(xs)
-	d.registerStream("group", PackedInt32Array(groups), FlowData.DataType.Int)
+	d.registerStream("group", PackedInt32Array(groups), LoomData.DataType.Int)
 	return d
 
 func _xs(data) -> Array:
@@ -52,23 +52,23 @@ func _ints(data, stream_name: String) -> Array:
 	return Array(values) if values != null else []
 
 ## item -> output "result".
-func _passthrough_body() -> FlowGraphResource:
+func _passthrough_body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "out", 0) \
 		.build()
 
 ## item -> get_loop_index (LoopIteration, "it") -> get_loop_key ("key") ->
 ## add_attribute "count" (cte_int bound to iteration_count) -> output.
-func _tagging_body() -> FlowGraphResource:
+func _tagging_body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("idx", "get_loop_index", {"out_name": "it", "source": 1}) \
 		.node("key", "get_loop_key", {"out_name": "key"}) \
-		.node("count", "add_attribute", {"name": "count", "data_type": FlowData.DataType.Int, "cte_int": -5, "bindings": {"cte_int": "iteration_count"}}) \
+		.node("count", "add_attribute", {"name": "count", "data_type": LoomData.DataType.Int, "cte_int": -5, "bindings": {"cte_int": "iteration_count"}}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "idx", 0) \
 		.link("idx", 0, "key", 0) \
@@ -77,12 +77,12 @@ func _tagging_body() -> FlowGraphResource:
 		.build()
 
 ## result = item; acc = merge(acc, item).
-func _feedback_body() -> FlowGraphResource:
+func _feedback_body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.in_param("acc", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
-		.node("in_acc", "input_acc", {"name": "acc", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.in_param("acc", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
+		.node("in_acc", "input_acc", {"name": "acc", "data_type": LoomData.DataType.Vector}) \
 		.node("grow", "merge") \
 		.node("out_result", "output", {"name": "result"}) \
 		.node("out_acc", "output", {"name": "acc"}) \
@@ -93,17 +93,17 @@ func _feedback_body() -> FlowGraphResource:
 		.build()
 
 ## item -> attribute_random "r" (seed-dependent) -> output.
-func _random_body() -> FlowGraphResource:
+func _random_body() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("rand", "attribute_random", {"attribute_name": "r", "min_value": 0.0, "max_value": 1000.0, "random_seed": 99}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "rand", 0) \
 		.link("rand", 0, "out", 0) \
 		.build()
 
-func _make(graph: FlowGraphResource, mode := POINTS, output_mode := MERGE, extra := {}) -> FlowNodeBase:
+func _make(graph: LoomGraphResource, mode := POINTS, output_mode := MERGE, extra := {}) -> LoomNodeBase:
 	var node = LoopNode.new()
 	node.name = "test_loop"
 	node.node_template = "loop"
@@ -121,10 +121,10 @@ func _make(graph: FlowGraphResource, mode := POINTS, output_mode := MERGE, extra
 ## Runs `node` the way the executor does (preExecute + run), with every Data
 ## of `entries` arriving as its own entry (bulk) on the Stream pin and `extra`
 ## (an Array of Data or null) on pins 1.. of the first entry.
-func _run_entries(node: FlowNodeBase, entries: Array, extra: Array = [], ctx: FlowData.EvaluationContext = null) -> void:
+func _run_entries(node: LoomNodeBase, entries: Array, extra: Array = [], ctx: LoomData.EvaluationContext = null) -> void:
 	if ctx == null:
 		ctx = TestGraph.make_ctx()
-	var src := FlowNodeBase.new()
+	var src := LoomNodeBase.new()
 	src.name = &"src"
 	for entry in entries:
 		src.generated_bulks.append([entry])
@@ -133,7 +133,7 @@ func _run_entries(node: FlowNodeBase, entries: Array, extra: Array = [], ctx: Fl
 	node.deps.clear()
 	node.deps.append({ "from_node": &"src", "from_port": 0, "to_node": node.name, "to_port": 0 })
 	for i in range(extra.size()):
-		var x := FlowNodeBase.new()
+		var x := LoomNodeBase.new()
 		x.name = StringName("x%d" % i)
 		x.generated_bulks.append([extra[i]])
 		x.num_generated_bulks = 1
@@ -149,8 +149,8 @@ func _bulk(node, i: int, port := 0):
 	var bulk : Array = node.generated_bulks[i]
 	return bulk[port] if port < bulk.size() else null
 
-func _eval(graph: FlowGraphResource, inputs: Dictionary, seed := 0) -> Dictionary:
-	return FlowNodeIO.evaluate(graph, inputs, seed)
+func _eval(graph: LoomGraphResource, inputs: Dictionary, seed := 0) -> Dictionary:
+	return LoomNodeIO.evaluate(graph, inputs, seed)
 
 
 # --- Points (historical) ------------------------------------------------------------
@@ -190,9 +190,9 @@ func test_points_mode_iteration_params() -> void:
 
 func test_entries_mode_iterates_every_entry_of_the_pin_once() -> void:
 	TestGraph.register_probes()
-	var body : FlowGraphResource = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+	var body : LoomGraphResource = TestGraph.new() \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("spy", "test_probe_final") \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "spy", 0) \
@@ -225,10 +225,10 @@ func test_entries_mode_params_and_key_attribute() -> void:
 
 func test_entries_mode_passes_per_data_attributes_as_params() -> void:
 	# A binding reads the entry's per-data attribute "level" by name.
-	var body : FlowGraphResource = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
-		.node("lvl", "add_attribute", {"name": "lvl", "data_type": FlowData.DataType.Int, "cte_int": -1, "bindings": {"cte_int": "level"}}) \
+	var body : LoomGraphResource = TestGraph.new() \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
+		.node("lvl", "add_attribute", {"name": "lvl", "data_type": LoomData.DataType.Int, "cte_int": -1, "bindings": {"cte_int": "level"}}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "lvl", 0) \
 		.link("lvl", 0, "out", 0) \
@@ -254,9 +254,9 @@ func test_entries_mode_with_execute_only_sees_one_entry() -> void:
 
 func test_entries_mode_from_a_partition_node_in_a_graph() -> void:
 	# partition emits one entry per value; the Entries loop sees all of them.
-	var graph : FlowGraphResource = TestGraph.new() \
-		.in_param("pts", FlowData.DataType.Vector) \
-		.node("in_pts", "input_pts", {"name": "pts", "data_type": FlowData.DataType.Vector}) \
+	var graph : LoomGraphResource = TestGraph.new() \
+		.in_param("pts", LoomData.DataType.Vector) \
+		.node("in_pts", "input_pts", {"name": "pts", "data_type": LoomData.DataType.Vector}) \
 		.node("part", "partition", {"attribute_name": "group"}) \
 		.node("loop", "loop", {"graph": _tagging_body(), "item_input_name": "item", "output_attribute_name": "result", "iteration_mode": ENTRIES}) \
 		.node("out", "output", {"name": "looped"}) \
@@ -265,7 +265,7 @@ func test_entries_mode_from_a_partition_node_in_a_graph() -> void:
 		.link("loop", 0, "out", 0) \
 		.build()
 	var outputs := _eval(graph, {"pts": _grouped([7, 7, 4, 7, 4])})
-	assert_array(FlowNodeIO.last_errors).is_empty()
+	assert_array(LoomNodeIO.last_errors).is_empty()
 	var out = outputs.get("looped")
 	# partition keeps first-seen order: group 7 (x 0, 1, 3), then 4 (x 2, 4).
 	assert_array(_xs(out)).is_equal([0.0, 1.0, 3.0, 2.0, 4.0])
@@ -291,9 +291,9 @@ func test_partitions_are_sorted_by_key_and_keep_point_order() -> void:
 
 func test_partitions_by_string_float_and_vector() -> void:
 	var d := _points([0, 1, 2, 3])
-	d.registerStream("kind", PackedStringArray(["tree", "bush", "tree", "anvil"]), FlowData.DataType.String)
-	d.registerStream("w", PackedFloat32Array([0.5, -2.0, 0.5, 10.0]), FlowData.DataType.Float)
-	d.registerStream("cell", PackedVector3Array([Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, 0)]), FlowData.DataType.Vector)
+	d.registerStream("kind", PackedStringArray(["tree", "bush", "tree", "anvil"]), LoomData.DataType.String)
+	d.registerStream("w", PackedFloat32Array([0.5, -2.0, 0.5, 10.0]), LoomData.DataType.Float)
+	d.registerStream("cell", PackedVector3Array([Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, 0)]), LoomData.DataType.Vector)
 	var by_kind := _make(_tagging_body(), PARTITIONS, COLLECTION, {"partition_attribute": "kind"})
 	_run_entries(by_kind, [d])
 	assert_array(range(3).map(func(i): return _xs(_bulk(by_kind, i)))).is_equal([[3.0], [1.0], [0.0, 2.0]])
@@ -324,10 +324,10 @@ func test_partition_attribute_errors() -> void:
 	assert_str(unset.err).is_equal("Loop Partitions mode needs a partition_attribute")
 
 func test_partition_value_param_is_bindable() -> void:
-	var body : FlowGraphResource = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
-		.node("g", "add_attribute", {"name": "g2", "data_type": FlowData.DataType.Int, "cte_int": -1, "bindings": {"cte_int": "group"}}) \
+	var body : LoomGraphResource = TestGraph.new() \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
+		.node("g", "add_attribute", {"name": "g2", "data_type": LoomData.DataType.Int, "cte_int": -1, "bindings": {"cte_int": "group"}}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "g", 0) \
 		.link("g", 0, "out", 0) \
@@ -360,9 +360,9 @@ func test_chunk_size_is_at_least_one() -> void:
 
 func test_collection_output_drives_a_downstream_node_once_per_iteration() -> void:
 	TestGraph.register_probes()
-	var graph : FlowGraphResource = TestGraph.new() \
-		.in_param("pts", FlowData.DataType.Vector) \
-		.node("in_pts", "input_pts", {"name": "pts", "data_type": FlowData.DataType.Vector}) \
+	var graph : LoomGraphResource = TestGraph.new() \
+		.in_param("pts", LoomData.DataType.Vector) \
+		.node("in_pts", "input_pts", {"name": "pts", "data_type": LoomData.DataType.Vector}) \
 		.node("loop", "loop", {"graph": _passthrough_body(), "item_input_name": "item", "output_attribute_name": "result", "iteration_mode": CHUNKS, "chunk_size": 2, "output_mode": COLLECTION}) \
 		.node("after", "test_probe_final") \
 		.link("in_pts", 0, "loop", 0) \
@@ -374,9 +374,9 @@ func test_collection_output_drives_a_downstream_node_once_per_iteration() -> voi
 
 func test_merge_output_drives_a_downstream_node_once() -> void:
 	TestGraph.register_probes()
-	var graph : FlowGraphResource = TestGraph.new() \
-		.in_param("pts", FlowData.DataType.Vector) \
-		.node("in_pts", "input_pts", {"name": "pts", "data_type": FlowData.DataType.Vector}) \
+	var graph : LoomGraphResource = TestGraph.new() \
+		.in_param("pts", LoomData.DataType.Vector) \
+		.node("in_pts", "input_pts", {"name": "pts", "data_type": LoomData.DataType.Vector}) \
 		.node("loop", "loop", {"graph": _passthrough_body(), "item_input_name": "item", "output_attribute_name": "result", "iteration_mode": CHUNKS, "chunk_size": 2}) \
 		.node("after", "test_probe_final") \
 		.link("in_pts", 0, "loop", 0) \
@@ -388,7 +388,7 @@ func test_merge_output_drives_a_downstream_node_once() -> void:
 
 func test_collection_with_no_iterations_emits_one_empty_entry() -> void:
 	var node := _make(_passthrough_body(), POINTS, COLLECTION)
-	_run_entries(node, [FlowData.Data.new()])
+	_run_entries(node, [LoomData.Data.new()])
 	assert_int(node.generated_bulks.size()).is_equal(1)
 	assert_int(_bulk(node, 0).size()).is_equal(0)
 
@@ -426,14 +426,14 @@ func test_iteration_seed_formula() -> void:
 		assert_int(LoopNode.iteration_seed(42, i)).is_equal(int(hash([42, i]) & 0x7fffffff))
 	assert_int(LoopNode.iteration_seed(0, 5)).is_equal(0)
 	assert_int(LoopNode.iteration_seed(0, "tree")).is_equal(0)
-	assert_int(LoopNode.iteration_seed(42, "tree")).is_equal(FlowNodeBase.derive_seed(42, int(hash("tree") & 0x7fffffff)))
+	assert_int(LoopNode.iteration_seed(42, "tree")).is_equal(LoomNodeBase.derive_seed(42, int(hash("tree") & 0x7fffffff)))
 	assert_int(LoopNode.key_seed(2.5)).is_equal(int(hash(var_to_str(2.5)) & 0x7fffffff))
 	assert_int(LoopNode.key_seed(true)).is_equal(1)
 
-func _partition_graph(body: FlowGraphResource) -> FlowGraphResource:
+func _partition_graph(body: LoomGraphResource) -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("pts", FlowData.DataType.Vector) \
-		.node("in_pts", "input_pts", {"name": "pts", "data_type": FlowData.DataType.Vector}) \
+		.in_param("pts", LoomData.DataType.Vector) \
+		.node("in_pts", "input_pts", {"name": "pts", "data_type": LoomData.DataType.Vector}) \
 		.node("loop", "loop", {"graph": body, "item_input_name": "item", "output_attribute_name": "result", "iteration_mode": PARTITIONS, "partition_attribute": "group"}) \
 		.node("out", "output", {"name": "looped"}) \
 		.link("in_pts", 0, "loop", 0) \
@@ -463,9 +463,9 @@ func test_index_keys_reshuffle_but_partition_keys_do_not() -> void:
 	# The same removal in Chunks mode (key = chunk index) moves the third
 	# chunk to index 1, so its seed and values change: keys matter.
 	var body := _random_body()
-	var graph : FlowGraphResource = TestGraph.new() \
-		.in_param("pts", FlowData.DataType.Vector) \
-		.node("in_pts", "input_pts", {"name": "pts", "data_type": FlowData.DataType.Vector}) \
+	var graph : LoomGraphResource = TestGraph.new() \
+		.in_param("pts", LoomData.DataType.Vector) \
+		.node("in_pts", "input_pts", {"name": "pts", "data_type": LoomData.DataType.Vector}) \
 		.node("loop", "loop", {"graph": body, "item_input_name": "item", "output_attribute_name": "result", "iteration_mode": CHUNKS, "chunk_size": 1}) \
 		.node("out", "output", {"name": "looped"}) \
 		.link("in_pts", 0, "loop", 0) \

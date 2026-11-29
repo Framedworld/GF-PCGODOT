@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const LoadPCGDataAssetSettings = preload("res://addons/pcgodot/nodes/load_pcg_data_asset_settings.gd")
 
@@ -11,7 +11,7 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Load PCG Data Asset"],
 		"category" : "Input",
-		"tooltip" : "Loads JSON or Resource-backed PCG point/attribute data into FlowData streams.\nNote: JSON numbers always parse as floats, so numeric JSON columns become Float streams (never Int).\nParsed JSON is cached per path + file modification time; a changed file is re-read automatically.",
+		"tooltip" : "Loads JSON or Resource-backed PCG point/attribute data into LoomData streams.\nNote: JSON numbers always parse as floats, so numeric JSON columns become Float streams (never Int).\nParsed JSON is cached per path + file modification time; a changed file is re-read automatically.",
 	}
 
 # Parsed-JSON cache shared by every Load PCG Data Asset node. Keyed by the
@@ -24,7 +24,7 @@ static var _cache : Dictionary = {}
 static var parse_count : int = 0
 ## Number of evaluations served from the cache. Test/diagnostic aid.
 static var cache_hits : int = 0
-# Guards _cache and the counters: FlowExecutor's threaded mode may run several
+# Guards _cache and the counters: LoomExecutor's threaded mode may run several
 # of these nodes at once (docs/PARITY_ROUND2.md WP1).
 static var _cache_mutex := Mutex.new()
 
@@ -75,50 +75,50 @@ func _infer_variant_type(values : Array) -> int:
 		if not (can_bool or can_int or can_float or can_vector):
 			break
 	if can_bool:
-		return FlowData.DataType.Bool
+		return LoomData.DataType.Bool
 	if can_int:
-		return FlowData.DataType.Int
+		return LoomData.DataType.Int
 	if can_float:
-		return FlowData.DataType.Float
+		return LoomData.DataType.Float
 	if can_vector:
-		return FlowData.DataType.Vector
-	return FlowData.DataType.String
+		return LoomData.DataType.Vector
+	return LoomData.DataType.String
 
-func _register_variant_column(out : FlowData.Data, name : String, values : Array) -> void:
+func _register_variant_column(out : LoomData.Data, name : String, values : Array) -> void:
 	var data_type := _infer_variant_type(values)
 	match data_type:
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			var c := PackedByteArray()
 			c.resize(values.size())
 			for i in range(values.size()):
 				c[i] = 1 if bool(values[i]) else 0
-			out.registerStream(name, c, FlowData.DataType.Bool)
-		FlowData.DataType.Int:
+			out.registerStream(name, c, LoomData.DataType.Bool)
+		LoomData.DataType.Int:
 			var c := PackedInt32Array()
 			c.resize(values.size())
 			for i in range(values.size()):
 				c[i] = int(values[i]) if values[i] != null else 0
-			out.registerStream(name, c, FlowData.DataType.Int)
-		FlowData.DataType.Float:
+			out.registerStream(name, c, LoomData.DataType.Int)
+		LoomData.DataType.Float:
 			var c := PackedFloat32Array()
 			c.resize(values.size())
 			for i in range(values.size()):
 				c[i] = float(values[i]) if values[i] != null else 0.0
-			out.registerStream(name, c, FlowData.DataType.Float)
-		FlowData.DataType.Vector:
+			out.registerStream(name, c, LoomData.DataType.Float)
+		LoomData.DataType.Vector:
 			var c := PackedVector3Array()
 			c.resize(values.size())
 			for i in range(values.size()):
 				c[i] = _as_vector3(values[i]).value
-			out.registerStream(name, c, FlowData.DataType.Vector)
+			out.registerStream(name, c, LoomData.DataType.Vector)
 		_:
 			var c := PackedStringArray()
 			c.resize(values.size())
 			for i in range(values.size()):
 				c[i] = "" if values[i] == null else str(values[i])
-			out.registerStream(name, c, FlowData.DataType.String)
+			out.registerStream(name, c, LoomData.DataType.String)
 
-func _rows_to_data(rows : Array, source_path : String) -> FlowData.Data:
+func _rows_to_data(rows : Array, source_path : String) -> LoomData.Data:
 	var headers : Array[String] = []
 	var seen := {}
 	for row in rows:
@@ -129,7 +129,7 @@ func _rows_to_data(rows : Array, source_path : String) -> FlowData.Data:
 					seen[name] = true
 					headers.append(name)
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	for header in headers:
 		var values : Array = []
 		values.resize(rows.size())
@@ -143,11 +143,11 @@ func _rows_to_data(rows : Array, source_path : String) -> FlowData.Data:
 		paths.resize(rows.size())
 		for i in range(rows.size()):
 			paths[i] = source_path
-		out.registerStream(settings.source_path_attribute, paths, FlowData.DataType.String)
+		out.registerStream(settings.source_path_attribute, paths, LoomData.DataType.String)
 	return out
 
-func _streams_to_data(streams : Dictionary, source_path : String) -> FlowData.Data:
-	var out := FlowData.Data.new()
+func _streams_to_data(streams : Dictionary, source_path : String) -> LoomData.Data:
+	var out := LoomData.Data.new()
 	var size := 0
 	for name in streams.keys():
 		var values = streams[name]
@@ -165,10 +165,10 @@ func _streams_to_data(streams : Dictionary, source_path : String) -> FlowData.Da
 		paths.resize(size)
 		for i in range(size):
 			paths[i] = source_path
-		out.registerStream(settings.source_path_attribute, paths, FlowData.DataType.String)
+		out.registerStream(settings.source_path_attribute, paths, LoomData.DataType.String)
 	return out
 
-func _parse_json_asset(path : String) -> FlowData.Data:
+func _parse_json_asset(path : String) -> LoomData.Data:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if parsed == null:
 		setError("Failed to parse JSON PCG data asset '%s'" % path)
@@ -186,7 +186,7 @@ func _parse_json_asset(path : String) -> FlowData.Data:
 	setError("Unsupported JSON shape in '%s'" % path)
 	return null
 
-func _parse_resource_asset(path : String) -> FlowData.Data:
+func _parse_resource_asset(path : String) -> LoomData.Data:
 	var res = load(path)
 	if res == null:
 		setError("Failed to load Resource PCG data asset '%s'" % path)
@@ -214,7 +214,7 @@ func _file_revision(path : String) -> String:
 		f.close()
 	return "%s|%d|%d" % [path, FileAccess.get_modified_time(path), length]
 
-func _parse_json_asset_cached(path : String, format : int) -> FlowData.Data:
+func _parse_json_asset_cached(path : String, format : int) -> LoomData.Data:
 	var revision := _file_revision(path)
 	var key := "%s|%d|%s|%s|%s|%s" % [
 		revision, format,
@@ -247,10 +247,10 @@ func _parse_json_asset_cached(path : String, format : int) -> FlowData.Data:
 	_cache_mutex.unlock()
 	return parsed.duplicate()
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	var path : String = str(getSettingValue(ctx, "asset_path", "")).strip_edges()
 	if path == "":
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 	if not FileAccess.file_exists(path):
 		setError("PCG data asset path '%s' was not found" % path)
@@ -261,7 +261,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		var ext := path.get_extension().to_lower()
 		format = LoadPCGDataAssetSettings.eAssetFormat.Json if ext == "json" else LoadPCGDataAssetSettings.eAssetFormat.Resource
 
-	var out : FlowData.Data = null
+	var out : LoomData.Data = null
 	if format == LoadPCGDataAssetSettings.eAssetFormat.Json:
 		out = _parse_json_asset_cached(path, format)
 	else:

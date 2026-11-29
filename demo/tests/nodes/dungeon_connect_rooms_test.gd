@@ -1,35 +1,35 @@
 # dungeon_connect_rooms_test.gd
 class_name DungeonConnectRoomsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DungeonConnectRoomsNode = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms.gd")
 const DungeonConnectRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms_settings.gd")
 
-func _make_input(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_input(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	var n := positions.size()
 	d.addCommonStreams(n)
-	var spos = d.getVector3Container(FlowData.AttrPosition)
+	var spos = d.getVector3Container(LoomData.AttrPosition)
 	for i in range(n):
 		spos[i] = positions[i]
 	return d
 
-func _run(input: FlowData.Data, cell_size: float = 2.0, seed_val: int = 12345) -> DungeonConnectRoomsNode:
+func _run(input: LoomData.Data, cell_size: float = 2.0, seed_val: int = 12345) -> DungeonConnectRoomsNode:
 	var node = DungeonConnectRoomsNode.new()
 	node.name = "test_node"
 	var s = DungeonConnectRoomsSettings.new()
 	s.cell_size = cell_size
 	node.settings = s
 	node.inputs = [input]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: DungeonConnectRoomsNode) -> FlowData.Data:
+func _output(node: DungeonConnectRoomsNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -42,8 +42,8 @@ func test_missing_input_error() -> void:
 	node.name = "test_node"
 	node.settings = DungeonConnectRoomsSettings.new()
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -56,7 +56,7 @@ func test_single_point_returns_empty_output() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_equal(0)
 
 func test_two_rooms_generates_corridor() -> void:
@@ -68,7 +68,7 @@ func test_two_rooms_generates_corridor() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	assert_int(spos.size()).is_greater(0)
 	var cell_type_stream = out.findStream("CellType")
 	assert_object(cell_type_stream).is_not_null()
@@ -118,7 +118,7 @@ func test_no_duplicate_corridor_cells() -> void:
 	var node = _run(input, 2.0, 12345)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	var seen := {}
 	for p in spos:
 		var key := Vector3i(int(p.x), int(p.y), int(p.z))
@@ -136,8 +136,8 @@ func test_cell_size_affects_output_positions() -> void:
 	assert_str(node_large.err).is_empty()
 	var out_small = _output(node_small)
 	var out_large = _output(node_large)
-	var spos_small = out_small.getVector3Container(FlowData.AttrPosition)
-	var spos_large = out_large.getVector3Container(FlowData.AttrPosition)
+	var spos_small = out_small.getVector3Container(LoomData.AttrPosition)
+	var spos_large = out_large.getVector3Container(LoomData.AttrPosition)
 	assert_bool(spos_small.size() != spos_large.size() or spos_small != spos_large).is_true()
 
 func test_output_size_stream_matches_cell_size() -> void:
@@ -149,7 +149,7 @@ func test_output_size_stream_matches_cell_size() -> void:
 	var node = _run(input, cell_size, 12345)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var ssize = out.getVector3Container(FlowData.AttrSize)
+	var ssize = out.getVector3Container(LoomData.AttrSize)
 	assert_int(ssize.size()).is_greater(0)
 	for sz in ssize:
 		assert_float(sz.x).is_equal_approx(cell_size, 0.001)
@@ -164,7 +164,7 @@ func test_corridor_y_positions_are_zero() -> void:
 	var node = _run(input, 2.0, 12345)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var spos = out.getVector3Container(FlowData.AttrPosition)
+	var spos = out.getVector3Container(LoomData.AttrPosition)
 	for p in spos:
 		assert_float(p.y).is_equal_approx(0.0, 0.001)
 

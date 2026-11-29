@@ -1,6 +1,6 @@
 @tool
 class_name GridConnectPointsNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Grid Connect Points")
 

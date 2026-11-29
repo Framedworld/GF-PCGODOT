@@ -1,16 +1,16 @@
 # grid_fill_bounds_test.gd
 class_name GridFillBoundsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const GridFillBoundsNode = preload("res://addons/pcgodot/nodes/grid_fill_bounds.gd")
 const GridFillBoundsSettings = preload("res://addons/pcgodot/nodes/grid_fill_bounds_settings.gd")
 
-func _make_bounds_data(positions: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_bounds_data(positions: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.addCommonStreams(positions.size())
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	if sizes.size() > 0:
-		d.registerStream(FlowData.AttrSize, sizes, FlowDataScript.DataType.Vector)
+		d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
 func _default_settings() -> GridFillBoundsNodeSettings:
@@ -30,15 +30,15 @@ func _run(inputs: Array, settings) -> GridFillBoundsNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -56,7 +56,7 @@ func test_static_bounds_2d_grid() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(9)
 
@@ -72,7 +72,7 @@ func test_static_bounds_3d_grid_fill_y() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(8)
 
@@ -85,11 +85,11 @@ func test_output_has_required_streams() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_object(out.findStream(FlowData.AttrPosition)).is_not_null()
-	assert_object(out.findStream(FlowData.AttrSize)).is_not_null()
-	assert_object(out.findStream(FlowData.AttrRotation)).is_not_null()
-	assert_object(out.findStream(FlowData.AttrDensity)).is_not_null()
-	assert_object(out.findStream(FlowData.AttrSeed)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrPosition)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrSize)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrRotation)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrDensity)).is_not_null()
+	assert_object(out.findStream(LoomData.AttrSeed)).is_not_null()
 
 # Each output size stream entry should equal cell_size
 # bounds_size=(1,1,1), cell_size=(0.5,0.5,0.5), fill_y=false
@@ -104,7 +104,7 @@ func test_cell_size_used_for_out_size_stream() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	assert_object(size_stream).is_not_null()
 	var sizes = size_stream.container
 	for i in range(sizes.size()):
@@ -123,7 +123,7 @@ func test_max_points_limit() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(5)
 
@@ -157,7 +157,7 @@ func test_use_input_bounds_single_bound() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(9)
 
@@ -166,7 +166,7 @@ func test_use_input_bounds_empty_input_returns_empty() -> void:
 	var s := _default_settings()
 	s.use_input_bounds = true
 	s.cell_size = Vector3.ONE
-	var empty_data := FlowDataScript.Data.new()
+	var empty_data := LoomDataScript.Data.new()
 	var node = _run([empty_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -178,9 +178,9 @@ func test_use_input_bounds_missing_position_sets_error() -> void:
 	var s := _default_settings()
 	s.use_input_bounds = true
 	s.cell_size = Vector3.ONE
-	var bad_data := FlowDataScript.Data.new()
+	var bad_data := LoomDataScript.Data.new()
 	var dummy_sizes := PackedVector3Array([Vector3(2.0, 1.0, 2.0)])
-	bad_data.registerStream(FlowData.AttrSize, dummy_sizes, FlowDataScript.DataType.Vector)
+	bad_data.registerStream(LoomData.AttrSize, dummy_sizes, LoomDataScript.DataType.Vector)
 	var node = _run([bad_data], s)
 	assert_str(node.err).is_not_empty()
 
@@ -196,7 +196,7 @@ func test_copy_input_attributes_propagated() -> void:
 	var sizes := PackedVector3Array([Vector3(2.0, 1.0, 2.0)])
 	var in_data = _make_bounds_data(positions, sizes)
 	var custom_vals := PackedFloat32Array([42.0])
-	in_data.registerStream("custom", custom_vals, FlowDataScript.DataType.Float)
+	in_data.registerStream("custom", custom_vals, LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -223,7 +223,7 @@ func test_use_input_bounds_two_bounds_source_indices() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(8)
 	var idx_stream = out.findStream("src_idx")
@@ -245,7 +245,7 @@ func test_density_stream_defaults_to_one() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var density_stream = out.findStream(FlowData.AttrDensity)
+	var density_stream = out.findStream(LoomData.AttrDensity)
 	assert_object(density_stream).is_not_null()
 	var densities = density_stream.container
 	for i in range(densities.size()):

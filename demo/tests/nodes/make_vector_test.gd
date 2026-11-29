@@ -1,7 +1,7 @@
 # make_vector_test.gd
 class_name MakeVectorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const MakeVectorNode = preload("res://addons/pcgodot/nodes/make_vector.gd")
 const MakeVectorSettings = preload("res://addons/pcgodot/nodes/make_vector_settings.gd")
 
@@ -10,15 +10,15 @@ func _run(settings) -> MakeVectorNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -134,7 +134,7 @@ func test_output_is_vector_type() -> void:
 	assert_object(out).is_not_null()
 	var stream = out.findStream("direction")
 	assert_object(stream).is_not_null()
-	assert_int(stream.data_type).is_equal(FlowDataScript.DataType.Vector)
+	assert_int(stream.data_type).is_equal(LoomDataScript.DataType.Vector)
 	assert_int(stream.container.size()).is_equal(1)
 
 func test_default_out_name_is_vector() -> void:

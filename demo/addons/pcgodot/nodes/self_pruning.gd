@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const BoundsOverlap = preload("res://addons/pcgodot/bounds_overlap_util.gd")
 
@@ -14,8 +14,8 @@ func _init():
 		"tooltip" : "Rejects points that overlap previous points, or removes duplicate grid-cell points.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_dataA: FlowData.Data = require_input( 0, ctx )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_dataA: LoomData.Data = require_input( 0, ctx )
 
 	if in_dataA == null:
 		return
@@ -24,11 +24,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 		_grid_cell_prune(in_dataA)
 		return
 
-	var posA := in_dataA.getVector3Container( FlowData.AttrPosition )
+	var posA := in_dataA.getVector3Container( LoomData.AttrPosition )
 	if posA.is_empty():
-		set_output( 0, FlowData.Data.new() )
+		set_output( 0, LoomData.Data.new() )
 		return
-	var szA := in_dataA.getVector3Container( FlowData.AttrSize )
+	var szA := in_dataA.getVector3Container( LoomData.AttrSize )
 	if szA.size() != posA.size():
 		if szA.size() == 1:
 			# Broadcast the single size to every point
@@ -41,7 +41,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			szA.resize( posA.size() )
 			szA.fill( Vector3.ONE )
 		else:
-			setError( "Input must provide %s with one entry per point (got %d, expected %d or 1)" % [ FlowData.AttrSize, szA.size(), posA.size() ] )
+			setError( "Input must provide %s with one entry per point (got %d, expected %d or 1)" % [ LoomData.AttrSize, szA.size(), posA.size() ] )
 			return
 
 	# Resolve effective per-point bounds (bounds_min/bounds_max when present,
@@ -52,7 +52,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# unchanged native RTree.
 	var prune_centers := posA
 	var prune_sizes := szA
-	var has_bounds : bool = in_dataA.hasStream(FlowData.AttrBoundsMin) and in_dataA.hasStream(FlowData.AttrBoundsMax)
+	var has_bounds : bool = in_dataA.hasStream(LoomData.AttrBoundsMin) and in_dataA.hasStream(LoomData.AttrBoundsMax)
 	if has_bounds:
 		var local := in_dataA.getEffectiveBounds()
 		var lmin : PackedVector3Array = local.min
@@ -66,7 +66,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			prune_centers[i] = posA[i] + (lmin[li] + lmax[li]) * 0.5
 			prune_sizes[i] = (lmax[li] - lmin[li]).abs()
 
-	var tA = FlowAccel.box_index()
+	var tA = LoomAccel.box_index()
 	# The points to keep: the stored ones by default, the rejected ones when
 	# keep_self_intersections is set.
 	var keep : PackedInt32Array = tA.greedy_insert( prune_centers, prune_sizes, settings.keep_self_intersections )
@@ -77,7 +77,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		set_output( 0, _attenuate_self_prune(in_dataA, posA, keep, density_function) )
 		return
 
-	var out_data : FlowData.Data = in_dataA.filter( keep )
+	var out_data : LoomData.Data = in_dataA.filter( keep )
 
 	set_output( 0, out_data )
 
@@ -85,8 +85,8 @@ func execute( ctx : FlowData.EvaluationContext ):
 # that would have been pruned have their density attenuated by their overlap with
 # the kept (survivor) set, shaped by steepness. Culling is left to a downstream
 # density_filter.
-func _attenuate_self_prune(in_data : FlowData.Data, positions : PackedVector3Array, keep_indices : PackedInt32Array, density_function : int) -> FlowData.Data:
-	var out_data : FlowData.Data = in_data.duplicate()
+func _attenuate_self_prune(in_data : LoomData.Data, positions : PackedVector3Array, keep_indices : PackedInt32Array, density_function : int) -> LoomData.Data:
+	var out_data : LoomData.Data = in_data.duplicate()
 	var n := out_data.size()
 	if n == 0:
 		return out_data
@@ -102,7 +102,7 @@ func _attenuate_self_prune(in_data : FlowData.Data, positions : PackedVector3Arr
 	var steepness := out_data.getEffectiveSteepness()
 
 	var densities : PackedFloat32Array
-	var dsrc = out_data.getContainerChecked(FlowData.AttrDensity, FlowData.DataType.Float)
+	var dsrc = out_data.getContainerChecked(LoomData.AttrDensity, LoomData.DataType.Float)
 	if dsrc != null and dsrc.size() == n:
 		densities = PackedFloat32Array(dsrc)
 	else:
@@ -136,21 +136,21 @@ func _attenuate_self_prune(in_data : FlowData.Data, positions : PackedVector3Arr
 		var factor : float = BoundsOverlap.shape_factor(best_ratio, steepness[idx])
 		densities[idx] = BoundsOverlap.fold_density(densities[idx], factor, density_function, fn_min, fn_mul, fn_sub)
 
-	var err = out_data.registerStream(FlowData.AttrDensity, densities, FlowData.DataType.Float)
+	var err = out_data.registerStream(LoomData.AttrDensity, densities, LoomData.DataType.Float)
 	if err:
 		setError(err)
 		return out_data
 	return out_data
 
-func _grid_cell_prune(in_data: FlowData.Data):
+func _grid_cell_prune(in_data: LoomData.Data):
 	var cell_size : float = settings.cell_size
 	if cell_size <= 0.0:
 		setError("Cell size must be greater than zero")
 		return
 
-	var positions = in_data.getVector3Container( FlowData.AttrPosition )
+	var positions = in_data.getVector3Container( LoomData.AttrPosition )
 	if positions.is_empty():
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 
 	var prefer_stream = null

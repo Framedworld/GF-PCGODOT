@@ -1,9 +1,9 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 ## Spawn Spline Mesh (Unreal's Spawn Spline Mesh / spline mesh component).
 ## Godot has no spline-mesh component, so each segment becomes a MeshInstance3D
-## whose mesh is the source mesh bent along the segment (FlowSplineBend), cached
+## whose mesh is the source mesh bent along the segment (LoomSplineBend), cached
 ## by mesh, curve content, segment offsets and bend options.
 ##
 ## Input: splines. Today a NodePath stream of Path3D nodes (`spline_attribute`,
@@ -21,14 +21,14 @@ func _init():
 		"settings" : SpawnSplineMeshSettings,
 		"aliases" : ["Spline Mesh Spawner", "Spawn Spline Mesh"],
 		"category" : "Spawner",
-		"ins" : [{ "label" : "Splines", "data_type" : FlowData.DataType.NodePath }],
+		"ins" : [{ "label" : "Splines", "data_type" : LoomData.DataType.NodePath }],
 		"outs" : [{ "label" : "Out" }],
 		"is_final" : true,
 		"main_thread" : true,
 		"tooltip" : "Deforms a mesh along each segment of the input splines (Path3D nodes or spline shapes).\nOne MeshInstance3D per segment, with a bent ArrayMesh cached per mesh and segment.\nSettings: forward axis, tangent and up handling, scale along/across, per-segment mesh entries.",
 	}
 
-func removeInstancedSegments( parent : Node, ctx : FlowData.EvaluationContext = null ) -> void:
+func removeInstancedSegments( parent : Node, ctx : LoomData.EvaluationContext = null ) -> void:
 	removeOwnFlowContent( parent, ctx, func( child ): return child is MeshInstance3D )
 
 # --- Segment extraction hook ---------------------------------------------------------
@@ -37,7 +37,7 @@ func removeInstancedSegments( parent : Node, ctx : FlowData.EvaluationContext = 
 ## Transform3D (curve space -> world), source : Object }. Sources: a spline shape
 ## on `in_data.shape` (duck-typed, see the file header) and the Path3D nodes of the
 ## `spline_attribute` stream. Returns null after setError when neither exists.
-func extract_splines( in_data : FlowData.Data ) -> Variant:
+func extract_splines( in_data : LoomData.Data ) -> Variant:
 	var splines : Array = splines_from_shape( in_data.shape )
 	var attr : String = settings.spline_attribute.strip_edges()
 	var container = in_data.container( attr ) if attr != "" else null
@@ -47,7 +47,7 @@ func extract_splines( in_data : FlowData.Data ) -> Variant:
 			return null
 		return splines
 	var stream = in_data.findStream( attr )
-	if stream.data_type != FlowData.DataType.NodePath and stream.data_type != FlowData.DataType.NodeMesh:
+	if stream.data_type != LoomData.DataType.NodePath and stream.data_type != LoomData.DataType.NodeMesh:
 		setError( "'%s' stream must hold Path3D nodes (NodePath type)" % attr )
 		return null
 	for entry in container:
@@ -77,10 +77,10 @@ static func splines_from_shape( shape ) -> Array:
 		return []
 	if _is_composite( shape ):
 		var out : Array = splines_from_shape( shape.get( "a" ) )
-		if int( shape.get( "op" ) ) != FlowSpatial.Op.Difference:
+		if int( shape.get( "op" ) ) != LoomSpatial.Op.Difference:
 			out.append_array( splines_from_shape( shape.get( "b" ) ) )
 		return out
-	if shape.has_method( "get_kind" ) and int( shape.get_kind() ) != FlowData.Kind.Spline:
+	if shape.has_method( "get_kind" ) and int( shape.get_kind() ) != LoomData.Kind.Spline:
 		return []
 	var curve = null
 	if shape.has_method( "get_curve" ):
@@ -139,7 +139,7 @@ static func segments_for_spline( curve : Curve3D, transform : Transform3D, segme
 ## after setError. A spline shape type only has to satisfy extract_splines (or
 ## this function can grow a branch for it); the bending and spawning code below
 ## only ever sees these dictionaries.
-func extract_segments( in_data : FlowData.Data, tile_length : float ) -> Variant:
+func extract_segments( in_data : LoomData.Data, tile_length : float ) -> Variant:
 	var splines = extract_splines( in_data )
 	if splines == null:
 		return null
@@ -162,7 +162,7 @@ func _entries() -> Array:
 		if e != null and e.mesh != null:
 			out.append( e )
 	if out.is_empty() and settings.mesh != null:
-		var fallback := FlowMeshSpawnEntry.new()
+		var fallback := LoomMeshSpawnEntry.new()
 		fallback.mesh = settings.mesh
 		out.append( fallback )
 	return out
@@ -188,8 +188,8 @@ func _pick_entry( entries : Array, seg : Dictionary, ordinal : int, rng : Random
 		return entries.size() - 1
 	return ordinal % entries.size()
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Splines" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Splines" )
 	if in_data == null:
 		return
 	if handleMissingOwner( ctx ):
@@ -206,22 +206,22 @@ func execute( ctx : FlowData.EvaluationContext ):
 		setError( "No mesh source configured. Provide mesh or mesh_entries." )
 		return
 	var ref_mesh : Mesh = entries[0].mesh
-	var along := FlowSplineBend.forward_range( ref_mesh.get_aabb(), settings.forward_axis )
+	var along := LoomSplineBend.forward_range( ref_mesh.get_aabb(), settings.forward_axis )
 	var tile_length := maxf( along.y - along.x, 1e-3 ) * maxf( settings.scale_along, 1e-3 )
 	var segments = extract_segments( in_data, tile_length )
 	if segments == null:
 		return
 
-	var parent : Node3D = FlowSpawnUtil.resolve_path_parent( self, root, settings.spawn_parent_path )
+	var parent : Node3D = LoomSpawnUtil.resolve_path_parent( self, root, settings.spawn_parent_path )
 	if settings.spawn_parent_attribute.strip_edges() != "":
-		parent = FlowSpawnUtil.resolve_single_parent( self, in_data, settings.spawn_parent_attribute, root, parent )
-	var scene_owner := FlowSpawnUtil.scene_owner_for( root )
+		parent = LoomSpawnUtil.resolve_single_parent( self, in_data, settings.spawn_parent_attribute, root, parent )
+	var scene_owner := LoomSpawnUtil.scene_owner_for( root )
 
-	var clear_parents : Array = FlowSpawnUtil.unique_parents( previousContentParents( ctx ), parent )
-	var pool : FlowSpawnPool = null
+	var clear_parents : Array = LoomSpawnUtil.unique_parents( previousContentParents( ctx ), parent )
+	var pool : LoomSpawnPool = null
 	if settings.clear_previous_instances:
 		if settings.reuse_instances:
-			pool = FlowSpawnPool.collect( self, clear_parents, ctx, func( child ): return child is MeshInstance3D )
+			pool = LoomSpawnPool.collect( self, clear_parents, ctx, func( child ): return child is MeshInstance3D )
 		else:
 			for p in clear_parents:
 				removeInstancedSegments( p, ctx )
@@ -241,37 +241,37 @@ func execute( ctx : FlowData.EvaluationContext ):
 	for k in range( segments.size() ):
 		var seg : Dictionary = segments[k]
 		var entry = entries[ _pick_entry( entries, seg, k, rng ) ]
-		var bent := FlowSplineBend.bent_mesh_cached( entry.mesh, seg.curve, seg.from_offset, seg.to_offset, options )
+		var bent := LoomSplineBend.bent_mesh_cached( entry.mesh, seg.curve, seg.from_offset, seg.to_offset, options )
 
 		var pool_key := ""
 		var mi : MeshInstance3D = null
 		if pool != null:
-			pool_key = "spline|" + FlowSpawnUtil.group_pool_key( FlowSpawnUtil.entry_group_key( entry ) )
+			pool_key = "spline|" + LoomSpawnUtil.group_pool_key( LoomSpawnUtil.entry_group_key( entry ) )
 			mi = pool.take( pool_key, parent ) as MeshInstance3D
 		var reused := mi != null
 		if not reused:
 			mi = MeshInstance3D.new()
-		FlowSpawnUtil.set_spawned_name( mi, "SplineMesh_%04d" % k )
+		LoomSpawnUtil.set_spawned_name( mi, "SplineMesh_%04d" % k )
 		mi.mesh = bent
 		mi.transform = to_parent * seg.transform
 		mi.material_override = null
-		FlowSpawnUtil.apply_render_settings( mi, entry )
+		LoomSpawnUtil.apply_render_settings( mi, entry )
 		mi.set_meta( "spline_segment", { "spline": seg.spline_index, "segment": seg.segment_index, "from": seg.from_offset, "to": seg.to_offset } )
 		if reused:
-			FlowSpawnUtil.clear_collision( mi )
-			FlowSpawnUtil.claim_spawned( self, mi, scene_owner, ctx )
+			LoomSpawnUtil.clear_collision( mi )
+			LoomSpawnUtil.claim_spawned( self, mi, scene_owner, ctx )
 		else:
 			tagFlowContent( mi, ctx )
-			FlowSpawnUtil.add_spawned_child( parent, mi )
+			LoomSpawnUtil.add_spawned_child( parent, mi )
 			assignSpawnOwner( mi, scene_owner, ctx )
 			if pool != null:
-				FlowSpawnPool.tag( mi, pool_key )
+				LoomSpawnPool.tag( mi, pool_key )
 		if entry.has_collision():
 			var shape_key := [ bent, int( entry.collision_mode ) ]
 			if not shapes.has( shape_key ):
-				shapes[shape_key] = FlowSpawnUtil.build_collision_shape( bent, entry.collision_mode )
+				shapes[shape_key] = LoomSpawnUtil.build_collision_shape( bent, entry.collision_mode )
 			var one : Array[Transform3D] = [ Transform3D.IDENTITY ]
-			FlowSpawnUtil.build_collision( self, mi, entry, shapes[shape_key], one, scene_owner, ctx )
+			LoomSpawnUtil.build_collision( self, mi, entry, shapes[shape_key], one, scene_owner, ctx )
 	if pool != null:
 		pool.release_unused()
 

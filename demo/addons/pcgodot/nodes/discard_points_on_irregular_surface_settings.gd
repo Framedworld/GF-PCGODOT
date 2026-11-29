@@ -1,6 +1,6 @@
 @tool
 class_name DiscardPointsOnIrregularSurfaceNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 enum eHeightMetric {
 	## Standard deviation of the neighbourhood heights (Y). Flags slopes too.

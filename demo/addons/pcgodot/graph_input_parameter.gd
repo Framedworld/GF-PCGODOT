@@ -1,11 +1,11 @@
 @tool
-class_name GraphInputParameter
+class_name LoomGraphParameter
 extends Resource
 
 # An graph input with has a type and a constant value
 
 @export var name : String = "arg_name"
-@export var data_type : FlowData.DataType = FlowData.DataType.Float:
+@export var data_type : LoomData.DataType = LoomData.DataType.Float:
 	set(new_value):
 		data_type = new_value
 		emit_changed()
@@ -36,31 +36,31 @@ extends Resource
 ## type has no constant (NodeMesh, NodePath, Invalid).
 static func value_property_name( type : int ) -> String:
 	match type:
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return "cte_bool"
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			return "cte_int"
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			return "cte_float"
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			return "cte_vector"
-		FlowData.DataType.Resource:
+		LoomData.DataType.Resource:
 			return "cte_resource"
-		FlowData.DataType.String:
+		LoomData.DataType.String:
 			return "cte_string"
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			return "cte_color"
-		FlowData.DataType.Quaternion:
+		LoomData.DataType.Quaternion:
 			return "cte_quaternion"
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			return "cte_vector2"
-		FlowData.DataType.Vector4:
+		LoomData.DataType.Vector4:
 			return "cte_vector4"
-		FlowData.DataType.Transform:
+		LoomData.DataType.Transform:
 			return "cte_transform"
-		FlowData.DataType.Int64:
+		LoomData.DataType.Int64:
 			return "cte_int64"
-		FlowData.DataType.Double:
+		LoomData.DataType.Double:
 			return "cte_double"
 	return ""
 

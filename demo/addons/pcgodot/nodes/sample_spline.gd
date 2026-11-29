@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const min_interval := 0.1
 
@@ -7,7 +7,7 @@ func _init():
 	meta_node = {
 		"title" : "Sample Spline",
 		"settings" : SampleSplineNodeSettings,
-		"ins" : [{ "label": "Splines", "data_type": FlowData.DataType.NodePath }],	# Path3D 'node' stream or spline spatial data
+		"ins" : [{ "label": "Splines", "data_type": LoomData.DataType.NodePath }],	# Path3D 'node' stream or spline spatial data
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Spline Sampler"],
 		"category" : "Sampler",
@@ -39,13 +39,13 @@ func points3d_to_polygon2d(points3d : PackedVector3Array) -> PackedVector2Array:
 		polygon[i] = Vector2( points3d[i].x, points3d[i].z )
 	return polygon
 
-func addDistanceAttribute( output : FlowData.Data, target_points : PackedVector3Array, attr_name : String ):
-	var spos := output.getVector3Container( FlowData.AttrPosition )
-	var sdists : PackedFloat32Array = output.addStream( attr_name, FlowData.DataType.Float )
+func addDistanceAttribute( output : LoomData.Data, target_points : PackedVector3Array, attr_name : String ):
+	var spos := output.getVector3Container( LoomData.AttrPosition )
+	var sdists : PackedFloat32Array = output.addStream( attr_name, LoomData.DataType.Float )
 	sdists.resize( output.size() )
 
 	var time_start_kdtree := Time.get_ticks_usec()
-	var kdtree = FlowAccel.point_index()
+	var kdtree = LoomAccel.point_index()
 	kdtree.build( target_points )
 	if settings.trace: print( "spline.kdtree: %f (%d)" % [ Time.get_ticks_usec() - time_start_kdtree, target_points.size() ])
 
@@ -211,13 +211,13 @@ func rasterizeCurveInXZ( curve : Curve3D, uniform_interval : float, base : int )
 ## order, or null after setError() when the stream is missing or not NodePath
 ## typed. An empty stream is valid (nothing to sample). Entries that are null,
 ## freed, not a Path3D, or have no curve are skipped with one warning.
-func _valid_path_nodes( in_data : FlowData.Data ):
+func _valid_path_nodes( in_data : LoomData.Data ):
 	var stream = in_data.streams.get( "node", null )
 	if stream == null:
 		setError( "Input has no 'node' stream" )
 		return null
-	if stream.data_type != FlowData.DataType.NodePath:
-		var type_name = FlowData.DataType.find_key( stream.data_type )
+	if stream.data_type != LoomData.DataType.NodePath:
+		var type_name = LoomData.DataType.find_key( stream.data_type )
 		setError( "'node' stream must be NodePath/Node typed (got %s)" % [ type_name if type_name != null else str( stream.data_type ) ] )
 		return null
 	var valid : Array[Path3D] = []
@@ -237,43 +237,43 @@ func _valid_path_nodes( in_data : FlowData.Data ):
 class SplineSource:
 	var curve : Curve3D
 	var transform : Transform3D
-	func _init( shape : FlowSplineShape ) -> void:
+	func _init( shape : LoomSplineShape ) -> void:
 		curve = shape.curve.duplicate( true )
 		transform = shape.transform
 
 ## What to sample: SplineSource entries for spline spatial data (Data.shape: a
-## FlowSplineShape or a union of them), nothing for empty spline data, otherwise
+## LoomSplineShape or a union of them), nothing for empty spline data, otherwise
 ## the live Path3D nodes of the `node` stream (legacy path, unchanged).
 ## Returns null after setError() when the input cannot be sampled.
-func _spline_sources( in_data : FlowData.Data ):
+func _spline_sources( in_data : LoomData.Data ):
 	if in_data.shape != null:
 		var sources : Array = []
 		for leaf in in_data.shape.union_leaves():
-			if not ( leaf is FlowSplineShape ):
+			if not ( leaf is LoomSplineShape ):
 				setError( "Sample Spline needs spline data; input shape is %s" % in_data.shape.get_type_name() )
 				return null
 			sources.append( SplineSource.new( leaf ) )
 		return sources
-	if in_data.kind == FlowData.Kind.Spline and not in_data.streams.has( "node" ):
+	if in_data.kind == LoomData.Kind.Spline and not in_data.streams.has( "node" ):
 		return []
 	return _valid_path_nodes( in_data )
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 
 	var trace := settings.trace
 
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'Splines'")
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'Splines'")
 	if in_data == null:
 		return
 	var path3d_nodes = _spline_sources( in_data )
 	if path3d_nodes == null:
 		return
 
-	var output := FlowData.Data.new()
+	var output := LoomData.Data.new()
 	output.addCommonStreams( 0 )
-	var spos := output.getVector3Container( FlowData.AttrPosition )
-	var srot := output.getVector3Container( FlowData.AttrRotation )
-	var ssize := output.getVector3Container( FlowData.AttrSize )
+	var spos := output.getVector3Container( LoomData.AttrPosition )
+	var srot := output.getVector3Container( LoomData.AttrRotation )
+	var ssize := output.getVector3Container( LoomData.AttrSize )
 
 	# Clamp locally — execute() must not write back into settings
 	var uniform_interval: float = getSettingValue( ctx, "uniform_interval" )
@@ -344,7 +344,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 						spos[base + idx] = path_3d.transform * t.origin
 
 						var b : Basis = path_3d.transform.basis * t.basis
-						srot[base + idx] = FlowData.basisToEuler( b )
+						srot[base + idx] = LoomData.basisToEuler( b )
 						ssize[base + idx] = sample_size
 		else: # Uniform
 			for path_3d in path3d_nodes:
@@ -383,7 +383,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 							spos[base + idx] = ( p0 + p1 ) * 0.5
 							var front := p1 - p0
 							var b := Basis.looking_at( front )
-							srot[base + idx] = FlowData.basisToEuler( b )
+							srot[base + idx] = LoomData.basisToEuler( b )
 							ssize[base + idx] = Vector3( 1.0, 1.0, front.length() )
 				else:
 					spos.resize( base + num_samples )
@@ -396,7 +396,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 						spos[base + idx] = path_3d.transform * t.origin
 
 						var b : Basis = path_3d.transform.basis * t.basis
-						srot[base + idx] = FlowData.basisToEuler( b )
+						srot[base + idx] = LoomData.basisToEuler( b )
 						ssize[base + idx] = sample_size
 
 						#print( "%d : %s %s" % [ idx, spos[ base+idx], srot[ base+idx ] ])
@@ -431,11 +431,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var sdensity := PackedFloat32Array()
 	sdensity.resize( num_points )
 	sdensity.fill( 1.0 )
-	output.registerStream( FlowData.AttrDensity, sdensity, FlowData.DataType.Float )
+	output.registerStream( LoomData.AttrDensity, sdensity, LoomData.DataType.Float )
 	var sseed := PackedInt32Array()
 	sseed.resize( num_points )
 	for i in range( num_points ):
-		sseed[i] = FlowData.point_seed( spos[i], node_seed )
-	output.registerStream( FlowData.AttrSeed, sseed, FlowData.DataType.Int )
+		sseed[i] = LoomData.point_seed( spos[i], node_seed )
+	output.registerStream( LoomData.AttrSeed, sseed, LoomData.DataType.Int )
 
 	set_output( 0, output )

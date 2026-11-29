@@ -1,16 +1,16 @@
 extends Node
-class_name NodeDrawDebug
+class_name LoomNodeDebugDraw
 
 # This script is a separate helper script to store all the code associated with rendering the debug boxes in the 3D viewer
 #
 # Two layers per node:
 #  - point cubes: one MultiMesh instance per point (unchanged behaviour);
 #  - debug lines: spatial shapes (splines, boxes, spheres, surfaces, composites)
-#    and per-point bounds boxes, built by FlowDebugShapes (pure data
+#    and per-point bounds boxes, built by LoomDebugShapes (pure data
 #    preparation, tested numerically) and uploaded here as one PRIMITIVE_LINES
 #    mesh with vertex colours.
 
-var node : FlowNodeWidget
+var node : LoomNodeWidget
 
 # Render
 var scenario_rid : RID
@@ -23,11 +23,11 @@ var selection_color := Color.MAGENTA
 var lines_mesh_rid : RID
 var lines_instance_rid : RID
 var lines_material : StandardMaterial3D
-## What the last setupDraw() drew as lines (FlowDebugShapes.Lines), or null.
+## What the last setupDraw() drew as lines (LoomDebugShapes.Lines), or null.
 var last_lines = null
 # Point colours computed for the bounds boxes, reused by setupColors().
 var _line_point_colors := PackedColorArray()
-var _line_point_colors_for : FlowData.Data = null
+var _line_point_colors_for : LoomData.Data = null
 	
 func _ready():
 	scenario_rid = _resolve_debug_scenario()
@@ -45,7 +45,7 @@ func cleanup_lines_direct():
 		lines_mesh_rid = RID()
 	last_lines = null
 
-## Uploads `lines` (FlowDebugShapes.Lines) as the node's debug line mesh.
+## Uploads `lines` (LoomDebugShapes.Lines) as the node's debug line mesh.
 ## Empty lines free the mesh.
 func upload_lines(lines) -> void:
 	if lines == null or lines.points.is_empty():
@@ -154,7 +154,7 @@ func _resolve_debug_scenario() -> RID:
 		return viewport.get_world_3d().scenario
 	return RID()
 
-func setupColors( out_data : FlowData.Data ):
+func setupColors( out_data : LoomData.Data ):
 	# Reuse the colours the bounds boxes were drawn with in this setupDraw()
 	# (computing them again would report a bad debug_modulate_by twice).
 	var colors : PackedColorArray = _line_point_colors if _line_point_colors_for == out_data else compute_point_colors( out_data )
@@ -167,7 +167,7 @@ func setupColors( out_data : FlowData.Data ):
 ## _debug_modulation_stream), or debug_color for every point. With a
 ## modulation stream shorter than the Data, only its entries are coloured
 ## (the array is that long), as the point cubes always were.
-func compute_point_colors( out_data : FlowData.Data ) -> PackedColorArray:
+func compute_point_colors( out_data : LoomData.Data ) -> PackedColorArray:
 	var instance_count = out_data.size()
 	var stream = _debug_modulation_stream(out_data)
 	if stream != null:
@@ -179,7 +179,7 @@ func compute_point_colors( out_data : FlowData.Data ) -> PackedColorArray:
 	out.fill( node.settings.debug_color )
 	return out
 
-func _debug_modulation_stream(out_data: FlowData.Data):
+func _debug_modulation_stream(out_data: LoomData.Data):
 	var explicit_name := String(node.settings.debug_modulate_by).strip_edges()
 	if explicit_name != "":
 		var stream = out_data.findStream(explicit_name)
@@ -220,10 +220,10 @@ func _debug_modulation_stream(out_data: FlowData.Data):
 ## Types the debug draw can modulate by: numbers by value, vectors by length,
 ## colours by luminance.
 const MODULATION_TYPES := [
-	FlowData.DataType.Bool, FlowData.DataType.Int, FlowData.DataType.Float,
-	FlowData.DataType.Int64, FlowData.DataType.Double,
-	FlowData.DataType.Vector, FlowData.DataType.Vector2, FlowData.DataType.Vector4,
-	FlowData.DataType.Quaternion, FlowData.DataType.Color,
+	LoomData.DataType.Bool, LoomData.DataType.Int, LoomData.DataType.Float,
+	LoomData.DataType.Int64, LoomData.DataType.Double,
+	LoomData.DataType.Vector, LoomData.DataType.Vector2, LoomData.DataType.Vector4,
+	LoomData.DataType.Quaternion, LoomData.DataType.Color,
 ]
 
 static func _can_modulate_stream(stream) -> bool:
@@ -234,22 +234,22 @@ static func _stream_to_intensities(stream, instance_count: int) -> PackedFloat32
 	var count: int = mini(instance_count, stream.container.size())
 	values.resize(count)
 	match int(stream.data_type):
-		FlowData.DataType.Bool, FlowData.DataType.Int, FlowData.DataType.Float, FlowData.DataType.Int64, FlowData.DataType.Double:
+		LoomData.DataType.Bool, LoomData.DataType.Int, LoomData.DataType.Float, LoomData.DataType.Int64, LoomData.DataType.Double:
 			for idx in range(count):
 				values[idx] = _safe_float(stream.container[idx])
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			for idx in range(count):
 				var v: Vector3 = stream.container[idx]
 				values[idx] = v.length()
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			for idx in range(count):
 				var v2: Vector2 = stream.container[idx]
 				values[idx] = _safe_float(v2.length())
-		FlowData.DataType.Vector4, FlowData.DataType.Quaternion:
+		LoomData.DataType.Vector4, LoomData.DataType.Quaternion:
 			for idx in range(count):
 				var v4: Vector4 = stream.container[idx]
 				values[idx] = _safe_float(v4.length())
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			for idx in range(count):
 				var c: Color = stream.container[idx]
 				values[idx] = c.get_luminance()
@@ -291,9 +291,9 @@ static func _safe_float(value) -> float:
 func _is_debug_bookkeeping_stream(stream_name: String) -> bool:
 	var lower := stream_name.to_lower()
 	return lower in [
-		String(FlowData.AttrPosition),
-		String(FlowData.AttrRotation),
-		String(FlowData.AttrSize),
+		String(LoomData.AttrPosition),
+		String(LoomData.AttrRotation),
+		String(LoomData.AttrSize),
 		"roomid",
 		"index",
 		"source_index",
@@ -301,13 +301,13 @@ func _is_debug_bookkeeping_stream(stream_name: String) -> bool:
 		"offset_index",
 	]
 
-## Options FlowDebugShapes.build_for_data() gets from the node's debug
+## Options LoomDebugShapes.build_for_data() gets from the node's debug
 ## settings: debug_color for shapes, the point cube colours (modulation) for
 ## bounds boxes, bounds boxes only in EXTENDS mode, the inspected row.
-func line_options( out_data : FlowData.Data, has_points : bool ) -> Dictionary:
+func line_options( out_data : LoomData.Data, has_points : bool ) -> Dictionary:
 	var s = node.settings
-	var extends_mode : bool = s.debug_mode == NodeSettings.eDebugMode.EXTENDS
-	var draw_bounds := extends_mode and has_points and FlowDebugShapes.has_point_bounds( out_data )
+	var extends_mode : bool = s.debug_mode == LoomNodeSettings.eDebugMode.EXTENDS
+	var draw_bounds := extends_mode and has_points and LoomDebugShapes.has_point_bounds( out_data )
 	return {
 		"color": s.debug_color,
 		"draw_point_bounds": draw_bounds,
@@ -316,13 +316,13 @@ func line_options( out_data : FlowData.Data, has_points : bool ) -> Dictionary:
 		"selection_color": selection_color,
 	}
 
-func _point_colors_for_lines( out_data : FlowData.Data ) -> PackedColorArray:
+func _point_colors_for_lines( out_data : LoomData.Data ) -> PackedColorArray:
 	_line_point_colors = compute_point_colors( out_data )
 	_line_point_colors_for = out_data
 	return _line_point_colors
 
-func _setup_lines( out_data : FlowData.Data, has_points : bool ) -> void:
-	var lines = FlowDebugShapes.build_for_data( out_data, line_options( out_data, has_points ) )
+func _setup_lines( out_data : LoomData.Data, has_points : bool ) -> void:
+	var lines = LoomDebugShapes.build_for_data( out_data, line_options( out_data, has_points ) )
 	if node.settings.trace and lines.truncated:
 		print( "Debug.Lines truncated: %s" % ", ".join( lines.notes ) )
 	upload_lines( lines )
@@ -339,12 +339,12 @@ func setupDraw():
 		return
 	s.debug_output = clampi( s.debug_output, 0, node.generated_bulks[s.debug_bulk].size() - 1)
 		
-	var out_data : FlowData.Data = node.get_bulk_output(s.debug_bulk, s.debug_output)
+	var out_data : LoomData.Data = node.get_bulk_output(s.debug_bulk, s.debug_output)
 	if not out_data:
 		cleanup_lines_direct()
 		print( "setupDebugDraw failed - out_data" )
 		return
-	var has_points := out_data.hasStream( FlowData.AttrPosition )
+	var has_points := out_data.hasStream( LoomData.AttrPosition )
 	_setup_lines( out_data, has_points )
 	if not has_points:
 		# Shape-only Data: the lines are the whole debug draw.
@@ -377,7 +377,7 @@ func setupDraw():
 		RenderingServer.multimesh_allocate_data(multimesh_rid, allocated_count, RenderingServer.MultimeshTransformFormat.MULTIMESH_TRANSFORM_3D, true )
 	
 	var time_start_loop = Time.get_ticks_usec()
-	if node.settings.debug_mode == NodeSettings.eDebugMode.EXTENDS:
+	if node.settings.debug_mode == LoomNodeSettings.eDebugMode.EXTENDS:
 		var positions := transforms.positions
 		var eulers := transforms.eulers
 		var sizes := transforms.sizes
@@ -385,7 +385,7 @@ func setupDraw():
 			var t := Transform3D( Basis.from_euler( eulers[idx] * PI / 180.0 ), positions[idx] ).scaled_local( sizes[idx] )
 			RenderingServer.multimesh_instance_set_transform( multimesh_rid, idx, t)
 
-	elif node.settings.debug_mode == NodeSettings.eDebugMode.ABSOLUTE:
+	elif node.settings.debug_mode == LoomNodeSettings.eDebugMode.ABSOLUTE:
 		var abs_scale := Vector3.ONE * node.settings.debug_scale
 		var positions := transforms.positions
 		var eulers := transforms.eulers

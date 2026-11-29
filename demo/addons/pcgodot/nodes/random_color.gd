@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const RandomColorNodeSettings = preload("res://addons/pcgodot/nodes/random_color_settings.gd")
 
@@ -13,11 +13,11 @@ func _init():
 		"tooltip" : "Generates random colors for each point.\nWhen the input carries a per-point 'seed' stream, colors are derived from it and stay stable per point.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if not in_data:
 		return
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var in_size = in_data.size()
 
 	var rng = RandomNumberGenerator.new()
@@ -26,7 +26,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# Per-point seed consumption (UE $Seed parity): when the input carries an
 	# AttrSeed Int stream, each point's randomness comes from its own seed so
 	# colors stay stable when points are added/removed upstream.
-	var point_seeds = in_data.getContainerChecked(FlowData.AttrSeed, FlowData.DataType.Int)
+	var point_seeds = in_data.getContainerChecked(LoomData.AttrSeed, LoomData.DataType.Int)
 	if point_seeds != null and point_seeds.size() == 0:
 		point_seeds = null
 
@@ -46,7 +46,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	for i in range(in_size):
 		if point_seeds != null:
-			rng.seed = int(point_seeds[FlowData.bcast_idx(point_seeds.size(), i)]) ^ effective_seed()
+			rng.seed = int(point_seeds[LoomData.bcast_idx(point_seeds.size(), i)]) ^ effective_seed()
 		if use_palette and palette_size > 0:
 			var idx = rng.randi_range(0, palette_size - 1)
 			colors[i] = palette[idx]

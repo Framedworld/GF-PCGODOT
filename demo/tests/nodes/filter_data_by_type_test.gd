@@ -1,34 +1,34 @@
 # filter_data_by_type_test.gd
 class_name FilterDataByTypeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const FilterDataByTypeNode = preload("res://addons/pcgodot/nodes/filter_data_by_type.gd")
 const FilterDataByTypeSettings = preload("res://addons/pcgodot/nodes/filter_data_by_type_settings.gd")
 
-func _make_point_data() -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("rotation", PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), FlowDataScript.DataType.Vector)
-	d.registerStream("size", PackedVector3Array([Vector3.ONE, Vector3.ONE]), FlowDataScript.DataType.Vector)
+func _make_point_data() -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("rotation", PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), LoomDataScript.DataType.Vector)
+	d.registerStream("size", PackedVector3Array([Vector3.ONE, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	return d
 
-func _make_spline_data() -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("node", Array([NodePath("SomePath"), NodePath("OtherPath")]), FlowDataScript.DataType.NodePath)
+func _make_spline_data() -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("node", Array([NodePath("SomePath"), NodePath("OtherPath")]), LoomDataScript.DataType.NodePath)
 	return d
 
-func _make_attr_set_data() -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("my_attr", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+func _make_attr_set_data() -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("my_attr", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	return d
 
-func _make_empty_data() -> FlowData.Data:
-	return FlowDataScript.Data.new()
+func _make_empty_data() -> LoomData.Data:
+	return LoomDataScript.Data.new()
 
-func _make_kind_data(kind: FlowData.Kind) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_kind_data(kind: LoomData.Kind) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.kind = kind
-	d.registerStream("some_stream", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	d.registerStream("some_stream", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	return d
 
 func _run(inputs: Array, settings) -> FilterDataByTypeNode:
@@ -36,21 +36,21 @@ func _run(inputs: Array, settings) -> FilterDataByTypeNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _inside(node) -> FlowData.Data:
+func _inside(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
 	return bulk[0]
 
-func _outside(node) -> FlowData.Data:
+func _outside(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.size() < 2: return null
@@ -126,7 +126,7 @@ func test_empty_data_does_not_match_attr_set() -> void:
 func test_explicit_kind_spline_matches_spline_target() -> void:
 	var s = FilterDataByTypeSettings.new()
 	s.target_type = FilterDataByTypeSettings.eTargetType.SplineData
-	var d = _make_kind_data(FlowData.Kind.Spline)
+	var d = _make_kind_data(LoomData.Kind.Spline)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var inside = _inside(node)
@@ -137,7 +137,7 @@ func test_explicit_kind_spline_matches_spline_target() -> void:
 func test_explicit_kind_attr_set_matches_attr_set_target() -> void:
 	var s = FilterDataByTypeSettings.new()
 	s.target_type = FilterDataByTypeSettings.eTargetType.AttributeSet
-	var d = _make_kind_data(FlowData.Kind.AttrSet)
+	var d = _make_kind_data(LoomData.Kind.AttrSet)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var inside = _inside(node)
@@ -148,7 +148,7 @@ func test_explicit_kind_attr_set_matches_attr_set_target() -> void:
 func test_explicit_kind_spline_does_not_match_point_target() -> void:
 	var s = FilterDataByTypeSettings.new()
 	s.target_type = FilterDataByTypeSettings.eTargetType.PointData
-	var d = _make_kind_data(FlowData.Kind.Spline)
+	var d = _make_kind_data(LoomData.Kind.Spline)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var inside = _inside(node)

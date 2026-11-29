@@ -1,6 +1,6 @@
 @tool
 class_name BranchNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Branch")
 

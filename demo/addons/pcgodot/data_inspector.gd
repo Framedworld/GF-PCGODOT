@@ -10,22 +10,22 @@ extends Control
 		data_ex = new_value
 		refresh()
 
-@onready var tv : TableView = %TableView
+@onready var tv : LoomTableView = %LoomTableView
 @onready var slot_selector : OptionButton = %SlotSelector
 @onready var bulk_selector : OptionButton = %BulkSelector
 
-var node : FlowNodeWidget
+var node : LoomNodeWidget
 var num_rows : int = 0
 var num_cols : int = 0
 var col_titles : Array[String]
 var col_streams_names : Array[String]
-var data : FlowData.Data
+var data : LoomData.Data
 var visible_rows : Array[int] = []
 ## Table model of `data` (columns, cell text, sort keys, filter); see
 ## visualization/flow_data_table_model.gd.
-var model : FlowDataTableModel
+var model : LoomDataTableModel
 
-# View-only column sorting state (never mutates the underlying FlowData)
+# View-only column sorting state (never mutates the underlying LoomData)
 var sort_col : int = -1
 var sort_ascending : bool = true
 
@@ -36,9 +36,9 @@ var current_port_index := 0
 var is_output : bool = true
 
 var container
-var _flow_editor: FlowEditor
+var _flow_editor: LoomEditor
 
-func setNode( new_node : FlowNodeWidget ):
+func setNode( new_node : LoomNodeWidget ):
 	# If there was already one active... disabled it
 	if node:
 		%LabelTitle.text = "..."
@@ -66,20 +66,20 @@ func setLabelNumber( label : Label, value : float ):
 		label.text = new_text
 
 func updateNumRowsAndCols():
-	model = FlowDataTableModel.new( data )
+	model = LoomDataTableModel.new( data )
 	num_rows = model.row_count
 	col_titles = model.titles()
 	col_streams_names = model.stream_names()
 	num_cols = col_titles.size()
 
 func fmt( v : float ) -> String:
-	return FlowDataTableModel.fmt_real( v )
+	return LoomDataTableModel.fmt_real( v )
 
 # When the draw of a column starts, we choose which fn will be used
 # to display the data of that column. Every data column reads its text from
-# the table model (FlowDataTableModel), which formats each DataType, vector
+# the table model (LoomDataTableModel), which formats each DataType, vector
 # components included.
-func onColumnBegins( cell : FlowTableGrid.Cell ):
+func onColumnBegins( cell : LoomTableGrid.Cell ):
 	cell.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	if cell.col == 0:
@@ -95,7 +95,7 @@ func onColumnBegins( cell : FlowTableGrid.Cell ):
 		tv.setCellCallback( Callable() )
 		return
 
-	var column : FlowDataTableModel.Column = model.columns[ data_col ]
+	var column : LoomDataTableModel.Column = model.columns[ data_col ]
 	container = column.container
 	cell.alignment = column.alignment
 	tv.setCellCallback( getCellContentsModel )
@@ -103,16 +103,16 @@ func onColumnBegins( cell : FlowTableGrid.Cell ):
 func _container_index_for_cell(cell_row: int) -> int:
 	if container == null:
 		return -1
-	return FlowDataTableModel.value_index( container, _real_row( cell_row ) )
+	return LoomDataTableModel.value_index( container, _real_row( cell_row ) )
 
 ## Data row shown at table row `cell_row` (after filtering and sorting).
 func _real_row( cell_row : int ) -> int:
 	return visible_rows[cell_row] if cell_row >= 0 and cell_row < visible_rows.size() else cell_row
 
-func getCellContentsModel( cell : FlowTableGrid.Cell ):
+func getCellContentsModel( cell : LoomTableGrid.Cell ):
 	cell.text = model.cell_text( cell.col - 1, _real_row( cell.row ) ) if model != null else ""
 
-func getCellContentsIndex(cell : FlowTableGrid.Cell ):
+func getCellContentsIndex(cell : LoomTableGrid.Cell ):
 	var real_row = visible_rows[cell.row] if cell.row < visible_rows.size() else cell.row
 	cell.text = "%d" % real_row
 
@@ -201,13 +201,13 @@ func _get_row_world_position(real_row: int) -> Variant:
 		return model.row_world_position(real_row)
 	if real_row >= _data_row_count():
 		return null
-	if data.hasStream(FlowData.AttrPosition):
-		var positions := data.getVector3Container(FlowData.AttrPosition)
+	if data.hasStream(LoomData.AttrPosition):
+		var positions := data.getVector3Container(LoomData.AttrPosition)
 		if real_row < positions.size():
 			return positions[real_row]
 	for stream_name in data.streams.keys():
 		var stream = data.streams[stream_name]
-		if stream.data_type == FlowData.DataType.Vector:
+		if stream.data_type == LoomData.DataType.Vector:
 			var vectors := data.getVector3Container(stream_name)
 			if real_row < vectors.size():
 				return vectors[real_row]
@@ -229,17 +229,17 @@ func _on_table_row_double_clicked(row: int) -> void:
 	if editor and editor.has_method("focus_viewport_on_point"):
 		editor.focus_viewport_on_point(world_position)
 
-func _get_flow_editor() -> FlowEditor:
+func _get_flow_editor() -> LoomEditor:
 	if _flow_editor != null:
 		return _flow_editor
 	if node and node.has_method("getEditor"):
 		var from_node = node.getEditor()
-		if from_node is FlowEditor:
-			return from_node as FlowEditor
+		if from_node is LoomEditor:
+			return from_node as LoomEditor
 	var current: Node = self
 	while current:
-		if current is FlowEditor:
-			return current as FlowEditor
+		if current is LoomEditor:
+			return current as LoomEditor
 		current = current.get_parent()
 	return null
 
@@ -265,7 +265,7 @@ func _row_sort_value( real_row : int, col : int ):
 	return model.sort_value( col - 1, real_row )
 
 # Reorders visible_rows by the current sort column/direction. View-only:
-# the underlying FlowData streams are never touched.
+# the underlying LoomData streams are never touched.
 func apply_sort():
 	if sort_col < 0 or data == null or visible_rows.is_empty():
 		return
@@ -278,7 +278,7 @@ func apply_sort():
 	)
 
 func _sort_rows_less( va, vb, asc : bool, row_a : int, row_b : int ) -> bool:
-	return FlowDataTableModel.sort_less( va, vb, asc, row_a, row_b )
+	return LoomDataTableModel.sort_less( va, vb, asc, row_a, row_b )
 
 func update_visible_rows(filter_text : String):
 	visible_rows.clear()
@@ -295,7 +295,7 @@ func _on_filter_edit_text_changed(new_text : String):
 		tv.num_rows = visible_rows.size()
 		tv.commitColumns()
 		
-func set_flow_editor(editor: FlowEditor) -> void:
+func set_flow_editor(editor: LoomEditor) -> void:
 	_flow_editor = editor
 
 func _ready():
@@ -316,11 +316,11 @@ func _ready():
 
 func refresh_localized_text() -> void:
 	if has_node("VBoxContainer/HBoxContainer/BtnRefresh"):
-		$VBoxContainer/HBoxContainer/BtnRefresh.tooltip_text = FlowI18n.t("Refresh data")
+		$VBoxContainer/HBoxContainer/BtnRefresh.tooltip_text = LoomI18n.t("Refresh data")
 	if has_node("VBoxContainer/HBoxFilter/LabelFilter"):
-		$VBoxContainer/HBoxFilter/LabelFilter.text = FlowI18n.t("Filter:")
+		$VBoxContainer/HBoxFilter/LabelFilter.text = LoomI18n.t("Filter:")
 	if has_node("%FilterEdit"):
-		%FilterEdit.placeholder_text = FlowI18n.t("Filter rows...")
+		%FilterEdit.placeholder_text = LoomI18n.t("Filter rows...")
 	if node and has_node("%LabelTitle"):
 		if node.has_method("getLocalizedTitle"):
 			%LabelTitle.text = node.getLocalizedTitle()
@@ -368,11 +368,11 @@ func populateSlots():
 
 	var idx = 0
 	for slot in meta.outs:
-		slot_selector.add_item( FlowI18n.tn(slot.label), idx )
+		slot_selector.add_item( LoomI18n.tn(slot.label), idx )
 		idx +=1
 
 	for slot in meta.ins:
-		slot_selector.add_item( FlowI18n.tn(slot.label), idx )
+		slot_selector.add_item( LoomI18n.tn(slot.label), idx )
 		idx +=1
 	populateBulks()
 
@@ -380,10 +380,10 @@ func populateBulks():
 	bulk_selector.clear()
 	if is_output:
 		for bulk_idx in range( node.generated_bulks.size() ):
-			bulk_selector.add_item( FlowI18n.t("Out Bulk %d") % [bulk_idx], bulk_idx )
+			bulk_selector.add_item( LoomI18n.t("Out Bulk %d") % [bulk_idx], bulk_idx )
 	else:
 		for bulk_idx in range( node.input_bulks.size() ):
-			bulk_selector.add_item( FlowI18n.t("In Bulk %d") % [bulk_idx], bulk_idx )
+			bulk_selector.add_item( LoomI18n.t("In Bulk %d") % [bulk_idx], bulk_idx )
 	if bulk_selector.get_item_count() > 0:
 		current_bulk_index = clampi(current_bulk_index, 0, bulk_selector.get_item_count() - 1)
 		bulk_selector.select( current_bulk_index )

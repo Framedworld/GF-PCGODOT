@@ -1,16 +1,16 @@
 # setting_overrides_bindings_test.gd
-# Per-instance overrides (FlowGraphNode3D.overrides / EvaluationContext.overrides)
-# and $param bindings (NodeSettings.bindings), RUNTIME_API_P0 §4.
+# Per-instance overrides (LoomGraphNode3D.overrides / EvaluationContext.overrides)
+# and $param bindings (LoomNodeSettings.bindings), RUNTIME_API_P0 §4.
 # Precedence, highest first: wired port > override > binding > saved value.
 class_name SettingOverridesBindingsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TMP_DIR := "user://flow_overrides_bindings_test"
 const SUB_GRAPH_PATH := TMP_DIR + "/ovr_sub.tres"
 const ROUND_TRIP_PATH := TMP_DIR + "/ovr_round_trip.tres"
 
-const FLOAT := FlowData.DataType.Float
-const INT := FlowData.DataType.Int
+const FLOAT := LoomData.DataType.Float
+const INT := LoomData.DataType.Int
 
 
 func before() -> void:
@@ -40,8 +40,8 @@ func _link(from_node: String, to_node: String, to_port: int = 0) -> Dictionary:
 	return { "from_node": from_node, "from_port": 0, "to_node": to_node, "to_port": to_port }
 
 
-func _graph(nodes: Array, links: Array) -> FlowGraphResource:
-	var g := FlowGraphResource.new()
+func _graph(nodes: Array, links: Array) -> LoomGraphResource:
+	var g := LoomGraphResource.new()
 	g.data = {
 		"type": "flow_graph_nodes",
 		"version": 1,
@@ -54,21 +54,21 @@ func _graph(nodes: Array, links: Array) -> FlowGraphResource:
 
 
 # dst (add_attribute "val", saved 1.0, cte_float bound to $k) -> output "result"
-func _bound_graph(saved: float = 1.0, bindings: Dictionary = { "cte_float": "$k" }) -> FlowGraphResource:
+func _bound_graph(saved: float = 1.0, bindings: Dictionary = { "cte_float": "$k" }) -> LoomGraphResource:
 	return _graph(
 		[ _attr_node("dst", saved, { "bindings": bindings }), _output_node("out", "result") ],
 		[ _link("dst", "out") ]
 	)
 
 
-func _sub_graph() -> FlowGraphResource:
+func _sub_graph() -> LoomGraphResource:
 	var sub := _graph([ _attr_node("dst", 1.0), _output_node("out", "result") ], [ _link("dst", "out") ])
 	assert_int(ResourceSaver.save(sub, SUB_GRAPH_PATH)).is_equal(OK)
 	return ResourceLoader.load(SUB_GRAPH_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
 
 
 # Parent with its own "dst" and `count` subgraph nodes whose graph also has a "dst".
-func _parent_graph(sub: FlowGraphResource, count: int = 1) -> FlowGraphResource:
+func _parent_graph(sub: LoomGraphResource, count: int = 1) -> LoomGraphResource:
 	var nodes := [ _attr_node("dst", 1.0), _output_node("out", "result") ]
 	var links := [ _link("dst", "out") ]
 	for i in range(count):
@@ -80,12 +80,12 @@ func _parent_graph(sub: FlowGraphResource, count: int = 1) -> FlowGraphResource:
 	return _graph(nodes, links)
 
 
-func _eval(graph: FlowGraphResource, inputs: Dictionary = {}, overrides: Dictionary = {}, params: Dictionary = {}, variables: Dictionary = {}) -> Dictionary:
-	var ctx = FlowDataScript.EvaluationContext.new()
+func _eval(graph: LoomGraphResource, inputs: Dictionary = {}, overrides: Dictionary = {}, params: Dictionary = {}, variables: Dictionary = {}) -> Dictionary:
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.overrides = overrides
 	ctx.runtime_params = params
 	ctx.variables = variables
-	return FlowNodeIO.evaluate_graph(graph, inputs, ctx, {}, 0)
+	return LoomNodeIO.evaluate_graph(graph, inputs, ctx, {}, 0)
 
 
 func _first(outputs: Dictionary, out_name: String, stream_name: String = "val"):
@@ -100,11 +100,11 @@ func _first(outputs: Dictionary, out_name: String, stream_name: String = "val"):
 	return stream.container[0]
 
 
-func _scalar(stream_name: String, value, data_type: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _scalar(stream_name: String, value, data_type: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	var container = d.addStream(stream_name, data_type)
 	container.resize(1)
-	FlowDataScript.Data.writeValue(container, 0, value, data_type)
+	LoomDataScript.Data.writeValue(container, 0, value, data_type)
 	return d
 
 
@@ -163,15 +163,15 @@ func test_binding_source_order_inputs_then_params_then_variables() -> void:
 
 
 func test_binding_reads_first_element_of_input_data() -> void:
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	d.registerStream("k", PackedFloat32Array([5.0, 6.0]), FLOAT)
 	d.registerStream("other", PackedFloat32Array([8.0, 9.0]), FLOAT)
 	assert_float(_first(_eval(_bound_graph(), { "k": d }), "result")).is_equal(5.0)
 
 
 func test_binding_reads_data_attr() -> void:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowData.DataType.Vector)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomData.DataType.Vector)
 	d.data_attrs["k"] = { "value": 7.5, "data_type": FLOAT }
 	assert_float(_first(_eval(_bound_graph(), {}, {}, { "k": d }), "result")).is_equal(7.5)
 
@@ -201,7 +201,7 @@ func test_unconnected_saved_port_entry_does_not_shadow_setting() -> void:
 
 func test_prefixed_override_targets_only_that_subgraph() -> void:
 	var sub := _sub_graph()
-	assert_str(FlowNodeIO.graph_basename(sub)).is_equal("ovr_sub")
+	assert_str(LoomNodeIO.graph_basename(sub)).is_equal("ovr_sub")
 	var outputs := _eval(_parent_graph(sub), {}, { "ovr_sub:dst/cte_float": 5.0 })
 	assert_float(_first(outputs, "result")).is_equal(1.0)
 	assert_float(_first(outputs, "sub_result0")).is_equal(5.0)
@@ -278,18 +278,18 @@ func test_unmatched_override_key_warns_once_per_evaluation() -> void:
 func test_bindings_round_trip_through_settings_dict() -> void:
 	var settings := AddAttributeNodeSettings.new()
 	settings.bindings = { "cte_float": "$k" }
-	var dict := FlowNodeIO.resource_to_dict(settings)
+	var dict := LoomNodeIO.resource_to_dict(settings)
 	assert_dict(dict.get("bindings", {})).is_equal({ "cte_float": "$k" })
 	var restored := AddAttributeNodeSettings.new()
-	FlowNodeIO.dict_to_resource(dict, restored)
+	LoomNodeIO.dict_to_resource(dict, restored)
 	assert_dict(restored.bindings).is_equal({ "cte_float": "$k" })
 	# Unused bindings are not serialised, so existing graphs keep their exact shape.
-	assert_bool(FlowNodeIO.resource_to_dict(AddAttributeNodeSettings.new()).has("bindings")).is_false()
+	assert_bool(LoomNodeIO.resource_to_dict(AddAttributeNodeSettings.new()).has("bindings")).is_false()
 
 
 func test_bindings_survive_graph_save_load() -> void:
 	assert_int(ResourceSaver.save(_bound_graph(), ROUND_TRIP_PATH)).is_equal(OK)
-	var loaded: FlowGraphResource = ResourceLoader.load(ROUND_TRIP_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var loaded: LoomGraphResource = ResourceLoader.load(ROUND_TRIP_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
 	assert_object(loaded).is_not_null()
 	var dst_settings: Dictionary = loaded.data.nodes[0].settings
 	assert_dict(dst_settings.get("bindings", {})).is_equal({ "cte_float": "$k" })
@@ -299,8 +299,8 @@ func test_bindings_survive_graph_save_load() -> void:
 
 # --- editor path ---------------------------------------------------------------
 
-func _editor_like_node(bindings: Dictionary) -> FlowNodeBase:
-	var node: FlowNodeBase = load(FlowNodeRegistry.get_node_script_path("add_attribute")).new()
+func _editor_like_node(bindings: Dictionary) -> LoomNodeBase:
+	var node: LoomNodeBase = load(LoomNodeRegistry.get_node_script_path("add_attribute")).new()
 	node.name = "dst"
 	node.node_template = "add_attribute"
 	var settings := AddAttributeNodeSettings.new()
@@ -314,25 +314,25 @@ func _editor_like_node(bindings: Dictionary) -> FlowNodeBase:
 
 func test_editor_path_applies_on_scratch_settings_without_emitting_changed() -> void:
 	var node := _editor_like_node({ "cte_float": "$k" })
-	# In the editor a FlowNodeWidget shows the element and watches its settings.
-	var widget := FlowNodeWidget.new()
+	# In the editor a LoomNodeWidget shows the element and watches its settings.
+	var widget := LoomNodeWidget.new()
 	widget.element = node
 	var authored: Resource = node.settings
 	var changed_count := [0]
 	authored.changed.connect(func(): changed_count[0] += 1)
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.runtime_params = { "k": 2.5 }
 	ctx.gedit_nodes_by_name = { "dst": node }
 
-	var restored := FlowNodeIO.begin_scratch_setting_bindings(node, null, ctx, {})
+	var restored := LoomNodeIO.begin_scratch_setting_bindings(node, null, ctx, {})
 	assert_object(restored).is_same(authored)
 	assert_object(node.settings).is_not_same(authored)
 	assert_float(node.settings.cte_float).is_equal(2.5)
 	node.preExecute(ctx)
 	node.run(ctx)
-	FlowNodeIO.end_scratch_setting_bindings(node, restored)
+	LoomNodeIO.end_scratch_setting_bindings(node, restored)
 
-	var out: FlowData.Data = node.generated_bulks[0][0]
+	var out: LoomData.Data = node.generated_bulks[0][0]
 	assert_float(out.findStream("val").container[0]).is_equal(2.5)
 	assert_object(node.settings).is_same(authored)
 	assert_float(authored.cte_float).is_equal(1.0)
@@ -346,10 +346,10 @@ func test_editor_path_applies_on_scratch_settings_without_emitting_changed() -> 
 func test_editor_path_is_noop_without_overrides_or_resolvable_bindings() -> void:
 	var node := _editor_like_node({})
 	var authored: Resource = node.settings
-	var ctx = FlowDataScript.EvaluationContext.new()
-	assert_object(FlowNodeIO.begin_scratch_setting_bindings(node, null, ctx, {})).is_null()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	assert_object(LoomNodeIO.begin_scratch_setting_bindings(node, null, ctx, {})).is_null()
 	node.settings.bindings = { "cte_float": "$absent" }
-	assert_object(FlowNodeIO.begin_scratch_setting_bindings(node, null, ctx, {})).is_null()
+	assert_object(LoomNodeIO.begin_scratch_setting_bindings(node, null, ctx, {})).is_null()
 	assert_object(node.settings).is_same(authored)
 
 
@@ -357,18 +357,18 @@ func test_editor_uses_scratch_binding_helpers() -> void:
 	# flow_editor.gd evaluates nodes itself (not through _build_evaluation_state);
 	# guard that its per-node path keeps routing through the scratch helpers.
 	var source := FileAccess.get_file_as_string("res://addons/pcgodot/flow_editor.gd")
-	assert_str(source).contains("FlowNodeIO.begin_scratch_setting_bindings( node, current_resource, ctx, {} )")
-	assert_str(source).contains("FlowNodeIO.end_scratch_setting_bindings( node, authored_settings )")
+	assert_str(source).contains("LoomNodeIO.begin_scratch_setting_bindings( node, current_resource, ctx, {} )")
+	assert_str(source).contains("LoomNodeIO.end_scratch_setting_bindings( node, authored_settings )")
 
 
 # --- graph input (in_params) default as the last binding source -----------------
 
-func _declare_input(graph: FlowGraphResource, param_name: String, value: float) -> FlowGraphResource:
-	var param := GraphInputParameter.new()
+func _declare_input(graph: LoomGraphResource, param_name: String, value: float) -> LoomGraphResource:
+	var param := LoomGraphParameter.new()
 	param.name = param_name
 	param.data_type = FLOAT
 	param.cte_float = value
-	var params: Array[GraphInputParameter] = [param]
+	var params: Array[LoomGraphParameter] = [param]
 	graph.in_params = params
 	return graph
 
@@ -396,13 +396,13 @@ func test_graph_input_default_of_other_name_is_ignored() -> void:
 
 func test_graph_input_default_single_sources_nodes_in_editor_path() -> void:
 	# Dock previews feed no inputs; the declared input's default drives the knob.
-	var g := _declare_input(FlowGraphResource.new(), "k", 6.5)
+	var g := _declare_input(LoomGraphResource.new(), "k", 6.5)
 	var node := _editor_like_node({ "cte_float": "$k" })
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var restored := FlowNodeIO.begin_scratch_setting_bindings(node, g, ctx, {})
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var restored := LoomNodeIO.begin_scratch_setting_bindings(node, g, ctx, {})
 	assert_object(restored).is_not_null()
 	assert_float(node.settings.cte_float).is_equal(6.5)
-	FlowNodeIO.end_scratch_setting_bindings(node, restored)
+	LoomNodeIO.end_scratch_setting_bindings(node, restored)
 	assert_float(node.settings.cte_float).is_equal(1.0)
 
 
@@ -413,7 +413,7 @@ func test_graph_input_default_single_sources_nodes_in_editor_path() -> void:
 # on an Expression node a bare name that is an existing args key maps there too.
 
 # dst (add_attribute "val" = 1.0) -> ex (expression "e" = val * theme) -> output
-func _expression_graph(bindings: Dictionary = {}, args: Dictionary = { "theme": 1.0 }, expression: String = "val * theme") -> FlowGraphResource:
+func _expression_graph(bindings: Dictionary = {}, args: Dictionary = { "theme": 1.0 }, expression: String = "val * theme") -> LoomGraphResource:
 	var ex_settings := { "expression": expression, "out_name": "e", "args": args }
 	if not bindings.is_empty():
 		ex_settings["bindings"] = bindings
@@ -481,13 +481,13 @@ func test_dict_entry_binding_does_not_mutate_authored_args() -> void:
 	var authored_args := { "theme": 1.0 }
 	settings.args = authored_args
 	settings.bindings = { "args/theme": "$theme" }
-	var node := FlowNodeBase.new()
+	var node := LoomNodeBase.new()
 	node.name = "ex"
 	node.settings = settings
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.runtime_params = { "theme": 7.0 }
 	var scratch: Resource = settings.duplicate()
-	assert_bool(FlowNodeIO.apply_setting_bindings(node, null, ctx, {}, scratch)).is_true()
+	assert_bool(LoomNodeIO.apply_setting_bindings(node, null, ctx, {}, scratch)).is_true()
 	assert_float(scratch.args["theme"]).is_equal(7.0)
 	assert_float(authored_args["theme"]).is_equal(1.0)
 	assert_float(settings.args["theme"]).is_equal(1.0)
@@ -513,12 +513,12 @@ func test_expression_arg_bindings_round_trip_through_settings_dict() -> void:
 	var settings := ExpressionNodeSettings.new()
 	settings.args = { "theme": 1.0 }
 	settings.bindings = { "args/theme": "$theme", "theme": "$other" }
-	var dict := FlowNodeIO.resource_to_dict(settings)
+	var dict := LoomNodeIO.resource_to_dict(settings)
 	assert_dict(dict.get("bindings", {})).is_equal({ "args/theme": "$theme", "theme": "$other" })
 	assert_dict(dict.get("args", {})).is_equal({ "theme": 1.0 })
 	var restored := ExpressionNodeSettings.new()
-	FlowNodeIO.dict_to_resource(dict, restored)
+	LoomNodeIO.dict_to_resource(dict, restored)
 	assert_dict(restored.bindings).is_equal({ "args/theme": "$theme", "theme": "$other" })
 	assert_dict(restored.args).is_equal({ "theme": 1.0 })
 	# Unused bindings are still omitted from an Expression's dict.
-	assert_bool(FlowNodeIO.resource_to_dict(ExpressionNodeSettings.new()).has("bindings")).is_false()
+	assert_bool(LoomNodeIO.resource_to_dict(ExpressionNodeSettings.new()).has("bindings")).is_false()

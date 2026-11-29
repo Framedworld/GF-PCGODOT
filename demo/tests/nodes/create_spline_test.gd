@@ -1,15 +1,15 @@
 # create_spline_test.gd
 class_name CreateSplineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const CreateSplineNode = preload("res://addons/pcgodot/nodes/create_spline.gd")
 const CreateSplineSettings = preload("res://addons/pcgodot/nodes/create_spline_settings.gd")
 
-func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrRotation, rotations, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrSize, sizes, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrRotation, rotations, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, in_tree: bool = true) -> CreateSplineNode:
@@ -17,8 +17,8 @@ func _run(inputs: Array, in_tree: bool = true) -> CreateSplineNode:
 	node.name = "test_create_spline"
 	node.settings = CreateSplineSettings.new()
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	if in_tree:
 		add_child(dummy)
 	ctx.owner = dummy
@@ -30,7 +30,7 @@ func _run(inputs: Array, in_tree: bool = true) -> CreateSplineNode:
 		dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -142,8 +142,8 @@ func test_missing_input_sets_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_missing_transform_streams_sets_error() -> void:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("some_attr", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("some_attr", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 
 	var node = _run([d])
 	assert_str(node.err).is_not_empty()
@@ -171,7 +171,7 @@ func test_output_registered_as_node_path_stream() -> void:
 
 	var stream = out.findStream("node")
 	assert_object(stream).is_not_null()
-	assert_int(stream.data_type).is_equal(FlowDataScript.DataType.NodePath)
+	assert_int(stream.data_type).is_equal(LoomDataScript.DataType.NodePath)
 	assert_int(stream.container.size()).is_equal(1)
 
 func test_large_point_cloud_produces_correct_count() -> void:

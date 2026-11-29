@@ -1,6 +1,6 @@
 @tool
 class_name CullPointsOutsideBoundsNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Cull Points Outside Bounds")
 

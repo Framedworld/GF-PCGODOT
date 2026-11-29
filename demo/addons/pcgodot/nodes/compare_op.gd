@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const CompareOpSettings = preload("res://addons/pcgodot/nodes/compare_op_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -21,12 +21,12 @@ func _init():
 func getTitle() -> String:
 	return "Compare (%s)" % CompareOpSettings.eOperation.keys()[ clampi( settings.operation, 0, CompareOpSettings.eOperation.size() - 1 ) ]
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_a : FlowData.Data = require_input( 0, ctx, "Input A" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_a : LoomData.Data = require_input( 0, ctx, "Input A" )
 	if in_a == null:
 		return
 	var n : int = in_a.size()
-	var out_data : FlowData.Data = in_a.duplicate()
+	var out_data : LoomData.Data = in_a.duplicate()
 	if n == 0:
 		set_output( 0, out_data )
 		return
@@ -41,7 +41,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var b_type : int = read_a.data_type
 		var text : String = settings.constant_b.strip_edges()
 		if Ops.is_integer_type( b_type ) and not text.is_valid_int() and text.is_valid_float():
-			b_type = FlowData.DataType.Double
+			b_type = LoomData.DataType.Double
 		var parsed := Ops.parse_constant( settings.constant_b, b_type )
 		if not parsed.ok:
 			setError( "Constant B: %s" % parsed.error )
@@ -62,7 +62,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			setError( r.error )
 			return
 		results[i] = r.value
-	var err := Ops.write_stream( out_data, settings.out_name, results, FlowData.DataType.Bool )
+	var err := Ops.write_stream( out_data, settings.out_name, results, LoomData.DataType.Bool )
 	if err != "":
 		setError( err )
 		return
@@ -70,7 +70,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 ## Compares one pair of values. Returns { ok, value : bool } or { ok = false, error }.
 static func compare( a, ta : int, b, tb : int, op : int, tolerance : float, vector_mode : int, case_sensitive : bool ) -> Dictionary:
-	var D := FlowData.DataType
+	var D := LoomData.DataType
 	var E := CompareOpSettings.eOperation
 	var is_eq_op : bool = op == E.Equal or op == E.NotEqual
 
@@ -142,11 +142,11 @@ static func _relation( a, b, op : int, tolerance : float ) -> bool:
 
 static func _components( v, t : int ) -> Array:
 	match t:
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			return [ v.x, v.y ]
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			return [ v.x, v.y, v.z ]
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			return [ v.r, v.g, v.b, v.a ]
 	return [ v.x, v.y, v.z, v.w ]
 

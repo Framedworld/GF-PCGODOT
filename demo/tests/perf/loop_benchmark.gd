@@ -9,17 +9,17 @@ extends SceneTree
 ##
 ## Scenario: grid of 100 points -> loop (100 iterations, Points mode, Merge)
 ## over a 20-node body graph (input, 18 trivial attribute nodes, output) ->
-## output, evaluated owner-less through FlowNodeIO.evaluate FLOW_BENCH_REPEATS
+## output, evaluated owner-less through LoomNodeIO.evaluate FLOW_BENCH_REPEATS
 ## times. Reports the mean wall time per evaluation and per iteration. When the
 ## WP8 loop modes are present it also measures the same work in Chunks mode
 ## (10 iterations of 10 points) and Partitions mode (10 partitions), and the
 ## dynamic-subgraph path (graph_attribute naming the body for every point).
 ##
 ## The script only uses APIs that exist on the pre-round code too
-## (FlowNodeIO.evaluate, graph data dictionaries), so the "before" figures are
+## (LoomNodeIO.evaluate, graph data dictionaries), so the "before" figures are
 ## measured by running this same file on an older checkout.
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 const POINTS_X := 10
 const POINTS_Z := 10
@@ -34,9 +34,9 @@ func _initialize() -> void:
 	var body := build_body()
 	var graph := build_loop_graph(body, {})
 	print("loop_benchmark: body nodes = %d, iterations = %d" % [body.data.nodes.size(), POINTS_X * POINTS_Z])
-	var out := FlowNodeIO.evaluate(graph)
+	var out := LoomNodeIO.evaluate(graph)
 	var merged = out.get("result", null)
-	print("loop_benchmark: output points = %d, errors = %d" % [merged.size() if merged is FlowData.Data else -1, FlowNodeIO.last_errors.size()])
+	print("loop_benchmark: output points = %d, errors = %d" % [merged.size() if merged is LoomData.Data else -1, LoomNodeIO.last_errors.size()])
 
 	var ms := _measure(graph, repeats)
 	print("")
@@ -62,13 +62,13 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Mean wall time in ms per FlowNodeIO.evaluate(graph), after warm-up runs.
-func _measure(graph: FlowGraphResource, repeats: int) -> float:
+## Mean wall time in ms per LoomNodeIO.evaluate(graph), after warm-up runs.
+func _measure(graph: LoomGraphResource, repeats: int) -> float:
 	for i in range(3):
-		FlowNodeIO.evaluate(graph)
+		LoomNodeIO.evaluate(graph)
 	var start := Time.get_ticks_usec()
 	for i in range(repeats):
-		FlowNodeIO.evaluate(graph)
+		LoomNodeIO.evaluate(graph)
 	return float(Time.get_ticks_usec() - start) / 1000.0 / float(maxi(repeats, 1))
 
 
@@ -93,8 +93,8 @@ func _link(from_node: String, from_port: int, to_node: String, to_port: int) -> 
 		"keep_alive": false,
 	})
 
-func _graph_from_parts() -> FlowGraphResource:
-	var graph := FlowGraphResource.new()
+func _graph_from_parts() -> LoomGraphResource:
+	var graph := LoomGraphResource.new()
 	graph.data = {
 		"type": "flow_graph_nodes",
 		"version": 1,
@@ -109,13 +109,13 @@ func _graph_from_parts() -> FlowGraphResource:
 
 ## input "item" -> 18 trivial nodes (add_attribute / math_op pairs) -> output
 ## "result" = 20 nodes.
-func build_body() -> FlowGraphResource:
-	_node("in_item", "input_item", { "name": "item", "data_type": FlowData.DataType.Vector })
+func build_body() -> LoomGraphResource:
+	_node("in_item", "input_item", { "name": "item", "data_type": LoomData.DataType.Vector })
 	var prev := "in_item"
 	for stage in range(BODY_STAGES):
 		var node_name := "s%02d" % stage
 		if stage % 2 == 0:
-			_node(node_name, "add_attribute", { "name": "w%d" % stage, "data_type": FlowData.DataType.Float, "cte_float": 0.5 })
+			_node(node_name, "add_attribute", { "name": "w%d" % stage, "data_type": LoomData.DataType.Float, "cte_float": 0.5 })
 		else:
 			_node(node_name, "math_op", { "operation": 2, "in_nameA": "w%d" % (stage - 1), "in_nameB": "0.98", "out_name": "w%d" % (stage - 1) })
 		_link(prev, 0, node_name, 0)
@@ -123,15 +123,15 @@ func build_body() -> FlowGraphResource:
 	_node("out", "output", { "name": "result" })
 	_link(prev, 0, "out", 0)
 	var graph := _graph_from_parts()
-	var param := GraphInputParameter.new()
+	var param := LoomGraphParameter.new()
 	param.name = "item"
-	param.data_type = FlowData.DataType.Vector
-	var params : Array[GraphInputParameter] = [param]
+	param.data_type = LoomData.DataType.Vector
+	var params : Array[LoomGraphParameter] = [param]
 	graph.in_params = params
 	return graph
 
 ## grid (100 points) [-> bucket / graph attributes] -> loop(body) -> output.
-func build_loop_graph(body: FlowGraphResource, loop_settings: Dictionary, with_bucket := false, with_graph_attr := false) -> FlowGraphResource:
+func build_loop_graph(body: LoomGraphResource, loop_settings: Dictionary, with_bucket := false, with_graph_attr := false) -> LoomGraphResource:
 	_node("grid", "grid", { "x": POINTS_X, "y": 1, "z": POINTS_Z, "random_seed": 7 })
 	var prev := "grid"
 	if with_bucket:
@@ -142,7 +142,7 @@ func build_loop_graph(body: FlowGraphResource, loop_settings: Dictionary, with_b
 		_link("idx", 0, "mod", 0)
 		prev = "mod"
 	if with_graph_attr:
-		_node("gattr", "add_attribute", { "name": "body_graph", "data_type": FlowData.DataType.Resource, "cte_resource": body })
+		_node("gattr", "add_attribute", { "name": "body_graph", "data_type": LoomData.DataType.Resource, "cte_resource": body })
 		_link(prev, 0, "gattr", 0)
 		prev = "gattr"
 	var settings := { "graph": body, "item_input_name": "item", "output_attribute_name": "result" }

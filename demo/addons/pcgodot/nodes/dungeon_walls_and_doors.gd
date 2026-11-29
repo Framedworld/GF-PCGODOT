@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const DungeonWallsAndDoorsSettings = preload("res://addons/pcgodot/nodes/dungeon_walls_and_doors_settings.gd")
 
@@ -19,15 +19,15 @@ func _init():
 		"tooltip" : "Analyzes the FloorPoints set to output walls, doors, torches, and pillars.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'FloorPoints'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'FloorPoints'")
 	if in_data == null:
 		return
 	if in_data.size() == 0:
-		set_output(0, FlowData.Data.new())
-		set_output(1, FlowData.Data.new())
-		set_output(2, FlowData.Data.new())
-		set_output(3, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
+		set_output(1, LoomData.Data.new())
+		set_output(2, LoomData.Data.new())
+		set_output(3, LoomData.Data.new())
 		return
 		
 	var cell_size : float = getSettingValue(ctx, "cell_size", 2.0)
@@ -38,7 +38,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var output_scale : Vector3 = getSettingValue(ctx, "output_scale", Vector3.ONE)
 	
 	var in_size = in_data.size()
-	var in_pos = in_data.getVector3Container(FlowData.AttrPosition)
+	var in_pos = in_data.getVector3Container(LoomData.AttrPosition)
 	var s_cell_type = in_data.findStream("CellType")
 	
 	if s_cell_type == null:
@@ -138,13 +138,13 @@ func execute( ctx : FlowData.EvaluationContext ):
 				pillar_rotations.append(Vector3.ZERO)
 				
 	# Construct output datasets
-	var create_output_data = func(positions: PackedVector3Array, rotations: PackedVector3Array, p_type: float) -> FlowData.Data:
+	var create_output_data = func(positions: PackedVector3Array, rotations: PackedVector3Array, p_type: float) -> LoomData.Data:
 		var n_pts = positions.size()
-		var out := FlowData.Data.new()
+		var out := LoomData.Data.new()
 		out.addCommonStreams(n_pts)
-		var spos = out.getVector3Container(FlowData.AttrPosition)
-		var srot = out.getVector3Container(FlowData.AttrRotation)
-		var ssize = out.getVector3Container(FlowData.AttrSize)
+		var spos = out.getVector3Container(LoomData.AttrPosition)
+		var srot = out.getVector3Container(LoomData.AttrRotation)
+		var ssize = out.getVector3Container(LoomData.AttrSize)
 		for idx in range(n_pts):
 			spos[idx] = positions[idx]
 			srot[idx] = rotations[idx]
@@ -152,7 +152,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var out_types = PackedFloat32Array()
 		out_types.resize(n_pts)
 		out_types.fill(p_type)
-		out.registerStream("type", out_types, FlowData.DataType.Float)
+		out.registerStream("type", out_types, LoomData.DataType.Float)
 		return out
 		
 	set_output(0, create_output_data.call(wall_positions, wall_rotations, 1.0))

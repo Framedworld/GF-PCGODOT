@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -13,11 +13,11 @@ func _init():
 	}
 	
 func getTitle() -> String:
-	return "%s - %s" % [ settings.name, FlowData.DataType.keys()[settings.data_type] ]
+	return "%s - %s" % [ settings.name, LoomData.DataType.keys()[settings.data_type] ]
 
 func exposedAsInputNode( prop ):
 	if prop.name.begins_with( "cte_" ):
-		var name_lc = FlowData.DataType.keys()[ settings.data_type ].to_lower()
+		var name_lc = LoomData.DataType.keys()[ settings.data_type ].to_lower()
 		return prop.name == "cte_" + name_lc
 	return false
 
@@ -26,55 +26,55 @@ func onPropChanged( prop_name : String ):
 	if prop_name == "data_type":
 		initFromScript()
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	if settings.name.strip_edges() == "":
 		setError( "Attribute name can't be empty" )
 		return
 
-	var in_data : FlowData.Data = get_optional_input(0)
-	var out_data : FlowData.Data
+	var in_data : LoomData.Data = get_optional_input(0)
+	var out_data : LoomData.Data
 	var out_size := 1
 	if in_data:
 		out_data = in_data.duplicate()
 		out_size = in_data.size()
 	else:
-		out_data = FlowData.Data.new()
+		out_data = LoomData.Data.new()
 
 	var new_val
 	match settings.data_type:
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			new_val = 1 if getSettingValue( ctx, "cte_bool") else 0
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			new_val = getSettingValue( ctx, "cte_int" )
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			new_val = getSettingValue( ctx, "cte_float" )
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			new_val = getSettingValue( ctx, "cte_vector" )
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			new_val = getSettingValue( ctx, "cte_color" )
-		FlowData.DataType.String:
+		LoomData.DataType.String:
 			new_val = getSettingValue( ctx, "cte_string" )
-		FlowData.DataType.Resource:
+		LoomData.DataType.Resource:
 			new_val = getSettingValue( ctx, "cte_resource" )
-		FlowData.DataType.Quaternion:
-			new_val = FlowData.quatToVec4( getSettingValue( ctx, "cte_quaternion" ) )
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Quaternion:
+			new_val = LoomData.quatToVec4( getSettingValue( ctx, "cte_quaternion" ) )
+		LoomData.DataType.Vector2:
 			new_val = getSettingValue( ctx, "cte_vector2" )
-		FlowData.DataType.Vector4:
+		LoomData.DataType.Vector4:
 			new_val = getSettingValue( ctx, "cte_vector4" )
-		FlowData.DataType.Transform:
+		LoomData.DataType.Transform:
 			new_val = getSettingValue( ctx, "cte_transform" )
-		FlowData.DataType.Int64:
+		LoomData.DataType.Int64:
 			new_val = int( getSettingValue( ctx, "cte_int64" ) )
-		FlowData.DataType.Double:
+		LoomData.DataType.Double:
 			new_val = float( getSettingValue( ctx, "cte_double" ) )
 		_:
-			setError( "Data type %s is not supported by Add Attribute" % FlowData.DataType.keys()[settings.data_type] )
+			setError( "Data type %s is not supported by Add Attribute" % LoomData.DataType.keys()[settings.data_type] )
 			return
 
 	var container = out_data.newContainerOfType( settings.data_type )
 	if container == null:
-		setError( "Failed to create a container of type %s" % FlowData.DataType.keys()[settings.data_type] )
+		setError( "Failed to create a container of type %s" % LoomData.DataType.keys()[settings.data_type] )
 		return
 
 	# Per-Data domain: store a single value into Data.data_attrs (addressable as
@@ -82,7 +82,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# registerStream() to the per-data dictionary; a length-1 container is enough.
 	var target_name : String = settings.name
 	if settings.domain == AddAttributeNodeSettings.eDomain.PerData:
-		target_name = FlowData.DataAttrPrefix + settings.name
+		target_name = LoomData.DataAttrPrefix + settings.name
 		container.resize( 1 )
 		container.fill( new_val )
 	else:

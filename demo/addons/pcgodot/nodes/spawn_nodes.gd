@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const SpawnNodesNodeSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
 
@@ -15,7 +15,7 @@ func _init():
 		"tooltip" : "Dynamically instantiates a raw Godot class or custom script node on each point.\nProperties can be transferred from point attributes to node properties.\nproperty_overrides maps point attributes to (nested) property paths of the node.",
 	}
 
-func removeInstancedNodes( root : Node3D, ctx : FlowData.EvaluationContext = null ):
+func removeInstancedNodes( root : Node3D, ctx : LoomData.EvaluationContext = null ):
 	removeOwnFlowContent( root, ctx )
 
 func _resolve_spawn_parent(root : Node3D) -> Node3D:
@@ -50,7 +50,7 @@ func _resolve_class_name_for_point(idx : int, variants : Array[String], selector
 		return variants[rng_local.randi_range(0, variants.size() - 1)]
 
 	if selector_stream != null:
-		var read_idx = FlowData.bcast_idx( selector_stream.container.size(), idx )
+		var read_idx = LoomData.bcast_idx( selector_stream.container.size(), idx )
 		var val = int(absf(float(selector_stream.container[read_idx])))
 		return variants[val % variants.size()]
 
@@ -73,8 +73,8 @@ func _instantiate_class_or_script(class_name_to_spawn : String) -> Object:
 		return null
 	return ClassDB.instantiate(class_name_to_spawn)
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx )
 	if in_data == null:
 		return
 	if handleMissingOwner( ctx ):
@@ -102,15 +102,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# Optional per-point / per-data parents (Create Target Node). Empty = today.
 	var point_parents : Array = []
 	if settings.spawn_parent_attribute.strip_edges() != "":
-		var parents_res := FlowSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
+		var parents_res := LoomSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
 		if not parents_res.ok:
 			return
 		point_parents = parents_res.parents
-	var clear_parents : Array = FlowSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
-	var pool : FlowSpawnPool = null
+	var clear_parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
+	var pool : LoomSpawnPool = null
 	if settings.clear_previous_instances:
 		if settings.reuse_instances:
-			pool = FlowSpawnPool.collect( self, clear_parents, ctx )
+			pool = LoomSpawnPool.collect( self, clear_parents, ctx )
 		else:
 			for parent in clear_parents:
 				removeInstancedNodes( parent, ctx )
@@ -135,7 +135,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var selector_stream = null
 	if settings.node_selector_attribute.strip_edges() != "":
 		selector_stream = in_data.findStream(settings.node_selector_attribute)
-		if selector_stream != null and selector_stream.data_type != FlowData.DataType.Int and selector_stream.data_type != FlowData.DataType.Float:
+		if selector_stream != null and selector_stream.data_type != LoomData.DataType.Int and selector_stream.data_type != LoomData.DataType.Float:
 			_release_pool( pool )
 			setError("Node selector attribute '%s' must be Int or Float" % settings.node_selector_attribute)
 			return
@@ -161,7 +161,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	var overrides : Array = []
 	if not settings.property_overrides.is_empty():
-		var prepared = FlowSpawnUtil.prepare_property_overrides( self, in_data, settings.property_overrides )
+		var prepared = LoomSpawnUtil.prepare_property_overrides( self, in_data, settings.property_overrides )
 		if prepared == null:
 			_release_pool( pool )
 			return
@@ -170,7 +170,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	# Per-point seed stream (UE parity): when present, randomized variant picks
 	# derive from it instead of the index-based fallback
-	var point_seeds = in_data.getContainerChecked( FlowData.AttrSeed, FlowData.DataType.Int )
+	var point_seeds = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
 	if point_seeds != null and point_seeds.size() != in_size:
 		point_seeds = null
 
@@ -205,15 +205,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 				return
 
 		node3d.transform = transforms.atIndex( idx )
-		FlowSpawnUtil.set_spawned_name( node3d, "%s_%04d" % [class_name_to_spawn.get_file().get_basename(), idx] )
+		LoomSpawnUtil.set_spawned_name( node3d, "%s_%04d" % [class_name_to_spawn.get_file().get_basename(), idx] )
 		if reused:
-			FlowSpawnUtil.claim_spawned( self, node3d, owner_of_spawned_nodes, ctx )
+			LoomSpawnUtil.claim_spawned( self, node3d, owner_of_spawned_nodes, ctx )
 		else:
-			FlowSpawnUtil.add_spawned_child( parent, node3d )
+			LoomSpawnUtil.add_spawned_child( parent, node3d )
 			assignSpawnOwner( node3d, owner_of_spawned_nodes, ctx )
 			tagFlowContent( node3d, ctx )
 			if pool != null:
-				FlowSpawnPool.tag( node3d, pool_key )
+				LoomSpawnPool.tag( node3d, pool_key )
 		var assign_target : Node = node3d
 		var assign_target_path = settings.assign_target_path.strip_edges()
 		if assign_target_path != "":
@@ -223,17 +223,17 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 		# Assign mapped attributes to properties
 		for s in streams_to_assign:
-			var read_idx = FlowData.bcast_idx( s.container.size(), idx )
+			var read_idx = LoomData.bcast_idx( s.container.size(), idx )
 			assign_target.set( s.node_property, s.container[ read_idx ])
 		if not overrides.is_empty():
-			FlowSpawnUtil.apply_property_overrides( node3d, overrides, idx, override_problems )
+			LoomSpawnUtil.apply_property_overrides( node3d, overrides, idx, override_problems )
 	_release_pool( pool )
-	FlowSpawnUtil.report_override_problems( self, override_problems )
+	LoomSpawnUtil.report_override_problems( self, override_problems )
 
 	if Engine.is_editor_hint():
 		editor_mark_scene_unsaved()
 	set_output(0, in_data)
 
-func _release_pool( pool : FlowSpawnPool ) -> void:
+func _release_pool( pool : LoomSpawnPool ) -> void:
 	if pool != null:
 		pool.release_unused()

@@ -1,6 +1,6 @@
 @tool
 class_name RuntimeQualitySelectNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Runtime Quality Select")
 

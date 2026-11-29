@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PointNeighborhoodNodeSettings = preload("res://addons/pcgodot/nodes/point_neighborhood_settings.gd")
 
@@ -43,9 +43,9 @@ func _read_density(stream, idx : int) -> float:
 	if read_idx < 0:
 		return 0.0
 	match stream.data_type:
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			return stream.container[read_idx]
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			return float(stream.container[read_idx])
 	return 0.0
 
@@ -58,15 +58,15 @@ func _read_color_vec(stream, idx : int) -> Vector3:
 	var read_idx = idx if idx < n else (0 if n == 1 else -1)
 	if read_idx < 0:
 		return Vector3.ZERO
-	if stream.data_type == FlowData.DataType.Vector:
+	if stream.data_type == LoomData.DataType.Vector:
 		return stream.container[read_idx]
-	if stream.data_type == FlowData.DataType.Color:
+	if stream.data_type == LoomData.DataType.Color:
 		var c : Color = stream.container[read_idx]
 		return Vector3(c.r, c.g, c.b)
 	return Vector3.ZERO
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, ctx)
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if in_data == null:
 		return
 
@@ -75,9 +75,9 @@ func execute(ctx : FlowData.EvaluationContext):
 		set_output(0, in_data.duplicate())
 		return
 
-	var positions = in_data.getVector3Container(FlowData.AttrPosition)
+	var positions = in_data.getVector3Container(LoomData.AttrPosition)
 	if positions.size() != num_points:
-		setError("Input must provide %s with %d elements (got %d)" % [FlowData.AttrPosition, num_points, positions.size()])
+		setError("Input must provide %s with %d elements (got %d)" % [LoomData.AttrPosition, num_points, positions.size()])
 		return
 
 	var name_error = _validate_output_names()
@@ -109,7 +109,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		if density_stream == null:
 			setError("Density attribute '%s' not found" % settings.density_attribute)
 			return
-		if density_stream.data_type != FlowData.DataType.Float and density_stream.data_type != FlowData.DataType.Int:
+		if density_stream.data_type != LoomData.DataType.Float and density_stream.data_type != LoomData.DataType.Int:
 			setError("Density attribute '%s' must be Float or Int" % settings.density_attribute)
 			return
 		var density_size = density_stream.container.size()
@@ -126,7 +126,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		if color_stream == null:
 			setError("Color attribute '%s' not found" % settings.color_attribute)
 			return
-		if color_stream.data_type != FlowData.DataType.Vector and color_stream.data_type != FlowData.DataType.Color:
+		if color_stream.data_type != LoomData.DataType.Vector and color_stream.data_type != LoomData.DataType.Color:
 			setError("Color attribute '%s' must be Vector or Color" % settings.color_attribute)
 			return
 		var color_size = color_stream.container.size()
@@ -152,7 +152,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		out_avg_color.resize(num_points)
 
 	var use_tree = has_distance_limit and num_points > 1000
-	var tA = FlowAccel.box_index() if use_tree else null
+	var tA = LoomAccel.box_index() if use_tree else null
 	var candidate_pos : PackedVector3Array
 	var candidate_size : PackedVector3Array
 	if use_tree:
@@ -205,31 +205,31 @@ func execute(ctx : FlowData.EvaluationContext):
 		if write_avg_color:
 			out_avg_color[i] = acc_color / float(count) if count > 0 else Vector3.ZERO
 
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var err = null
 
 	if write_count:
-		err = out_data.registerStream(settings.out_neighbor_count, out_count, FlowData.DataType.Int)
+		err = out_data.registerStream(settings.out_neighbor_count, out_count, LoomData.DataType.Int)
 		if err:
 			setError(err)
 			return
 	if write_dist_to_center:
-		err = out_data.registerStream(settings.out_distance_to_center, out_dist_to_center, FlowData.DataType.Float)
+		err = out_data.registerStream(settings.out_distance_to_center, out_dist_to_center, LoomData.DataType.Float)
 		if err:
 			setError(err)
 			return
 	if write_avg_center:
-		err = out_data.registerStream(settings.out_average_center, out_avg_center, FlowData.DataType.Vector)
+		err = out_data.registerStream(settings.out_average_center, out_avg_center, LoomData.DataType.Vector)
 		if err:
 			setError(err)
 			return
 	if write_avg_density:
-		err = out_data.registerStream(settings.out_average_density, out_avg_density, FlowData.DataType.Float)
+		err = out_data.registerStream(settings.out_average_density, out_avg_density, LoomData.DataType.Float)
 		if err:
 			setError(err)
 			return
 	if write_avg_color:
-		err = out_data.registerStream(settings.out_average_color, out_avg_color, FlowData.DataType.Vector)
+		err = out_data.registerStream(settings.out_average_color, out_avg_color, LoomData.DataType.Vector)
 		if err:
 			setError(err)
 			return

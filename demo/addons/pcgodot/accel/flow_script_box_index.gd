@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-## GDScript box-overlap index: the fallback for the native PcgBoxIndex.
+## GDScript box-overlap index: the fallback for the native LoomBoxIndex.
 ##
 ## Boxes are a centre and a full size, kept in a uniform grid of cells. Two
 ## boxes that share a face, an edge or a corner overlap. The answers match the

@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # Grammar Expand (UE PCG parity: grammar-driven Subdivide Spline / Subdivide
 # Segment expansion).
@@ -325,12 +325,12 @@ func _fill_iteration_bound(remaining_len : float, module_sizes : Dictionary) -> 
 # ======================================================================
 # Execute
 # ======================================================================
-func execute(ctx : FlowData.EvaluationContext) -> void:
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'Spans'")
+func execute(ctx : LoomData.EvaluationContext) -> void:
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'Spans'")
 	if in_data == null:
 		return
 
-	if not (in_data.hasStream(FlowData.AttrPosition) and in_data.hasStream(FlowData.AttrRotation) and in_data.hasStream(FlowData.AttrSize)):
+	if not (in_data.hasStream(LoomData.AttrPosition) and in_data.hasStream(LoomData.AttrRotation) and in_data.hasStream(LoomData.AttrSize)):
 		setError("Input must be point data (position/rotation/size streams required)")
 		return
 
@@ -370,11 +370,11 @@ func execute(ctx : FlowData.EvaluationContext) -> void:
 		return
 
 	# Read input span streams.
-	var spos := in_data.getVector3Container(FlowData.AttrPosition)
-	var srot := in_data.getVector3Container(FlowData.AttrRotation)
-	var ssize := in_data.getVector3Container(FlowData.AttrSize)
+	var spos := in_data.getVector3Container(LoomData.AttrPosition)
+	var srot := in_data.getVector3Container(LoomData.AttrRotation)
+	var ssize := in_data.getVector3Container(LoomData.AttrSize)
 	var length_stream = in_data.findStream(settings.length_attribute)
-	var seed_stream = in_data.findStream(FlowData.AttrSeed)
+	var seed_stream = in_data.findStream(LoomData.AttrSeed)
 	var node_seed : int = effective_seed()
 
 	var num_spans : int = spos.size()
@@ -384,7 +384,7 @@ func execute(ctx : FlowData.EvaluationContext) -> void:
 	var out_size := PackedVector3Array()
 	var out_symbols := PackedStringArray()
 	var out_module_idx := PackedInt32Array()
-	var out_meshes : Array = FlowData.Data.newContainerOfType(FlowData.DataType.Resource)
+	var out_meshes : Array = LoomData.Data.newContainerOfType(LoomData.DataType.Resource)
 
 	var stretch : bool = settings.fit_mode == GrammarExpandSettings.eFitMode.STRETCH
 
@@ -399,7 +399,7 @@ func execute(ctx : FlowData.EvaluationContext) -> void:
 			continue
 
 		var center : Vector3 = spos[span_idx]
-		var basis : Basis = FlowData.eulerToBasis(srot[span_idx])
+		var basis : Basis = LoomData.eulerToBasis(srot[span_idx])
 		var axis : Vector3 = -basis.z # local forward (looking_at convention)
 		var span_start : Vector3 = center - axis * (span_len * 0.5)
 
@@ -408,7 +408,7 @@ func execute(ctx : FlowData.EvaluationContext) -> void:
 		if seed_stream != null and span_idx < seed_stream.container.size():
 			span_rng.seed = (int(seed_stream.container[span_idx]) ^ node_seed) & 0x7fffffff
 		else:
-			span_rng.seed = (FlowData.point_seed(center, node_seed)) & 0x7fffffff
+			span_rng.seed = (LoomData.point_seed(center, node_seed)) & 0x7fffffff
 
 		# Expand the grammar into an ordered symbol list for this span.
 		var symbols : Array[String] = []
@@ -455,35 +455,35 @@ func execute(ctx : FlowData.EvaluationContext) -> void:
 
 	# Assemble output.
 	var num_points : int = out_pos.size()
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(num_points)
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var orot := out.getVector3Container(FlowData.AttrRotation)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var orot := out.getVector3Container(LoomData.AttrRotation)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	for i in range(num_points):
 		op[i] = out_pos[i]
 		orot[i] = out_rot[i]
 		osize[i] = out_size[i]
 
 	if settings.out_symbol_attribute.strip_edges() != "":
-		out.registerStream(settings.out_symbol_attribute, out_symbols, FlowData.DataType.String)
+		out.registerStream(settings.out_symbol_attribute, out_symbols, LoomData.DataType.String)
 	if settings.out_module_index_attribute.strip_edges() != "":
-		out.registerStream(settings.out_module_index_attribute, out_module_idx, FlowData.DataType.Int)
+		out.registerStream(settings.out_module_index_attribute, out_module_idx, LoomData.DataType.Int)
 	if settings.out_mesh_attribute.strip_edges() != "":
 		# Only emit a mesh stream when at least one module supplied a mesh; an
 		# all-null Resource stream is still valid and lets spawn_meshes fall back
 		# to its default mesh, so we always register it for consistency.
-		out.registerStream(settings.out_mesh_attribute, out_meshes, FlowData.DataType.Resource)
+		out.registerStream(settings.out_mesh_attribute, out_meshes, LoomData.DataType.Resource)
 
 	# Density + per-point seed (UE parity).
 	var sdensity := PackedFloat32Array()
 	sdensity.resize(num_points)
 	sdensity.fill(1.0)
-	out.registerStream(FlowData.AttrDensity, sdensity, FlowData.DataType.Float)
+	out.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
 	var sseed := PackedInt32Array()
 	sseed.resize(num_points)
 	for i in range(num_points):
-		sseed[i] = FlowData.point_seed(op[i], node_seed)
-	out.registerStream(FlowData.AttrSeed, sseed, FlowData.DataType.Int)
+		sseed[i] = LoomData.point_seed(op[i], node_seed)
+	out.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)
 
 	set_output(0, out)

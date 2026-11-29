@@ -3,7 +3,7 @@
 # EditorSettings, ...), and a script that merely NAMES one fails to parse there,
 # even inside an `if Engine.is_editor_hint()` block. Every script the runtime can
 # load must therefore reach the editor through Engine.get_singleton(&"EditorInterface")
-# (see FlowNodeBase.editor_interface()). This suite walks the scripts reachable
+# (see LoomNodeBase.editor_interface()). This suite walks the scripts reachable
 # from the runtime entry points and fails on any editor class named in code.
 class_name RuntimeEditorClassReferencesTest extends GdUnitTestSuite
 
@@ -174,7 +174,7 @@ func test_runtime_never_reaches_editor_only_scripts() -> void:
 func test_runtime_scripts_name_no_editor_class() -> void:
 	# EditorInterface, EditorPlugin, EditorInspectorPlugin, EditorUndoRedoManager,
 	# EditorFileSystem, EditorSettings, ... none may appear as code in a script
-	# the runtime can load; use FlowNodeBase.editor_interface() / Engine.get_singleton.
+	# the runtime can load; use LoomNodeBase.editor_interface() / Engine.get_singleton.
 	var offenders := []
 	for p in runtime_reachable():
 		if not p.ends_with(".gd"):
@@ -205,6 +205,6 @@ func test_editor_helpers_are_inert_outside_the_editor() -> void:
 	# Headless test runs are not the editor: the helpers must answer null / no-op
 	# rather than touching EditorInterface.
 	assert_bool(Engine.is_editor_hint()).is_false()
-	assert_object(FlowNodeBase.editor_interface()).is_null()
-	assert_object(FlowNodeBase.editor_edited_scene_root()).is_null()
-	FlowNodeBase.editor_mark_scene_unsaved()
+	assert_object(LoomNodeBase.editor_interface()).is_null()
+	assert_object(LoomNodeBase.editor_edited_scene_root()).is_null()
+	LoomNodeBase.editor_mark_scene_unsaved()

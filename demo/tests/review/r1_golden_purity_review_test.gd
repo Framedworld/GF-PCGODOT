@@ -1,16 +1,16 @@
 # r1_golden_purity_review_test.gd
 # Adversarial review (WP13 R1): run settings are rebuilt from the compiled
-# graph by assigning the saved values (FlowCompiledGraph.NodeDesc.new_settings),
+# graph by assigning the saved values (LoomCompiledGraph.NodeDesc.new_settings),
 # and untyped Array / Dictionary values are shared with graph.data, as
 # dict_to_resource always did. An element that wrote into such a container
 # would corrupt the saved graph and every later run. Pin that no stock node of
 # the golden set does, in sequential, threaded and cached runs.
 class_name R1GoldenPurityReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 
-static func _graphs_of(graph: FlowGraphResource, into: Array, visited: Dictionary) -> Array:
+static func _graphs_of(graph: LoomGraphResource, into: Array, visited: Dictionary) -> Array:
 	if graph == null or visited.has(graph.get_instance_id()):
 		return into
 	visited[graph.get_instance_id()] = true
@@ -19,7 +19,7 @@ static func _graphs_of(graph: FlowGraphResource, into: Array, visited: Dictionar
 		var settings = n_data.get("settings", {})
 		if settings is Dictionary:
 			var nested = settings.get("graph", null)
-			if nested is FlowGraphResource:
+			if nested is LoomGraphResource:
 				_graphs_of(nested, into, visited)
 	return into
 
@@ -50,10 +50,10 @@ func test_evaluation_never_writes_into_saved_graph_data(timeout := 1800000) -> v
 				continue
 			var root : Node = packed.instantiate()
 			var flow_nodes := []
-			if root is FlowGraphNode3D:
+			if root is LoomGraphNode3D:
 				flow_nodes.append(root)
 			for n in root.find_children("*", "", true, false):
-				if n is FlowGraphNode3D:
+				if n is LoomGraphNode3D:
 					flow_nodes.append(n)
 			var graphs := {}
 			for fn in flow_nodes:
@@ -70,15 +70,15 @@ func test_evaluation_never_writes_into_saved_graph_data(timeout := 1800000) -> v
 				continue
 		else:
 			var res = ResourceLoader.load(path)
-			if not (res is FlowGraphResource):
+			if not (res is LoomGraphResource):
 				continue
-			var host := FlowGraphNode3D.new()
+			var host := LoomGraphNode3D.new()
 			host.generate_on_ready = false
 			host.graph = res
 			add_child(host)
 			hosts.append([host, host])
 		for entry in hosts:
-			var host : FlowGraphNode3D = entry[1]
+			var host : LoomGraphNode3D = entry[1]
 			if not GoldenGraphsTest.skip_reason(host.graph).is_empty():
 				continue
 			var graphs := _graphs_of(host.graph, [], {})
@@ -95,7 +95,7 @@ func test_evaluation_never_writes_into_saved_graph_data(timeout := 1800000) -> v
 		if root_to_free.get_parent() != null:
 			root_to_free.get_parent().remove_child(root_to_free)
 		root_to_free.free()
-		FlowOutputCache.clear()
+		LoomOutputCache.clear()
 	_clear_gdunit_script_errors()
 	await get_tree().process_frame
 	assert_int(checked).is_greater(10)

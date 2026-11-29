@@ -1,5 +1,5 @@
 @tool
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Point To Attribute Set")
 

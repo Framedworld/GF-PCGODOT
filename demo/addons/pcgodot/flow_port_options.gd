@@ -1,5 +1,5 @@
 @tool
-class_name FlowPortOptions
+class_name LoomPortOptions
 extends HBoxContainer
 ## The strip under a node's ports with the chevron that shows or hides the
 ## inputs nothing is connected to.

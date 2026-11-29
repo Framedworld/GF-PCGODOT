@@ -1,6 +1,6 @@
 @tool
 class_name BuildRotationFromUpNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Build Rotation From Up Vector")
 

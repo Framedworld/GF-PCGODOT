@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PointsFromGridMapSettings = preload("res://addons/pcgodot/nodes/points_from_gridmap_settings.gd")
 
@@ -36,7 +36,7 @@ func _collect_gridmaps(root : Node) -> Array:
 
 	return root.find_children("*", "GridMap", true, false)
 
-func computeSceneFingerprint(_ctx : FlowData.EvaluationContext) -> Variant:
+func computeSceneFingerprint(_ctx : LoomData.EvaluationContext) -> Variant:
 	var root = _ctx.owner if (_ctx and _ctx.owner) else editor_edited_scene_root()
 	if root == null:
 		return hashSceneNodesForFingerprint(_ctx, [])
@@ -52,17 +52,17 @@ func computeSceneFingerprint(_ctx : FlowData.EvaluationContext) -> Variant:
 			extra.append(grid.get_cell_item_orientation(cell))
 	return hashSceneNodesForFingerprint(_ctx, grids, extra)
 
-func execute(_ctx : FlowData.EvaluationContext):
+func execute(_ctx : LoomData.EvaluationContext):
 	# Owner-less runtime evaluation: report it, still emit an empty output.
 	reportMissingOwner(_ctx)
 	var root = _ctx.owner if (_ctx and _ctx.owner) else editor_edited_scene_root()
 	if root == null:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 
 	var grids = _collect_gridmaps(root)
 	if grids.is_empty():
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 
 	var positions := PackedVector3Array()
@@ -91,7 +91,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 				cell_basis = cell_basis * grid.get_basis_with_orthogonal_index(orientation)
 
 			positions.append(world_pos)
-			rotations.append(FlowData.basisToEuler(cell_basis))
+			rotations.append(LoomData.basisToEuler(cell_basis))
 			sizes.append(csize)
 			cells.append(Vector3(cell.x, cell.y, cell.z))
 			if settings.include_item_id:
@@ -99,21 +99,21 @@ func execute(_ctx : FlowData.EvaluationContext):
 			if settings.include_gridmap_ref:
 				grid_refs.append(grid)
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(positions.size())
-	var op = out.getVector3Container(FlowData.AttrPosition)
-	var orot = out.getVector3Container(FlowData.AttrRotation)
-	var osize = out.getVector3Container(FlowData.AttrSize)
+	var op = out.getVector3Container(LoomData.AttrPosition)
+	var orot = out.getVector3Container(LoomData.AttrRotation)
+	var osize = out.getVector3Container(LoomData.AttrSize)
 	for i in range(positions.size()):
 		op[i] = positions[i]
 		orot[i] = rotations[i]
 		osize[i] = sizes[i]
 
 	if settings.out_cell_attribute.strip_edges() != "":
-		out.registerStream(settings.out_cell_attribute, cells, FlowData.DataType.Vector)
+		out.registerStream(settings.out_cell_attribute, cells, LoomData.DataType.Vector)
 	if settings.include_item_id and settings.out_item_id_attribute.strip_edges() != "":
-		out.registerStream(settings.out_item_id_attribute, item_ids, FlowData.DataType.Int)
+		out.registerStream(settings.out_item_id_attribute, item_ids, LoomData.DataType.Int)
 	if settings.include_gridmap_ref and settings.out_gridmap_attribute.strip_edges() != "":
-		out.registerStream(settings.out_gridmap_attribute, grid_refs, FlowData.DataType.NodePath)
+		out.registerStream(settings.out_gridmap_attribute, grid_refs, LoomData.DataType.NodePath)
 
 	set_output(0, out)

@@ -1,6 +1,6 @@
 @tool
 class_name SubstractSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Substract")
 

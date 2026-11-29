@@ -1,8 +1,8 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 ## Test-only node used by the evaluator suites (registered through
-## FlowNodeRegistry.register_node_directory for the duration of a test).
+## LoomNodeRegistry.register_node_directory for the duration of a test).
 ##
 ## - Records its execution order and what it saw on its inputs in a static log.
 ## - Emits a "trail" String stream: the trails of input A then input B, followed
@@ -47,19 +47,19 @@ func _notification(what: int) -> void:
 		live_count -= 1
 
 func _trail_of(data) -> PackedStringArray:
-	if data is FlowData.Data:
+	if data is LoomData.Data:
 		var stream = data.findStream("trail")
-		if stream != null and stream.data_type == FlowData.DataType.String:
+		if stream != null and stream.data_type == LoomData.DataType.String:
 			return stream.container
 	return PackedStringArray()
 
-func execute(ctx: FlowData.EvaluationContext):
+func execute(ctx: LoomData.EvaluationContext):
 	var in_a = get_optional_input(0)
 	var in_b = get_optional_input(1)
 	exec_log.append({
 		"name": str(name),
-		"a_size": in_a.size() if in_a is FlowData.Data else -1,
-		"b_size": in_b.size() if in_b is FlowData.Data else -1,
+		"a_size": in_a.size() if in_a is LoomData.Data else -1,
+		"b_size": in_b.size() if in_b is LoomData.Data else -1,
 		"a_data": in_a,
 		"b_data": in_b,
 		"a_trail": _trail_of(in_a),
@@ -70,6 +70,6 @@ func execute(ctx: FlowData.EvaluationContext):
 	trail.append_array(_trail_of(in_a))
 	trail.append_array(_trail_of(in_b))
 	trail.append(str(name))
-	var out := FlowData.Data.new()
-	out.registerStream("trail", trail, FlowData.DataType.String)
+	var out := LoomData.Data.new()
+	out.registerStream("trail", trail, LoomData.DataType.String)
 	set_output(0, out)

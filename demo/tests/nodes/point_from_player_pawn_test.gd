@@ -1,7 +1,7 @@
 # point_from_player_pawn_test.gd
 class_name PointFromPlayerPawnTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const PointFromPlayerPawnNode = preload("res://addons/pcgodot/nodes/point_from_player_pawn.gd")
 const PointFromPlayerPawnSettings = preload("res://addons/pcgodot/nodes/point_from_player_pawn_settings.gd")
 
@@ -9,7 +9,7 @@ const PointFromPlayerPawnSettings = preload("res://addons/pcgodot/nodes/point_fr
 # Helpers
 # ---------------------------------------------------------------------------
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -22,8 +22,8 @@ func _run_headless(settings) -> PointFromPlayerPawnNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -33,24 +33,24 @@ func _run_headless(settings) -> PointFromPlayerPawnNode:
 # Run the node with an owner that IS in the test suite's scene tree.
 # _scene_root() returns get_tree().current_scene, and find_children() then
 # searches the whole current scene (which includes owner and its children).
-func _run_in_tree(owner_node : FlowGraphNode3D, settings) -> PointFromPlayerPawnNode:
+func _run_in_tree(owner_node : LoomGraphNode3D, settings) -> PointFromPlayerPawnNode:
 	var node = PointFromPlayerPawnNode.new()
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
 	return node
 
-# Build a FlowGraphNode3D owner added to the current scene (not just the test
+# Build a LoomGraphNode3D owner added to the current scene (not just the test
 # suite node), so that _scene_root() returns a root whose find_children() can
 # recursively locate the PlayerTarget child.  The test suite itself is parented
 # to SceneTree.root (a sibling of current_scene), so using add_child(owner_node)
 # here would place the subtree outside current_scene's search scope.
-func _make_owner_with_node3d(pos : Vector3 = Vector3.ZERO) -> FlowGraphNode3D:
-	var owner_node = FlowGraphNode3D.new()
+func _make_owner_with_node3d(pos : Vector3 = Vector3.ZERO) -> LoomGraphNode3D:
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var player = Node3D.new()
 	player.name = "PlayerTarget"
@@ -60,7 +60,7 @@ func _make_owner_with_node3d(pos : Vector3 = Vector3.ZERO) -> FlowGraphNode3D:
 	return owner_node
 
 # Settings that target the "PlayerTarget" Node3D child created by _make_owner_with_node3d.
-# We use the explicit name rather than "*" so that FlowGraphNode3D (which extends
+# We use the explicit name rather than "*" so that LoomGraphNode3D (which extends
 # Node3D and therefore appears in find_children("*","Node3D",...) results) is not
 # picked up before the intended player child.
 func _settings_match_any() -> PointFromPlayerPawnSettings:
@@ -262,7 +262,7 @@ func test_explicit_path_finds_player() -> void:
 func test_group_name_finds_player() -> void:
 	if get_tree().current_scene == null:
 		return
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	get_tree().current_scene.add_child(owner_node)
 	var player = Node3D.new()
 	player.name = "GroupedPlayer"

@@ -1,12 +1,12 @@
 # attribute_rename_test.gd
 class_name AttributeRenameTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const AttributeRenameNode = preload("res://addons/pcgodot/nodes/attribute_rename.gd")
 const AttributeRenameSettings = preload("res://addons/pcgodot/nodes/attribute_rename_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> AttributeRenameNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -33,7 +33,7 @@ func test_rename_float_stream() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "temperature"
 	s.to_name = "heat"
-	var d = _make_data("temperature", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("temperature", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -48,7 +48,7 @@ func test_rename_int_stream() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "count"
 	s.to_name = "total"
-	var d = _make_data("count", PackedInt32Array([10, 20, 30]), FlowDataScript.DataType.Int)
+	var d = _make_data("count", PackedInt32Array([10, 20, 30]), LoomDataScript.DataType.Int)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -62,7 +62,7 @@ func test_rename_vector_stream() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "velocity"
 	s.to_name = "speed_vec"
-	var d = _make_data("velocity", PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), FlowDataScript.DataType.Vector)
+	var d = _make_data("velocity", PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)]), LoomDataScript.DataType.Vector)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -74,7 +74,7 @@ func test_rename_color_stream() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "tint"
 	s.to_name = "color_out"
-	var d = _make_data("tint", PackedColorArray([Color(1, 0, 0, 1), Color(0, 1, 0, 1)]), FlowDataScript.DataType.Color)
+	var d = _make_data("tint", PackedColorArray([Color(1, 0, 0, 1), Color(0, 1, 0, 1)]), LoomDataScript.DataType.Color)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -86,7 +86,7 @@ func test_same_name_passthrough() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "attr"
 	s.to_name = "attr"
-	var d = _make_data("attr", PackedFloat32Array([5.0, 6.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("attr", PackedFloat32Array([5.0, 6.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -104,7 +104,7 @@ func test_empty_from_name_error() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = ""
 	s.to_name = "output"
-	var d = _make_data("attr", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("attr", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -112,7 +112,7 @@ func test_empty_to_name_error() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "attr"
 	s.to_name = ""
-	var d = _make_data("attr", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("attr", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -120,7 +120,7 @@ func test_missing_stream_error() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "nonexistent"
 	s.to_name = "output"
-	var d = _make_data("attr", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("attr", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -128,7 +128,7 @@ func test_reserved_destination_index_error() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "attr"
 	s.to_name = "index"
-	var d = _make_data("attr", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("attr", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -136,7 +136,7 @@ func test_reserved_destination_front_error() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "attr"
 	s.to_name = "front"
-	var d = _make_data("attr", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("attr", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -144,7 +144,7 @@ func test_reserved_destination_dot_error() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "attr"
 	s.to_name = "pos.x"
-	var d = _make_data("attr", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("attr", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -153,9 +153,9 @@ func test_overwrite_existing_enabled() -> void:
 	s.from_name = "src"
 	s.to_name = "dst"
 	s.overwrite_existing = true
-	var d = FlowDataScript.Data.new()
-	d.registerStream("src", PackedFloat32Array([10.0, 20.0]), FlowDataScript.DataType.Float)
-	d.registerStream("dst", PackedFloat32Array([99.0, 99.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("src", PackedFloat32Array([10.0, 20.0]), LoomDataScript.DataType.Float)
+	d.registerStream("dst", PackedFloat32Array([99.0, 99.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -170,9 +170,9 @@ func test_overwrite_existing_disabled_error() -> void:
 	s.from_name = "src"
 	s.to_name = "dst"
 	s.overwrite_existing = false
-	var d = FlowDataScript.Data.new()
-	d.registerStream("src", PackedFloat32Array([10.0, 20.0]), FlowDataScript.DataType.Float)
-	d.registerStream("dst", PackedFloat32Array([99.0, 99.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("src", PackedFloat32Array([10.0, 20.0]), LoomDataScript.DataType.Float)
+	d.registerStream("dst", PackedFloat32Array([99.0, 99.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -180,7 +180,7 @@ func test_single_element_array() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "solo"
 	s.to_name = "renamed_solo"
-	var d = _make_data("solo", PackedFloat32Array([42.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("solo", PackedFloat32Array([42.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -193,7 +193,7 @@ func test_whitespace_trimmed_names() -> void:
 	var s = AttributeRenameSettings.new()
 	s.from_name = "  myattr  "
 	s.to_name = "  newattr  "
-	var d = _make_data("myattr", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var d = _make_data("myattr", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)

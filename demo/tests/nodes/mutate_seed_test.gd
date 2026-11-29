@@ -1,19 +1,19 @@
 # mutate_seed_test.gd
 class_name MutateSeedTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const MutateSeedNode = preload("res://addons/pcgodot/nodes/mutate_seed.gd")
 const MutateSeedSettings = preload("res://addons/pcgodot/nodes/mutate_seed_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _make_data_with_position(seed_values, seed_dtype: int, positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data_with_position(seed_values, seed_dtype: int, positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream("seed", seed_values, seed_dtype)
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> MutateSeedNode:
@@ -21,15 +21,15 @@ func _run(inputs: Array, settings) -> MutateSeedNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -50,7 +50,7 @@ func test_replace_mode_no_position() -> void:
 	s.random_seed = 12345
 	s.seed_offset = 1
 
-	var in_data = _make_data("seed", PackedInt32Array([10, 20, 30]), FlowDataScript.DataType.Int)
+	var in_data = _make_data("seed", PackedInt32Array([10, 20, 30]), LoomDataScript.DataType.Int)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -58,7 +58,7 @@ func test_replace_mode_no_position() -> void:
 	var stream = out.findStream("out_seed")
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(3)
-	assert_int(stream.data_type).is_equal(FlowDataScript.DataType.Int)
+	assert_int(stream.data_type).is_equal(LoomDataScript.DataType.Int)
 
 	var expected0 = _expected_hash(10, 0, 12345, 1)
 	var expected1 = _expected_hash(20, 1, 12345, 1)
@@ -76,7 +76,7 @@ func test_add_mode_no_position() -> void:
 	s.random_seed = 99
 	s.seed_offset = 7
 
-	var in_data = _make_data("seed", PackedInt32Array([5, 100]), FlowDataScript.DataType.Int)
+	var in_data = _make_data("seed", PackedInt32Array([5, 100]), LoomDataScript.DataType.Int)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -99,7 +99,7 @@ func test_xor_mode_no_position() -> void:
 	s.random_seed = 42
 	s.seed_offset = 3
 
-	var in_data = _make_data("seed", PackedInt32Array([255, 1000]), FlowDataScript.DataType.Int)
+	var in_data = _make_data("seed", PackedInt32Array([255, 1000]), LoomDataScript.DataType.Int)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -122,7 +122,7 @@ func test_index_fallback_when_no_seed_attribute() -> void:
 	s.random_seed = 12345
 	s.seed_offset = 1
 
-	var in_data = _make_data("density", PackedFloat32Array([0.5, 0.5, 0.5]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("density", PackedFloat32Array([0.5, 0.5, 0.5]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -147,7 +147,7 @@ func test_float_seed_attribute() -> void:
 	s.random_seed = 12345
 	s.seed_offset = 1
 
-	var in_data = _make_data("fseed", PackedFloat32Array([3.7, 9.2]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("fseed", PackedFloat32Array([3.7, 9.2]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -178,9 +178,9 @@ func test_include_position_changes_output() -> void:
 	s_with_pos.seed_offset = 2
 
 	var positions = PackedVector3Array([Vector3(1.0, 2.0, 3.0), Vector3(4.0, 5.0, 6.0)])
-	var in_data_with_pos = _make_data_with_position(PackedInt32Array([10, 20]), FlowDataScript.DataType.Int, positions)
+	var in_data_with_pos = _make_data_with_position(PackedInt32Array([10, 20]), LoomDataScript.DataType.Int, positions)
 
-	var in_data_no_pos = _make_data("seed", PackedInt32Array([10, 20]), FlowDataScript.DataType.Int)
+	var in_data_no_pos = _make_data("seed", PackedInt32Array([10, 20]), LoomDataScript.DataType.Int)
 
 	var node_no_pos = _run([in_data_no_pos], s_no_pos)
 	assert_str(node_no_pos.err).is_empty()
@@ -203,7 +203,7 @@ func test_single_point() -> void:
 	s.random_seed = 12345
 	s.seed_offset = 1
 
-	var in_data = _make_data("seed", PackedInt32Array([42]), FlowDataScript.DataType.Int)
+	var in_data = _make_data("seed", PackedInt32Array([42]), LoomDataScript.DataType.Int)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -220,7 +220,7 @@ func test_empty_input_passthrough() -> void:
 	s.out_seed_attribute = "out_seed"
 	s.include_position = false
 
-	var in_data = FlowDataScript.Data.new()
+	var in_data = LoomDataScript.Data.new()
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -241,7 +241,7 @@ func test_empty_output_name_error() -> void:
 	s.out_seed_attribute = ""
 	s.include_position = false
 
-	var in_data = _make_data("seed", PackedInt32Array([1, 2]), FlowDataScript.DataType.Int)
+	var in_data = _make_data("seed", PackedInt32Array([1, 2]), LoomDataScript.DataType.Int)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_not_empty()
 
@@ -251,7 +251,7 @@ func test_wrong_seed_type_error() -> void:
 	s.out_seed_attribute = "out_seed"
 	s.include_position = false
 
-	var in_data = _make_data("vseed", PackedVector3Array([Vector3(1, 2, 3)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("vseed", PackedVector3Array([Vector3(1, 2, 3)]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_not_empty()
 
@@ -261,7 +261,7 @@ func test_include_position_missing_position_stream_error() -> void:
 	s.out_seed_attribute = "out_seed"
 	s.include_position = true
 
-	var in_data = _make_data("seed", PackedInt32Array([1, 2]), FlowDataScript.DataType.Int)
+	var in_data = _make_data("seed", PackedInt32Array([1, 2]), LoomDataScript.DataType.Int)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_not_empty()
 
@@ -274,8 +274,8 @@ func test_broadcast_single_seed_value() -> void:
 	s.random_seed = 12345
 	s.seed_offset = 1
 
-	var in_data = _make_data("seed", PackedInt32Array([999]), FlowDataScript.DataType.Int)
-	in_data.registerStream("extra", PackedFloat32Array([1.0, 2.0, 3.0]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("seed", PackedInt32Array([999]), LoomDataScript.DataType.Int)
+	in_data.registerStream("extra", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -295,11 +295,11 @@ func test_output_stream_is_int_type() -> void:
 	s.random_seed = 12345
 	s.seed_offset = 1
 
-	var in_data = _make_data("density", PackedFloat32Array([0.1, 0.2, 0.3, 0.4, 0.5]), FlowDataScript.DataType.Float)
+	var in_data = _make_data("density", PackedFloat32Array([0.1, 0.2, 0.3, 0.4, 0.5]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	var stream = out.findStream("out_seed")
 	assert_object(stream).is_not_null()
-	assert_int(stream.data_type).is_equal(FlowDataScript.DataType.Int)
+	assert_int(stream.data_type).is_equal(LoomDataScript.DataType.Int)
 	assert_int(stream.container.size()).is_equal(5)

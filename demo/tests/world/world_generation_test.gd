@@ -1,10 +1,10 @@
 # world_generation_test.gd
-# WP5: per-cell execution (FlowGraphNode3D.generate_cell), partition
+# WP5: per-cell execution (LoomGraphNode3D.generate_cell), partition
 # invariance of world-aligned scatter graphs, parent-to-child data flow, cell
 # order independence, threaded / cached / time-sliced equivalence.
 class_name WorldGenerationTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const Util = preload("res://tests/world/support/world_test_util.gd")
 
@@ -19,19 +19,19 @@ const ALIGNED := ["grid", "surface_ppsm", "volume_shape", "to_point"]
 ## becomes world-aligned.
 const NOT_ALIGNED := ["surface_count", "surface_points", "grid_fill", "sample_points", "sample_points_random"]
 
-func _world(graph : FlowGraphResource, seed : int = 0, bounds : AABB = WB) -> FlowWorld3D:
+func _world(graph : LoomGraphResource, seed : int = 0, bounds : AABB = WB) -> LoomWorld3D:
 	return auto_free(Util.make_world(self, graph, bounds, seed))
 
-func _all_cell_rows(world : FlowWorld3D, output_name : String) -> Dictionary:
+func _all_cell_rows(world : LoomWorld3D, output_name : String) -> Dictionary:
 	var result := {}
-	for key in world.get_cells(FlowWorld3D.CellState.Generated):
+	for key in world.get_cells(LoomWorld3D.CellState.Generated):
 		var data = world.get_cell_outputs(key.x, Vector2i(key.y, key.z)).get(output_name)
-		result[key] = Util.rows([data]) if data is FlowData.Data else []
+		result[key] = Util.rows([data]) if data is LoomData.Data else []
 	return result
 
-# --- FlowGraphNode3D.generate_cell ---------------------------------------------------------
+# --- LoomGraphNode3D.generate_cell ---------------------------------------------------------
 
-func _two_level_flow_graph() -> FlowGraphResource:
+func _two_level_flow_graph() -> LoomGraphResource:
 	# Unbounded grid, passed whole to the 16 level; a 64-level bounds point per
 	# coarse cell; the 16 level merges both with its own bounds point.
 	var b = TestGraph.new()
@@ -52,13 +52,13 @@ func _two_level_flow_graph() -> FlowGraphResource:
 
 func test_generate_cell_runs_only_its_level_with_preseeded_inputs() -> void:
 	var graph := _two_level_flow_graph()
-	var comp : FlowGraphNode3D = auto_free(FlowGraphNode3D.new())
+	var comp : LoomGraphNode3D = auto_free(LoomGraphNode3D.new())
 	comp.generate_on_ready = false
 	comp.graph = graph
 	add_child(comp)
 	var received := []
 	comp.generated.connect(func(outputs): received.append(outputs))
-	var cell := FlowWorldCell.for_graph(graph, 16, Vector2i(1, -1), WB)
+	var cell := LoomWorldCell.for_graph(graph, 16, Vector2i(1, -1), WB)
 	# Hand-made coarse results: the grid and one coarse bounds point.
 	var grid_data := TestGraph.points([Vector3(7, 0, 7)])
 	var coarse_point := TestGraph.points([Vector3(-99, 0, -99)])
@@ -66,24 +66,24 @@ func test_generate_cell_runs_only_its_level_with_preseeded_inputs() -> void:
 	assert_bool(outputs.has("fine")).is_true()
 	# Coarser outputs are not produced by a fine cell.
 	assert_bool(outputs.has("coarse")).is_false()
-	var positions := Array(outputs["fine"].getVector3Container(FlowData.AttrPosition))
+	var positions := Array(outputs["fine"].getVector3Container(LoomData.AttrPosition))
 	assert_array(positions).contains_exactly_in_any_order([Vector3(7, 0, 7), Vector3(-99, 0, -99), cell.bounds.get_center()])
 	assert_int(received.size()).is_equal(1)
 	assert_object(comp.last_cell).is_same(cell)
 	assert_bool(comp.is_generating()).is_false()
 	# A coarse cell of the same component runs the coarse nodes only.
-	var coarse := FlowWorldCell.for_graph(graph, 64, Vector2i(0, 0), WB)
+	var coarse := LoomWorldCell.for_graph(graph, 64, Vector2i(0, 0), WB)
 	var coarse_out := comp.generate_cell(coarse)
 	assert_bool(coarse_out.has("fine")).is_false()
-	assert_that(coarse_out["coarse"].getVector3Container(FlowData.AttrPosition)[0]).is_equal(coarse.bounds.get_center())
+	assert_that(coarse_out["coarse"].getVector3Container(LoomData.AttrPosition)[0]).is_equal(coarse.bounds.get_center())
 
 func test_time_sliced_cell_run_and_cancel() -> void:
 	var graph := _two_level_flow_graph()
-	var comp : FlowGraphNode3D = auto_free(FlowGraphNode3D.new())
+	var comp : LoomGraphNode3D = auto_free(LoomGraphNode3D.new())
 	comp.generate_on_ready = false
 	comp.graph = graph
 	add_child(comp)
-	var cell := FlowWorldCell.for_graph(graph, 64, Vector2i(0, 0), WB)
+	var cell := LoomWorldCell.for_graph(graph, 64, Vector2i(0, 0), WB)
 	var run := comp.begin_cell(cell, {}, true)
 	assert_int(run.progress()).is_equal(0)
 	assert_bool(comp.is_generating()).is_true()
@@ -147,9 +147,9 @@ func test_partition_invariance_on_two_levels() -> void:
 	b.node("cull16", "cull_points_outside_bounds").node("out16", "output", {"name": "fine"})
 	b.link("m16", 0, "bounds16", 0).link("surface", 0, "sampler", 0).link("bounds16", 0, "sampler", 1)
 	b.link("sampler", 0, "cull16", 0).link("cull16", 0, "out16", 0)
-	var graph : FlowGraphResource = b.build()
+	var graph : LoomGraphResource = b.build()
 	var overrides := {"bounds64/fallback_bounds": WB, "bounds16/fallback_bounds": WB}
-	var mono := FlowNodeIO.evaluate(graph, {}, 99, {}, null, overrides)
+	var mono := LoomNodeIO.evaluate(graph, {}, 99, {}, null, overrides)
 	var world := _world(graph, 99)
 	world.generate_all()
 	assert_array(Array(world.get_levels())).is_equal([0, 64, 16])
@@ -167,9 +167,9 @@ func test_partition_invariance_on_two_levels() -> void:
 func test_coarser_results_flow_whole_into_finer_cells_and_are_computed_once() -> void:
 	var world := _world(_two_level_flow_graph(), 0, AABB(Vector3(-64, -8, -64), Vector3(128, 16, 128)))
 	var generated := {}
-	world.cell_generated.connect(func(level, coord): generated[FlowWorldCell.key_of(level, coord)] = generated.get(FlowWorldCell.key_of(level, coord), 0) + 1)
+	world.cell_generated.connect(func(level, coord): generated[LoomWorldCell.key_of(level, coord)] = generated.get(LoomWorldCell.key_of(level, coord), 0) + 1)
 	world.generate_all()
-	assert_int(world.get_cells(FlowWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 64)
+	assert_int(world.get_cells(LoomWorld3D.CellState.Generated).size()).is_equal(1 + 4 + 64)
 	for key in generated:
 		assert_int(generated[key]).override_failure_message("%s generated %d times" % [key, generated[key]]).is_equal(1)
 	var grid_positions := []
@@ -177,9 +177,9 @@ func test_coarser_results_flow_whole_into_finer_cells_and_are_computed_once() ->
 		for z in range(3):
 			grid_positions.append(Vector3(100 + x, 0, 100 + z))
 	for coord in [Vector2i(-4, -4), Vector2i(-1, 2), Vector2i(3, 3), Vector2i(0, -1)]:
-		var fine : FlowData.Data = world.get_cell_outputs(16, coord)["fine"]
-		var positions := Array(fine.getVector3Container(FlowData.AttrPosition))
-		var parent := FlowWorldGrid.parent_coord(coord, 16, 64)
+		var fine : LoomData.Data = world.get_cell_outputs(16, coord)["fine"]
+		var positions := Array(fine.getVector3Container(LoomData.AttrPosition))
+		var parent := LoomWorldGrid.parent_coord(coord, 16, 64)
 		var expected := grid_positions.duplicate()
 		expected.append(world.get_cell_bounds(64, parent).get_center())
 		expected.append(world.get_cell_bounds(16, coord).get_center())
@@ -207,27 +207,27 @@ func test_variables_and_cell_fields_reach_nested_subgraphs() -> void:
 	world.generate_cell(32, Vector2i(-1, 0))
 	var outputs := world.get_cell_outputs(32, Vector2i(-1, 0))
 	assert_array(world.get_cell_errors(32, Vector2i(-1, 0))).is_empty()
-	var nested_bounds : FlowData.Data = outputs["nested_bounds"]
+	var nested_bounds : LoomData.Data = outputs["nested_bounds"]
 	assert_that(nested_bounds.shape.get_bounds()).is_equal(world.get_cell_bounds(32, Vector2i(-1, 0)))
 	assert_float(nested_bounds.get_data_attr("grid_size")).is_equal(32.0)
 	assert_int(nested_bounds.get_data_attr("cell_x")).is_equal(-1)
 	assert_int(nested_bounds.get_data_attr("hierarchy_level")).is_equal(1)
 	assert_int(outputs["nested_var"].size()).is_equal(2)
 	# The variable was published by the Unbounded cell.
-	assert_int(world.get_cell_state(0, Vector2i.ZERO)).is_equal(FlowWorld3D.CellState.Generated)
+	assert_int(world.get_cell_state(0, Vector2i.ZERO)).is_equal(LoomWorld3D.CellState.Generated)
 	assert_int(world.get_cell_outputs(0, Vector2i.ZERO)["top_var"].size()).is_equal(2)
 
 # --- order independence, modes -------------------------------------------------------------
 
 # Surface scatter at 16 plus pure (cacheable) nodes: an attribute on the
 # culled points and a transform of Unbounded data handed whole to every cell.
-func _mixed_graph() -> FlowGraphResource:
+func _mixed_graph() -> LoomGraphResource:
 	var b = TestGraph.new()
 	b.node("surface", "get_surface_data", {"source": 1, "heightmap_image": Util.heightmap(), "image_cell_size": 1.5, "image_height_scale": 4.0})
 	b.node("marker", "grid_size", {"cell_size": 16.0}).node("bounds", "get_execution_bounds")
 	b.node("sampler", "surface_sampler", {"points_per_square_meter": 0.3, "use_bounding_shape": true, "random_seed": 8})
 	b.node("cull", "cull_points_outside_bounds")
-	b.node("attr", "add_attribute", {"name": "w", "data_type": FlowData.DataType.Float, "cte_float": 0.25})
+	b.node("attr", "add_attribute", {"name": "w", "data_type": LoomData.DataType.Float, "cte_float": 0.25})
 	b.node("grid", "grid", {"x": 4, "y": 1, "z": 4, "step": Vector3(9, 1, 9), "origin": Vector3(-18, 0, -18)})
 	b.node("m_grid", "grid_size", {"cell_size": 16.0})
 	b.node("move", "transform_points", {"random_seed": 6})
@@ -244,7 +244,7 @@ func test_cell_order_does_not_change_results() -> void:
 	reference.generate_all()
 	var expected := _all_cell_rows(reference, "result")
 	var shuffled := _world(graph, 21)
-	var coords : Array = FlowWorldGrid.cells_in(WB, 16, WB)
+	var coords : Array = LoomWorldGrid.cells_in(WB, 16, WB)
 	coords.reverse()
 	# Interleave: odd positions first, then the rest, fine cells before their
 	# parents exist (generate_cell generates parents on demand).
@@ -263,9 +263,9 @@ func test_threaded_cached_and_time_sliced_cells_match() -> void:
 	reference.generate_all()
 	var expected := _all_cell_rows(reference, "result")
 	assert_int(expected.size()).is_equal(1 + 36)
-	FlowOutputCache.clear()
-	var hits_before := FlowOutputCache.hits
-	var pooled_before := FlowExecutor.pooled_element_count
+	LoomOutputCache.clear()
+	var hits_before := LoomOutputCache.hits
+	var pooled_before := LoomExecutor.pooled_element_count
 	for options in [{"threaded": true}, {"output_cache": true}, {"threaded": true, "output_cache": true}]:
 		var world := _world(graph, 5)
 		world.threaded = options.get("threaded", false)
@@ -277,8 +277,8 @@ func test_threaded_cached_and_time_sliced_cells_match() -> void:
 		assert_bool(comp.output_cache).is_equal(options.get("output_cache", false))
 	# The second cached run reused the first one's pure node outputs, and the
 	# threaded runs used the worker pool.
-	assert_int(FlowOutputCache.hits).is_greater(hits_before)
-	assert_int(FlowExecutor.pooled_element_count).is_greater(pooled_before)
+	assert_int(LoomOutputCache.hits).is_greater(hits_before)
+	assert_int(LoomExecutor.pooled_element_count).is_greater(pooled_before)
 	# Time-sliced through the scheduler (OnLoad queue).
 	var sliced := _world(graph, 5)
 	sliced.frame_budget_ms = 0.0
@@ -291,4 +291,4 @@ func test_threaded_cached_and_time_sliced_cells_match() -> void:
 	assert_bool(sliced.is_busy()).is_false()
 	assert_int(ticks).is_greater(26)
 	assert_bool(_all_cell_rows(sliced, "result") == expected).is_true()
-	FlowOutputCache.clear()
+	LoomOutputCache.clear()

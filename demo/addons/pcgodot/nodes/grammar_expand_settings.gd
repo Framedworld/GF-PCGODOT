@@ -1,5 +1,5 @@
 @tool
-extends NodeSettings
+extends LoomNodeSettings
 
 # Settings for the Grammar Expand node.
 #
@@ -27,7 +27,7 @@ enum eFitMode {
 
 ## Module table: each entry maps a `symbol` to a `mesh`, footprint `size` and
 ## selection `weight`. Use GrammarModuleResourceData resources.
-@export var modules : Array[ FlowUserResourceData ] = []
+@export var modules : Array[ LoomUserResourceData ] = []
 
 ## Attribute name of the per-point length carried by the input spans (Float).
 @export var length_attribute : String = "length"

@@ -3,11 +3,11 @@
 #
 # Instantiates the real graph dock (flow_editor.tscn) in the headless test
 # SceneTree, loads every golden graph into it exactly like opening a tab does
-# (FlowNodeIO.loadFromResource), runs the dock's own evaluation path
-# (FlowEditor.evalGraph: cacheConnections, per-node dirty expansion,
+# (LoomNodeIO.loadFromResource), runs the dock's own evaluation path
+# (LoomEditor.evalGraph: cacheConnections, per-node dirty expansion,
 # getEvalOrder, _evaluate_graph_node with scratch bindings, debug draw and scene
 # fingerprints) and compares every node's generated bulks with what the runtime
-# path produces for the same graph (FlowNodeIO.evaluate_graph_snapshot), and
+# path produces for the same graph (LoomNodeIO.evaluate_graph_snapshot), and
 # the runtime path with the golden baseline.
 #
 # What headless cannot cover: the dock's _ready() returns early outside the
@@ -18,7 +18,7 @@
 # markAllNodesAsDirty, node settings edits) directly.
 class_name EditorSmokeHarnessTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const EDITOR_SCENE := "res://addons/pcgodot/flow_editor.tscn"
 const BASELINE_PATH := "res://tests/golden/baseline.json"
 
@@ -69,13 +69,13 @@ static func _normalize(value) -> Variant:
 	return JSON.parse_string(JSON.stringify(value, "", true))
 
 ## Loads `graph` into the dock with `owner` as resource owner, the same steps
-## FlowEditor._switch_to_tab performs, minus the reload-from-disk.
-func _open_in_editor(graph: FlowGraphResource, owner: Node3D) -> void:
+## LoomEditor._switch_to_tab performs, minus the reload-from-disk.
+func _open_in_editor(graph: LoomGraphResource, owner: Node3D) -> void:
 	_editor.clear_graph()
 	_editor.current_resource = graph
 	_editor.resource_owner = owner
 	_editor.scanAvailableNodesIfNeeded()
-	FlowNodeIO.loadFromResource(_editor)
+	LoomNodeIO.loadFromResource(_editor)
 	_editor.ctx.graph = graph
 	_editor.ctx.owner = owner
 	_editor.ctx.gedit_nodes_by_name = _editor.gedit_nodes_by_name
@@ -92,18 +92,18 @@ func _editor_snapshot() -> Dictionary:
 		for bulk in child.generated_bulks:
 			var ports := []
 			for port_data in bulk:
-				ports.append(FlowNodeIO.snapshot_summarize_data(port_data) if port_data is FlowData.Data else null)
+				ports.append(LoomNodeIO.snapshot_summarize_data(port_data) if port_data is LoomData.Data else null)
 			bulks.append(ports)
 		snapshot[str(child.name)] = bulks
 	return snapshot
 
-func _runtime_snapshot(graph: FlowGraphResource, owner: Node3D, inputs: Dictionary) -> Dictionary:
-	var ctx := FlowData.EvaluationContext.new()
+func _runtime_snapshot(graph: LoomGraphResource, owner: Node3D, inputs: Dictionary) -> Dictionary:
+	var ctx := LoomData.EvaluationContext.new()
 	ctx.owner = owner
 	ctx.eval_id = 0
 	ctx.gedit_nodes_by_name = {}
 	ctx.runtime_params = {}
-	return FlowNodeIO.evaluate_graph_snapshot(graph, inputs, ctx, {}, 0)
+	return LoomNodeIO.evaluate_graph_snapshot(graph, inputs, ctx, {}, 0)
 
 ## Differences between two per-node snapshots, node by node.
 static func _diff_snapshots(expected: Dictionary, actual: Dictionary) -> Array:
@@ -137,17 +137,17 @@ func _cases() -> Array:
 				continue
 			var probe : Node = packed.instantiate()
 			var owner_paths := []
-			if probe is FlowGraphNode3D:
+			if probe is LoomGraphNode3D:
 				owner_paths.append(NodePath("."))
 			for n in probe.find_children("*", "", true, false):
-				if n is FlowGraphNode3D:
+				if n is LoomGraphNode3D:
 					owner_paths.append(probe.get_path_to(n))
 			probe.free()
 			for owner_path in owner_paths:
 				cases.append({ "key": "%s::%s" % [path, str(owner_path)], "scene": packed, "owner_path": owner_path })
 		else:
 			var res = ResourceLoader.load(path)
-			if res is FlowGraphResource:
+			if res is LoomGraphResource:
 				cases.append({ "key": path, "graph": res })
 	return cases
 
@@ -155,16 +155,16 @@ func _cases() -> Array:
 ## when the case has no graph.
 func _instantiate_case(case: Dictionary) -> Dictionary:
 	if case.has("graph"):
-		var owner := FlowGraphNode3D.new()
+		var owner := LoomGraphNode3D.new()
 		owner.name = "SmokeOwner"
 		add_child(owner)
 		return { "root": owner, "owner": owner, "graph": case.graph, "inputs": {} }
 	var root : Node = case.scene.instantiate()
 	var flow_nodes := []
-	if root is FlowGraphNode3D:
+	if root is LoomGraphNode3D:
 		flow_nodes.append(root)
 	for n in root.find_children("*", "", true, false):
-		if n is FlowGraphNode3D:
+		if n is LoomGraphNode3D:
 			flow_nodes.append(n)
 	# Detach the graphs so entering the tree does not auto-generate.
 	var graphs := {}
@@ -230,7 +230,7 @@ func test_editor_evaluation_matches_runtime_and_golden_for_every_graph(timeout :
 		var rt := _instantiate_case(case)
 		if rt.is_empty():
 			continue
-		var graph : FlowGraphResource = rt.graph
+		var graph : LoomGraphResource = rt.graph
 		var runtime_nodes = _normalize(_runtime_snapshot(graph, rt.owner, rt.inputs))
 		_clear_gdunit_script_errors()
 		_release_case(rt)
@@ -264,7 +264,7 @@ func test_editor_evaluation_matches_runtime_and_golden_for_every_graph(timeout :
 ## setting re-runs only that node and its dependants, and the dock then shows
 ## the same data the runtime produces for the edited graph.
 func test_dirty_tracking_reruns_only_the_edited_branch() -> void:
-	var graph := FlowGraphResource.new()
+	var graph := LoomGraphResource.new()
 	graph.data = {
 		"type": "flow_graph_nodes",
 		"version": 1,
@@ -272,7 +272,7 @@ func test_dirty_tracking_reruns_only_the_edited_branch() -> void:
 		"nodes": [
 			{ "name": &"grid", "template": "grid", "settings": { "x": 3, "y": 1, "z": 2 }, "position": Vector2.ZERO, "args_port": {}, "show_disconnected_inputs": false },
 			{ "name": &"other", "template": "grid", "settings": { "x": 2, "y": 1, "z": 2 }, "position": Vector2(0, 200), "args_port": {}, "show_disconnected_inputs": false },
-			{ "name": &"attr", "template": "add_attribute", "settings": { "name": "w", "data_type": FlowData.DataType.Float, "cte_float": 0.5 }, "position": Vector2(300, 0), "args_port": {}, "show_disconnected_inputs": false },
+			{ "name": &"attr", "template": "add_attribute", "settings": { "name": "w", "data_type": LoomData.DataType.Float, "cte_float": 0.5 }, "position": Vector2(300, 0), "args_port": {}, "show_disconnected_inputs": false },
 			{ "name": &"out_a", "template": "output", "settings": { "name": "a" }, "position": Vector2(600, 0), "args_port": {}, "show_disconnected_inputs": false },
 			{ "name": &"out_b", "template": "output", "settings": { "name": "b" }, "position": Vector2(600, 200), "args_port": {}, "show_disconnected_inputs": false },
 		],
@@ -283,7 +283,7 @@ func test_dirty_tracking_reruns_only_the_edited_branch() -> void:
 		],
 		"frames": [],
 	}
-	var owner := FlowGraphNode3D.new()
+	var owner := LoomGraphNode3D.new()
 	owner.generate_on_ready = false
 	add_child(owner)
 	_open_in_editor(graph, owner)
@@ -308,7 +308,7 @@ func test_dirty_tracking_reruns_only_the_edited_branch() -> void:
 	assert_int(_editor.gedit_nodes_by_name[&"attr"].generated_bulks[0][0].size()).is_equal(10)
 
 	# The dock's view equals the runtime result of the saved, edited graph.
-	FlowNodeIO.saveToResource(_editor)
+	LoomNodeIO.saveToResource(_editor)
 	var runtime_nodes = _normalize(_runtime_snapshot(graph, owner, {}))
 	var editor_nodes = _normalize(_editor_snapshot())
 	assert_array(_diff_snapshots(runtime_nodes, editor_nodes)).is_empty()
@@ -320,7 +320,7 @@ func test_dirty_tracking_reruns_only_the_edited_branch() -> void:
 ## Scene fingerprints: a scene-independent graph records no fingerprint and an
 ## unrelated scene edit leaves every node clean.
 func test_scene_change_without_scene_inputs_keeps_nodes_clean() -> void:
-	var graph := FlowGraphResource.new()
+	var graph := LoomGraphResource.new()
 	graph.data = {
 		"type": "flow_graph_nodes",
 		"version": 1,
@@ -334,7 +334,7 @@ func test_scene_change_without_scene_inputs_keeps_nodes_clean() -> void:
 		],
 		"frames": [],
 	}
-	var owner := FlowGraphNode3D.new()
+	var owner := LoomGraphNode3D.new()
 	owner.generate_on_ready = false
 	add_child(owner)
 	_open_in_editor(graph, owner)
@@ -352,8 +352,8 @@ func test_scene_change_without_scene_inputs_keeps_nodes_clean() -> void:
 ## subclass), built (initFromScript, widget_init), refreshed (widget_refresh)
 ## and entered into the tree (widget_ready) without script errors.
 func test_every_template_builds_a_widget() -> void:
-	var graph := FlowGraphResource.new()
-	var owner := FlowGraphNode3D.new()
+	var graph := LoomGraphResource.new()
+	var owner := LoomGraphNode3D.new()
 	owner.generate_on_ready = false
 	add_child(owner)
 	_open_in_editor(graph, owner)
@@ -365,7 +365,7 @@ func test_every_template_builds_a_widget() -> void:
 	for template in templates:
 		index += 1
 		var widget = _editor.addNodeFromTemplate(template, "n_%d" % index)
-		if not (widget is FlowNodeWidget):
+		if not (widget is LoomNodeWidget):
 			failures.append("%s: no widget" % template)
 			continue
 		if widget.element == null or widget.element.node_template != template:
@@ -374,8 +374,8 @@ func test_every_template_builds_a_widget() -> void:
 			failures.append("%s: element does not point back to its widget" % template)
 		elif String(widget.element.name) != String(widget.name):
 			failures.append("%s: element name %s != widget name %s" % [template, widget.element.name, widget.name])
-		if template == "reroute" and not (widget is FlowRerouteWidget):
-			failures.append("reroute: expected FlowRerouteWidget")
+		if template == "reroute" and not (widget is LoomRerouteWidget):
+			failures.append("reroute: expected LoomRerouteWidget")
 		widget.refreshFromSettings()
 		widget.queue_redraw()
 		# WP7: the built slots match the element's ports (mode settings are

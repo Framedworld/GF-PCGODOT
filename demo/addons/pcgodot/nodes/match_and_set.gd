@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -47,7 +47,7 @@ static func _numeric_lut_key( value, numeric_keys : Array, memo : Dictionary ):
 	return resolved
 
 ## RNG for point `idx`. With a seed stream: (point seed ^ node seed), as
-## before. Without one: FlowData.resolve_seed (position hash, then index),
+## before. Without one: LoomData.resolve_seed (position hash, then index),
 ## unless `legacy_global_rng` asks for the node-global rng in draw order.
 func _point_rng( idx : int, seed_container, positions, node_seed : int, legacy_global_rng : bool, point_rng : RandomNumberGenerator ) -> RandomNumberGenerator:
 	if seed_container != null:
@@ -57,14 +57,14 @@ func _point_rng( idx : int, seed_container, positions, node_seed : int, legacy_g
 		return rng
 	if legacy_global_rng:
 		return rng
-	point_rng.seed = FlowData.resolve_seed( null, positions, idx, node_seed )
+	point_rng.seed = LoomData.resolve_seed( null, positions, idx, node_seed )
 	return point_rng
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
-	var attrs_data : FlowData.Data = require_input(1, ctx, "Input 'Attributes'")
+	var attrs_data : LoomData.Data = require_input(1, ctx, "Input 'Attributes'")
 	if attrs_data == null:
 		return
 
@@ -73,7 +73,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# empty set carrying every table stream (typed, zero-length) and skip the
 	# match/weight validation, which needs points to be meaningful.
 	if in_data.size() == 0:
-		var empty_out : FlowData.Data = in_data.duplicate()
+		var empty_out : LoomData.Data = in_data.duplicate()
 		for attr_stream in attrs_data.streams.values():
 			empty_out.addStream( attr_stream.name, attr_stream.data_type )
 		set_output( 0, empty_out )
@@ -82,17 +82,17 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# Per-point seed consumption (UE $Seed parity): when the input carries an
 	# AttrSeed stream, each point's random pick derives from point_seed ^ node
 	# seed. When it is absent, each point's seed comes from
-	# FlowData.resolve_seed (position hash, then index), like the other
+	# LoomData.resolve_seed (position hash, then index), like the other
 	# stochastic nodes. `legacy_global_rng` restores the old behaviour: points
 	# without a seed stream draw from the node-global rng in index order.
-	var seed_stream = in_data.streams.get(FlowData.AttrSeed, null)
+	var seed_stream = in_data.streams.get(LoomData.AttrSeed, null)
 	var seed_container = seed_stream.container if seed_stream != null else null
 	var node_seed : int = effective_seed()
 	var point_rng := RandomNumberGenerator.new()
 	var legacy_global_rng : bool = getSettingValue( ctx, "legacy_global_rng" )
 	var positions = null
 	if seed_container == null and not legacy_global_rng:
-		positions = in_data.getContainerChecked( FlowData.AttrPosition, FlowData.DataType.Vector )
+		positions = in_data.getContainerChecked( LoomData.AttrPosition, LoomData.DataType.Vector )
 
 	var using_lut := false
 	var lut := {}
@@ -132,7 +132,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			return
 
 	# Create the new streams
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var in_containers = []
 	var out_containers = []
 	for attr_stream in attrs_data.streams.values():

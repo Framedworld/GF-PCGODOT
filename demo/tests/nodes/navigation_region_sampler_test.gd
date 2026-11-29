@@ -1,7 +1,7 @@
 # navigation_region_sampler_test.gd
 class_name NavigationRegionSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const NavigationRegionSamplerNode = preload("res://addons/pcgodot/nodes/navigation_region_sampler.gd")
 const NavigationRegionSamplerSettings = preload("res://addons/pcgodot/nodes/navigation_region_sampler_settings.gd")
 
@@ -33,11 +33,11 @@ func _make_navmesh_two_polys() -> NavigationMesh:
 	return nm
 
 # ---------------------------------------------------------------------------
-# Create a FlowGraphNode3D owner parented into the test tree, with N
+# Create a LoomGraphNode3D owner parented into the test tree, with N
 # NavigationRegion3D children each carrying the supplied NavigationMesh.
 # ---------------------------------------------------------------------------
-func _make_owner_with_regions(navmeshes: Array) -> FlowGraphNode3D:
-	var owner_node = FlowGraphNode3D.new()
+func _make_owner_with_regions(navmeshes: Array) -> LoomGraphNode3D:
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	for nm in navmeshes:
 		var region = NavigationRegion3D.new()
@@ -55,13 +55,13 @@ func _run(owner_node, settings) -> NavigationRegionSamplerNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -87,7 +87,7 @@ func _default_settings() -> NavigationRegionSamplerSettings:
 # 1. No NavigationRegion3D in tree → zero points, no error.
 # ---------------------------------------------------------------------------
 func test_no_regions_produces_empty_output_no_error() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var s = _default_settings()
 	var node = _run(owner_node, s)
@@ -117,7 +117,7 @@ func test_polygons_mode_one_triangle_gives_one_point() -> void:
 		return
 	assert_int(out.size()).is_equal(1)
 	# Centroid of (0,0,0) (1,0,0) (0,0,1) = (1/3, 0, 1/3)
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	if pos_stream == null or pos_stream.container.size() == 0:
 		owner_node.free()
@@ -206,8 +206,8 @@ func test_polygons_mode_normal_stream_present_and_upward() -> void:
 	if out == null or out.size() == 0:
 		owner_node.free()
 		return
-	assert_bool(out.hasStream(FlowData.AttrNormal)).is_true()
-	var norm_stream = out.findStream(FlowData.AttrNormal)
+	assert_bool(out.hasStream(LoomData.AttrNormal)).is_true()
+	var norm_stream = out.findStream(LoomData.AttrNormal)
 	# Newell's method on XZ triangle should give upward normal (0,1,0) or (0,-1,0).
 	var n = norm_stream.container[0]
 	assert_float(absf(n.y)).is_greater(0.9)
@@ -224,7 +224,7 @@ func test_vertices_mode_no_normal_stream() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	assert_bool(out.hasStream(FlowData.AttrNormal)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrNormal)).is_false()
 	owner_node.free()
 
 # ---------------------------------------------------------------------------
@@ -240,7 +240,7 @@ func test_density_stream_is_always_one() -> void:
 	if out == null or out.size() == 0:
 		owner_node.free()
 		return
-	var den_stream = out.findStream(FlowData.AttrDensity)
+	var den_stream = out.findStream(LoomData.AttrDensity)
 	assert_object(den_stream).is_not_null()
 	assert_int(den_stream.container.size()).is_equal(2)
 	assert_float(float(den_stream.container[0])).is_equal(1.0)
@@ -258,7 +258,7 @@ func test_rotation_stream_is_always_zero() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var rot_stream = out.findStream(FlowData.AttrRotation)
+	var rot_stream = out.findStream(LoomData.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	for i in range(rot_stream.container.size()):
 		var v = rot_stream.container[i]
@@ -276,7 +276,7 @@ func test_point_size_propagates_to_size_stream() -> void:
 	var node = _run(owner_node, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	assert_object(size_stream).is_not_null()
 	for i in range(size_stream.container.size()):
 		var v = size_stream.container[i]
@@ -357,7 +357,7 @@ func test_two_regions_combined_vertex_count() -> void:
 # ---------------------------------------------------------------------------
 func test_invalid_navigation_region_path_sets_error() -> void:
 	# We need the owner in the tree so _scene_root returns a valid scene.
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var s = _default_settings()
 	s.navigation_region_path = NodePath("NonExistentNode/AlsoMissing")
@@ -374,7 +374,7 @@ func test_invalid_navigation_region_path_sets_error() -> void:
 # 16. Region with no navigation_mesh → skipped, zero points, no error.
 # ---------------------------------------------------------------------------
 func test_region_without_navmesh_skipped_no_error() -> void:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 	var region = NavigationRegion3D.new()
 	# navigation_mesh left null intentionally
@@ -399,13 +399,13 @@ func test_seed_stream_present_and_deterministic() -> void:
 	if out_a == null or out_a.size() == 0:
 		owner_node.free()
 		return
-	var seed_stream_a = out_a.findStream(FlowData.AttrSeed)
+	var seed_stream_a = out_a.findStream(LoomData.AttrSeed)
 	assert_object(seed_stream_a).is_not_null()
 	assert_int(seed_stream_a.container.size()).is_equal(3)
 	# Run again — same seeds expected for same positions and same random_seed.
 	var node_b = _run(owner_node, s)
 	var out_b = _output(node_b)
-	var seed_stream_b = out_b.findStream(FlowData.AttrSeed)
+	var seed_stream_b = out_b.findStream(LoomData.AttrSeed)
 	for i in range(3):
 		assert_int(int(seed_stream_a.container[i])).is_equal(int(seed_stream_b.container[i]))
 	owner_node.free()
@@ -421,7 +421,7 @@ func test_null_owner_reports_owner_error_zero_points() -> void:
 	node.name = "test_node"
 	node.settings = s
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = null
 	node.preExecute(ctx)
 	node.execute(ctx)

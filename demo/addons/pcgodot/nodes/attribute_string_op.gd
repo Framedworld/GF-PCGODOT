@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const StringOpSettings = preload("res://addons/pcgodot/nodes/attribute_string_op_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -21,7 +21,7 @@ func getTitle() -> String:
 	return "String %s" % StringOpSettings.eOperation.keys()[ clampi( settings.operation, 0, StringOpSettings.eOperation.size() - 1 ) ]
 
 ## Text values for an operand: attribute `attr` (In B first, then In A) or `constant`.
-func _texts( in_a : FlowData.Data, attr : String, constant : String, n : int, label : String ) -> Dictionary:
+func _texts( in_a : LoomData.Data, attr : String, constant : String, n : int, label : String ) -> Dictionary:
 	if attr.strip_edges() == "":
 		return { "ok": true, "values": Ops.constant_values( constant, n ) }
 	var read := Ops.read_operand( in_a, get_optional_input( 1 ), attr, n, label )
@@ -32,20 +32,20 @@ func _texts( in_a : FlowData.Data, attr : String, constant : String, n : int, la
 static func _to_texts( read : Dictionary ) -> Dictionary:
 	var out : Array = []
 	for v in read.values:
-		var c := Ops.cast_value( v, read.data_type, FlowData.DataType.String, {} )
+		var c := Ops.cast_value( v, read.data_type, LoomData.DataType.String, {} )
 		if not c.ok:
 			return c
 		out.append( c.value )
 	return { "ok": true, "values": out }
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var D := FlowData.DataType
+func execute( ctx : LoomData.EvaluationContext ):
+	var D := LoomData.DataType
 	var E := StringOpSettings.eOperation
-	var in_a : FlowData.Data = require_input( 0, ctx, "Input A" )
+	var in_a : LoomData.Data = require_input( 0, ctx, "Input A" )
 	if in_a == null:
 		return
 	var n : int = in_a.size()
-	var out_data : FlowData.Data = in_a.duplicate()
+	var out_data : LoomData.Data = in_a.duplicate()
 	if n == 0:
 		set_output( 0, out_data )
 		return
@@ -130,7 +130,7 @@ const _RESERVED_TOKENS := [ "0", "1", "2", "index" ]
 
 ## Reads the attribute named by every {name} token of the pattern (except {0},
 ## {1}, {2} and {index}) as text, per point.
-func _collect_format_tokens( in_a : FlowData.Data, n : int, tokens : Dictionary ) -> String:
+func _collect_format_tokens( in_a : LoomData.Data, n : int, tokens : Dictionary ) -> String:
 	var re := RegEx.new()
 	re.compile( "\\{([^{}]+)\\}" )
 	for m in re.search_all( settings.format_pattern ):

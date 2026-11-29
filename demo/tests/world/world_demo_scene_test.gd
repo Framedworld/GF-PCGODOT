@@ -5,20 +5,20 @@
 # coarser level.
 class_name WorldDemoSceneTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DEMO := "res://demos/demo_hierarchical.tscn"
 
 func test_demo_scene_generates_two_levels_around_its_source() -> void:
 	var scene : Node = auto_free(load(DEMO).instantiate())
 	add_child(scene)
-	var world : FlowWorld3D = scene.get_node("FlowWorld3D")
-	assert_int(world.generation_mode).is_equal(FlowWorld3D.GenerationMode.Runtime)
+	var world : LoomWorld3D = scene.get_node("LoomWorld3D")
+	assert_int(world.generation_mode).is_equal(LoomWorld3D.GenerationMode.Runtime)
 	assert_array(Array(world.get_levels())).is_equal([0, 64, 16])
 	# Drive the scheduler directly instead of waiting for frames.
 	world.set_process(false)
 	scene.get_node("Orbit").set_process(false)
 	# The demo switches its source on after a few frames; do it now.
-	var source : FlowGenerationSource = scene.get_node("Orbit/Source")
+	var source : LoomGenerationSource = scene.get_node("Orbit/Source")
 	assert_bool(source.enabled).is_false()
 	source.enabled = true
 	world.frame_budget_ms = 1000.0
@@ -32,16 +32,16 @@ func test_demo_scene_generates_two_levels_around_its_source() -> void:
 	var rocks := 0
 	var tree_positions : Array = []
 	var rock_positions : Array = []
-	for key in world.get_cells(FlowWorld3D.CellState.Generated):
+	for key in world.get_cells(LoomWorld3D.CellState.Generated):
 		var coord := Vector2i(key.y, key.z)
 		assert_array(world.get_cell_errors(key.x, coord)).is_empty()
 		var outputs := world.get_cell_outputs(key.x, coord)
 		if key.x == 64:
 			trees += outputs["trees"].size()
-			tree_positions.append_array(Array(outputs["trees"].getVector3Container(FlowData.AttrPosition)))
+			tree_positions.append_array(Array(outputs["trees"].getVector3Container(LoomData.AttrPosition)))
 		elif key.x == 16:
 			rocks += outputs["rocks"].size()
-			rock_positions.append_array(Array(outputs["rocks"].getVector3Container(FlowData.AttrPosition)))
+			rock_positions.append_array(Array(outputs["rocks"].getVector3Container(LoomData.AttrPosition)))
 			assert_int(world.get_cell_component(16, coord).get_children().size()).is_greater(0)
 	assert_int(trees).is_greater(10)
 	assert_int(rocks).is_greater(50)
@@ -52,7 +52,7 @@ func test_demo_scene_generates_two_levels_around_its_source() -> void:
 	# trees' +/-2 m point extents suggest; see docs/_round2/WP5.md.)
 	for rock in rock_positions:
 		for tree in tree_positions:
-			if FlowWorldGrid.coord_of(rock, 64) != FlowWorldGrid.coord_of(tree, 64):
+			if LoomWorldGrid.coord_of(rock, 64) != LoomWorldGrid.coord_of(tree, 64):
 				continue
 			var inside : bool = absf(rock.x - tree.x) < 1.0 and absf(rock.z - tree.z) < 1.0
 			assert_bool(inside).override_failure_message("rock %s inside tree %s" % [rock, tree]).is_false()

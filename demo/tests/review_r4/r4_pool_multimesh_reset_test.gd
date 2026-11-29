@@ -8,21 +8,21 @@
 # visible_instance_count -1, an identity transform and is visible.
 class_name R4PoolMultimeshResetTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "PoolOwner"
 	_owner.generate_on_ready = false
 	add_child(_owner)
 
-func _meshes_node(entries : bool) -> FlowNodeBase:
+func _meshes_node(entries : bool) -> LoomNodeBase:
 	var s = load("res://addons/pcgodot/nodes/spawn_meshes_settings.gd").new()
 	if entries:
-		var list : Array[FlowMeshSpawnEntry] = [S.entry(BoxMesh.new())]
+		var list : Array[LoomMeshSpawnEntry] = [S.entry(BoxMesh.new())]
 		s.mesh_entries = list
 	else:
 		s.mesh = BoxMesh.new()

@@ -1,6 +1,6 @@
 @tool
-class_name FlowSplineShape
-extends FlowSpatial
+class_name LoomSplineShape
+extends LoomSpatial
 
 ## Spline data (UE `UPCGSplineData`): a private copy of a Curve3D plus its
 ## local-to-world transform and closed flag.
@@ -51,7 +51,7 @@ func _init( source_curve : Curve3D = null, xform : Transform3D = Transform3D.IDE
 			_bounds = AABB( w, Vector3.ZERO )
 		else:
 			_bounds = _bounds.expand( w )
-	if not FlowSplineShape.is_conformal( transform.basis ):
+	if not LoomSplineShape.is_conformal( transform.basis ):
 		_world_baked.resize( baked.size() )
 		for i in range( baked.size() ):
 			_world_baked[i] = transform * baked[i]
@@ -61,17 +61,17 @@ func _init( source_curve : Curve3D = null, xform : Transform3D = Transform3D.IDE
 	var pts := []
 	for i in range( curve.point_count ):
 		pts.append( [ curve.get_point_position( i ), curve.get_point_in( i ), curve.get_point_out( i ), curve.get_point_tilt( i ) ] )
-	_hash = hash( [ "spline", pts, curve.bake_interval, curve.up_vector_enabled, closed, FlowSpatial.hash_transform( transform ), half_width, steepness ] )
+	_hash = hash( [ "spline", pts, curve.bake_interval, curve.up_vector_enabled, closed, LoomSpatial.hash_transform( transform ), half_width, steepness ] )
 
 ## Builds a spline shape from a Path3D (world transform when inside the tree).
-static func from_path( path : Path3D, tube_half_width : float = 1.0, tube_steepness : float = 1.0 ) -> FlowSplineShape:
+static func from_path( path : Path3D, tube_half_width : float = 1.0, tube_steepness : float = 1.0 ) -> LoomSplineShape:
 	if path == null or path.curve == null:
 		return null
 	var xform : Transform3D = path.global_transform if path.is_inside_tree() else path.transform
-	return FlowSplineShape.new( path.curve, xform, null, tube_half_width, tube_steepness )
+	return LoomSplineShape.new( path.curve, xform, null, tube_half_width, tube_steepness )
 
 func get_kind() -> int:
-	return FlowData.Kind.Spline
+	return LoomData.Kind.Spline
 
 func get_type_name() -> String:
 	return "Spline"
@@ -117,7 +117,7 @@ func sample_density( world_pos : Vector3 ) -> float:
 	if half_width <= 0.0:
 		return 0.0
 	var d := world_pos.distance_to( closest_point( world_pos ) )
-	return FlowSpatial.falloff( d / half_width, steepness )
+	return LoomSpatial.falloff( d / half_width, steepness )
 
 ## Distance-along-curve sample as a world transform (rotation from the curve).
 func sample_transform( offset : float ) -> Transform3D:
@@ -135,7 +135,7 @@ func world_polyline( max_stages : int = 5, tolerance_degrees : float = 4.0 ) -> 
 ## Samples along the curve. Settings: interval (1.0), seed (0).
 ## Each point carries the curve rotation, unit scale, bounds of `interval`,
 ## density 1 and a position seed.
-func to_points( settings : Dictionary = {} ) -> FlowData.Data:
+func to_points( settings : Dictionary = {} ) -> LoomData.Data:
 	var interval := maxf( 0.01, float( settings.get( "interval", 1.0 ) ) )
 	var node_seed := int( settings.get( "seed", 0 ) )
 	var positions := PackedVector3Array()
@@ -145,5 +145,5 @@ func to_points( settings : Dictionary = {} ) -> FlowData.Data:
 		for i in range( n ):
 			var t := sample_transform( minf( i * interval, _length ) )
 			positions.append( t.origin )
-			rotations.append( FlowData.basisToEuler( t.basis.orthonormalized() ) )
-	return FlowSpatial.make_points_data( positions, rotations, PackedVector3Array(), PackedFloat32Array(), Vector3.ONE * interval, node_seed )
+			rotations.append( LoomData.basisToEuler( t.basis.orthonormalized() ) )
+	return LoomSpatial.make_points_data( positions, rotations, PackedVector3Array(), PackedFloat32Array(), Vector3.ONE * interval, node_seed )

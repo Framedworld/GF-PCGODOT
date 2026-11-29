@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,8 +12,8 @@ func _init():
 		"category" : "ControlFlow",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if in_data == null:
 		return
 
@@ -25,7 +25,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			var stream = in_data.findStream(settings.attribute_name)
 			if stream == null:
 				if is_ownerless_preview(ctx):
-					var empty_data = FlowData.Data.new()
+					var empty_data = LoomData.Data.new()
 					set_output(0, empty_data)
 					set_output(1, empty_data)
 					return

@@ -1,6 +1,6 @@
 @tool
 class_name FilterDataByTagNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Filter Data By Tag")
 

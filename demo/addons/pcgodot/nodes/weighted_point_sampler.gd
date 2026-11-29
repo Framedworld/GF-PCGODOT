@@ -1,10 +1,10 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # Weighted Point Sampler: picks `count` points with probability proportional to
 # a weight attribute, with or without replacement.
 #
-# Determinism: every random number derives from FlowData.resolve_seed (the
+# Determinism: every random number derives from LoomData.resolve_seed (the
 # point's own seed, else its position) combined with effective_seed(), so the
 # picked set does not depend on input order and changes with the graph seed.
 #  - Without replacement: Efraimidis-Spirakis keys, key_i = -ln(u_i) / w_i with
@@ -46,11 +46,11 @@ func _canon_less( a : int, b : int ) -> bool:
 		return pa.z < pb.z
 	return a < b
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		if num_generated_bulks > 0 and generated_bulks[num_generated_bulks - 1].size() == 1:
-			set_output( 1, FlowData.Data.new() )
+			set_output( 1, LoomData.Data.new() )
 		return
 
 	var n := in_data.size()
@@ -66,12 +66,12 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if stream == null:
 			setError( "Weight attribute '%s' not found" % attr )
 			return
-		if not ( stream.data_type in [ FlowData.DataType.Float, FlowData.DataType.Int, FlowData.DataType.Bool ] ):
+		if not ( stream.data_type in [ LoomData.DataType.Float, LoomData.DataType.Int, LoomData.DataType.Bool ] ):
 			setError( "Weight attribute '%s' must be numeric (Float, Int or Bool)" % attr )
 			return
 		var any_positive := false
 		for i in range( n ):
-			var w := maxf( 0.0, float( stream.container[ FlowData.bcast_idx( stream.container.size(), i ) ] ) )
+			var w := maxf( 0.0, float( stream.container[ LoomData.bcast_idx( stream.container.size(), i ) ] ) )
 			weights[i] = w
 			any_positive = any_positive or w > 0.0
 		if not any_positive:
@@ -80,14 +80,14 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# Per-point resolved seeds. A broadcast seed stream carries no per-point
 	# identity, so positions are used instead.
 	var node_seed := effective_seed()
-	var seed_stream = in_data.getContainerChecked( FlowData.AttrSeed, FlowData.DataType.Int )
+	var seed_stream = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
 	var point_seeds = seed_stream if seed_stream != null and seed_stream.size() == n and n > 0 else null
-	var positions : PackedVector3Array = in_data.getVector3Container( FlowData.AttrPosition )
+	var positions : PackedVector3Array = in_data.getVector3Container( LoomData.AttrPosition )
 	var pos_for_seed = positions if positions.size() == n and n > 0 else null
 	var resolved := PackedInt32Array()
 	resolved.resize( n )
 	for i in range( n ):
-		resolved[i] = FlowData.resolve_seed( point_seeds, pos_for_seed, i, node_seed )
+		resolved[i] = LoomData.resolve_seed( point_seeds, pos_for_seed, i, node_seed )
 
 	_canon_seed = resolved
 	_canon_pos = positions if positions.size() == n else PackedVector3Array()
@@ -131,7 +131,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	_canon_pos = PackedVector3Array()
 	_canon_key = PackedFloat64Array()
 
-	var out_data : FlowData.Data = in_data.filter( picked )
+	var out_data : LoomData.Data = in_data.filter( picked )
 
 	if settings.with_replacement and settings.mutate_duplicate_seeds and seed_stream != null and seed_stream.size() == n and n > 0:
 		var seen := {}
@@ -142,7 +142,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			var copy : int = seen.get( src, 0 )
 			seen[src] = copy + 1
 			new_seeds[r] = seed_stream[src] if copy == 0 else int( hash( [ seed_stream[src], copy ] ) & 0x7fffffff )
-		out_data.registerStream( FlowData.AttrSeed, new_seeds, FlowData.DataType.Int )
+		out_data.registerStream( LoomData.AttrSeed, new_seeds, LoomData.DataType.Int )
 
 	var index_attr : String = String( settings.sample_index_attribute ).strip_edges()
 	if index_attr != "":
@@ -150,7 +150,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		order.resize( picked.size() )
 		for r in range( picked.size() ):
 			order[r] = r
-		var err = out_data.registerStream( index_attr, order, FlowData.DataType.Int )
+		var err = out_data.registerStream( index_attr, order, LoomData.DataType.Int )
 		if err:
 			setError( err )
 			return

@@ -5,7 +5,7 @@
 # attribute_rename, remove_attribute, partition and merge.
 class_name ExistingNodesNewTypesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const AddAttributeNode = preload("res://addons/pcgodot/nodes/add_attribute.gd")
@@ -24,10 +24,10 @@ const RenameSettings = preload("res://addons/pcgodot/nodes/attribute_rename_sett
 const RemoveNode = preload("res://addons/pcgodot/nodes/remove_attribute.gd")
 const PartitionNode = preload("res://addons/pcgodot/nodes/partition.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
 func _xf(values: Array):
-	var c = FlowDataScript.Data.newContainerOfType(D.Transform)
+	var c = LoomDataScript.Data.newContainerOfType(D.Transform)
 	c.append_array(values)
 	return c
 
@@ -231,8 +231,8 @@ func test_merge_appends_new_types_through_the_evaluator() -> void:
 		.link("in_b", 0, "merge", 0) \
 		.link("merge", 0, "out", 0) \
 		.build()
-	var outputs = FlowNodeIO.evaluate_graph(graph, {"a": a, "b": b}, TestGraph.make_ctx(), {}, 0)
-	var result : FlowData.Data = outputs.get("result")
+	var outputs = LoomNodeIO.evaluate_graph(graph, {"a": a, "b": b}, TestGraph.make_ctx(), {}, 0)
+	var result : LoomData.Data = outputs.get("result")
 	assert_object(result).is_not_null()
 	assert_int(H.dtype(result, "t")).is_equal(D.Transform)
 	assert_bool(H.values(result, "t") == [Transform3D.IDENTITY, Transform3D(Basis.IDENTITY, Vector3.ONE)]).is_true()

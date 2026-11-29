@@ -36,7 +36,7 @@ const _hidden_parent_props : Array[String] = [
 func _init():
 	super._init()
 	resource_name = "Density Filter Settings"
-	attribute_name = FlowData.AttrDensity
+	attribute_name = LoomData.AttrDensity
 	min_value = lower_bound
 	max_value = upper_bound
 

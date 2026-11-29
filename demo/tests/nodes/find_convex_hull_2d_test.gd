@@ -1,7 +1,7 @@
 # find_convex_hull_2d_test.gd
 class_name FindConvexHull2DTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/find_convex_hull_2d.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/find_convex_hull_2d_settings.gd")
@@ -22,7 +22,7 @@ func _xz(out) -> Array:
 		res.append(Vector2(p.x, p.z))
 	return res
 
-func _square_with_interior() -> FlowData.Data:
+func _square_with_interior() -> LoomData.Data:
 	return H.points([
 		Vector3(0.5, 0, 0.5), Vector3(1, 3, 1), Vector3(0, 0, 0), Vector3(0, 1, 1),
 		Vector3(1, 0, 0), Vector3(0.2, 9, 0.7), Vector3(0.5, 0, 0),
@@ -109,7 +109,7 @@ func test_small_inputs() -> void:
 	assert_int(_out(H.points([Vector3.ONE, Vector3.ZERO])).size()).is_equal(2)
 
 func test_missing_position_and_input() -> void:
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	d.registerStream("density", PackedFloat32Array([1, 1, 1]))
 	assert_str(_exec(d).err).contains("position")
 	assert_str(_exec(null).err).contains("not connected")

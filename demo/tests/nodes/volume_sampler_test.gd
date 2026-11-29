@@ -1,7 +1,7 @@
 # volume_sampler_test.gd
 class_name VolumeSamplerTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const VolumeSamplerNode = preload("res://addons/pcgodot/nodes/volume_sampler.gd")
 const VolumeSamplerSettings = preload("res://addons/pcgodot/nodes/volume_sampler_settings.gd")
 
@@ -14,29 +14,29 @@ func _run(inputs: Array, settings) -> VolumeSamplerNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
 	return bulk[0]
 
-# Build a minimal FlowData.Data with position/rotation/size for one point at
+# Build a minimal LoomData.Data with position/rotation/size for one point at
 # origin with the given size. This satisfies getTransformsStream().
-func _make_volume_input(positions: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
+func _make_volume_input(positions: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
 	var rotations = PackedVector3Array()
 	rotations.resize(positions.size())
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrRotation, rotations, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrSize, sizes, FlowDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrRotation, rotations, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
 func _uniform_settings(dist: float = 0.5) -> VolumeSamplerSettings:
@@ -60,8 +60,8 @@ func test_null_input_sets_error() -> void:
 
 func test_input_without_position_stream_sets_error() -> void:
 	var s = _uniform_settings()
-	var d = FlowDataScript.Data.new()
-	d.registerStream("density", PackedFloat32Array([1.0, 1.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("density", PackedFloat32Array([1.0, 1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
@@ -106,7 +106,7 @@ func test_output_has_density_stream() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrDensity)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrDensity)).is_true()
 
 func test_output_has_seed_stream() -> void:
 	var s = _uniform_settings(0.5)
@@ -117,7 +117,7 @@ func test_output_has_seed_stream() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrSeed)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrSeed)).is_true()
 
 func test_density_stream_all_ones() -> void:
 	# Every density value must be exactly 1.0.
@@ -129,7 +129,7 @@ func test_density_stream_all_ones() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var density_stream = out.findStream(FlowData.AttrDensity)
+	var density_stream = out.findStream(LoomData.AttrDensity)
 	assert_object(density_stream).is_not_null()
 	var density_container : PackedFloat32Array = density_stream.container
 	assert_int(density_container.size()).is_greater(0)
@@ -146,14 +146,14 @@ func test_seed_stream_size_matches_density_stream() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var density_stream = out.findStream(FlowData.AttrDensity)
-	var seed_stream = out.findStream(FlowData.AttrSeed)
+	var density_stream = out.findStream(LoomData.AttrDensity)
+	var seed_stream = out.findStream(LoomData.AttrSeed)
 	assert_object(density_stream).is_not_null()
 	assert_object(seed_stream).is_not_null()
 	assert_int(seed_stream.container.size()).is_equal(density_stream.container.size())
 
 func test_seed_stream_matches_point_seed_formula() -> void:
-	# Verify seed values computed against FlowData.point_seed(pos, node_seed).
+	# Verify seed values computed against LoomData.point_seed(pos, node_seed).
 	var s = _uniform_settings(0.5)
 	s.random_seed = 42
 	var positions = PackedVector3Array([Vector3(0, 0, 0)])
@@ -163,15 +163,15 @@ func test_seed_stream_matches_point_seed_formula() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
-	var seed_stream = out.findStream(FlowData.AttrSeed)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
+	var seed_stream = out.findStream(LoomData.AttrSeed)
 	assert_object(pos_stream).is_not_null()
 	assert_object(seed_stream).is_not_null()
 	var pos_container : PackedVector3Array = pos_stream.container
 	var seed_container : PackedInt32Array = seed_stream.container
 	assert_int(pos_container.size()).is_equal(seed_container.size())
 	for i in range(pos_container.size()):
-		var expected_seed = FlowData.point_seed(pos_container[i], 42)
+		var expected_seed = LoomData.point_seed(pos_container[i], 42)
 		assert_int(seed_container[i]).is_equal(expected_seed)
 
 func test_seed_changes_with_different_random_seed_setting() -> void:
@@ -195,8 +195,8 @@ func test_seed_changes_with_different_random_seed_setting() -> void:
 	var out2 = _output(node2)
 	assert_object(out1).is_not_null()
 	assert_object(out2).is_not_null()
-	var seeds1 : PackedInt32Array = out1.findStream(FlowData.AttrSeed).container
-	var seeds2 : PackedInt32Array = out2.findStream(FlowData.AttrSeed).container
+	var seeds1 : PackedInt32Array = out1.findStream(LoomData.AttrSeed).container
+	var seeds2 : PackedInt32Array = out2.findStream(LoomData.AttrSeed).container
 	# With different seeds and same position the values should differ for at least one point.
 	var any_differ = false
 	for i in range(mini(seeds1.size(), seeds2.size())):
@@ -221,14 +221,14 @@ func test_uniform_grid_output_point_count() -> void:
 func test_empty_input_data_produces_density_and_seed_streams() -> void:
 	# Input data with 0 points: parent adds density/seed and returns cleanly (no error).
 	var s = _uniform_settings(0.5)
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	d.addCommonStreams(0)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrDensity)).is_true()
-	assert_bool(out.hasStream(FlowData.AttrSeed)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrDensity)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrSeed)).is_true()
 
 func test_quasi_random_2d_produces_output_no_error() -> void:
 	var s = VolumeSamplerSettings.new()
@@ -244,8 +244,8 @@ func test_quasi_random_2d_produces_output_no_error() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrDensity)).is_true()
-	assert_bool(out.hasStream(FlowData.AttrSeed)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrDensity)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrSeed)).is_true()
 
 func test_quasi_random_2d_point_count_matches_groups_sum() -> void:
 	# groups = [5, 3] -> 8 points per input point; 2 input points -> 16 total.
@@ -279,8 +279,8 @@ func test_quasi_random_3d_produces_output_no_error() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_bool(out.hasStream(FlowData.AttrDensity)).is_true()
-	assert_bool(out.hasStream(FlowData.AttrSeed)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrDensity)).is_true()
+	assert_bool(out.hasStream(LoomData.AttrSeed)).is_true()
 
 func test_multiple_input_points_uniform_grid_accumulates_output() -> void:
 	# Two input points each size (1,1,1), distance 0.5 -> 2*8 = 16 output points.

@@ -1,6 +1,6 @@
 @tool
 class_name CreateTargetNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 enum eOwnerPolicy {
 	## Saved with the scene like other spawned content, unless the component has
@@ -15,7 +15,7 @@ enum eOwnerPolicy {
 ## Name of the Node3D container. An existing container with this name created
 ## by this node for the same component is reused, so content parented under it
 ## survives regeneration (and instance pooling keeps working).
-@export var node_name : String = "FlowTarget"
+@export var node_name : String = "LoomTarget"
 ## Path (relative to the owner) of the node the container is created under.
 ## Empty: the owner itself.
 @export var parent_path : String = ""

@@ -1,6 +1,6 @@
 @tool
 class_name DungeonGeneratorNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Dungeon Size")
 ## The width of the dungeon grid in cells.

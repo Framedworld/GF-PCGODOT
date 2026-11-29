@@ -19,9 +19,9 @@ func after_test() -> void:
 
 ## grid (no flow inputs) whose exposed "x" parameter port 0 is wired to an
 ## Int stream, as the editor saves it when a parameter pin is connected.
-func _wired_param_graph() -> FlowGraphResource:
+func _wired_param_graph() -> LoomGraphResource:
 	var g = TestGraph.new() \
-		.node("count", "add_attribute", {"name": "x", "data_type": FlowData.DataType.Int, "cte_int": 5}) \
+		.node("count", "add_attribute", {"name": "x", "data_type": LoomData.DataType.Int, "cte_int": 5}) \
 		.node("grid", "grid", {"x": 2, "y": 1, "z": 1}) \
 		.node("sink", "test_probe_final") \
 		.link("count", 0, "grid", 0) \
@@ -40,7 +40,7 @@ func _wired_param_graph() -> FlowGraphResource:
 # "args_port" at runtime, so getSettingValue would ignore the wire.) Several
 # demo graphs hit this (see tests/golden/baseline.json script_errors).
 func test_wired_parameter_port_overrides_setting() -> void:
-	FlowNodeIO.evaluate_graph(_wired_param_graph(), {}, TestGraph.make_ctx(), {}, 0)
+	LoomNodeIO.evaluate_graph(_wired_param_graph(), {}, TestGraph.make_ctx(), {}, 0)
 	var sink = Probe.exec_log.filter(func(e): return e.name == "sink")
 	# x = 5 from the wire, y = z = 1
 	assert_int(sink[0].a_size).is_equal(5)
@@ -59,6 +59,6 @@ func test_disabled_node_saved_in_graph_passes_through_without_error() -> void:
 		.link("skipped", 0, "out", 0) \
 		.build()
 	var outputs := {}
-	await assert_error(func(): outputs.merge(FlowNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 0))) \
+	await assert_error(func(): outputs.merge(LoomNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 0))) \
 		.is_success()
 	assert_array(Array(TestGraph.trail(outputs.get("result")))).is_equal(["a"])

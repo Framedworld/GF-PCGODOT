@@ -1,27 +1,27 @@
 # copy_points_test.gd
 class_name CopyPointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const CopyPointsNode = preload("res://addons/pcgodot/nodes/copy_points.gd")
 const CopyNodeSettings = preload("res://addons/pcgodot/nodes/copy_settings.gd")
 
-func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array = PackedVector3Array()) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	if rotations.size() > 0:
-		d.registerStream(FlowData.AttrRotation, rotations, FlowDataScript.DataType.Vector)
+		d.registerStream(LoomData.AttrRotation, rotations, LoomDataScript.DataType.Vector)
 	else:
 		var rots := PackedVector3Array()
 		rots.resize(positions.size())
-		d.registerStream(FlowData.AttrRotation, rots, FlowDataScript.DataType.Vector)
+		d.registerStream(LoomData.AttrRotation, rots, LoomDataScript.DataType.Vector)
 	var sizes := PackedVector3Array()
 	sizes.resize(positions.size())
 	sizes.fill(Vector3.ONE)
-	d.registerStream(FlowData.AttrSize, sizes, FlowDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -30,15 +30,15 @@ func _run(inputs: Array, settings) -> CopyPointsNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -56,7 +56,7 @@ func test_linear_copy_basic() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_int(pos_stream.container.size()).is_equal(6)
 
@@ -72,7 +72,7 @@ func test_linear_copy_single_element() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_int(pos_stream.container.size()).is_equal(4)
 
 func test_linear_copy_zero_copies_returns_empty() -> void:
@@ -102,7 +102,7 @@ func test_linear_copy_with_translation_offset() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_int(pos_stream.container.size()).is_equal(2)
 	assert_float(pos_stream.container[0].x).is_equal_approx(0.0, 0.001)
 	assert_float(pos_stream.container[1].x).is_equal_approx(10.0, 0.001)
@@ -209,7 +209,7 @@ func test_source_to_targets_preserves_extra_streams() -> void:
 	s.inherit_target_scale = false
 
 	var source = _make_point_data(PackedVector3Array([Vector3(0, 0, 0)]))
-	source.registerStream("density", PackedFloat32Array([0.5]), FlowDataScript.DataType.Float)
+	source.registerStream("density", PackedFloat32Array([0.5]), LoomDataScript.DataType.Float)
 
 	var targets = _make_point_data(PackedVector3Array([Vector3(5, 0, 0), Vector3(10, 0, 0)]))
 

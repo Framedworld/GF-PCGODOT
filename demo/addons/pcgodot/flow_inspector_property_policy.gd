@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-class_name FlowInspectorPropertyPolicy
+class_name LoomInspectorPropertyPolicy
 
 const DEFAULT_EDITOR_META := &"_flow_creating_default_editor"
 const EDITOR_SETTING_HIDE_RESOURCE_BUILTIN_ROWS := "addons/pcgodot/hide_resource_builtin_rows"
@@ -123,7 +123,7 @@ static func should_show_property(
 			object.has_method("has_flow_editor_setting_property")
 			and bool(object.call("has_flow_editor_setting_property", property_name))
 		)
-	var settings := object as NodeSettings
+	var settings := object as LoomNodeSettings
 	if settings != null and not settings.exposeParam(property_name):
 		return false
 	return true
@@ -132,9 +132,9 @@ static func should_show_property(
 static func localized_property_label(object: Object, property_name: String) -> String:
 	if is_flow_editor_settings_proxy(object) and object.has_method("get_flow_editor_setting_label"):
 		return String(object.call("get_flow_editor_setting_label", property_name))
-	if object is NodeSettings:
-		return FlowI18n.tn(format_label(property_name))
-	return FlowI18n.t(format_label(property_name))
+	if object is LoomNodeSettings:
+		return LoomI18n.tn(format_label(property_name))
+	return LoomI18n.t(format_label(property_name))
 
 
 static func format_label(property_name: String) -> String:

@@ -1,22 +1,22 @@
 # spawn_nodes_test.gd
-# Spawn Nodes against a live scene tree (FlowGraphNode3D owner added to the
+# Spawn Nodes against a live scene tree (LoomGraphNode3D owner added to the
 # suite). Only the presence of the "flow_owner" meta is asserted; its value
 # shape is scheduled to change (RUNTIME_API_P0.md §5).
 class_name SpawnNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const SpawnNodesNode = preload("res://addons/pcgodot/nodes/spawn_nodes.gd")
 const SpawnNodesSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "SpawnOwner"
 	add_child(_owner)
 
-func _points(n: int) -> FlowData.Data:
+func _points(n: int) -> LoomData.Data:
 	var positions := []
 	for i in range(n):
 		positions.append(Vector3(i, 1, 0))
@@ -27,7 +27,7 @@ func _settings(node_class := "Node3D") -> SpawnNodesSettings:
 	s.node_class = node_class
 	return s
 
-func _make(s, node_name := "spawner") -> FlowNodeBase:
+func _make(s, node_name := "spawner") -> LoomNodeBase:
 	var node = SpawnNodesNode.new()
 	node.name = node_name
 	node.settings = s
@@ -111,7 +111,7 @@ func test_selector_attribute_picks_variant_modulo() -> void:
 	s.node_class_variants = ["Node3D", "Marker3D"] as Array[String]
 	s.node_selector_attribute = "kind"
 	var input = _points(4)
-	input.registerStream("kind", PackedInt32Array([1, 1, 0, 3]), FlowData.DataType.Int)
+	input.registerStream("kind", PackedInt32Array([1, 1, 0, 3]), LoomData.DataType.Int)
 	var node = _make(s)
 	_run(node, input)
 	assert_array(_classes(_spawned())).is_equal(["Marker3D", "Marker3D", "Node3D", "Marker3D"])
@@ -130,8 +130,8 @@ func test_assign_attributes_sets_properties_from_streams() -> void:
 	var s = _settings("OmniLight3D")
 	s.assign_attributes = {"light_energy": "energy", "visible": "shown"}
 	var input = _points(3)
-	input.registerStream("energy", PackedFloat32Array([0.5, 1.5, 2.5]), FlowData.DataType.Float)
-	input.registerStream("shown", PackedByteArray([1]), FlowData.DataType.Bool)
+	input.registerStream("energy", PackedFloat32Array([0.5, 1.5, 2.5]), LoomData.DataType.Float)
+	input.registerStream("shown", PackedByteArray([1]), LoomData.DataType.Bool)
 	var node = _make(s)
 	_run(node, input)
 	var spawned = _spawned()
@@ -144,7 +144,7 @@ func test_assign_attribute_size_mismatch_is_an_error() -> void:
 	var s = _settings("OmniLight3D")
 	s.assign_attributes = {"light_energy": "energy"}
 	var input = _points(3)
-	input.registerStream("energy", PackedFloat32Array([0.5, 1.5]), FlowData.DataType.Float)
+	input.registerStream("energy", PackedFloat32Array([0.5, 1.5]), LoomData.DataType.Float)
 	var node = _make(s)
 	_run(node, input)
 	assert_str(node.err).contains("energy")
@@ -158,7 +158,7 @@ func test_assign_target_path_targets_a_child_of_the_spawned_node() -> void:
 	s.assign_target_path = "DoesNotExist"
 	s.assign_attributes = {"visible": "shown"}
 	var input = _points(1)
-	input.registerStream("shown", PackedByteArray([0]), FlowData.DataType.Bool)
+	input.registerStream("shown", PackedByteArray([0]), LoomData.DataType.Bool)
 	var node = _make(s)
 	_run(node, input)
 	assert_bool(_spawned()[0].visible).is_false()
@@ -179,7 +179,7 @@ func test_selector_of_wrong_type_is_an_error() -> void:
 	s.node_class_variants = ["Node3D", "Marker3D"] as Array[String]
 	s.node_selector_attribute = "kind"
 	var input = _points(2)
-	input.registerStream("kind", PackedStringArray(["a", "b"]), FlowData.DataType.String)
+	input.registerStream("kind", PackedStringArray(["a", "b"]), LoomData.DataType.String)
 	var node = _make(s)
 	_run(node, input)
 	assert_str(node.err).contains("must be Int or Float")
@@ -196,7 +196,7 @@ func test_spawn_parent_path_places_nodes_under_that_node() -> void:
 
 func test_empty_input_passes_through_without_spawning() -> void:
 	var node = _make(_settings())
-	var input = FlowDataScript.Data.new()
+	var input = LoomDataScript.Data.new()
 	_run(node, input)
 	assert_object(node.generated_bulks[0][0]).is_same(input)
 	assert_int(_spawned().size()).is_equal(0)

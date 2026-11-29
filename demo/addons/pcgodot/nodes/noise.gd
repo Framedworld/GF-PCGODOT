@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -38,12 +38,12 @@ func _map_fractal_type() -> int:
 		_:
 			return FastNoiseLite.FractalType.FRACTAL_NONE
 
-func _resolve_sample_positions(in_data : FlowData.Data) -> PackedVector3Array:
+func _resolve_sample_positions(in_data : LoomData.Data) -> PackedVector3Array:
 	var sample_name = settings.sample_attribute.strip_edges()
 	if sample_name == "":
-		sample_name = FlowData.AttrPosition
+		sample_name = LoomData.AttrPosition
 	var sample_stream = in_data.findStream(sample_name)
-	if sample_stream and sample_stream.data_type == FlowData.DataType.Vector:
+	if sample_stream and sample_stream.data_type == LoomData.DataType.Vector:
 		var size = in_data.size()
 		var stream_size = sample_stream.container.size()
 		var values : PackedVector3Array = sample_stream.container
@@ -55,19 +55,19 @@ func _resolve_sample_positions(in_data : FlowData.Data) -> PackedVector3Array:
 			for i in range(size):
 				expanded[i] = values[0]
 			return expanded
-	return in_data.getVector3Container(FlowData.AttrPosition)
+	return in_data.getVector3Container(LoomData.AttrPosition)
 
 func _sample_noise(noise : FastNoiseLite, p : Vector3) -> float:
 	if settings.sample_space == NoiseNodeSettings.eSampleSpace.XZ2D:
 		return noise.get_noise_2d(p.x, p.z)
 	return noise.get_noise_3d(p.x, p.y, p.z)
 
-func execute( _ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, _ctx)
+func execute( _ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, _ctx)
 	if in_data == null:
 		return
 
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 
 	var ipos : PackedVector3Array = _resolve_sample_positions(in_data)
 	if ipos.size() != in_data.size():
@@ -118,17 +118,17 @@ func execute( _ctx : FlowData.EvaluationContext ):
 		if target_exists:
 			var existing_container = existing_stream.container
 			var existing_size : int = existing_container.size()
-			if existing_stream.data_type == FlowData.DataType.Vector:
+			if existing_stream.data_type == LoomData.DataType.Vector:
 				var out_vec := PackedVector3Array()
 				out_vec.resize(in_size)
 				for i in range(in_size):
-					out_vec[i] = existing_container[FlowData.bcast_idx(existing_size, i)] + sout_generated[i]
+					out_vec[i] = existing_container[LoomData.bcast_idx(existing_size, i)] + sout_generated[i]
 				out_container = out_vec
-			elif existing_stream.data_type == FlowData.DataType.Float:
+			elif existing_stream.data_type == LoomData.DataType.Float:
 				var out_vec := PackedVector3Array()
 				out_vec.resize(in_size)
 				for i in range(in_size):
-					var e : float = existing_container[FlowData.bcast_idx(existing_size, i)]
+					var e : float = existing_container[LoomData.bcast_idx(existing_size, i)]
 					out_vec[i] = Vector3(e, e, e) + sout_generated[i]
 				out_container = out_vec
 			else:
@@ -149,17 +149,17 @@ func execute( _ctx : FlowData.EvaluationContext ):
 		if target_exists:
 			var existing_container = existing_stream.container
 			var existing_size : int = existing_container.size()
-			if existing_stream.data_type == FlowData.DataType.Float:
+			if existing_stream.data_type == LoomData.DataType.Float:
 				var out_floats := PackedFloat32Array()
 				out_floats.resize(in_size)
 				for i in range(in_size):
-					out_floats[i] = existing_container[FlowData.bcast_idx(existing_size, i)] + sout_generated[i]
+					out_floats[i] = existing_container[LoomData.bcast_idx(existing_size, i)] + sout_generated[i]
 				out_container = out_floats
-			elif existing_stream.data_type == FlowData.DataType.Vector:
+			elif existing_stream.data_type == LoomData.DataType.Vector:
 				var out_vec := PackedVector3Array()
 				out_vec.resize(in_size)
 				for i in range(in_size):
-					out_vec[i] = existing_container[FlowData.bcast_idx(existing_size, i)] + Vector3(sout_generated[i], sout_generated[i], sout_generated[i])
+					out_vec[i] = existing_container[LoomData.bcast_idx(existing_size, i)] + Vector3(sout_generated[i], sout_generated[i], sout_generated[i])
 				out_container = out_vec
 			else:
 				push_warning("Noise '%s': Add mode only supports Float/Vector streams — '%s' is overridden" % [name, settings.out_name])

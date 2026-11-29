@@ -15,8 +15,8 @@ namespace godot {
 /// A growing set of axis-aligned boxes, each given as a centre and a full
 /// size, held in a hashed uniform grid. Boxes that touch count as overlapping.
 /// Stored boxes are numbered in insertion order, starting at 0.
-class PcgBoxIndex : public RefCounted {
-	GDCLASS(PcgBoxIndex, RefCounted)
+class LoomBoxIndex : public RefCounted {
+	GDCLASS(LoomBoxIndex, RefCounted)
 
 public:
 	void clear();

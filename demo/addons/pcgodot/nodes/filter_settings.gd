@@ -1,6 +1,6 @@
 @tool
 class_name FilterNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Filter")
 

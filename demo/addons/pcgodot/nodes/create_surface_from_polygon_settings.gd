@@ -1,5 +1,5 @@
 @tool
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Create Surface From Polygon")
 
@@ -32,7 +32,7 @@ enum ePlane {
 enum eOutputMode {
 	## Bounds-style surface points (today's output).
 	Points,
-	## Surface spatial data: a FlowPolygonSurface per outline (zero points, with
+	## Surface spatial data: a LoomPolygonSurface per outline (zero points, with
 	## @data area / perimeter attributes). Sample it with Surface Sampler or To
 	## Point, intersect a landscape with it, or use it as a Difference cutter.
 	Shape,

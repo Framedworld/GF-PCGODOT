@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,14 +12,14 @@ func _init():
 		"tooltip" : "Routes the input to one of up to 4 outputs based on an index attribute or value.\nThe selection is constant per evaluation: in attribute mode only element [0] of the attribute is read\n— there is no per-point routing. Indices are clamped to 0..3.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx )
 	if in_data == null:
 		# require_input already emitted/handled output 0; keep the remaining
 		# outputs populated in the silent editor-preview path
 		if is_ownerless_preview(ctx):
 			for i in range(1, 4):
-				set_output(i, FlowData.Data.new())
+				set_output(i, LoomData.Data.new())
 		return
 
 	var select_idx : int = settings.index
@@ -35,4 +35,4 @@ func execute( ctx : FlowData.EvaluationContext ):
 		else:
 			# A fresh Data per output: sharing one instance would alias
 			# downstream mutations between outputs
-			set_output(i, FlowData.Data.new())
+			set_output(i, LoomData.Data.new())

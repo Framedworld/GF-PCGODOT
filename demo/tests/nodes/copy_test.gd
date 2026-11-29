@@ -1,20 +1,20 @@
 # copy_test.gd
 class_name CopyTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const CopyNode = preload("res://addons/pcgodot/nodes/copy.gd")
 const CopySettings = preload("res://addons/pcgodot/nodes/copy_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrRotation, rotations, FlowDataScript.DataType.Vector)
-	d.registerStream(FlowData.AttrSize, sizes, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrRotation, rotations, LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> CopyNode:
@@ -22,15 +22,15 @@ func _run(inputs: Array, settings) -> CopyNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -41,7 +41,7 @@ func test_linear_copy_basic_float() -> void:
 	s.mode = CopySettings.eMode.LinearCopies
 	s.num_copies = 3
 
-	var src = _make_data("value", PackedFloat32Array([10.0, 20.0]), FlowDataScript.DataType.Float)
+	var src = _make_data("value", PackedFloat32Array([10.0, 20.0]), LoomDataScript.DataType.Float)
 	var node = _run([src, null], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -59,7 +59,7 @@ func test_linear_copy_num_copies_zero_returns_empty() -> void:
 	s.mode = CopySettings.eMode.LinearCopies
 	s.num_copies = 0
 
-	var src = _make_data("value", PackedFloat32Array([1.0, 2.0]), FlowDataScript.DataType.Float)
+	var src = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([src, null], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -84,7 +84,7 @@ func test_linear_copy_with_translation_offsets() -> void:
 	assert_object(out).is_not_null()
 	assert_int(out.size()).is_equal(2)
 
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	var pos_container: PackedVector3Array = pos_stream.container
 	assert_float(pos_container[0].x).is_equal(0.0)
@@ -96,7 +96,7 @@ func test_linear_copy_generates_copy_id() -> void:
 	s.num_copies = 3
 	s.generate_copy_id = "copy_id"
 
-	var src = _make_data("value", PackedFloat32Array([5.0]), FlowDataScript.DataType.Float)
+	var src = _make_data("value", PackedFloat32Array([5.0]), LoomDataScript.DataType.Float)
 	var node = _run([src, null], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -127,7 +127,7 @@ func test_source_to_targets_basic_cycle() -> void:
 	var src_rotations = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 	var src_sizes = PackedVector3Array([Vector3.ONE, Vector3.ONE])
 	var src = _make_point_data(src_positions, src_rotations, src_sizes)
-	src.registerStream("label", PackedFloat32Array([10.0, 20.0]), FlowDataScript.DataType.Float)
+	src.registerStream("label", PackedFloat32Array([10.0, 20.0]), LoomDataScript.DataType.Float)
 
 	var tgt_positions = PackedVector3Array([Vector3(5.0, 0.0, 0.0), Vector3(6.0, 0.0, 0.0), Vector3(7.0, 0.0, 0.0)])
 	var tgt_rotations = PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
@@ -193,27 +193,27 @@ func test_source_to_targets_writes_copy_id_and_target_index() -> void:
 # ---------------------------------------------------------------------------
 
 ## Source: 2 points carrying `kind` (String) and `shared` (Float).
-func _inherit_source() -> FlowData.Data:
+func _inherit_source() -> LoomData.Data:
 	var d = _make_point_data(
 		PackedVector3Array([Vector3(0, 1, 0), Vector3(0, 2, 0)]),
 		PackedVector3Array([Vector3.ZERO, Vector3(0, 90, 0)]),
 		PackedVector3Array([Vector3.ONE, Vector3(2, 2, 2)]))
-	d.registerStream("kind", PackedStringArray(["chair", "table"]), FlowDataScript.DataType.String)
-	d.registerStream("shared", PackedFloat32Array([0.5, 1.5]), FlowDataScript.DataType.Float)
+	d.registerStream("kind", PackedStringArray(["chair", "table"]), LoomDataScript.DataType.String)
+	d.registerStream("shared", PackedFloat32Array([0.5, 1.5]), LoomDataScript.DataType.Float)
 	return d
 
 ## Targets: 3 points carrying `shared` (Int — collides with the source's Float),
 ## `room` (Int), a broadcast `zone` (String) and a rotation_quat that must never
 ## be inherited (it would override the recomputed rotation downstream).
-func _inherit_targets() -> FlowData.Data:
+func _inherit_targets() -> LoomData.Data:
 	var d = _make_point_data(
 		PackedVector3Array([Vector3(10, 0, 0), Vector3(20, 0, 0), Vector3(30, 0, 0)]),
 		PackedVector3Array([Vector3.ZERO, Vector3(0, 45, 0), Vector3.ZERO]),
 		PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3(3, 3, 3)]))
-	d.registerStream("shared", PackedInt32Array([7, 8, 9]), FlowDataScript.DataType.Int)
-	d.registerStream("room", PackedInt32Array([100, 200, 300]), FlowDataScript.DataType.Int)
-	d.registerStream("zone", PackedStringArray(["crypt"]), FlowDataScript.DataType.String)
-	d.registerStream(FlowData.AttrRotationQuat, PackedVector4Array([Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1)]), FlowDataScript.DataType.Quaternion)
+	d.registerStream("shared", PackedInt32Array([7, 8, 9]), LoomDataScript.DataType.Int)
+	d.registerStream("room", PackedInt32Array([100, 200, 300]), LoomDataScript.DataType.Int)
+	d.registerStream("zone", PackedStringArray(["crypt"]), LoomDataScript.DataType.String)
+	d.registerStream(LoomData.AttrRotationQuat, PackedVector4Array([Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1)]), LoomDataScript.DataType.Quaternion)
 	return d
 
 func _run_inheritance(mode: int, set_mode := true) -> CopyNode:
@@ -223,14 +223,14 @@ func _run_inheritance(mode: int, set_mode := true) -> CopyNode:
 		s.attribute_inheritance = mode
 	return _run([_inherit_source(), _inherit_targets()], s)
 
-func _assert_transforms_unchanged(out: FlowData.Data) -> void:
+func _assert_transforms_unchanged(out: LoomData.Data) -> void:
 	# Cycle picks source 0,1,0; combine_source_with_target_transform = true.
 	var ref_node = _run_inheritance(0, false)
 	var ref = _output(ref_node)
-	for stream_name in [FlowData.AttrPosition, FlowData.AttrRotation, FlowData.AttrSize]:
+	for stream_name in [LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrSize]:
 		assert_array(Array(out.findStream(stream_name).container)) \
 			.is_equal(Array(ref.findStream(stream_name).container))
-	assert_bool(out.hasStream(FlowData.AttrRotationQuat)).is_false()
+	assert_bool(out.hasStream(LoomData.AttrRotationQuat)).is_false()
 
 func test_attribute_inheritance_default_is_source_only() -> void:
 	var s = CopySettings.new()
@@ -248,7 +248,7 @@ func test_attribute_inheritance_source_only() -> void:
 	var out = _output(node)
 	assert_bool(out.hasStream("room")).is_false()
 	assert_bool(out.hasStream("zone")).is_false()
-	assert_int(out.findStream("shared").data_type).is_equal(FlowDataScript.DataType.Float)
+	assert_int(out.findStream("shared").data_type).is_equal(LoomDataScript.DataType.Float)
 	_assert_transforms_unchanged(out)
 
 func test_attribute_inheritance_source_first() -> void:
@@ -257,7 +257,7 @@ func test_attribute_inheritance_source_first() -> void:
 	assert_str(node.err).is_empty()
 	# Source wins the `shared` collision.
 	var shared = out.findStream("shared")
-	assert_int(shared.data_type).is_equal(FlowDataScript.DataType.Float)
+	assert_int(shared.data_type).is_equal(LoomDataScript.DataType.Float)
 	assert_array(Array(shared.container)).is_equal([0.5, 1.5, 0.5])
 	assert_array(Array(out.findStream("kind").container)).is_equal(["chair", "table", "chair"])
 	# Target-only attributes follow the target rows; broadcast stays broadcast.
@@ -272,7 +272,7 @@ func test_attribute_inheritance_target_first() -> void:
 	var node = holder.node
 	var out = _output(node)
 	var shared = out.findStream("shared")
-	assert_int(shared.data_type).is_equal(FlowDataScript.DataType.Int)
+	assert_int(shared.data_type).is_equal(LoomDataScript.DataType.Int)
 	assert_array(Array(shared.container)).is_equal([7, 8, 9])
 	assert_array(Array(out.findStream("kind").container)).is_equal(["chair", "table", "chair"])
 	assert_array(Array(out.findStream("room").container)).is_equal([100, 200, 300])

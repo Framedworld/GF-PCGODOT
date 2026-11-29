@@ -1,11 +1,11 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
 		"title" : "Sample Mesh",
 		"settings" : SampleMeshNodeSettings,
-		"ins" : [{ "label": "Meshes", "data_type": FlowData.DataType.NodeMesh }],
+		"ins" : [{ "label": "Meshes", "data_type": LoomData.DataType.NodeMesh }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Mesh Sampler"],
 		"category" : "Sampler",
@@ -319,20 +319,20 @@ static func basis_from_normal(normal: Vector3, up: Vector3 = Vector3.UP, axis: S
 
 	return basis.orthonormalized()
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'Meshes'")
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'Meshes'")
 	if in_data == null:
 		return
-	var nodes = in_data.getContainerChecked( "node", FlowData.DataType.NodeMesh )
+	var nodes = in_data.getContainerChecked( "node", LoomData.DataType.NodeMesh )
 	if nodes == null:
 		setError( "Input are not meshes")
 		return
 
-	var output := FlowData.Data.new()
+	var output := LoomData.Data.new()
 	output.addCommonStreams( 0 )
-	var spos := output.getVector3Container( FlowData.AttrPosition )
-	var srot := output.getVector3Container( FlowData.AttrRotation )
+	var spos := output.getVector3Container( LoomData.AttrPosition )
+	var srot := output.getVector3Container( LoomData.AttrRotation )
 	var snormals := PackedVector3Array()
 
 	var num_samples = getSettingValue(ctx, "num_samples" )
@@ -396,11 +396,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 		for idx in range( num_points ):
 			spos[base + idx] = points[idx]
 			var n := normals[idx]
-			srot[base + idx] = FlowData.basisToEuler( FlowData.basisFromNormal( n ) )
+			srot[base + idx] = LoomData.basisToEuler( LoomData.basisFromNormal( n ) )
 			snormals[base + idx] = n
 
 	# All the samples have the same size
-	var ssize := output.getVector3Container( FlowData.AttrSize )
+	var ssize := output.getVector3Container( LoomData.AttrSize )
 	ssize.resize( spos.size() )
 	var sample_size = Vector3.ONE * point_size
 	ssize.fill(sample_size)
@@ -410,10 +410,10 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var sdensity := PackedFloat32Array()
 	sdensity.resize( total )
 	sdensity.fill( 1.0 )
-	output.registerStream( FlowData.AttrDensity, sdensity, FlowData.DataType.Float )
+	output.registerStream( LoomData.AttrDensity, sdensity, LoomData.DataType.Float )
 	# total is spos.size().
-	var sseed := FlowData.point_seed_stream( spos, node_seed )
-	output.registerStream( FlowData.AttrSeed, sseed, FlowData.DataType.Int )
-	output.registerStream( FlowData.AttrNormal, snormals, FlowData.DataType.Vector )
+	var sseed := LoomData.point_seed_stream( spos, node_seed )
+	output.registerStream( LoomData.AttrSeed, sseed, LoomData.DataType.Int )
+	output.registerStream( LoomData.AttrNormal, snormals, LoomData.DataType.Vector )
 
 	set_output( 0, output )

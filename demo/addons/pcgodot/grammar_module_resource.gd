@@ -1,6 +1,6 @@
 @tool
 class_name GrammarModuleResourceData
-extends FlowUserResourceData
+extends LoomUserResourceData
 
 # A grammar module: maps a grammar symbol to a mesh, a footprint size and a
 # selection weight. Mirrors the weighted-table resource pattern used by the

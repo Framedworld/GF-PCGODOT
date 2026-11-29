@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -10,13 +10,13 @@ func _init():
 		"ins" : [{ "label" : "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"is_final" : true,
-		"tooltip" : "Spawns a Mesh Instance on each point, applying the translation, rotation and scale.\nThe instanced mesh can be specified by point if a stream contains the mesh resource to be spawned.\nThe generates meshes are MultiMeshInstance3D.\nMesh entries (FlowMeshSpawnEntry) add per-entry weight, material, shadows, visibility range, layers, GI, custom data and collision.",
+		"tooltip" : "Spawns a Mesh Instance on each point, applying the translation, rotation and scale.\nThe instanced mesh can be specified by point if a stream contains the mesh resource to be spawned.\nThe generates meshes are MultiMeshInstance3D.\nMesh entries (LoomMeshSpawnEntry) add per-entry weight, material, shadows, visibility range, layers, GI, custom data and collision.",
 	}
 
-func removeInstancedComponents( root : Node3D, ctx : FlowData.EvaluationContext = null ):
+func removeInstancedComponents( root : Node3D, ctx : LoomData.EvaluationContext = null ):
 	removeOwnFlowContent( root, ctx, func( child ): return child is MultiMeshInstance3D )
 
-func spawnNode( class_to_spawn, ctx : FlowData.EvaluationContext = null ):
+func spawnNode( class_to_spawn, ctx : LoomData.EvaluationContext = null ):
 	var new_node = class_to_spawn.new()
 	tagFlowContent( new_node, ctx )
 	return new_node
@@ -66,7 +66,7 @@ func _pick_weighted_variant(weights : Array[float], rnd : float) -> int:
 
 func _resolve_mesh_for_point(idx : int, meshes_stream, variants : Array[Mesh], variant_weights : Array[float], selector_stream, point_seeds) -> Mesh:
 	if meshes_stream != null:
-		var read_idx = FlowData.bcast_idx( meshes_stream.size(), idx )
+		var read_idx = LoomData.bcast_idx( meshes_stream.size(), idx )
 		var m = meshes_stream[read_idx] as Mesh
 		if m != null:
 			return m
@@ -85,8 +85,8 @@ func _resolve_mesh_for_point(idx : int, meshes_stream, variants : Array[Mesh], v
 		return variants[ridx]
 
 	if selector_stream != null:
-		var read_idx = FlowData.bcast_idx( selector_stream.container.size(), idx )
-		if selector_stream.data_type == FlowData.DataType.Int:
+		var read_idx = LoomData.bcast_idx( selector_stream.container.size(), idx )
+		if selector_stream.data_type == LoomData.DataType.Int:
 			# Int selectors are direct variant indices (consistent with Spawn Scenes)
 			var int_idx = clampi(int(selector_stream.container[read_idx]), 0, variants.size() - 1)
 			return variants[int_idx]
@@ -98,8 +98,8 @@ func _resolve_mesh_for_point(idx : int, meshes_stream, variants : Array[Mesh], v
 	var cycle_idx = idx % variants.size()
 	return variants[cycle_idx]
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx )
 	if in_data == null:
 		return
 	if handleMissingOwner( ctx ):
@@ -119,7 +119,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if stream_meshes == null:
 			setError( "Input does not have attribute '%s'" % settings.mesh_attribute)
 			return
-		if stream_meshes.data_type != FlowData.DataType.Resource:
+		if stream_meshes.data_type != LoomData.DataType.Resource:
 			setError( "Attribute '%s' should be of type Resource" % settings.mesh_attribute)
 			return
 		meshes = stream_meshes.container
@@ -130,7 +130,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var selector_stream = null
 	if settings.mesh_selector_attribute.strip_edges() != "":
 		selector_stream = in_data.findStream(settings.mesh_selector_attribute)
-		if selector_stream != null and selector_stream.data_type != FlowData.DataType.Int and selector_stream.data_type != FlowData.DataType.Float:
+		if selector_stream != null and selector_stream.data_type != LoomData.DataType.Int and selector_stream.data_type != LoomData.DataType.Float:
 			setError("Mesh selector attribute '%s' must be Int or Float" % settings.mesh_selector_attribute)
 			return
 		if selector_stream != null:
@@ -163,15 +163,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# Optional per-point / per-data parents (Create Target Node). Empty = today.
 	var point_parents : Array = []
 	if settings.spawn_parent_attribute.strip_edges() != "":
-		var parents_res := FlowSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
+		var parents_res := LoomSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
 		if not parents_res.ok:
 			return
 		point_parents = parents_res.parents
-	var clear_parents : Array = FlowSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
-	var pool : FlowSpawnPool = null
+	var clear_parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
+	var pool : LoomSpawnPool = null
 	if settings.clear_previous_instances:
 		if settings.reuse_instances:
-			pool = FlowSpawnPool.collect( self, clear_parents, ctx, func( child ): return child is MultiMeshInstance3D )
+			pool = LoomSpawnPool.collect( self, clear_parents, ctx, func( child ): return child is MultiMeshInstance3D )
 		else:
 			for parent in clear_parents:
 				removeInstancedComponents( parent, ctx )
@@ -205,7 +205,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	# Per-point seed stream (UE parity): when present, randomized variant picks
 	# derive from it instead of the index-based fallback
-	var point_seeds = in_data.getContainerChecked( FlowData.AttrSeed, FlowData.DataType.Int )
+	var point_seeds = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
 	if point_seeds != null and point_seeds.size() != in_size:
 		point_seeds = null
 
@@ -222,7 +222,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		mmis[ key ].append( idx )
 	
 	var color_stream = in_data.findStream(settings.color_attribute)
-	var has_colors = settings.use_vertex_colors and color_stream != null and color_stream.data_type == FlowData.DataType.Color
+	var has_colors = settings.use_vertex_colors and color_stream != null and color_stream.data_type == LoomData.DataType.Color
 	if has_colors:
 		var color_size = color_stream.container.size()
 		if color_size != in_size and color_size != 1:
@@ -236,7 +236,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var pool_key := ""
 		var mmi : MultiMeshInstance3D = null
 		if pool != null:
-			pool_key = "mesh|%s|%d" % [ FlowSpawnPool.resource_key( res ), int( has_colors ) ]
+			pool_key = "mesh|%s|%d" % [ LoomSpawnPool.resource_key( res ), int( has_colors ) ]
 			mmi = pool.take( pool_key, group_parent ) as MultiMeshInstance3D
 		var reused := mmi != null
 		if not reused:
@@ -250,7 +250,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			# Godot keeps visible_instance_count across count changes.
 			multimesh.visible_instance_count = -1
 		if reused:
-			FlowSpawnUtil.reset_reused_instance( mmi )
+			LoomSpawnUtil.reset_reused_instance( mmi )
 		multimesh.mesh = res
 		multimesh.transform_format = MultiMesh.TransformFormat.TRANSFORM_3D
 		if has_colors:
@@ -263,7 +263,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		for id in ids:
 			multimesh.set_instance_transform( idx, transforms.atIndex( id ) )
 			if has_colors:
-				var cidx = FlowData.bcast_idx( color_stream.container.size(), id )
+				var cidx = LoomData.bcast_idx( color_stream.container.size(), id )
 				multimesh.set_instance_color( idx, color_stream.container[cidx] )
 			idx += 1
 			
@@ -276,12 +276,12 @@ func execute( ctx : FlowData.EvaluationContext ):
 			mat.roughness = 0.3
 			mmi.material_override = mat
 		if reused:
-			FlowSpawnUtil.claim_spawned( self, mmi, owner_of_mmis, ctx )
+			LoomSpawnUtil.claim_spawned( self, mmi, owner_of_mmis, ctx )
 			continue
-		FlowSpawnUtil.add_spawned_child( group_parent, mmi )
+		LoomSpawnUtil.add_spawned_child( group_parent, mmi )
 		assignSpawnOwner( mmi, owner_of_mmis, ctx )
 		if pool != null:
-			FlowSpawnPool.tag( mmi, pool_key )
+			LoomSpawnPool.tag( mmi, pool_key )
 	_release_pool( pool )
 
 	if Engine.is_editor_hint():
@@ -289,19 +289,19 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	set_output(0, in_data)
 
-func _release_pool( pool : FlowSpawnPool ) -> void:
+func _release_pool( pool : LoomSpawnPool ) -> void:
 	if pool != null:
 		pool.release_unused()
 
 const _VERTEX_COLOR_ROUGHNESS := 0.3
 
-## Spawn path for settings.mesh_entries (FlowMeshSpawnEntry descriptors).
-## Points pick an entry (FlowSpawnUtil.select_entries); points whose entries
-## share a group key (FlowSpawnUtil.entry_group_key: mesh, material, shadow,
+## Spawn path for settings.mesh_entries (LoomMeshSpawnEntry descriptors).
+## Points pick an entry (LoomSpawnUtil.select_entries); points whose entries
+## share a group key (LoomSpawnUtil.entry_group_key: mesh, material, shadow,
 ## visibility range, layers, GI, custom data and collision settings) and spawn
 ## parent go into one MultiMeshInstance3D. Configuration errors are reported
 ## before anything is cleared.
-func _execute_entries( ctx : FlowData.EvaluationContext, in_data : FlowData.Data ) -> void:
+func _execute_entries( ctx : LoomData.EvaluationContext, in_data : LoomData.Data ) -> void:
 	var transforms := in_data.getTransformsStream()
 	if transforms == null:
 		setError("Missing transforms information")
@@ -318,14 +318,14 @@ func _execute_entries( ctx : FlowData.EvaluationContext, in_data : FlowData.Data
 		return
 	var in_size := in_data.size()
 	var entries : Array = settings.mesh_entries
-	var picks = FlowSpawnUtil.select_entries( self, in_data, entries, settings.entry_selection, settings.entry_attribute, effective_seed() )
+	var picks = LoomSpawnUtil.select_entries( self, in_data, entries, settings.entry_selection, settings.entry_attribute, effective_seed() )
 	if picks == null:
 		return
 
 	var color_stream = null
 	if settings.use_vertex_colors and in_data.container( settings.color_attribute ) != null:
 		color_stream = in_data.findStream( settings.color_attribute )
-	var has_colors : bool = color_stream != null and color_stream.data_type == FlowData.DataType.Color
+	var has_colors : bool = color_stream != null and color_stream.data_type == LoomData.DataType.Color
 	if has_colors:
 		var color_size : int = color_stream.container.size()
 		if color_size != in_size and color_size != 1:
@@ -339,8 +339,8 @@ func _execute_entries( ctx : FlowData.EvaluationContext, in_data : FlowData.Data
 		var entry = entries[e]
 		if entry == null or entry.mesh == null:
 			continue
-		group_keys[e] = FlowSpawnUtil.entry_group_key( entry )
-		var custom = FlowSpawnUtil.prepare_custom_data( self, in_data, entry.custom_data_attributes )
+		group_keys[e] = LoomSpawnUtil.entry_group_key( entry )
+		var custom = LoomSpawnUtil.prepare_custom_data( self, in_data, entry.custom_data_attributes )
 		if custom == null:
 			return
 		custom_by_entry[e] = custom
@@ -348,17 +348,17 @@ func _execute_entries( ctx : FlowData.EvaluationContext, in_data : FlowData.Data
 	var spawn_parent = _resolve_spawn_parent(root)
 	var point_parents : Array = []
 	if settings.spawn_parent_attribute.strip_edges() != "":
-		var parents_res := FlowSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
+		var parents_res := LoomSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
 		if not parents_res.ok:
 			return
 		point_parents = parents_res.parents
-	var scene_owner := FlowSpawnUtil.scene_owner_for( root )
+	var scene_owner := LoomSpawnUtil.scene_owner_for( root )
 
-	var clear_parents : Array = FlowSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
-	var pool : FlowSpawnPool = null
+	var clear_parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
+	var pool : LoomSpawnPool = null
 	if settings.clear_previous_instances:
 		if settings.reuse_instances:
-			pool = FlowSpawnPool.collect( self, clear_parents, ctx, func( child ): return child is MultiMeshInstance3D )
+			pool = LoomSpawnPool.collect( self, clear_parents, ctx, func( child ): return child is MultiMeshInstance3D )
 		else:
 			for parent in clear_parents:
 				removeInstancedComponents( parent, ctx )
@@ -389,7 +389,7 @@ func _execute_entries( ctx : FlowData.EvaluationContext, in_data : FlowData.Data
 		var pool_key := ""
 		var mmi : MultiMeshInstance3D = null
 		if pool != null:
-			pool_key = FlowSpawnUtil.group_pool_key( key.slice( 0, key.size() - 1 ), "colors=%d" % int( has_colors ) )
+			pool_key = LoomSpawnUtil.group_pool_key( key.slice( 0, key.size() - 1 ), "colors=%d" % int( has_colors ) )
 			mmi = pool.take( pool_key, parent ) as MultiMeshInstance3D
 		var reused := mmi != null
 		if not reused:
@@ -400,7 +400,7 @@ func _execute_entries( ctx : FlowData.EvaluationContext, in_data : FlowData.Data
 		# Godot keeps visible_instance_count across count changes.
 		multimesh.visible_instance_count = -1
 		if reused:
-			FlowSpawnUtil.reset_reused_instance( mmi )
+			LoomSpawnUtil.reset_reused_instance( mmi )
 		multimesh.mesh = entry.mesh
 		multimesh.transform_format = MultiMesh.TransformFormat.TRANSFORM_3D
 		multimesh.use_colors = has_colors
@@ -414,9 +414,9 @@ func _execute_entries( ctx : FlowData.EvaluationContext, in_data : FlowData.Data
 			local_transforms[i] = xf
 			multimesh.set_instance_transform( i, xf )
 			if has_colors:
-				multimesh.set_instance_color( i, color_stream.container[ FlowData.bcast_idx( color_stream.container.size(), id ) ] )
+				multimesh.set_instance_color( i, color_stream.container[ LoomData.bcast_idx( color_stream.container.size(), id ) ] )
 			if has_custom:
-				multimesh.set_instance_custom_data( i, FlowSpawnUtil.custom_data_at( custom, id ) )
+				multimesh.set_instance_custom_data( i, LoomSpawnUtil.custom_data_at( custom, id ) )
 		mmi.multimesh = multimesh
 
 		mmi.material_override = null
@@ -425,22 +425,22 @@ func _execute_entries( ctx : FlowData.EvaluationContext, in_data : FlowData.Data
 			mat.vertex_color_use_as_albedo = true
 			mat.roughness = _VERTEX_COLOR_ROUGHNESS
 			mmi.material_override = mat
-		FlowSpawnUtil.apply_render_settings( mmi, entry )
+		LoomSpawnUtil.apply_render_settings( mmi, entry )
 
 		if reused:
-			FlowSpawnUtil.clear_collision( mmi )
-			FlowSpawnUtil.claim_spawned( self, mmi, scene_owner, ctx )
+			LoomSpawnUtil.clear_collision( mmi )
+			LoomSpawnUtil.claim_spawned( self, mmi, scene_owner, ctx )
 		else:
-			FlowSpawnUtil.add_spawned_child( parent, mmi )
+			LoomSpawnUtil.add_spawned_child( parent, mmi )
 			assignSpawnOwner( mmi, scene_owner, ctx )
 			if pool != null:
-				FlowSpawnPool.tag( mmi, pool_key )
+				LoomSpawnPool.tag( mmi, pool_key )
 
 		if entry.has_collision():
 			var shape_key := [ entry.mesh, int( entry.collision_mode ) ]
 			if not shapes.has( shape_key ):
-				shapes[shape_key] = FlowSpawnUtil.build_collision_shape( entry.mesh, entry.collision_mode )
-			FlowSpawnUtil.build_collision( self, mmi, entry, shapes[shape_key], local_transforms, scene_owner, ctx )
+				shapes[shape_key] = LoomSpawnUtil.build_collision_shape( entry.mesh, entry.collision_mode )
+			LoomSpawnUtil.build_collision( self, mmi, entry, shapes[shape_key], local_transforms, scene_owner, ctx )
 	_release_pool( pool )
 
 	if Engine.is_editor_hint():

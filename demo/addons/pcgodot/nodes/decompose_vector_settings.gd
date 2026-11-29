@@ -1,6 +1,6 @@
 @tool
 class_name DecomposeVectorNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Decompose Vector")
 ## The name of the vector attribute stream to decompose (Vector2, Vector3, Vector4,

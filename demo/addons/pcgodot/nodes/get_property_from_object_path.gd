@@ -26,7 +26,7 @@ static func is_resource_path( path : String ) -> bool:
 	return path.begins_with( "res://" ) or path.begins_with( "uid://" ) or path.begins_with( "user://" )
 
 ## The object at `path`, or null. Node paths need a valid owner.
-func resolve_object( ctx : FlowData.EvaluationContext, path : String ) -> Object:
+func resolve_object( ctx : LoomData.EvaluationContext, path : String ) -> Object:
 	if is_resource_path( path ):
 		if not ResourceLoader.exists( path ):
 			return null
@@ -49,7 +49,7 @@ func _paths() -> Array:
 			out.append( p )
 	return out
 
-func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
+func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	var nodes : Array = []
 	var extra : Array = []
 	for path in _paths():
@@ -65,11 +65,11 @@ func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
 static func _import_value( value ) -> Array:
 	# [value, data_type] with scan_nodes' conversions; data_type Invalid = skip.
 	var data_type := getLegacyFlowDataTypeFromObject( value )
-	if data_type == FlowData.DataType.Invalid and typeof( value ) == TYPE_STRING_NAME:
-		return [ String( value ), FlowData.DataType.String ]
+	if data_type == LoomData.DataType.Invalid and typeof( value ) == TYPE_STRING_NAME:
+		return [ String( value ), LoomData.DataType.String ]
 	return [ value, data_type ]
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var paths := _paths()
 	var objects : Array = []
 	var row_paths := PackedStringArray()
@@ -89,11 +89,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 		errors.push_front( err )
 
 	var rows := objects.size()
-	var output := FlowData.Data.new()
-	output.kind = FlowData.Kind.AttrSet
+	var output := LoomData.Data.new()
+	output.kind = LoomData.Kind.AttrSet
 	var path_attr : String = String( settings.path_attribute ).strip_edges()
 	if path_attr != "":
-		var err = output.registerStream( path_attr, row_paths, FlowData.DataType.String )
+		var err = output.registerStream( path_attr, row_paths, LoomData.DataType.String )
 		if err:
 			setError( err )
 			return
@@ -104,22 +104,22 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var parts := String( prop_path ).split( ":" )
 		var stream_name : String = parts[ parts.size() - 1 ]
 		var container = null
-		var stream_type : int = FlowData.DataType.Invalid
+		var stream_type : int = LoomData.DataType.Invalid
 		for row in range( rows ):
 			var raw = get_property_path( objects[row], parts )
 			if raw == null:
 				continue
 			var typed := _import_value( raw )
-			if typed[1] == FlowData.DataType.Invalid:
+			if typed[1] == LoomData.DataType.Invalid:
 				continue
 			if container == null:
 				stream_type = typed[1]
-				container = FlowData.Data.newContainerOfType( stream_type )
+				container = LoomData.Data.newContainerOfType( stream_type )
 				container.resize( rows )
 			elif typed[1] != stream_type:
 				push_warning( "Get Property From Object Path: '%s' on '%s' has type %d but earlier rows have type %d; row left at its default" % [ prop_path, row_paths[row], typed[1], stream_type ] )
 				continue
-			FlowData.Data.writeValue( container, row, typed[0], stream_type )
+			LoomData.Data.writeValue( container, row, typed[0], stream_type )
 		if container == null:
 			if rows > 0:
 				errors.append( "Property '%s' not found (or of an unsupported type) on any object" % prop_path )

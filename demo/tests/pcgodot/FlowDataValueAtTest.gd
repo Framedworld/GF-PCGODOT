@@ -1,14 +1,14 @@
-# FlowDataValueAtTest.gd
+# LoomDataValueAtTest.gd
 # Data.value_at(name, i, default): per-point read that honours broadcast
 # (one-element streams, per-data attributes) and every findStream selector.
-class_name FlowDataValueAtTest extends GdUnitTestSuite
+class_name LoomDataValueAtTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
-const T := FlowData.DataType
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const T := LoomData.DataType
 
 
-func _data() -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _data() -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream("position", PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6), Vector3(7, 8, 9)]), T.Vector)
 	d.registerStream("weight", PackedFloat32Array([0.25, 0.5, 0.75]), T.Float)
 	d.registerStream("tint", PackedColorArray([Color.RED]), T.Color)			# broadcast
@@ -74,7 +74,7 @@ func test_missing_and_out_of_range_return_default() -> void:
 
 
 func test_empty_stream_returns_default() -> void:
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	d.registerStream("weight", PackedFloat32Array(), T.Float)
 	assert_float(d.value_at("weight", 0, 7.0)).is_equal(7.0)
 

@@ -1,22 +1,22 @@
 @tool
-class_name FlowCellRun
+class_name LoomCellRun
 extends RefCounted
 
-## One evaluation of a FlowWorldCell on a FlowGraphNode3D (the cell
-## component): a FlowExecutor with the cell's node_filter, the coarser cells'
+## One evaluation of a LoomWorldCell on a LoomGraphNode3D (the cell
+## component): a LoomExecutor with the cell's node_filter, the coarser cells'
 ## outputs as `preseeded` and the cell's capture list, run synchronously,
 ## threaded (the component's `threaded`) or time-sliced.
 ##
-## Created by FlowGraphNode3D.begin_cell(); FlowGraphNode3D.generate_cell()
+## Created by LoomGraphNode3D.begin_cell(); LoomGraphNode3D.generate_cell()
 ## runs it to completion at once. When the run finishes the component stores
 ## last_outputs / last_errors and emits `generated`, as generate() does.
 
-var cell : FlowWorldCell
-var executor : FlowExecutor
-var ctx : FlowData.EvaluationContext
+var cell : LoomWorldCell
+var executor : LoomExecutor
+var ctx : LoomData.EvaluationContext
 ## Node errors of this run ([{ node, template, message }, ...]).
 var errors : Array = []
-## Graph outputs of this cell (output name -> FlowData.Data), once done.
+## Graph outputs of this cell (output name -> LoomData.Data), once done.
 var outputs : Dictionary = {}
 ## Captured bulks of the cell's capture_nodes (node name -> bulks), once done.
 var captured : Dictionary = {}
@@ -27,7 +27,7 @@ var _component_ref : WeakRef
 var _done : bool = false
 var _cancelled : bool = false
 
-func _init(component : Node, run_cell : FlowWorldCell, run_executor : FlowExecutor, run_ctx : FlowData.EvaluationContext, error_log : Array) -> void:
+func _init(component : Node, run_cell : LoomWorldCell, run_executor : LoomExecutor, run_ctx : LoomData.EvaluationContext, error_log : Array) -> void:
 	_component_ref = weakref(component)
 	cell = run_cell
 	executor = run_executor

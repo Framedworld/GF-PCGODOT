@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FlowGraphResource" format=3]
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3]
 
 [ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="1_nbrmj"]
 [ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="2_lfvyj"]

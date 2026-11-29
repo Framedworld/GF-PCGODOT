@@ -6,7 +6,7 @@
 [sub_resource type="LabelSettings" id="LabelSettings_twygl"]
 font_size = 12
 
-[node name="TableView" type="VBoxContainer" unique_id=125016029]
+[node name="LoomTableView" type="VBoxContainer" unique_id=125016029]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-## GDScript nearest-point index: the fallback for the native PcgPointIndex.
+## GDScript nearest-point index: the fallback for the native LoomPointIndex.
 ##
 ## A k-d tree stored in flat arrays. Distances are Vector3 (32-bit) distances
 ## and ties go to the lowest point index, which is what the native class does,

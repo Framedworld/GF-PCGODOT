@@ -1,14 +1,14 @@
 # grid_boundary_test.gd
 class_name GridBoundaryTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const GridBoundaryNode = preload("res://addons/pcgodot/nodes/grid_boundary.gd")
 const GridBoundarySettings = preload("res://addons/pcgodot/nodes/grid_boundary_settings.gd")
 
-func _make_cell_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_cell_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.addCommonStreams(positions.size())
-	var spos = d.getVector3Container(FlowData.AttrPosition)
+	var spos = d.getVector3Container(LoomData.AttrPosition)
 	for i in range(positions.size()):
 		spos[i] = positions[i]
 	return d
@@ -18,15 +18,15 @@ func _run(input, settings: GridBoundarySettings) -> GridBoundaryNode:
 	node.name = "test_grid_boundary"
 	node.settings = settings
 	node.inputs = [input]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _get_output(node: GridBoundaryNode, port: int) -> FlowData.Data:
+func _get_output(node: GridBoundaryNode, port: int) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -174,7 +174,7 @@ func test_custom_cell_size_affects_edge_positions() -> void:
 	var edges = _get_output(node, 0)
 	assert_object(edges).is_not_null()
 	assert_int(edges.size()).is_equal(4)
-	var positions = edges.getVector3Container(FlowData.AttrPosition)
+	var positions = edges.getVector3Container(LoomData.AttrPosition)
 	var found_offset = false
 	for p in positions:
 		if absf(p.x) > 0.9 or absf(p.z) > 0.9:
@@ -191,7 +191,7 @@ func test_wall_height_setting_applied_to_size() -> void:
 	assert_str(node.err).is_empty()
 	var edges = _get_output(node, 0)
 	assert_object(edges).is_not_null()
-	var sizes = edges.getVector3Container(FlowData.AttrSize)
+	var sizes = edges.getVector3Container(LoomData.AttrSize)
 	assert_object(sizes).is_not_null()
 	var all_correct_height = true
 	for sz in sizes:

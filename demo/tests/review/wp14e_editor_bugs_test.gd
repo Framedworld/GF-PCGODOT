@@ -5,7 +5,7 @@
 # undo and redo replay the graph states the dock recorded for the action.
 class_name WP14EEditorBugsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const EDITOR_SCENE := "res://addons/pcgodot/flow_editor.tscn"
 
@@ -36,20 +36,20 @@ func after_test() -> void:
 	await get_tree().process_frame
 
 
-func _open_in_editor(graph: FlowGraphResource, owner: Node3D) -> void:
+func _open_in_editor(graph: LoomGraphResource, owner: Node3D) -> void:
 	_editor.clear_graph()
 	_editor.current_resource = graph
 	_editor.resource_owner = owner
 	_editor.scanAvailableNodesIfNeeded()
-	FlowNodeIO.loadFromResource(_editor)
+	LoomNodeIO.loadFromResource(_editor)
 	_editor.ctx.graph = graph
 	_editor.ctx.owner = owner
 	_editor.ctx.gedit_nodes_by_name = _editor.gedit_nodes_by_name
 	_editor.markAllNodesAsDirty()
 
 
-func _make_owner() -> FlowGraphNode3D:
-	var owner := FlowGraphNode3D.new()
+func _make_owner() -> LoomGraphNode3D:
+	var owner := LoomGraphNode3D.new()
 	owner.generate_on_ready = false
 	add_child(owner)
 	return owner
@@ -89,17 +89,17 @@ func _output_summary(node_name: String) -> Dictionary:
 	if widget == null or widget.generated_bulks.is_empty():
 		return {}
 	var bulk = widget.generated_bulks[widget.generated_bulks.size() - 1]
-	if bulk.is_empty() or not (bulk[0] is FlowData.Data):
+	if bulk.is_empty() or not (bulk[0] is LoomData.Data):
 		return {}
-	return JSON.parse_string(JSON.stringify(FlowNodeIO.snapshot_summarize_data(bulk[0]), "", true))
+	return JSON.parse_string(JSON.stringify(LoomNodeIO.snapshot_summarize_data(bulk[0]), "", true))
 
 
 # --- 2. Insert Reroute undo ------------------------------------------------------
 
-func _chain_graph() -> FlowGraphResource:
+func _chain_graph() -> LoomGraphResource:
 	return TestGraph.new() \
 		.node("grid", "grid", {"x": 3, "y": 1, "z": 2, "random_seed": 5}) \
-		.node("attr", "add_attribute", {"name": "w", "data_type": FlowData.DataType.Float, "cte_float": 0.25}) \
+		.node("attr", "add_attribute", {"name": "w", "data_type": LoomData.DataType.Float, "cte_float": 0.25}) \
 		.node("noise", "attribute_noise", {"target_attribute": "density", "random_seed": 9}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("grid", 0, "attr", 0) \
@@ -108,7 +108,7 @@ func _chain_graph() -> FlowGraphResource:
 		.build()
 
 
-## What the editor's debounced save (FlowEditor._process) does 0.35 s after
+## What the editor's debounced save (LoomEditor._process) does 0.35 s after
 ## an edit: in a real session it has always run before the user presses Ctrl+Z.
 func _flush_debounced_save() -> void:
 	_editor.saveResource()
@@ -236,9 +236,9 @@ func _check_collapse(embedded: bool) -> void:
 	_remove_dir(COLLAPSE_DIR)
 	DirAccess.make_dir_recursive_absolute(COLLAPSE_DIR)
 	var graph := _chain_graph()
-	var owner : FlowGraphNode3D
+	var owner : LoomGraphNode3D
 	if embedded:
-		var scene_root := FlowGraphNode3D.new()
+		var scene_root := LoomGraphNode3D.new()
 		scene_root.name = "CollapseHost"
 		scene_root.generate_on_ready = false
 		scene_root.graph = graph
@@ -347,7 +347,7 @@ func _saved_graph_and_owner(embedded: bool) -> Array:
 	_remove_dir(OPEN_DIR)
 	DirAccess.make_dir_recursive_absolute(OPEN_DIR)
 	if embedded:
-		var scene_root := FlowGraphNode3D.new()
+		var scene_root := LoomGraphNode3D.new()
 		scene_root.name = "OpenHost"
 		scene_root.generate_on_ready = false
 		scene_root.graph = _chain_graph()
@@ -359,11 +359,11 @@ func _saved_graph_and_owner(embedded: bool) -> Array:
 		# registered under "<scene>::<id>" paths, so ResourceLoader.exists()
 		# accepts them.
 		var loaded : PackedScene = ResourceLoader.load(OPEN_DIR + "/host.tscn", "", ResourceLoader.CACHE_MODE_REPLACE)
-		var owner : FlowGraphNode3D = loaded.instantiate()
+		var owner : LoomGraphNode3D = loaded.instantiate()
 		add_child(owner)
 		return [owner.graph, owner]
 	ResourceSaver.save(_chain_graph(), OPEN_DIR + "/graph.tres")
-	var graph : FlowGraphResource = ResourceLoader.load(OPEN_DIR + "/graph.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+	var graph : LoomGraphResource = ResourceLoader.load(OPEN_DIR + "/graph.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
 	var host := _make_owner()
 	host.graph = graph
 	return [graph, host]
@@ -383,7 +383,7 @@ func _close_all_tabs() -> void:
 # "<scene>::<id>" from disk (ResourceLoader.exists accepts it, load fails).
 func test_opening_an_embedded_graph_does_not_reload_it_from_disk() -> void:
 	var pair := _saved_graph_and_owner(true)
-	var graph : FlowGraphResource = pair[0]
+	var graph : LoomGraphResource = pair[0]
 	assert_str(graph.resource_path).contains("::")
 	var capture := ErrorCapture.new()
 	OS.add_logger(capture)
@@ -426,31 +426,31 @@ func test_freshly_opened_external_graph_tab_is_not_modified() -> void:
 # A rotation of exactly zero is often -0.0 (a negated or decomposed zero); the
 # inspector shows it as 0.000. The data keeps its value.
 func test_inspector_formats_negative_zero_as_zero() -> void:
-	assert_str(FlowDataTableModel.fmt_real(-0.0)).is_equal("0.000")
-	assert_str(FlowDataTableModel.fmt_real(-0.0001)).is_equal("0.000")
-	assert_str(FlowDataTableModel.fmt_real(0.0)).is_equal("0.000")
-	assert_str(FlowDataTableModel.fmt_real(-0.5)).is_equal("-0.500")
-	assert_str(FlowDataTableModel.fmt_real(-0.0, 6)).is_equal("0.000000")
-	var data := FlowData.Data.new()
-	var rotations = data.addStream(FlowData.AttrRotation, FlowData.DataType.Vector)
+	assert_str(LoomDataTableModel.fmt_real(-0.0)).is_equal("0.000")
+	assert_str(LoomDataTableModel.fmt_real(-0.0001)).is_equal("0.000")
+	assert_str(LoomDataTableModel.fmt_real(0.0)).is_equal("0.000")
+	assert_str(LoomDataTableModel.fmt_real(-0.5)).is_equal("-0.500")
+	assert_str(LoomDataTableModel.fmt_real(-0.0, 6)).is_equal("0.000000")
+	var data := LoomData.Data.new()
+	var rotations = data.addStream(LoomData.AttrRotation, LoomData.DataType.Vector)
 	rotations.append(Vector3(-0.0, 0.0, -0.0))
-	var xforms = data.addStream(&"xform", FlowData.DataType.Transform)
+	var xforms = data.addStream(&"xform", LoomData.DataType.Transform)
 	xforms.append(Transform3D(Basis.from_euler(Vector3(-0.0, -0.0, -0.0)), Vector3(-0.0, 1.0, 0.0)))
-	var model := FlowDataTableModel.new()
+	var model := LoomDataTableModel.new()
 	model.set_data(data)
 	var texts := []
 	for col in model.columns.size():
 		var column = model.columns[col]
-		if column.stream_name == String(FlowData.AttrRotation) or column.title.contains("Rot.") or column.title.ends_with("Pos.X"):
+		if column.stream_name == String(LoomData.AttrRotation) or column.title.contains("Rot.") or column.title.ends_with("Pos.X"):
 			texts.append(model.cell_text(col, 0))
 	assert_array(texts).contains_exactly(["0.000", "0.000", "0.000", "0.000", "0.000", "0.000", "0.000"])
 	# Formatting only: the stored value is still negative zero.
-	assert_float(1.0 / data.findStream(FlowData.AttrRotation).container[0].x).is_less(0.0)
+	assert_float(1.0 / data.findStream(LoomData.AttrRotation).container[0].x).is_less(0.0)
 
 
 # --- 1. Spawner pooling in the dock ------------------------------------------------
 
-func _spawn_graph(reuse: bool) -> FlowGraphResource:
+func _spawn_graph(reuse: bool) -> LoomGraphResource:
 	return TestGraph.new() \
 		.node("grid", "grid", {"x": 3, "y": 1, "z": 2}) \
 		.node("spawn", "spawn_meshes", {"mesh": BoxMesh.new(), "reuse_instances": reuse}) \
@@ -479,13 +479,13 @@ func _settings_of(node_name: String) -> Resource:
 
 # The dock removes previous generated content before every evaluation; with
 # reuse_instances on, the spawner's pool must still find its previous content,
-# as FlowGraphNode3D.generate() does at runtime.
+# as LoomGraphNode3D.generate() does at runtime.
 func test_dock_evaluation_reuses_pooled_spawner_content() -> void:
 	var owner := _make_owner()
 	_open_in_editor(_spawn_graph(true), owner)
 	_editor.evalGraph()
 	var first := _single_spawned_id(owner)
-	var key = instance_from_id(first).get_meta(FlowSpawnPool.KEY_META, "")
+	var key = instance_from_id(first).get_meta(LoomSpawnPool.KEY_META, "")
 	assert_str(String(key)).is_not_empty()
 	_editor.evalGraph()
 	assert_int(_single_spawned_id(owner)).is_equal(first)
@@ -496,7 +496,7 @@ func test_dock_evaluation_reuses_pooled_spawner_content() -> void:
 	assert_int(_single_spawned_id(owner)).is_equal(first)
 	var mmi : MultiMeshInstance3D = instance_from_id(first)
 	assert_int(mmi.multimesh.instance_count).is_equal(10)
-	assert_str(String(mmi.get_meta(FlowSpawnPool.KEY_META))).is_equal(String(key))
+	assert_str(String(mmi.get_meta(LoomSpawnPool.KEY_META))).is_equal(String(key))
 	assert_object(mmi.owner).is_not_null()
 	# Transient output: the reused instance is never saved with the scene.
 	owner.transient_output = true

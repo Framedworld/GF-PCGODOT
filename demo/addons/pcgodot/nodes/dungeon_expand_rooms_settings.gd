@@ -1,6 +1,6 @@
 @tool
 class_name DungeonExpandRoomsSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Dungeon Expand Rooms")
 

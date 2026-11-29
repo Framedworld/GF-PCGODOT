@@ -16,24 +16,24 @@ func _init():
 
 ## Spatial data input: voxel centres inside the shape (UE Volume Sampler), on a
 ## world-anchored grid of voxel_size, kept where the shape's density is > 0.
-func _execute_shape( ctx : FlowData.EvaluationContext, in_data : FlowData.Data ) -> void:
+func _execute_shape( ctx : LoomData.EvaluationContext, in_data : LoomData.Data ) -> void:
 	var opts := {
 		"voxel_size": getSettingValue( ctx, "voxel_size", Vector3.ONE ),
 		"apply_density": bool( getSettingValue( ctx, "apply_density_to_points", true ) ),
-		"max_candidates": int( getSettingValue( ctx, "max_candidates", FlowSpatial.DEFAULT_MAX_CANDIDATES ) ),
+		"max_candidates": int( getSettingValue( ctx, "max_candidates", LoomSpatial.DEFAULT_MAX_CANDIDATES ) ),
 		"seed": effective_seed(),
 	}
 	var errors : Array = []
-	var out := FlowSpatial.sample_volume( in_data.shape, opts, errors )
+	var out := LoomSpatial.sample_volume( in_data.shape, opts, errors )
 	if errors.size() > 0:
 		setError( errors[0] )
 	out.tags = in_data.tags.duplicate()
 	out.data_attrs = in_data.data_attrs.duplicate( true )
 	set_output( 0, out )
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var shaped = inputs[0] if inputs.size() > 0 else null
-	if shaped is FlowData.Data and shaped.shape != null:
+	if shaped is LoomData.Data and shaped.shape != null:
 		_execute_shape( ctx, shaped )
 		return
 	var bulks_before := num_generated_bulks
@@ -43,21 +43,21 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# Sampler parity: make sure the generated points carry density + seed
 	# streams even if the shared Sample Points implementation didn't add them.
 	var bulk : Array = generated_bulks[num_generated_bulks - 1]
-	var out_data : FlowData.Data = bulk[0] if bulk.size() > 0 else null
+	var out_data : LoomData.Data = bulk[0] if bulk.size() > 0 else null
 	if out_data == null or out_data.size() == 0:
 		return
 	var num_points := out_data.size()
-	if not out_data.hasStream(FlowData.AttrDensity):
+	if not out_data.hasStream(LoomData.AttrDensity):
 		var sdensity := PackedFloat32Array()
 		sdensity.resize(num_points)
 		sdensity.fill(1.0)
-		out_data.registerStream(FlowData.AttrDensity, sdensity, FlowData.DataType.Float)
-	if not out_data.hasStream(FlowData.AttrSeed):
-		var spos := out_data.getVector3Container(FlowData.AttrPosition)
+		out_data.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
+	if not out_data.hasStream(LoomData.AttrSeed):
+		var spos := out_data.getVector3Container(LoomData.AttrPosition)
 		if spos.size() == num_points:
 			var node_seed : int = effective_seed()
 			var sseed := PackedInt32Array()
 			sseed.resize(num_points)
 			for i in range(num_points):
-				sseed[i] = FlowData.point_seed(spos[i], node_seed)
-			out_data.registerStream(FlowData.AttrSeed, sseed, FlowData.DataType.Int)
+				sseed[i] = LoomData.point_seed(spos[i], node_seed)
+			out_data.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)

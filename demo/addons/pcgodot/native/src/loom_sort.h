@@ -11,8 +11,8 @@ namespace godot {
 
 /// Each function returns the permutation that puts `values` in ascending
 /// order. Equal values keep their original order; NaN floats go last.
-class PcgSort : public Object {
-	GDCLASS(PcgSort, Object)
+class LoomSort : public Object {
+	GDCLASS(LoomSort, Object)
 
 public:
 	static PackedInt32Array order_floats(const PackedFloat32Array &p_values);

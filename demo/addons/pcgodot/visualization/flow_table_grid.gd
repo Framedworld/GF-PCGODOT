@@ -1,5 +1,5 @@
 @tool
-class_name FlowTableGrid
+class_name LoomTableGrid
 extends ScrollContainer
 ## The body of the Data Inspector table. It draws only the rows that are on
 ## screen, so a table with a million rows costs the same as one with twenty.

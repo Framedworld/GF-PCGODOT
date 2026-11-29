@@ -1,5 +1,5 @@
 @tool
-class_name FlowNodeBase
+class_name LoomNodeBase
 extends RefCounted
 
 ## Runtime element of a flow graph node (Unreal's IPCGElement analogue).
@@ -8,9 +8,9 @@ extends RefCounted
 ## settings, its inputs and generated bulks for one evaluation, and the
 ## execute() logic. It is a RefCounted: evaluators create fresh elements per
 ## run and drop them afterwards (there is nothing to free()), and an element
-## can run on a WorkerThreadPool thread when FlowNodeTraits says it is pure.
+## can run on a WorkerThreadPool thread when LoomNodeTraits says it is pure.
 ##
-## The graph editor shows each element through a FlowNodeWidget (a GraphNode,
+## The graph editor shows each element through a LoomNodeWidget (a GraphNode,
 ## executor/flow_node_widget.gd) that owns one element and hosts all UI: port
 ## rows, theming, tooltips, debug draw, error text, the execution-time badge,
 ## slot types and colours. The element never touches the scene tree or a
@@ -18,10 +18,10 @@ extends RefCounted
 ## optional UI hooks.
 ##
 ## Optional UI hooks. A node that builds UI implements any of these; the widget
-## calls them, the runtime never does. `widget` is the FlowNodeWidget.
+## calls them, the runtime never does. `widget` is the LoomNodeWidget.
 ##
 ##   func widget_init(widget) -> void
-##       After the widget (re)built its port rows (FlowNodeWidget.initFromScript).
+##       After the widget (re)built its port rows (LoomNodeWidget.initFromScript).
 ##       Add extra controls (buttons, option menus) or restyle the rows here.
 ##   func widget_ready(widget) -> void
 ##       From the widget's _ready(): connect editor signals, set sizes and
@@ -32,13 +32,13 @@ extends RefCounted
 ##   func widget_exit_tree(widget) -> void
 ##       From the widget's _exit_tree(): disconnect what widget_ready connected.
 ##   func widget_refresh(widget) -> void
-##       At the end of every widget refresh (FlowNodeWidget.refreshFromSettings):
+##       At the end of every widget refresh (LoomNodeWidget.refreshFromSettings):
 ##       title, slot colours, option lists derived from the settings.
 ##   func widget_draw(widget) -> bool
 ##       From the widget's draw callback. Return true to replace the default
 ##       drawing (error text, inspect/debug markers, exec-time badge).
 ##   func widget_script() -> Script
-##       A FlowNodeWidget subclass to use for this node instead of the default
+##       A LoomNodeWidget subclass to use for this node instead of the default
 ##       widget (reroute uses it to draw its own ports).
 ##
 ## Compatibility shims: getEditor(), initFromScript(), setupDrawDebug(),
@@ -53,12 +53,12 @@ signal redraw_requested
 ## The node asks its widget to rebuild the UI derived from its settings.
 signal refresh_requested
 ## `settings` was replaced (e.g. the editor's scratch bindings copy).
-signal settings_replaced(old_settings : NodeSettings, new_settings : NodeSettings)
+signal settings_replaced(old_settings : LoomNodeSettings, new_settings : LoomNodeSettings)
 
 ## Node name in the graph (unique within one graph).
 var name : StringName = &""
 
-var settings : NodeSettings:
+var settings : LoomNodeSettings:
 	set(new_value):
 		var old_value := settings
 		settings = new_value
@@ -102,8 +102,8 @@ var eval_id : int = 0
 var err : String
 
 ## EvaluationContext meta holding the Array that collects setError() calls for
-## runtime callers (FlowNodeIO.last_errors, FlowGraphNode3D.last_errors). Set by
-## FlowNodeIO.evaluate() / FlowGraphNode3D.generate(), shared by nested
+## runtime callers (LoomNodeIO.last_errors, LoomGraphNode3D.last_errors). Set by
+## LoomNodeIO.evaluate() / LoomGraphNode3D.generate(), shared by nested
 ## subgraph and loop evaluations. Editor contexts never carry it.
 const ERROR_LOG_META := &"flow_error_log"
 # The evaluation's error log while this node runs (null outside such evaluations).
@@ -111,7 +111,7 @@ var _error_log = null
 # Error logs are shared by every element of an evaluation tree; threaded runs
 # append from worker threads.
 static var _error_log_mutex := Mutex.new()
-# Threaded mode (FlowExecutor): an element running on a WorkerThreadPool thread
+# Threaded mode (LoomExecutor): an element running on a WorkerThreadPool thread
 # queues its push_error text here instead of printing it, and the executor
 # prints the queue on the main thread. Godot calls every Logger (including
 # script loggers such as test harnesses) on the thread that raised the error,
@@ -119,7 +119,7 @@ static var _error_log_mutex := Mutex.new()
 var _defer_error_push : bool = false
 var _deferred_error_pushes : PackedStringArray = PackedStringArray()
 
-# The FlowNodeWidget showing this element in the editor, or null (runtime).
+# The LoomNodeWidget showing this element in the editor, or null (runtime).
 # Plain Object reference: the widget owns the element, never the reverse.
 var _widget : Object = null
 
@@ -131,7 +131,7 @@ func get_widget():
 
 # --- Compatibility shims (forward to the widget when bound) --------------------
 
-## The FlowEditor dock showing this node, or null (runtime / not in a dock).
+## The LoomEditor dock showing this node, or null (runtime / not in a dock).
 func getEditor():
 	var w = get_widget()
 	return w.getEditor() if w != null else null
@@ -196,7 +196,7 @@ func setError( new_err : String ):
 			_deferred_error_pushes.append( "Node.Err %s : %s" % [ name, new_err ])
 		else:
 			push_error( "Node.Err %s : %s" % [ name, new_err ])
-		# Runtime callers read these back (FlowNodeIO.last_errors).
+		# Runtime callers read these back (LoomNodeIO.last_errors).
 		if _error_log is Array:
 			_error_log_mutex.lock()
 			_error_log.append( { "node": String( name ), "template": node_template, "message": new_err } )
@@ -243,7 +243,7 @@ static func derive_seed( in_graph_seed : int, node_seed : int ) -> int:
 
 ## Seed a node must use for its randomness in the current evaluation: the
 ## node's settings.random_seed decorrelated by the graph seed. Nodes build local
-## RNGs and call FlowData.point_seed/resolve_seed with this, never with
+## RNGs and call LoomData.point_seed/resolve_seed with this, never with
 ## settings.random_seed directly. Returns 0 for nodes without random_seed. A
 ## seed obtained another way (e.g. a wired random_seed port read through
 ## getSettingValue) goes through derive_seed(graph_seed, value) instead.
@@ -252,13 +252,13 @@ func effective_seed() -> int:
 		return 0
 	return derive_seed( graph_seed, settings.random_seed )
 
-const OWNER_REQUIRED_ERROR := "%s needs an owner node; generate through a FlowGraphNode3D or pass owner to FlowNodeIO.evaluate"
+const OWNER_REQUIRED_ERROR := "%s needs an owner node; generate through a LoomGraphNode3D or pass owner to LoomNodeIO.evaluate"
 
 ## True for the editor dock's preview of a graph that has no owner node
 ## (EvaluationContext.preview set by the editor, owner null). Nodes then emit
 ## empty Data instead of reporting missing inputs, so a half-wired graph does
 ## not spam errors while it is being edited. Every other evaluation, including
-## @tool scripts that call FlowNodeIO.evaluate() without an owner, is not a
+## @tool scripts that call LoomNodeIO.evaluate() without an owner, is not a
 ## preview and reports real errors.
 static func is_ownerless_preview( ctx ) -> bool:
 	return ctx != null and ctx.preview and ctx.owner == null
@@ -273,7 +273,7 @@ func handleMissingOwner( ctx ) -> bool:
 	if not reportMissingOwner( ctx ):
 		return false
 	var in_data = inputs[0] if inputs.size() > 0 else null
-	set_output( 0, in_data if in_data is FlowData.Data else FlowData.Data.new() )
+	set_output( 0, in_data if in_data is LoomData.Data else LoomData.Data.new() )
 	return true
 
 ## Reports the documented owner-less error and returns true when the evaluation
@@ -307,7 +307,7 @@ static func flowComponentId( ctx ) -> int:
 ## tagFlowContent(node, ctx), which also records the content on the component.
 ## A direct call cannot tell the component where the content goes, so that
 ## component's next cleanup() falls back to scanning its scene (see
-## FlowGraphNode3D.note_untracked_content).
+## LoomGraphNode3D.note_untracked_content).
 func flowOwnerMeta( ctx ) -> Dictionary:
 	var comp = _flowComponentObject( ctx )
 	if comp != null:
@@ -315,7 +315,7 @@ func flowOwnerMeta( ctx ) -> Dictionary:
 	return _flowOwnerMetaValue( ctx )
 
 ## Stamps the `flow_owner` meta on spawned content `node` (a subtree root) and
-## records it on the evaluation's component, so FlowGraphNode3D.cleanup() finds
+## records it on the evaluation's component, so LoomGraphNode3D.cleanup() finds
 ## it through its spawn parent without scanning the scene. Every stock spawner
 ## tags its content through this. Also records it in the evaluation's spawn
 ## session (see SPAWN_SESSION_META).
@@ -386,7 +386,7 @@ static func isStaleFlowComponent( component_id : int, content : Node = null, com
 	return false
 
 ## Parents of the content this node spawned for the evaluation's component in
-## this session (FlowGraphNode3D.recorded_content_parents), or []. Spawners add
+## this session (LoomGraphNode3D.recorded_content_parents), or []. Spawners add
 ## them to the parents they clear, so content under a parent the current run no
 ## longer uses is replaced too.
 func previousContentParents( ctx ) -> Array:
@@ -444,7 +444,7 @@ static func assignSpawnOwner( spawned : Node, scene_owner : Node, ctx ) -> void:
 	if scene_owner != null and scene_owner.is_ancestor_of( spawned ):
 		spawned.owner = scene_owner
 
-func preExecute( ctx : FlowData.EvaluationContext ):
+func preExecute( ctx : LoomData.EvaluationContext ):
 	eval_id = ctx.eval_id
 	graph_seed = ctx.seed
 	# get_meta with a null default still errors on a missing key: check first.
@@ -541,7 +541,7 @@ func getTooltip() -> String:
 func _localized_node_text(text: String) -> String:
 	if text.is_empty():
 		return text
-	return FlowI18n.tn(text)
+	return LoomI18n.tn(text)
 
 func shuffleArray(arr: Array) -> void:
 	for i in range(arr.size() - 1, 0, -1):
@@ -557,7 +557,7 @@ static func editorDisplayName(property_name: String) -> String:
 	return " ".join(parts)
 
 # --- Type mappings (ports, graph parameters, runtime values) -------------------
-# Every FlowData.DataType value has a port colour. The GDScript-type mappings
+# Every LoomData.DataType value has a port colour. The GDScript-type mappings
 # cover every type that has one Variant type of its own. Int64 and Double share
 # TYPE_INT / TYPE_FLOAT with Int and Float, so a raw int or float maps to Int /
 # Float; valueMatchesFlowDataType() accepts it for Int64 / Double. Resource,
@@ -567,128 +567,128 @@ static func editorDisplayName(property_name: String) -> String:
 ## The extended types: Vector2 / Vector4 / Quaternion next to Vector's purple,
 ## Transform orange, Int64 slate and Double lime (next to the numeric grey).
 const FLOW_DATA_TYPE_COLORS := {
-	FlowData.DataType.Bool: Color("ef4444"),
-	FlowData.DataType.Int: Color("c8c8c8"),
-	FlowData.DataType.Float: Color("c8c8c8"),
-	FlowData.DataType.Vector: Color("a855f7"),
-	FlowData.DataType.Color: Color("eab308"),
-	FlowData.DataType.String: Color("3b82f6"),
-	FlowData.DataType.Resource: Color("22c55e"),
-	FlowData.DataType.NodeMesh: Color("22c55e"),
-	FlowData.DataType.NodePath: Color("14b8a6"),
-	FlowData.DataType.Quaternion: Color("f472b6"),
-	FlowData.DataType.Vector2: Color("d8b4fe"),
-	FlowData.DataType.Vector4: Color("7e22ce"),
-	FlowData.DataType.Transform: Color("f97316"),
-	FlowData.DataType.Int64: Color("94a3b8"),
-	FlowData.DataType.Double: Color("a3e635"),
+	LoomData.DataType.Bool: Color("ef4444"),
+	LoomData.DataType.Int: Color("c8c8c8"),
+	LoomData.DataType.Float: Color("c8c8c8"),
+	LoomData.DataType.Vector: Color("a855f7"),
+	LoomData.DataType.Color: Color("eab308"),
+	LoomData.DataType.String: Color("3b82f6"),
+	LoomData.DataType.Resource: Color("22c55e"),
+	LoomData.DataType.NodeMesh: Color("22c55e"),
+	LoomData.DataType.NodePath: Color("14b8a6"),
+	LoomData.DataType.Quaternion: Color("f472b6"),
+	LoomData.DataType.Vector2: Color("d8b4fe"),
+	LoomData.DataType.Vector4: Color("7e22ce"),
+	LoomData.DataType.Transform: Color("f97316"),
+	LoomData.DataType.Int64: Color("94a3b8"),
+	LoomData.DataType.Double: Color("a3e635"),
 }
 
 ## Port colour of untyped flow ports (and of Invalid).
 const FLOW_DEFAULT_PORT_COLOR := Color("22d3ee")
 
-static func getColorForFlowDataType( data_type : FlowData.DataType ) -> Color:
+static func getColorForFlowDataType( data_type : LoomData.DataType ) -> Color:
 	return FLOW_DATA_TYPE_COLORS.get( data_type, FLOW_DEFAULT_PORT_COLOR )
 
-static func getGdScriptTypeForFlowDataType( data_type : FlowData.DataType ) -> int:
+static func getGdScriptTypeForFlowDataType( data_type : LoomData.DataType ) -> int:
 	match( data_type ):
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return TYPE_BOOL
-		FlowData.DataType.Int, FlowData.DataType.Int64:
+		LoomData.DataType.Int, LoomData.DataType.Int64:
 			return TYPE_INT
-		FlowData.DataType.Float, FlowData.DataType.Double:
+		LoomData.DataType.Float, LoomData.DataType.Double:
 			return TYPE_FLOAT
-		FlowData.DataType.String:
+		LoomData.DataType.String:
 			return TYPE_STRING
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			return TYPE_VECTOR3
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			return TYPE_COLOR
-		FlowData.DataType.Quaternion:
+		LoomData.DataType.Quaternion:
 			return TYPE_QUATERNION
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			return TYPE_VECTOR2
-		FlowData.DataType.Vector4:
+		LoomData.DataType.Vector4:
 			return TYPE_VECTOR4
-		FlowData.DataType.Transform:
+		LoomData.DataType.Transform:
 			return TYPE_TRANSFORM3D
 	return TYPE_NIL
 
-static func getFlowDataTypeFromGdScriptType( gd_type : int  ) -> FlowData.DataType:
+static func getFlowDataTypeFromGdScriptType( gd_type : int  ) -> LoomData.DataType:
 	match( gd_type ):
 		TYPE_BOOL:
-			return FlowData.DataType.Bool
+			return LoomData.DataType.Bool
 		TYPE_INT:
-			return FlowData.DataType.Int
+			return LoomData.DataType.Int
 		TYPE_FLOAT:
-			return FlowData.DataType.Float
+			return LoomData.DataType.Float
 		TYPE_STRING:
-			return FlowData.DataType.String
+			return LoomData.DataType.String
 		TYPE_VECTOR3:
-			return FlowData.DataType.Vector
+			return LoomData.DataType.Vector
 		TYPE_COLOR:
-			return FlowData.DataType.Color
+			return LoomData.DataType.Color
 		TYPE_QUATERNION:
-			return FlowData.DataType.Quaternion
+			return LoomData.DataType.Quaternion
 		TYPE_VECTOR2:
-			return FlowData.DataType.Vector2
+			return LoomData.DataType.Vector2
 		TYPE_VECTOR4:
-			return FlowData.DataType.Vector4
+			return LoomData.DataType.Vector4
 		TYPE_TRANSFORM3D:
-			return FlowData.DataType.Transform
-	return FlowData.DataType.Invalid
+			return LoomData.DataType.Transform
+	return LoomData.DataType.Invalid
 
 ## Data type of a runtime value: the GDScript-type mapping, plus Vector2i
 ## (stored as Vector2) and Resources. An int is Int and a float is Float; use
 ## valueMatchesFlowDataType() to accept them for Int64 / Double.
-static func getFlowDataTypeFromObject( obj  ) -> FlowData.DataType:
+static func getFlowDataTypeFromObject( obj  ) -> LoomData.DataType:
 	var data_type = getFlowDataTypeFromGdScriptType( typeof(obj) )
-	if data_type != FlowData.DataType.Invalid:
+	if data_type != LoomData.DataType.Invalid:
 		return data_type
 	if typeof( obj ) == TYPE_VECTOR2I:
-		return FlowData.DataType.Vector2
+		return LoomData.DataType.Vector2
 	if obj is Resource:
-		return FlowData.DataType.Resource
+		return LoomData.DataType.Resource
 	return data_type
 
 ## The mapping getFlowDataTypeFromObject() had before the extended attribute
 ## types. scan_nodes and get_property_from_object_path import scene metas and
 ## properties with it, so values of type Vector2, Vector4, Quaternion or
 ## Transform3D are still skipped there and their output does not change.
-static func getLegacyFlowDataTypeFromObject( obj ) -> FlowData.DataType:
+static func getLegacyFlowDataTypeFromObject( obj ) -> LoomData.DataType:
 	match typeof( obj ):
 		TYPE_BOOL:
-			return FlowData.DataType.Bool
+			return LoomData.DataType.Bool
 		TYPE_INT:
-			return FlowData.DataType.Int
+			return LoomData.DataType.Int
 		TYPE_FLOAT:
-			return FlowData.DataType.Float
+			return LoomData.DataType.Float
 		TYPE_STRING:
-			return FlowData.DataType.String
+			return LoomData.DataType.String
 		TYPE_VECTOR3:
-			return FlowData.DataType.Vector
+			return LoomData.DataType.Vector
 		TYPE_COLOR:
-			return FlowData.DataType.Color
+			return LoomData.DataType.Color
 	if obj is Resource:
-		return FlowData.DataType.Resource
-	return FlowData.DataType.Invalid
+		return LoomData.DataType.Resource
+	return LoomData.DataType.Invalid
 
 ## True when a raw runtime value can feed a value of `data_type` as is: its
 ## own type (getFlowDataTypeFromObject), an int for Int64, a float for Double,
 ## a Vector4 for Quaternion. For Bool, Int, Float, String, Vector, Color and
 ## Resource this is exactly the old `getFlowDataTypeFromObject( value ) ==
 ## data_type` test.
-static func valueMatchesFlowDataType( value, data_type : FlowData.DataType ) -> bool:
+static func valueMatchesFlowDataType( value, data_type : LoomData.DataType ) -> bool:
 	var own := getFlowDataTypeFromObject( value )
 	if own == data_type:
 		return true
 	match data_type:
-		FlowData.DataType.Int64:
-			return own == FlowData.DataType.Int
-		FlowData.DataType.Double:
-			return own == FlowData.DataType.Float
-		FlowData.DataType.Quaternion:
-			return own == FlowData.DataType.Vector4
+		LoomData.DataType.Int64:
+			return own == LoomData.DataType.Int
+		LoomData.DataType.Double:
+			return own == LoomData.DataType.Float
+		LoomData.DataType.Quaternion:
+			return own == LoomData.DataType.Vector4
 	return false
 
 func exposedAsInputNode( prop ):
@@ -735,7 +735,7 @@ func getExposedParams():
 	return params
 
 # This returns the current value of the input configuration taking into account potencial connections and overrides of the inputs
-func getSettingValue( ctx : FlowData.EvaluationContext, in_name : String, default_value = null):
+func getSettingValue( ctx : LoomData.EvaluationContext, in_name : String, default_value = null):
 	var meta = getMeta()
 	var trace = meta.get( "trace", false )
 
@@ -747,7 +747,7 @@ func getSettingValue( ctx : FlowData.EvaluationContext, in_name : String, defaul
 	if args_ports_by_name.has( in_name ):
 		var port = args_ports_by_name[ in_name ].port
 		if port >= 0 and port < inputs.size():
-			var input = inputs[ port ] as FlowData.Data
+			var input = inputs[ port ] as LoomData.Data
 			if input:
 				var in_streams = input.streams
 				if trace:
@@ -772,53 +772,53 @@ func getSettingValue( ctx : FlowData.EvaluationContext, in_name : String, defaul
 						return new_value
 	return value
 
-## Types whose fill value newStream() writes through FlowData.Data.writeValue
+## Types whose fill value newStream() writes through LoomData.Data.writeValue
 ## (the historical types keep their plain fill()).
 const _NEW_STREAM_TYPED_FILL := [
-	FlowData.DataType.Quaternion, FlowData.DataType.Vector2, FlowData.DataType.Vector4,
-	FlowData.DataType.Transform,
+	LoomData.DataType.Quaternion, LoomData.DataType.Vector2, LoomData.DataType.Vector4,
+	LoomData.DataType.Transform,
 ]
 
-func newStream( size : int, new_name : String, init_value, data_type : FlowData.DataType ):
-	var new_container = FlowData.Data.newContainerOfType( data_type )
+func newStream( size : int, new_name : String, init_value, data_type : LoomData.DataType ):
+	var new_container = LoomData.Data.newContainerOfType( data_type )
 	new_container.resize( size )
 	if typeof(init_value) == TYPE_CALLABLE:
 		var fn : Callable = init_value
 		match data_type:
-			FlowData.DataType.Bool:
+			LoomData.DataType.Bool:
 				var typed_container : PackedByteArray = new_container
 				for idx in size:
 					typed_container[idx] = fn.call(idx)
-			FlowData.DataType.Int:
+			LoomData.DataType.Int:
 				var typed_container : PackedInt32Array = new_container
 				for idx in size:
 					typed_container[idx] = fn.call(idx)
-			FlowData.DataType.Float:
+			LoomData.DataType.Float:
 				var typed_container : PackedFloat32Array = new_container
 				for idx in size:
 					typed_container[idx] = fn.call(idx)
-			FlowData.DataType.Vector:
+			LoomData.DataType.Vector:
 				var typed_container : PackedVector3Array = new_container
 				for idx in size:
 					typed_container[idx] = fn.call(idx)
-			FlowData.DataType.Color:
+			LoomData.DataType.Color:
 				var typed_container : PackedColorArray = new_container
 				for idx in size:
 					typed_container[idx] = fn.call(idx)
-			FlowData.DataType.String:
+			LoomData.DataType.String:
 				var typed_container : PackedStringArray = new_container
 				for idx in size:
 					typed_container[idx] = fn.call(idx)
-			FlowData.DataType.Resource:
+			LoomData.DataType.Resource:
 				var typed_container : Array = new_container
 				for idx in size:
 					typed_container[idx] = fn.call(idx)
-			FlowData.DataType.Quaternion, FlowData.DataType.Vector2, FlowData.DataType.Vector4, FlowData.DataType.Transform, FlowData.DataType.Int64, FlowData.DataType.Double, FlowData.DataType.NodeMesh, FlowData.DataType.NodePath:
+			LoomData.DataType.Quaternion, LoomData.DataType.Vector2, LoomData.DataType.Vector4, LoomData.DataType.Transform, LoomData.DataType.Int64, LoomData.DataType.Double, LoomData.DataType.NodeMesh, LoomData.DataType.NodePath:
 				# Typed writer: converts Quaternion to its Vector4 storage,
 				# Vector2i to Vector2, Basis to Transform3D, and reports values
 				# the container cannot hold.
 				for idx in size:
-					FlowData.Data.writeValue( new_container, idx, fn.call(idx), data_type )
+					LoomData.Data.writeValue( new_container, idx, fn.call(idx), data_type )
 			_:
 				push_error( "newStream(%d) type not supported" % [ data_type ])
 				return null
@@ -826,7 +826,7 @@ func newStream( size : int, new_name : String, init_value, data_type : FlowData.
 		# Same conversions for a fill value (a Quaternion fill into the
 		# PackedVector4Array storage, for instance).
 		if size > 0:
-			FlowData.Data.writeValue( new_container, 0, init_value, data_type )
+			LoomData.Data.writeValue( new_container, 0, init_value, data_type )
 			new_container.fill( new_container[0] )
 	else:
 		new_container.fill( init_value )
@@ -837,7 +837,7 @@ func newStream( size : int, new_name : String, init_value, data_type : FlowData.
 	}
 
 func newFloatStream( size : int, new_name : String, init_value ):
-	return newStream( size, new_name, init_value, FlowData.DataType.Float )
+	return newStream( size, new_name, init_value, LoomData.DataType.Float )
 
 func getSceneRootNode3d( current : Node3D ) -> Node3D:
 	while current and current.get_parent_node_3d():
@@ -870,7 +870,7 @@ const SCENE_DEPENDENT_TEMPLATES := [
 	"create_points",	# Local coordinate space reads the owner transform
 ]
 
-func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
+func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	var meta := getMeta()
 	if meta.get( "queries_physics", false ):
 		return physicsSceneFingerprint( ctx )
@@ -892,7 +892,7 @@ func isGeneratedSceneNode( node : Node ) -> bool:
 func filterOutGeneratedNodes( nodes : Array ) -> Array:
 	return nodes.filter( func( n ): return n != null and not isGeneratedSceneNode( n ) )
 
-func hashSceneNodesForFingerprint( ctx : FlowData.EvaluationContext, nodes : Array, extra : Array = [] ) -> int:
+func hashSceneNodesForFingerprint( ctx : LoomData.EvaluationContext, nodes : Array, extra : Array = [] ) -> int:
 	var items := []
 	# Generated output is parented under the graph owner, so the owner's own
 	# transform is an implicit input of every scene-dependent node.
@@ -910,7 +910,7 @@ func hashSceneNodesForFingerprint( ctx : FlowData.EvaluationContext, nodes : Arr
 # Summary of everything the editor-world physics queries can hit. Colliders,
 # shapes, gridmaps and CSG transforms are included; lights/cameras are not,
 # so moving those never re-triggers raycast/overlap/sweep nodes.
-func physicsSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
+func physicsSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	if ctx == null or ctx.owner == null or not is_instance_valid( ctx.owner ):
 		return null
 	var root := getSceneRootNode3d( ctx.owner )
@@ -970,7 +970,7 @@ func nestedGraphSceneFingerprint( graph_resource ) -> Variant:
 			return null
 	return SCENE_INDEPENDENT
 
-func findNodesMatchingFilters( ctx : FlowData.EvaluationContext, filter_by_class_name : String ) -> Array[ Node3D ]:
+func findNodesMatchingFilters( ctx : LoomData.EvaluationContext, filter_by_class_name : String ) -> Array[ Node3D ]:
 
 	var group_name = getSettingValue( ctx, "group_name" )
 
@@ -998,7 +998,7 @@ func findNodesMatchingFilters( ctx : FlowData.EvaluationContext, filter_by_class
 	return scene_nodes
 
 # --------------------------------------------------------------------------
-func set_output( port_idx : int, data : FlowData.Data ):
+func set_output( port_idx : int, data : LoomData.Data ):
 	if port_idx == 0:
 		num_generated_bulks += 1
 		generated_bulks.append( [] )
@@ -1019,19 +1019,19 @@ func get_optional_input( idx : int ):
 		return null
 	return inputs[ idx ]
 
-## Input guard (PARITY_PLAN #4): returns the FlowData.Data connected at `port`,
+## Input guard (PARITY_PLAN #4): returns the LoomData.Data connected at `port`,
 ## or null after handling the error path. Handles every failure shape an input
 ## read can produce: null (not connected), [] (out-of-range port) and any other
 ## non-Data value. In an owner-less editor preview (is_ownerless_preview: the
 ## editor set ctx.preview and there is no owner) it emits an empty Data on
 ## output 0 and stays silent so disconnected graphs don't spam errors;
 ## otherwise it reports "<error_label> not connected".
-func require_input( port : int, ctx, error_label := "Input" ) -> FlowData.Data:
+func require_input( port : int, ctx, error_label := "Input" ) -> LoomData.Data:
 	var raw = inputs[ port ] if port >= 0 and port < inputs.size() else null
-	if raw is FlowData.Data:
+	if raw is LoomData.Data:
 		return raw
 	if is_ownerless_preview( ctx ):
-		set_output( 0, FlowData.Data.new() )
+		set_output( 0, LoomData.Data.new() )
 		return null
 	setError( "%s not connected" % error_label )
 	return null
@@ -1044,16 +1044,16 @@ func get_bulk_input( bulk_idx : int, port_idx : int ):
 func get_bulk_output( bulk_idx : int, port_idx : int ):
 	if bulk_idx >= generated_bulks.size():
 		push_error( "Node %s has not generated bulk %d" % [ name, bulk_idx ])
-		return FlowData.Data.new()
+		return LoomData.Data.new()
 	if port_idx >= generated_bulks[ bulk_idx ].size():
 		push_error( "Node %s bulk %d has not generated output %d" % [ name, bulk_idx, port_idx ])
-		return FlowData.Data.new()
+		return LoomData.Data.new()
 	return generated_bulks[ bulk_idx ][ port_idx ]
 
 func execute( ctx ):
 	pass
 
-func _getInputForBulkInContext( ctx : FlowData.EvaluationContext, bulk_idx : int, port_idx : int ):
+func _getInputForBulkInContext( ctx : LoomData.EvaluationContext, bulk_idx : int, port_idx : int ):
 	var bulk_counter = 0
 	#print( "_getInputForBulkInContext( %d, %d )" % [ bulk_idx, port_idx ] )
 	for conn in deps:
@@ -1071,7 +1071,7 @@ func _getInputForBulkInContext( ctx : FlowData.EvaluationContext, bulk_idx : int
 			bulk_counter += 1
 	return null
 
-func readAllInputsForBulk( ctx : FlowData.EvaluationContext, bulk_idx : int ):
+func readAllInputsForBulk( ctx : LoomData.EvaluationContext, bulk_idx : int ):
 	inputs = []
 	var num_inputs : int = getMeta().ins.size()
 	for port_idx in range( num_inputs ):
@@ -1092,13 +1092,13 @@ func readAllInputsForBulk( ctx : FlowData.EvaluationContext, bulk_idx : int ):
 
 # Defines the behaviour of the node in it's disabled status
 # The default behaviour is to pass all inputs as outputs
-func executedDisabled( ctx : FlowData.EvaluationContext ):
+func executedDisabled( ctx : LoomData.EvaluationContext ):
 	for bulk_index in range( num_connected_bulks ):
 		readAllInputsForBulk( ctx, bulk_index )
 		if inputs.size() > 0:
 			set_output( 0, inputs[0] )
 
-func run( ctx : FlowData.EvaluationContext ):
+func run( ctx : LoomData.EvaluationContext ):
 	for bulk_index in range( num_connected_bulks ):
 		readAllInputsForBulk( ctx, bulk_index )
 		if settings.trace:

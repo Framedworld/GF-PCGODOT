@@ -7,7 +7,7 @@ func _init():
 		"settings" : TagsMutateSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Adds one or more tags to FlowData.",
+		"tooltip" : "Adds one or more tags to LoomData.",
 		"aliases" : ["Add Tags"],
 		"category" : "Metadata",
 	}
@@ -15,8 +15,8 @@ func _init():
 # Forces the Add operation without mutating the shared settings resource
 # (writing settings.operation at execute time persisted to disk when the
 # settings resource was saved/shared).
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, ctx)
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if in_data == null:
 		return
 

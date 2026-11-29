@@ -1,6 +1,6 @@
 @tool
 extends VBoxContainer
-class_name FlowNativePropertyRows
+class_name LoomNativePropertyRows
 
 signal property_edited(prop_name: String)
 
@@ -62,7 +62,7 @@ func _add_property_if_visible(prop: Dictionary) -> void:
 	var property_name := str(prop.name)
 	if exclude_properties.has(property_name):
 		return
-	if not FlowInspectorPropertyPolicy.should_show_property(
+	if not LoomInspectorPropertyPolicy.should_show_property(
 		edited_object,
 		property_name,
 		prop.usage,
@@ -71,7 +71,7 @@ func _add_property_if_visible(prop: Dictionary) -> void:
 	):
 		return
 
-	var editor := FlowInspectorPropertyPolicy.create_native_property_editor(
+	var editor := LoomInspectorPropertyPolicy.create_native_property_editor(
 		edited_object,
 		prop.type,
 		property_name,
@@ -79,7 +79,7 @@ func _add_property_if_visible(prop: Dictionary) -> void:
 		prop.hint_string,
 		prop.usage,
 		false,
-		FlowInspectorPropertyPolicy.localized_property_label(edited_object, property_name)
+		LoomInspectorPropertyPolicy.localized_property_label(edited_object, property_name)
 	)
 	if editor == null:
 		return

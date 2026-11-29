@@ -1,9 +1,9 @@
 @tool
-class_name FlowNodeTraits
+class_name LoomNodeTraits
 extends RefCounted
 
-## Execution traits of node templates, used by FlowExecutor (threaded mode) and
-## FlowOutputCache. Derived from a central table and from existing meta flags,
+## Execution traits of node templates, used by LoomExecutor (threaded mode) and
+## LoomOutputCache. Derived from a central table and from existing meta flags,
 ## so no node script has to declare anything:
 ##
 ##   main_thread  The element touches the scene tree, physics, rendering or
@@ -15,7 +15,7 @@ extends RefCounted
 ##   cacheable    The element's outputs are a pure function of its settings
 ##                (after overrides and bindings), the effective seed and the
 ##                content of its inputs, without side effects. Only these
-##                elements are stored in FlowOutputCache.
+##                elements are stored in LoomOutputCache.
 ##
 ## Resolution, first match wins:
 ##   1. meta_node["main_thread"] (bool) and/or meta_node["pure"] (bool) on the
@@ -182,7 +182,7 @@ const TABLE := {
 	# Thread-safe but not a pure function of settings and inputs (depends on bulk position).
 	"filter_data_by_index": [false, false],
 	# WP5 hierarchical generation: read the cell bounds from the context (not
-	# part of the FlowOutputCache key), so not cacheable; read-only, threadable.
+	# part of the LoomOutputCache key), so not cacheable; read-only, threadable.
 	"get_execution_bounds": [false, false],
 	"cull_points_outside_bounds": [false, false],
 	# Round 2 additions. Pure: threadable and cacheable.
@@ -212,12 +212,12 @@ const TABLE := {
 }
 
 ## Threadable stock templates that print errors or warnings outside setError
-## on some inputs (a FlowData helper's push_error such as cloneStream,
+## on some inputs (a LoomData helper's push_error such as cloneStream,
 ## findStream or translateStreamName, or a push_warning), as recorded by the
 ## node conformance harness on its fixtures (docs/_round2/WP9.md). Godot calls
 ## every script Logger on the thread that raises the message, so threaded mode
 ## runs these elements one at a time on the calling thread instead of in a
-## concurrent pool batch (FlowExecutor.split_batch). A third-party node can ask
+## concurrent pool batch (LoomExecutor.split_batch). A third-party node can ask
 ## for the same with meta_node["logs"] = true.
 const LOGGING_TEMPLATES := {
 	"relax": true,                # cloneStream on input without position
@@ -279,7 +279,7 @@ static func _warn_override(template : String, row : Array, result : Dictionary, 
 		for key in ["main_thread", "pure"]:
 			if meta.has(key):
 				flags.append("%s=%s" % [key, meta[key]])
-		text = "FlowNodeTraits: meta_node of '%s' (%s) overrides its traits table row [main_thread=%s, cacheable=%s]; effective [main_thread=%s, cacheable=%s]" % [
+		text = "LoomNodeTraits: meta_node of '%s' (%s) overrides its traits table row [main_thread=%s, cacheable=%s]; effective [main_thread=%s, cacheable=%s]" % [
 			template, ", ".join(PackedStringArray(flags)), row[0], row[1], result.main_thread, result.cacheable ]
 		_override_warnings[template] = text
 	_mutex.unlock()
@@ -301,7 +301,7 @@ static func clear_override_warnings() -> void:
 	_mutex.unlock()
 
 ## Traits of a node element (cached per template and script).
-static func for_element(element : FlowNodeBase) -> Dictionary:
+static func for_element(element : LoomNodeBase) -> Dictionary:
 	var script = element.get_script()
 	var key := [element.node_template, script.get_instance_id() if script != null else 0]
 	_mutex.lock()
@@ -315,16 +315,16 @@ static func for_element(element : FlowNodeBase) -> Dictionary:
 	_mutex.unlock()
 	return result
 
-static func main_thread(element : FlowNodeBase) -> bool:
+static func main_thread(element : LoomNodeBase) -> bool:
 	return for_element(element).main_thread
 
-static func cacheable(element : FlowNodeBase) -> bool:
+static func cacheable(element : LoomNodeBase) -> bool:
 	return for_element(element).cacheable
 
 ## True when the element is known to print errors or warnings outside setError
 ## (LOGGING_TEMPLATES, or meta_node["logs"]). Threaded mode never runs two of
 ## them at once.
-static func logs_outside_set_error(element : FlowNodeBase) -> bool:
+static func logs_outside_set_error(element : LoomNodeBase) -> bool:
 	if element.meta_node.has("logs"):
 		return bool(element.meta_node["logs"])
 	return LOGGING_TEMPLATES.has(_base_template(element.node_template))

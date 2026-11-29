@@ -1,5 +1,5 @@
 @tool
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Attribute Rename")
 ## The name of the existing attribute stream to be renamed.

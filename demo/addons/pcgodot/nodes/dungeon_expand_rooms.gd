@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const DungeonExpandRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms_settings.gd")
 
@@ -14,18 +14,18 @@ func _init():
 		"tooltip" : "Expands single room center points into grid floor tiles covering their width and height.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 	if in_data.size() == 0:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 		
 	var cell_size : float = getSettingValue(ctx, "cell_size", 2.0)
 	
 	var in_size = in_data.size()
-	var in_pos = in_data.getVector3Container(FlowData.AttrPosition)
+	var in_pos = in_data.getVector3Container(LoomData.AttrPosition)
 	
 	var s_width = in_data.findStream("RoomWidth")
 	var s_height = in_data.findStream("RoomHeight")
@@ -57,24 +57,24 @@ func execute( ctx : FlowData.EvaluationContext ):
 				out_cell_types.append("Room")
 				
 	var n_points = out_positions.size()
-	var output := FlowData.Data.new()
+	var output := LoomData.Data.new()
 	output.addCommonStreams(n_points)
 	
-	var spos = output.getVector3Container(FlowData.AttrPosition)
-	var srot = output.getVector3Container(FlowData.AttrRotation)
-	var ssize = output.getVector3Container(FlowData.AttrSize)
+	var spos = output.getVector3Container(LoomData.AttrPosition)
+	var srot = output.getVector3Container(LoomData.AttrRotation)
+	var ssize = output.getVector3Container(LoomData.AttrSize)
 	
 	for idx in range(n_points):
 		spos[idx] = out_positions[idx]
 		srot[idx] = Vector3.ZERO
 		ssize[idx] = Vector3(cell_size, 1.0, cell_size)
 		
-	output.registerStream("RoomID", out_room_ids, FlowData.DataType.Int)
-	output.registerStream("CellType", out_cell_types, FlowData.DataType.String)
+	output.registerStream("RoomID", out_room_ids, LoomData.DataType.Int)
+	output.registerStream("CellType", out_cell_types, LoomData.DataType.String)
 	
 	var out_types = PackedFloat32Array()
 	out_types.resize(n_points)
 	out_types.fill(0.0)
-	output.registerStream("type", out_types, FlowData.DataType.Float)
+	output.registerStream("type", out_types, LoomData.DataType.Float)
 	
 	set_output(0, output)

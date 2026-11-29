@@ -1,15 +1,15 @@
 # self_pruning_test.gd
 class_name SelfPruningTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SelfPruningNode = preload("res://addons/pcgodot/nodes/self_pruning.gd")
 const SelfPruningSettings = preload("res://addons/pcgodot/nodes/self_pruning_settings.gd")
 
-func _make_point_data(positions: PackedVector3Array, sizes: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_point_data(positions: PackedVector3Array, sizes: PackedVector3Array = PackedVector3Array()) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	if sizes.size() > 0:
-		d.registerStream(FlowData.AttrSize, sizes, FlowDataScript.DataType.Vector)
+		d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings: SelfPruningSettings) -> SelfPruningNode:
@@ -17,15 +17,15 @@ func _run(inputs: Array, settings: SelfPruningSettings) -> SelfPruningNode:
 	node.name = "self_pruning_test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: SelfPruningNode) -> FlowData.Data:
+func _output(node: SelfPruningNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -109,7 +109,7 @@ func test_output_preserves_other_streams() -> void:
 	])
 	var sizes = PackedVector3Array([Vector3.ONE, Vector3.ONE])
 	var d = _make_point_data(positions, sizes)
-	d.registerStream("density", PackedFloat32Array([0.9, 0.7]), FlowDataScript.DataType.Float)
+	d.registerStream("density", PackedFloat32Array([0.9, 0.7]), LoomDataScript.DataType.Float)
 	var s = SelfPruningSettings.new()
 	s.mode = SelfPruningSettings.ePruneMode.BoundsOverlap
 	s.keep_self_intersections = false

@@ -1,6 +1,6 @@
 @tool
 class_name GridFillBoundsNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Grid Fill Bounds")
 
@@ -47,7 +47,7 @@ extends NodeSettings
 		emit_changed()
 ## If enabled, places the cells on world multiples of cell_size (every multiple
 ## inside each box, edges included) instead of centring the grid on the box, so
-## adjacent or overlapping boxes share one world grid and a FlowWorld3D cell run
+## adjacent or overlapping boxes share one world grid and a LoomWorld3D cell run
 ## reproduces its part of a monolithic run (partition-invariant). A box that
 ## contains no multiple on an axis gets no cell. Without fill_y_axis the single
 ## layer stays at the box centre's height. Off by default.

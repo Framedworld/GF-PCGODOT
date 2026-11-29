@@ -29,14 +29,14 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 
 * A compiled, cached **executor** with opt-in threaded execution and an output cache (same output as a plain run).
 * **Spatial data** (splines, surfaces, volumes and their composites) as first-class wire data, drawn in the 3D viewport.
-* **Hierarchical and runtime generation** with `FlowWorld3D`, and **terrain adapters** (heightmaps, meshes, Terrain3D, HTerrain) that carry paint-layer weights.
+* **Hierarchical and runtime generation** with `LoomWorld3D`, and **terrain adapters** (heightmaps, meshes, Terrain3D, HTerrain) that carry paint-layer weights.
 * New **attribute types** (Vector2, Vector4, Transform, Int64, Double), many new nodes, richer **spawners** (collision, selectors, spline meshes, pooling) and **loops** (per entry, partition or chunk).
 * A **node conformance harness** and a [manual editor check](docs/MANUAL_EDITOR_CHECK.md) for what headless tests cannot see.
 
 **Updating a project that vendors the addon**
 
 * Round 2 did not change any golden or seed-zero baseline entry. Behaviour changes made for production feedback and the review fixes are listed in [docs/DEPRECATIONS.md](docs/DEPRECATIONS.md); work through every row dated after your last sync.
-* Node scripts are stateless `RefCounted` **elements** now; the editor shows them through a separate `FlowNodeWidget`. Keep `extends FlowNodeBase` in your own nodes, and do not call `free()` on a node element.
+* Node scripts are stateless `RefCounted` **elements** now; the editor shows them through a separate `LoomNodeWidget`. Keep `extends LoomNodeBase` in your own nodes, and do not call `free()` on a node element.
 * Graphs saved by earlier versions are migrated in memory when they load (graph format v2) and are written in the new format on the next save.
 * The docked editor needs **Godot 4.6 or newer**.
 
@@ -47,7 +47,7 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 * **167 node templates** covering samplers, spatial data and set operations, density workflows, attribute/metadata ops, filters, spawners, control flow, and generators — see the [Node Library Reference](demo/addons/pcgodot/doc/nodes_reference.md) (every script in `nodes/` except the `*_settings.gd` resources, UE-named alias templates such as `copy_points` and `mesh_sampler` included).
 * **UE PCG parity core**: per-point `density` (0..1, sampler-initialized) and `seed` (position-derived, deterministic) streams, optional per-point `bounds_min`/`bounds_max`/`steepness`; `density_filter`, `attribute_noise`, `normal_to_density`, and `projection` nodes; UE node names as search aliases.
 * **Spatial data**: splines, surfaces (meshes, heightmaps, polygons) and volumes (collision shapes, CSG, meshes) travel on the wire as shapes, combine with Difference / Intersection / Union before any point exists, and become points through Surface Sampler, Volume Sampler, Spline Sampler or To Point. Points tested against a shape use their bounds box, as in Unreal (`overlap_mode`).
-* **Hierarchical and runtime generation**: `FlowWorld3D` generates one graph over a world in grid cells, like Unreal's partitioned PCG component. `grid_size` markers put nodes on levels (the rest run once, Unbounded), coarse cells feed the finer cells they contain, each cell is its own `FlowGraphNode3D`, and cells are generated on demand, on load, or at runtime around generation sources (per-level radii, cleanup hysteresis, frame budget, pooling). `get_execution_bounds` and `cull_points_outside_bounds` give graphs the cell bounds.
+* **Hierarchical and runtime generation**: `LoomWorld3D` generates one graph over a world in grid cells, like Unreal's partitioned PCG component. `grid_size` markers put nodes on levels (the rest run once, Unbounded), coarse cells feed the finer cells they contain, each cell is its own `LoomGraphNode3D`, and cells are generated on demand, on load, or at runtime around generation sources (per-level radii, cleanup hysteresis, frame budget, pooling). `get_execution_bounds` and `cull_points_outside_bounds` give graphs the cell bounds.
 * **Terrain adapters**: `get_surface_data` reads `HeightMapShape3D` collision, heightmap images with splat layers, terrain meshes, and Terrain3D / HTerrain nodes (detected by their methods; the suite uses fakes of the plugin APIs, and a manual run against the real plugins passed on Windows), and Surface Sampler writes one `layer_<name>` weight per paint layer onto the points.
 * **Attribute types**: Bool, Int, Int64, Float, Double, Vector2, Vector, Vector4, Color, Quaternion, Transform, String and object references, with `attribute_cast`, `compare_op`, `copy_attribute`, `vector_op` / `trig_op` / `transform_op` / `bitwise_op` / `attribute_string_op`, and UE selector aliases (`$Position`, `$Scale.y`, `$BoundsMin`, `@Source`).
 * **Spawners**: `spawn_meshes` mesh entries (weights, materials, shadows, visibility ranges, render layers, per-instance custom data, collision) with weighted / by-attribute / cycling selectors, `spawn_spline_mesh`, `spawn_scenes` / `spawn_nodes` with attribute-driven property overrides, `create_target_node` containers, and opt-in instance pooling.
@@ -57,7 +57,7 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 * **Subgraphs & loops**: nest graphs as `.tres` resources with parameter pins and per-instance overrides, collapse any selection into a subgraph, and iterate with `loop` per point, per data entry (Unreal's Loop), per attribute partition or per chunk, with iteration index and key as runtime params, key-stable seeds, merged or per-iteration output, feedback, and a graph picked per iteration (`graph_attribute`; `subgraph` too).
 * **Attribute selector syntax**: component access (`position.x`), `@last`, `@data.<name>` per-data attributes, virtual streams (`index`, `front`/`up`/`right`), Yaw/Pitch/Roll and `$Position`-style aliases.
 * **Optional native acceleration**: a small C++ GDExtension (nearest-point and box-overlap indexes, sort orders) speeds up distance queries, difference/intersection and self-pruning. Without it the addon uses GDScript implementations that return the same results, so it runs on any platform out of the box.
-* **Runtime execution**: `FlowGraphNode3D` works like a UE PCG Component — `generate()` / `generate_async()` / `cleanup()` / `regenerate()`, a graph `seed`, per-instance `overrides`, `threaded` and `output_cache` options, a `generated` signal, `last_outputs` and `last_errors` — and `FlowNodeIO.evaluate()` runs a graph from code without any node in the scene.
+* **Runtime execution**: `LoomGraphNode3D` works like a UE PCG Component — `generate()` / `generate_async()` / `cleanup()` / `regenerate()`, a graph `seed`, per-instance `overrides`, `threaded` and `output_cache` options, a `generated` signal, `last_outputs` and `last_errors` — and `LoomNodeIO.evaluate()` runs a graph from code without any node in the scene.
 
 ---
 
@@ -65,7 +65,7 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 
 1. Clone the repo and open the **`demo/`** folder as a project in **Godot 4.6 or newer** (the docked editor uses `EditorDock`, which first shipped in 4.6; the native library itself loads from 4.4).
 2. Open `demo/tutorials/01_first_scatter.tscn` and work through the [tutorials](docs/TUTORIALS.md), or open a showcase scene in `demo/demos/`.
-3. Click the `PCG` node (a `FlowGraphNode3D`) in the scene tree — the **PCGODOT** panel opens at the bottom of the editor with the node graph.
+3. Click the `PCG` node (a `LoomGraphNode3D`) in the scene tree — the **PCGODOT** panel opens at the bottom of the editor with the node graph.
 4. Right-click the canvas (or `Shift+A`) to add nodes; press `D` on a node to see its points in 3D, `A` to inspect its data table, `F` to zoom-fit.
 
 To use the addon in your own project, install it from the Godot Asset Store, or copy `demo/addons/pcgodot/` into your project's `addons/` folder, then enable **PCGODOT** under Project Settings → Plugins. The repository copy carries native binaries for the Windows editor and macOS only; the store package has Linux, Windows and macOS (see [Building the Native Extension](#building-the-native-extension)).
@@ -73,8 +73,8 @@ To use the addon in your own project, install it from the Godot Asset Store, or 
 ### Runtime execution
 
 ```gdscript
-# A FlowGraphNode3D generates on _ready (disable with generate_on_ready = false).
-var pcg : FlowGraphNode3D = $FlowGraphNode3D
+# A LoomGraphNode3D generates on _ready (disable with generate_on_ready = false).
+var pcg : LoomGraphNode3D = $LoomGraphNode3D
 pcg.seed = 1234                               # 0 = legacy: each node keeps its own random_seed
 pcg.overrides = { "scatter/x": 5 }            # "<node name>/<setting>", this instance only
 pcg.threaded = true                           # opt-in: pure nodes on WorkerThreadPool, same output
@@ -83,7 +83,7 @@ pcg.generated.connect(func(outputs): print(outputs.keys()))
 
 # generate(inputs, runtime_params). A setting bound to "$rows" in the node's
 # Common Settings > bindings (for example { "z": "$rows" }) reads runtime_params.rows.
-var outputs := pcg.regenerate({}, { "rows": 3 })   # cleanup() + generate(); name -> FlowData.Data
+var outputs := pcg.regenerate({}, { "rows": 3 })   # cleanup() + generate(); name -> LoomData.Data
 var count : int = outputs["points"].size()         # Data.size / first / container / get_data_attr
 if not pcg.last_errors.is_empty():                  # [{ node, template, message }, ...]
 	push_warning(str(pcg.last_errors))
@@ -91,7 +91,7 @@ pcg.cleanup()                                 # frees only this component's spaw
 
 # Or evaluate a graph resource directly: no node in the scene. Spawners and scene
 # scanners then report "needs an owner node" and pass their input through.
-var result := FlowNodeIO.evaluate(preload("res://graphs/my_graph.tres"),
+var result := LoomNodeIO.evaluate(preload("res://graphs/my_graph.tres"),
 		{ "width": 12 }, 1234, { "difficulty": 2 })
 ```
 
@@ -103,19 +103,19 @@ full contract.
 
 ### Hierarchical and runtime generation
 
-`FlowWorld3D` generates one graph over a world in cells (Unreal's partitioned PCG
+`LoomWorld3D` generates one graph over a world in cells (Unreal's partitioned PCG
 component). Nodes downstream of a `grid_size` marker run once per cell of its size;
 the rest run once for the whole world.
 
 ```gdscript
-var world := FlowWorld3D.new()                    # Manual mode: nothing runs on its own
+var world := LoomWorld3D.new()                    # Manual mode: nothing runs on its own
 world.graph = load("res://graphs/my_world.tres")
 world.world_bounds = AABB(Vector3(-128, -16, -128), Vector3(256, 32, 256))
 scene_root.add_child(world)
 world.cell_generated.connect(func(level, coord): print("generated L", level, " ", coord))
 print(world.get_levels())                         # coarsest first: 0 (Unbounded), then the grid sizes
 world.generate_bounds(AABB(Vector3(-16, -16, -16), Vector3(32, 32, 32)))
-print(world.get_cells(FlowWorld3D.CellState.Generated).size(), " cells")
+print(world.get_cells(LoomWorld3D.CellState.Generated).size(), " cells")
 world.cleanup_all()
 ```
 
@@ -124,12 +124,12 @@ With `demo/graphs/graph_hierarchical.tres` (markers of 64 and 16) this prints
 `9 cells`. Set `generation_mode` to `OnLoad` or `Runtime` before the node enters the
 tree to generate every cell over the first frames, or the cells around generation
 sources (any `Node3D` in the group `flow_generation_source`, or a
-`FlowGenerationSource` child of the player) as they move. `demos/demo_hierarchical.tscn`
-streams cells around an orbiting source; in the editor, `FlowWorld3D`'s inspector has
+`LoomGenerationSource` child of the player) as they move. `demos/demo_hierarchical.tscn`
+streams cells around an orbiting source; in the editor, `LoomWorld3D`'s inspector has
 Generate All and Cleanup All buttons.
 
 To tune one instance without duplicating its graph, set `overrides` on the
-`FlowGraphNode3D` (`{"scatter/num_points": 200}`, or
+`LoomGraphNode3D` (`{"scatter/num_points": 200}`, or
 `{"my_subgraph:scatter/num_points": 200}` to target a node inside one subgraph).
 To drive a node setting from a graph input, runtime param or flow variable, add
 `"property" -> "$param"` to that node's `bindings` (Common Settings). A wired
@@ -142,50 +142,50 @@ The addon follows Unreal PCG's split between settings, stateless elements and a
 compiled, cached task graph. [Coming From Unreal PCG](docs/COMING_FROM_UNREAL_PCG.md#architecture-how-unreals-pcg-model-maps-here)
 has the full mapping; in short:
 
-* **Elements and widgets.** A node script (`nodes/<template>.gd`, `extends FlowNodeBase`)
+* **Elements and widgets.** A node script (`nodes/<template>.gd`, `extends LoomNodeBase`)
   is a `RefCounted` runtime element: settings in, `execute(ctx)`, data out. Every run
   creates fresh elements and drops them afterwards. The editor shows each element
-  through a `FlowNodeWidget` (a `GraphNode`), which owns the ports, colours, error
+  through a `LoomNodeWidget` (a `GraphNode`), which owns the ports, colours, error
   text and debug draw; nodes with custom UI implement optional `widget_*` hooks.
-* **Compiled graph and executor.** `FlowCompiledGraph.for_graph(graph)` parses a
-  `FlowGraphResource` once (descriptors, links, execution order, migrated data) and
-  keeps it until `graph.data` changes. `FlowExecutor` runs it synchronously
-  (`generate()`, `FlowNodeIO.evaluate()`), time-sliced (`generate_async()`,
-  `FlowNodeIO.begin_evaluation()`), or threaded. The editor dock runs each node
+* **Compiled graph and executor.** `LoomCompiledGraph.for_graph(graph)` parses a
+  `LoomGraphResource` once (descriptors, links, execution order, migrated data) and
+  keeps it until `graph.data` changes. `LoomExecutor` runs it synchronously
+  (`generate()`, `LoomNodeIO.evaluate()`), time-sliced (`generate_async()`,
+  `LoomNodeIO.begin_evaluation()`), or threaded. The editor dock runs each node
   through the same executor code as the runtime.
 * **Threaded and output-cache modes (opt-in, off by default).** `threaded = true` runs
   independent pure nodes on `WorkerThreadPool`; nodes that touch the scene, physics,
   rendering or graph variables stay on the main thread in their usual order.
-  `output_cache = true` stores the outputs of pure nodes in `FlowOutputCache`, keyed by
-  settings, seed and input content, and hands out copies. `FlowNodeTraits` says which
+  `output_cache = true` stores the outputs of pure nodes in `LoomOutputCache`, keyed by
+  settings, seed and input content, and hands out copies. `LoomNodeTraits` says which
   nodes are pure; unknown third-party nodes are treated as main-thread and uncached.
-  Both modes produce exactly the output of a plain run. Call `FlowOutputCache.clear()`
+  Both modes produce exactly the output of a plain run. Call `LoomOutputCache.clear()`
   after editing a Curve or Mesh that a node setting references in place.
 
   > **Warning: script Loggers and threaded mode.** Errors and warnings a node prints
-  > outside its own `setError` (a `push_error` from a `FlowData` helper, a
+  > outside its own `setError` (a `push_error` from a `LoomData` helper, a
   > `push_warning`, an engine error) are raised on the worker thread, and Godot calls
   > every script `Logger` (`OS.add_logger`) on the raising thread. A Logger that is not
   > thread-safe can then corrupt memory and crash the process. Threaded mode runs the
-  > nodes known to log this way one at a time (`FlowNodeTraits.LOGGING_TEMPLATES`), but
+  > nodes known to log this way one at a time (`LoomNodeTraits.LOGGING_TEMPLATES`), but
   > any pure node can still print an unforeseen engine error from a worker. Keep
   > `threaded` off, or make your Loggers thread-safe, when you register one.
-* **Spatial data.** A `FlowData.Data` can carry a `FlowSpatial` shape on `Data.shape`
+* **Spatial data.** A `LoomData.Data` can carry a `LoomSpatial` shape on `Data.shape`
   (spline, polygon / mesh / heightfield surface, box / sphere / mesh volume, or a
   union / intersection / difference composite) instead of, or next to, point
   streams. Shapes are immutable and are sampled only when a sampler or To Point asks
   for points.
-* **Hierarchical generation.** `FlowCompiledGraph` assigns every node a level from the
+* **Hierarchical generation.** `LoomCompiledGraph` assigns every node a level from the
   `grid_size` markers upstream of it (the smallest size wins; no marker means the
-  Unbounded level). `FlowWorld3D` runs each level per cell through a
-  `FlowGraphNode3D` child (`FlowCell_L<size>_<x>_<z>`), coarse levels first, handing
+  Unbounded level). `LoomWorld3D` runs each level per cell through a
+  `LoomGraphNode3D` child (`LoomCell_L<size>_<x>_<z>`), coarse levels first, handing
   coarser outputs whole to the finer cells they contain. Cell ownership is half-open
   on X and Z, so `cull_points_outside_bounds` de-duplicates world-aligned scatter:
   Surface Sampler on surface data, Volume Sampler and To Point on volumes, and
   `grid_fill_bounds` with `world_anchored` give the same points through cells as in
   one piece; `sample_points` and the default `grid_fill_bounds` do not. Cleaned-up
   cell components are pooled.
-* **Terrain adapters.** `FlowTerrainAdapter` (`terrain/`) reads heights, normals and
+* **Terrain adapters.** `LoomTerrainAdapter` (`terrain/`) reads heights, normals and
   paint-layer weights from `HeightMapShape3D`, heightmap images, meshes, and
   Terrain3D / HTerrain by duck typing, and builds a surface shape carrying the layers.
   The suite tests the two plugin adapters against fake classes that implement the
@@ -195,18 +195,18 @@ has the full mapping; in short:
   `output_mode` (Merge, Collection), per-iteration runtime params
   (`iteration_index`, `iteration_count`, `iteration_key`) and seeds derived from the
   iteration key; `graph_attribute` picks the graph per iteration.
-* **Spawner descriptors.** `spawn_meshes.mesh_entries` holds `FlowMeshSpawnEntry`
+* **Spawner descriptors.** `spawn_meshes.mesh_entries` holds `LoomMeshSpawnEntry`
   resources (mesh, weight, material, shadow, visibility range, layers, GI, custom
   data, collision). Everything a spawner creates carries `flow_owner` meta, so
   `cleanup()` frees exactly one component's output.
-* **Runtime API.** `FlowGraphNode3D` (`generate`, `generate_async`, `cleanup`,
+* **Runtime API.** `LoomGraphNode3D` (`generate`, `generate_async`, `cleanup`,
   `regenerate`, `seed`, `args`, `params`, `overrides`, `threaded`, `output_cache`,
-  `generated`, `last_outputs`, `last_errors`), `FlowWorld3D` for partitioned
-  generation, and `FlowNodeIO.evaluate` for owner-less runs, as in the examples above.
+  `generated`, `last_outputs`, `last_errors`), `LoomWorld3D` for partitioned
+  generation, and `LoomNodeIO.evaluate` for owner-less runs, as in the examples above.
 
 ### Schematic integration
 
-If you also use [Schematic](https://github.com/Framedworld/schematic-for-godot) (visual scripting for Godot), the addon's `schematic_kit.gd` adds 17 **PCGODOT** nodes to Schematic's action menu: PCG Generate, Regenerate, Regenerate With Seed, Generate Over Frames, Wait Until Generated, Clean Up, seed and override setters, and state and output readers. They compile to plain calls on `FlowGraphNode3D`, so nothing extra runs in the game. Schematic's own **FlowNodes** nodes cover the data side (run a graph resource, read and write point data). Neither addon depends on the other.
+If you also use [Schematic](https://github.com/Framedworld/schematic-for-godot) (visual scripting for Godot), the addon's `schematic_kit.gd` adds 17 nodes to Schematic's action menu under **PCGODOT**: Run Generation, Regenerate, Regenerate With Seed, Generate Over Frames, Wait Until Generated, Clear Generated Content, seed and override setters, and state and output readers. They compile to plain calls on `LoomGraphNode3D`, so nothing extra runs in the game. Schematic's built-in graph nodes (run a graph resource, read and write point data, write a graph node as a Schematic) appear in the same category; they need a Schematic version that knows the `Loom*` class names. Neither addon depends on the other.
 
 ### Your own nodes
 
@@ -214,7 +214,7 @@ Keep project nodes **outside** the addon folder so the addon can be upgraded by
 replacing its directory. List your node directories in
 **Project Settings → Flow Nodes → Node Directories** (`flow_nodes/node_directories`;
 the plugin registers it when enabled). The editor's add-node menu and runtime
-`FlowNodeIO.evaluate_graph()` both resolve templates from those directories; nothing
+`LoomNodeIO.evaluate_graph()` both resolve templates from those directories; nothing
 needs to be registered by hand:
 
 ```ini
@@ -223,7 +223,7 @@ needs to be registered by hand:
 node_directories=PackedStringArray("res://game/pcg_nodes")
 ```
 
-A node is `<dir>/<template>.gd` extending `FlowNodeBase` (a `RefCounted` element: do
+A node is `<dir>/<template>.gd` extending `LoomNodeBase` (a `RefCounted` element: do
 not `free()` it, and put any `GraphNode` UI code in the `widget_*` hooks documented at
 the top of `node.gd`). If its output depends only on its settings, seed and inputs, add
 `"pure": true` to its `meta_node` so threaded mode and the output cache can use it;
@@ -244,10 +244,10 @@ Prefix template names with your project (`mygame_room_loop.gd`) to avoid
 collisions; stock templates always win.
 
 Addons that ship nodes can still call
-`FlowNodeRegistry.register_node_directory("res://addons/your_addon/nodes")` from their
+`LoomNodeRegistry.register_node_directory("res://addons/your_addon/nodes")` from their
 plugin; it merges with the project setting. Renamed templates can stay loadable
-through `FlowNodeRegistry.template_aliases`, and saved graphs are upgraded by
-`FlowGraphMigrations` — see [Deprecations](docs/DEPRECATIONS.md) and the
+through `LoomNodeRegistry.template_aliases`, and saved graphs are upgraded by
+`LoomGraphMigrations` — see [Deprecations](docs/DEPRECATIONS.md) and the
 [addon README](demo/addons/pcgodot/README.md).
 
 ---
@@ -278,14 +278,14 @@ Larger scenes in `demo/demos/`:
 | `demo_ue_forest` | **Epic's PCG forest quick-start, translated** — scan terrain → surface sample → density noise → density filter → transform → spawn ([tutorial walkthrough](docs/COMING_FROM_UNREAL_PCG.md)) |
 | `demo_dungeon` | Full procedural dungeon (rooms, corridors, walls, props, lighting, two levels) via nested subgraphs, built from the bundled CC0 KayKit meshes |
 | `demo_flashy_colonnade` | Helical colonnade architecture + rubble scatter |
-| `demo_hierarchical` | Hierarchical and runtime generation — a `FlowWorld3D` streams trees (64 cells) and rocks kept clear of them (16 cells) around an orbiting generation source |
+| `demo_hierarchical` | Hierarchical and runtime generation — a `LoomWorld3D` streams trees (64 cells) and rocks kept clear of them (16 cells) around an orbiting generation source |
 | `demo_regenerate` | Collapsed subgraphs + regeneration |
 | `demo_rotator_op` | Combine/Invert/Lerp/RotateAroundAxis rotation ops (Euler or quaternion) |
 | `demo_density_difference` | Density-aware Difference — overlap *attenuates* density instead of hard-removing points |
 | `demo_subdivide_segment` | Slice a spline into sized, oriented sub-segment points |
 | `demo_attribute_domains` | Per-data (`@Data`) vs per-point attributes via `add_attribute` domains |
 | `demo_terrain_layers` | Paint-layer sampling — read a mask texture into a `layer_*` weight, then filter on it |
-| `demo_grid_size` | A `grid_size` marker in a plain `FlowGraphNode3D`, where it is a pass-through (see `demo_hierarchical` for per-cell execution) |
+| `demo_grid_size` | A `grid_size` marker in a plain `LoomGraphNode3D`, where it is a pass-through (see `demo_hierarchical` for per-cell execution) |
 | `demo_compute_kernel` | Escape hatch: run a GLSL compute shader over point streams (graceful CPU fallback) |
 
 > **Assets:** the repository bundles the demo-referenced subset (~6 MB) of the CC0 [KayKit Dungeon Remastered](https://kaylousberg.itch.io/kaykit-dungeon-remastered) pack, so `demo_dungeon` works out of the box on a fresh clone. The tutorials and all other demos are self-contained (primitive meshes only).
@@ -300,7 +300,7 @@ Larger scenes in `demo/demos/`:
 | **Tutorial 2: surface scatter** with density noise and a density filter ![Surface scatter](docs/images/tutorials/02_surface_scatter.jpg) | **Tutorial 5: exclusion zones** — trees cleared around a road ![Exclusion zones](docs/images/tutorials/05_exclusion_zones.jpg) |
 | **Tutorial 7: weighted variants** with per-instance colour ![Weighted variety](docs/images/tutorials/07_weighted_variety.jpg) | **Collapse to subgraph** ![Subgraph Collapse](docs/images/demo_subgraph_popup.png) |
 | **Procedural colonnade + rubble** ![Helical Colonnade](docs/images/demo_flashy_colonnade_v2.png) | **Tutorial 4: spline fence** — posts and a bent rail along a `Path3D` ![Spline fence](docs/images/tutorials/04_spline_fence.jpg) |
-| **Hierarchical world** — a `FlowWorld3D` streams trees (64 m cells) and rocks (16 m cells) around a moving generation source ![Hierarchical world](docs/images/demo_hierarchical.jpg) | **Viewport debug draw for shapes** — heightfield, mesh surface, spline polygon and a Difference composite (press `D`) ![Debug draw of shapes](docs/images/debug_draw_shapes.png) |
+| **Hierarchical world** — a `LoomWorld3D` streams trees (64 m cells) and rocks (16 m cells) around a moving generation source ![Hierarchical world](docs/images/demo_hierarchical.jpg) | **Viewport debug draw for shapes** — heightfield, mesh surface, spline polygon and a Difference composite (press `D`) ![Debug draw of shapes](docs/images/debug_draw_shapes.png) |
 
 ---
 
@@ -317,7 +317,7 @@ Larger scenes in `demo/demos/`:
 
 ## Building the Native Extension
 
-The native library is optional. The repository commits no binaries: on a fresh clone the nodes run on the GDScript implementations behind `FlowAccel`, which return the same results as the native ones (the `gdunit_fallback` CI job checks this against the golden baseline). To build the library for your machine:
+The native library is optional. The repository commits no binaries: on a fresh clone the nodes run on the GDScript implementations behind `LoomAccel`, which return the same results as the native ones (the `gdunit_fallback` CI job checks this against the golden baseline). To build the library for your machine:
 
 ```bash
 git submodule update --init   # pulls godot-cpp
@@ -325,7 +325,7 @@ scons                          # editor/debug build for this platform
 scons target=template_release  # export-template build
 ```
 
-`scons` puts the library in `demo/addons/pcgodot/bin/` and writes `bin/pcgodot.gdextension` listing what is there (`tools/make_gdextension.py`). The C++ source is in `demo/addons/pcgodot/native/src/`: `PcgPointIndex` (k-d tree), `PcgBoxIndex` (hashed grid) and `PcgSort`, with no third-party code.
+`scons` puts the library in `demo/addons/pcgodot/bin/` and writes `bin/pcgodot.gdextension` listing what is there (`tools/make_gdextension.py`). The C++ source is in `demo/addons/pcgodot/native/src/`: `LoomPointIndex` (k-d tree), `LoomBoxIndex` (hashed grid) and `LoomSort`, with no third-party code.
 
 ### Asset Store package
 
@@ -335,7 +335,7 @@ The **Release package** workflow (`.github/workflows/release_package.yml`, run f
 
 ## Testing & CI
 
-The GdUnit4 suites live in `demo/tests`: `nodes/` per-node semantics, `evaluator/` graph-level behaviour of `FlowNodeIO.evaluate_graph`, `executor/` the compiled graph, executor modes, node traits, output cache and widget, `executor/conformance/` the node conformance harness, `editor/` a headless editor smoke harness that runs every golden graph through the dock and compares it with the runtime (plus the type plumbing, Data Inspector model, debug-draw line builder and mode-dependent ports), `spatial/` shapes and the shape-aware nodes, `terrain/` the terrain adapters (Terrain3D and HTerrain against fakes of their APIs), `world/` hierarchical and runtime generation (levels, cells, partition invariance, the scheduler with an injected clock and fake sources), `spawn/` the spawners, `attributes/` the attribute types and selector aliases, `runtime/` the component API and the seed-zero back-compat check, `stabilization/` regression tests for the stabilization fixes, and `golden/` whole-graph regression. From `demo/`:
+The GdUnit4 suites live in `demo/tests`: `nodes/` per-node semantics, `evaluator/` graph-level behaviour of `LoomNodeIO.evaluate_graph`, `executor/` the compiled graph, executor modes, node traits, output cache and widget, `executor/conformance/` the node conformance harness, `editor/` a headless editor smoke harness that runs every golden graph through the dock and compares it with the runtime (plus the type plumbing, Data Inspector model, debug-draw line builder and mode-dependent ports), `spatial/` shapes and the shape-aware nodes, `terrain/` the terrain adapters (Terrain3D and HTerrain against fakes of their APIs), `world/` hierarchical and runtime generation (levels, cells, partition invariance, the scheduler with an injected clock and fake sources), `spawn/` the spawners, `attributes/` the attribute types and selector aliases, `runtime/` the component API and the seed-zero back-compat check, `stabilization/` regression tests for the stabilization fixes, and `golden/` whole-graph regression. From `demo/`:
 
 ```bash
 godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -a res://tests

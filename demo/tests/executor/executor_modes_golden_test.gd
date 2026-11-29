@@ -1,11 +1,11 @@
 # executor_modes_golden_test.gd
 # The golden set (tests/golden/baseline.json) evaluated with the optional
-# executor modes: threaded (FlowGraphNode3D.threaded) and the output cache
-# (FlowGraphNode3D.output_cache). Every per-node stream hash, output, spawn
+# executor modes: threaded (LoomGraphNode3D.threaded) and the output cache
+# (LoomGraphNode3D.output_cache). Every per-node stream hash, output, spawn
 # count and node error must equal the sequential, uncached baseline.
 class_name ExecutorModesGoldenTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const BASELINE_PATH := "res://tests/golden/baseline.json"
 
 
@@ -39,17 +39,17 @@ func _evaluate_all(options: Dictionary) -> Dictionary:
 			entries.merge(_evaluate_scene(path, logger, options), true)
 		else:
 			var res = ResourceLoader.load(path)
-			if res is FlowGraphResource:
+			if res is LoomGraphResource:
 				entries[path] = _evaluate_resource(res, logger, options)
 	OS.remove_logger(logger)
 	_clear_gdunit_script_errors()
 	return GoldenGraphsTest._normalize(entries)
 
-func _evaluate_resource(graph: FlowGraphResource, logger, options: Dictionary) -> Dictionary:
+func _evaluate_resource(graph: LoomGraphResource, logger, options: Dictionary) -> Dictionary:
 	var reason := GoldenGraphsTest.skip_reason(graph)
 	if not reason.is_empty():
 		return { "status": "skipped", "reason": reason }
-	var owner := FlowGraphNode3D.new()
+	var owner := LoomGraphNode3D.new()
 	owner.name = "GoldenOwner"
 	add_child(owner)
 	var entry := _evaluate(graph, owner, {}, owner, logger, options)
@@ -64,10 +64,10 @@ func _evaluate_scene(path: String, logger, options: Dictionary) -> Dictionary:
 		return entries
 	var root : Node = packed.instantiate()
 	var flow_nodes := []
-	if root is FlowGraphNode3D:
+	if root is LoomGraphNode3D:
 		flow_nodes.append(root)
 	for n in root.find_children("*", "", true, false):
-		if n is FlowGraphNode3D:
+		if n is LoomGraphNode3D:
 			flow_nodes.append(n)
 	if flow_nodes.is_empty():
 		root.free()
@@ -79,7 +79,7 @@ func _evaluate_scene(path: String, logger, options: Dictionary) -> Dictionary:
 	add_child(root)
 	for fn in flow_nodes:
 		var key := "%s::%s" % [path, str(root.get_path_to(fn))]
-		var graph : FlowGraphResource = graphs[fn]
+		var graph : LoomGraphResource = graphs[fn]
 		fn.graph = graph
 		if graph == null:
 			continue
@@ -92,8 +92,8 @@ func _evaluate_scene(path: String, logger, options: Dictionary) -> Dictionary:
 	root.free()
 	return entries
 
-func _evaluate(graph: FlowGraphResource, owner: FlowGraphNode3D, inputs: Dictionary, count_root: Node, logger, options: Dictionary) -> Dictionary:
-	var ctx := FlowData.EvaluationContext.new()
+func _evaluate(graph: LoomGraphResource, owner: LoomGraphNode3D, inputs: Dictionary, count_root: Node, logger, options: Dictionary) -> Dictionary:
+	var ctx := LoomData.EvaluationContext.new()
 	ctx.owner = owner
 	ctx.eval_id = 0
 	ctx.gedit_nodes_by_name = {}
@@ -102,12 +102,12 @@ func _evaluate(graph: FlowGraphResource, owner: FlowGraphNode3D, inputs: Diction
 		ctx.set_meta(option, options[option])
 	var outputs := {}
 	logger.begin()
-	var nodes := FlowNodeIO.evaluate_graph_snapshot(graph, inputs, ctx, {}, 0, outputs)
+	var nodes := LoomNodeIO.evaluate_graph_snapshot(graph, inputs, ctx, {}, 0, outputs)
 	var logs : Dictionary = logger.end()
 	var out_summary := {}
 	for key in outputs:
-		if outputs[key] is FlowData.Data:
-			out_summary[str(key)] = FlowNodeIO.snapshot_summarize_data(outputs[key])
+		if outputs[key] is LoomData.Data:
+			out_summary[str(key)] = LoomNodeIO.snapshot_summarize_data(outputs[key])
 	return {
 		"status": "ok",
 		"outputs": out_summary,
@@ -164,32 +164,32 @@ func _raw_provider(key: String, addresses: Array) -> Dictionary:
 # --- tests -------------------------------------------------------------------------
 
 func test_threaded_mode_matches_golden_baseline(timeout := 1800000) -> void:
-	var entries := _evaluate_all({ FlowExecutor.THREADED_META: true })
+	var entries := _evaluate_all({ LoomExecutor.THREADED_META: true })
 	var failures := _diff_against_baseline(entries, "threaded")
 	assert_array(failures).override_failure_message("threaded vs golden:\n  " + "\n  ".join(PackedStringArray(failures))).is_empty()
 
 
 func test_output_cache_matches_golden_baseline_cold_and_warm(timeout := 1800000) -> void:
-	FlowOutputCache.clear()
-	var cold := _evaluate_all({ FlowExecutor.OUTPUT_CACHE_META: true })
+	LoomOutputCache.clear()
+	var cold := _evaluate_all({ LoomExecutor.OUTPUT_CACHE_META: true })
 	var cold_failures := _diff_against_baseline(cold, "cache (cold)")
 	assert_array(cold_failures).override_failure_message("cache (cold) vs golden:\n  " + "\n  ".join(PackedStringArray(cold_failures))).is_empty()
-	var misses_after_cold := FlowOutputCache.misses
+	var misses_after_cold := LoomOutputCache.misses
 	assert_int(misses_after_cold).is_greater(0)
-	var warm := _evaluate_all({ FlowExecutor.OUTPUT_CACHE_META: true })
+	var warm := _evaluate_all({ LoomExecutor.OUTPUT_CACHE_META: true })
 	var warm_failures := _diff_against_baseline(warm, "cache (warm)")
 	assert_array(warm_failures).override_failure_message("cache (warm) vs golden:\n  " + "\n  ".join(PackedStringArray(warm_failures))).is_empty()
 	# The second pass over unchanged graphs hits the cache.
-	assert_int(FlowOutputCache.hits).is_greater(0)
-	FlowOutputCache.clear()
+	assert_int(LoomOutputCache.hits).is_greater(0)
+	LoomOutputCache.clear()
 
 
 func test_threaded_with_output_cache_matches_golden_baseline(timeout := 1800000) -> void:
-	FlowOutputCache.clear()
-	var options := { FlowExecutor.THREADED_META: true, FlowExecutor.OUTPUT_CACHE_META: true }
+	LoomOutputCache.clear()
+	var options := { LoomExecutor.THREADED_META: true, LoomExecutor.OUTPUT_CACHE_META: true }
 	var first := _evaluate_all(options)
 	var second := _evaluate_all(options)
 	var failures := _diff_against_baseline(first, "threaded + cache (first)")
 	failures.append_array(_diff_against_baseline(second, "threaded + cache (second)"))
 	assert_array(failures).override_failure_message("threaded + cache vs golden:\n  " + "\n  ".join(PackedStringArray(failures))).is_empty()
-	FlowOutputCache.clear()
+	LoomOutputCache.clear()

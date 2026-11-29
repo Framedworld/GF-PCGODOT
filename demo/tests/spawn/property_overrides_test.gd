@@ -5,7 +5,7 @@
 # %unique names) with type coercion, applied after instancing.
 class_name PropertyOverridesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const SpawnScenesNode = preload("res://addons/pcgodot/nodes/spawn_scenes.gd")
 const SpawnScenesSettings = preload("res://addons/pcgodot/nodes/spawn_scenes_settings.gd")
@@ -14,10 +14,10 @@ const SpawnNodesSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_setti
 const ApplyOnActorNode = preload("res://addons/pcgodot/nodes/apply_on_actor.gd")
 const ApplyOnActorSettings = preload("res://addons/pcgodot/nodes/apply_on_actor_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "SpawnOwner"
 	add_child(_owner)
 
@@ -47,7 +47,7 @@ func _unit_scene() -> PackedScene:
 	root.free()
 	return packed
 
-func _scenes_node(overrides : Dictionary) -> FlowNodeBase:
+func _scenes_node(overrides : Dictionary) -> LoomNodeBase:
 	var s = SpawnScenesSettings.new()
 	s.scene = _unit_scene()
 	s.property_overrides = overrides
@@ -56,13 +56,13 @@ func _scenes_node(overrides : Dictionary) -> FlowNodeBase:
 	node.settings = s
 	return auto_free(node)
 
-func _input3() -> FlowData.Data:
+func _input3() -> LoomData.Data:
 	var d := S.points(3)
-	d.registerStream("energy", PackedInt32Array([1, 2, 3]), FlowData.DataType.Int)
-	d.registerStream("tint", PackedVector3Array([Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)]), FlowData.DataType.Vector)
-	d.registerStream("height", PackedFloat32Array([0.5, 1.5, 2.5]), FlowData.DataType.Float)
-	d.registerStream("hp", PackedFloat32Array([7.9, 8.2, 9.0]), FlowData.DataType.Float)
-	d.registerStream("on", PackedByteArray([1, 0, 1]), FlowData.DataType.Bool)
+	d.registerStream("energy", PackedInt32Array([1, 2, 3]), LoomData.DataType.Int)
+	d.registerStream("tint", PackedVector3Array([Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)]), LoomData.DataType.Vector)
+	d.registerStream("height", PackedFloat32Array([0.5, 1.5, 2.5]), LoomData.DataType.Float)
+	d.registerStream("hp", PackedFloat32Array([7.9, 8.2, 9.0]), LoomData.DataType.Float)
+	d.registerStream("on", PackedByteArray([1, 0, 1]), LoomData.DataType.Bool)
 	return d
 
 func test_scene_overrides_child_nested_unique_and_root_paths() -> void:
@@ -107,7 +107,7 @@ func test_missing_attribute_is_reported_and_others_still_apply() -> void:
 func test_attribute_size_mismatch_is_an_error_and_spawns_nothing() -> void:
 	var node = _scenes_node({ "short": "Light:light_energy" })
 	var d := _input3()
-	d.registerStream("short", PackedFloat32Array([1, 2]), FlowData.DataType.Float)
+	d.registerStream("short", PackedFloat32Array([1, 2]), LoomData.DataType.Float)
 	S.run(node, d, _owner)
 	assert_str(node.err).contains("must have 3 values")
 	assert_int(S.spawned(_owner).size()).is_equal(0)
@@ -115,7 +115,7 @@ func test_attribute_size_mismatch_is_an_error_and_spawns_nothing() -> void:
 func test_broadcast_and_data_attribute_overrides() -> void:
 	var node = _scenes_node({ "one": "Light:light_energy", "shared": "Light:light_indirect_energy" })
 	var d := _input3()
-	d.registerStream("one", PackedFloat32Array([4.0]), FlowData.DataType.Float)
+	d.registerStream("one", PackedFloat32Array([4.0]), LoomData.DataType.Float)
 	d.set_data_attr("shared", 0.25)
 	S.run(node, d, _owner)
 	assert_str(node.err).is_empty()
@@ -154,7 +154,7 @@ func test_apply_on_actor_overrides_resolve_from_the_actor() -> void:
 	node.settings = s
 	auto_free(node)
 	var d := _input3()
-	d.registerStream("node", Array(targets, TYPE_OBJECT, "Node", null), FlowData.DataType.NodePath)
+	d.registerStream("node", Array(targets, TYPE_OBJECT, "Node", null), LoomData.DataType.NodePath)
 	S.run(node, d, _owner)
 	assert_str(node.err).is_empty()
 	for i in range(3):
@@ -164,20 +164,20 @@ func test_apply_on_actor_overrides_resolve_from_the_actor() -> void:
 func test_resolve_property_target_forms() -> void:
 	var root = _unit_scene().instantiate()
 	add_child(root)
-	var t := FlowSpawnUtil.resolve_property_target(root, "hp")
+	var t := LoomSpawnUtil.resolve_property_target(root, "hp")
 	assert_object(t[0]).is_same(root)
 	assert_str(str(t[1])).is_equal("hp")
-	t = FlowSpawnUtil.resolve_property_target(root, "position:x")
+	t = LoomSpawnUtil.resolve_property_target(root, "position:x")
 	assert_object(t[0]).is_same(root)
-	t = FlowSpawnUtil.resolve_property_target(root, ":position:x")
+	t = LoomSpawnUtil.resolve_property_target(root, ":position:x")
 	assert_object(t[0]).is_same(root)
-	t = FlowSpawnUtil.resolve_property_target(root, "Light:light_energy")
+	t = LoomSpawnUtil.resolve_property_target(root, "Light:light_energy")
 	assert_object(t[0]).is_same(root.get_node("Light"))
-	t = FlowSpawnUtil.resolve_property_target(root, "%Mesh:material_override:albedo_color")
+	t = LoomSpawnUtil.resolve_property_target(root, "%Mesh:material_override:albedo_color")
 	assert_object(t[0]).is_same(root.get_node("Mesh"))
 	assert_str(str(t[1])).is_equal("material_override:albedo_color")
-	assert_array(FlowSpawnUtil.resolve_property_target(root, "Light:nope")).is_empty()
-	assert_array(FlowSpawnUtil.resolve_property_target(root, "Missing:visible")).is_empty()
+	assert_array(LoomSpawnUtil.resolve_property_target(root, "Light:nope")).is_empty()
+	assert_array(LoomSpawnUtil.resolve_property_target(root, "Missing:visible")).is_empty()
 	root.queue_free()
 
 func test_coerce_value_rules() -> void:
@@ -196,10 +196,10 @@ func test_coerce_value_rules() -> void:
 		[Vector3(1.4, 2.6, -1.5), TYPE_VECTOR3I, Vector3i(1, 3, -2)],
 	]
 	for c in cases:
-		var r := FlowSpawnUtil.coerce_value(c[0], c[1])
+		var r := LoomSpawnUtil.coerce_value(c[0], c[1])
 		assert_bool(r.ok).is_true()
 		assert_that(r.value).is_equal(c[2])
-	var euler := FlowSpawnUtil.coerce_value(Vector3(0, 90, 0), TYPE_BASIS)
+	var euler := LoomSpawnUtil.coerce_value(Vector3(0, 90, 0), TYPE_BASIS)
 	assert_vector(euler.value * Vector3(1, 0, 0)).is_equal_approx(Vector3(0, 0, -1), Vector3(1e-5, 1e-5, 1e-5))
-	assert_bool(FlowSpawnUtil.coerce_value("text", TYPE_VECTOR3).ok).is_false()
-	assert_bool(FlowSpawnUtil.coerce_value(Vector3.ONE, TYPE_INT).ok).is_false()
+	assert_bool(LoomSpawnUtil.coerce_value("text", TYPE_VECTOR3).ok).is_false()
+	assert_bool(LoomSpawnUtil.coerce_value(Vector3.ONE, TYPE_INT).ok).is_false()

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
 
 func _init() -> void:
@@ -8,14 +8,14 @@ func _init() -> void:
 	passed = _test_filter_preserves_broadcast_streams() and passed
 	passed = _test_filter_drops_single_row_streams_when_not_selected() and passed
 	if not passed:
-		push_error("FlowDataFilterBroadcastTest failed.")
+		push_error("LoomDataFilterBroadcastTest failed.")
 		quit(1)
 		return
 	quit(0)
 
 
 func _test_filter_preserves_broadcast_streams() -> bool:
-	var data := FlowDataScript.Data.new()
+	var data := LoomDataScript.Data.new()
 	data.registerStream(
 		"position",
 		PackedVector3Array([
@@ -24,18 +24,18 @@ func _test_filter_preserves_broadcast_streams() -> bool:
 			Vector3(2.0, 0.0, 0.0),
 			Vector3(3.0, 0.0, 0.0),
 		]),
-		FlowDataScript.DataType.Vector
+		LoomDataScript.DataType.Vector
 	)
 	data.registerStream(
 		"shared_radius",
 		PackedFloat32Array([42.0]),
-		FlowDataScript.DataType.Float
+		LoomDataScript.DataType.Float
 	)
 	var payload := Resource.new()
 	var shared_payload: Array[Resource] = [payload]
-	data.registerStream("shared_payload", shared_payload, FlowDataScript.DataType.Resource)
+	data.registerStream("shared_payload", shared_payload, LoomDataScript.DataType.Resource)
 
-	var filtered: FlowData.Data = data.filter(PackedInt32Array([3, 1]))
+	var filtered: LoomData.Data = data.filter(PackedInt32Array([3, 1]))
 	var position_stream = filtered.findStream("position")
 	var radius_stream = filtered.findStream("shared_radius")
 	var payload_stream = filtered.findStream("shared_payload")
@@ -55,14 +55,14 @@ func _test_filter_preserves_broadcast_streams() -> bool:
 
 
 func _test_filter_drops_single_row_streams_when_not_selected() -> bool:
-	var data := FlowDataScript.Data.new()
+	var data := LoomDataScript.Data.new()
 	data.registerStream(
 		"position",
 		PackedVector3Array([Vector3(1.0, 0.0, 0.0)]),
-		FlowDataScript.DataType.Vector
+		LoomDataScript.DataType.Vector
 	)
 
-	var filtered: FlowData.Data = data.filter(PackedInt32Array())
+	var filtered: LoomData.Data = data.filter(PackedInt32Array())
 	var position_stream = filtered.findStream("position")
 
 	return (

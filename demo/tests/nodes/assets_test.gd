@@ -1,7 +1,7 @@
 # assets_test.gd
 class_name AssetsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const AssetsNode = preload("res://addons/pcgodot/nodes/assets.gd")
 const AssetsSettings = preload("res://addons/pcgodot/nodes/assets_settings.gd")
 
@@ -9,12 +9,12 @@ const AssetsSettings = preload("res://addons/pcgodot/nodes/assets_settings.gd")
 # Fixture helpers
 # ---------------------------------------------------------------------------
 
-# Build a FlowUserResourceData subclass at runtime with a single float export.
+# Build a LoomUserResourceData subclass at runtime with a single float export.
 # Returns the Script object; call .new() on it to get an instance.
 func _make_float_asset_script() -> GDScript:
 	var s = GDScript.new()
 	s.source_code = """
-extends FlowUserResourceData
+extends LoomUserResourceData
 @export var weight: float = 0.0
 """
 	s.reload()
@@ -24,7 +24,7 @@ extends FlowUserResourceData
 func _make_multi_asset_script() -> GDScript:
 	var s = GDScript.new()
 	s.source_code = """
-extends FlowUserResourceData
+extends LoomUserResourceData
 @export var count: int = 0
 @export var enabled: bool = false
 @export var label: String = ""
@@ -37,7 +37,7 @@ extends FlowUserResourceData
 func _make_color_asset_script() -> GDScript:
 	var s = GDScript.new()
 	s.source_code = """
-extends FlowUserResourceData
+extends LoomUserResourceData
 @export var tint: Color = Color.WHITE
 """
 	s.reload()
@@ -48,15 +48,15 @@ func _run(settings) -> AssetsNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null

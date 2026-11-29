@@ -1,13 +1,13 @@
 # split_splines_test.gd
 class_name SplitSplinesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SplitSplinesNode = preload("res://addons/pcgodot/nodes/split_splines.gd")
 const SplitSplinesSettings = preload("res://addons/pcgodot/nodes/split_splines_settings.gd")
 
-func _make_spline_data(paths: Array, stream_name: String = "node") -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(stream_name, paths, FlowDataScript.DataType.NodePath)
+func _make_spline_data(paths: Array, stream_name: String = "node") -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(stream_name, paths, LoomDataScript.DataType.NodePath)
 	return d
 
 func _run(inputs: Array, settings: SplitSplinesSettings) -> SplitSplinesNode:
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings: SplitSplinesSettings) -> SplitSplinesNode:
 	node.name = "test_split_splines"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -58,8 +58,8 @@ func test_does_not_mutate_source_curve_bake_interval() -> void:
 
 func test_wrong_stream_name_returns_error() -> void:
 	var path = _make_line_path(Vector3.ZERO, Vector3(10, 0, 0))
-	var d := FlowDataScript.Data.new()
-	d.registerStream("wrong_name", [path], FlowDataScript.DataType.NodePath)
+	var d := LoomDataScript.Data.new()
+	d.registerStream("wrong_name", [path], LoomDataScript.DataType.NodePath)
 	var s = SplitSplinesSettings.new()
 	s.spline_stream_attribute = "node"
 	var node = _run([d], s)
@@ -76,11 +76,11 @@ func test_basic_line_produces_segments() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_bool(positions.size() > 0).is_true()
-	var rotations = out.getVector3Container(FlowDataScript.AttrRotation)
+	var rotations = out.getVector3Container(LoomDataScript.AttrRotation)
 	assert_int(rotations.size()).is_equal(positions.size())
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_int(sizes.size()).is_equal(positions.size())
 	path.free()
 
@@ -96,7 +96,7 @@ func test_segment_centers_are_midpoints() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_bool(positions.size() > 0).is_true()
 	var start_stream = out.findStream("segment_start")
 	assert_object(start_stream).is_not_null()
@@ -182,7 +182,7 @@ func test_empty_spline_list_produces_no_output_segments() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(0)
 
 func test_segment_size_xy_applied_to_bounds() -> void:
@@ -198,14 +198,14 @@ func test_segment_size_xy_applied_to_bounds() -> void:
 	assert_object(out).is_not_null()
 	# UE parity: scale stays unit; the cross-section (x/y) and segment length (z)
 	# extent is recorded in bounds so spawned meshes aren't stretched.
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_bool(sizes.size() > 0).is_true()
 	for sz in sizes:
 		assert_float(sz.x).is_equal_approx(1.0, 0.001)
 		assert_float(sz.y).is_equal_approx(1.0, 0.001)
 		assert_float(sz.z).is_equal_approx(1.0, 0.001)
-	var bmin = out.getVector3Container(FlowDataScript.AttrBoundsMin)
-	var bmax = out.getVector3Container(FlowDataScript.AttrBoundsMax)
+	var bmin = out.getVector3Container(LoomDataScript.AttrBoundsMin)
+	var bmax = out.getVector3Container(LoomDataScript.AttrBoundsMax)
 	assert_int(bmin.size()).is_equal(sizes.size())
 	for i in range(bmin.size()):
 		var ext = bmax[i] - bmin[i]

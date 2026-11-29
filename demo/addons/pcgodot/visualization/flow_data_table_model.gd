@@ -1,11 +1,11 @@
 @tool
-class_name FlowDataTableModel
+class_name LoomDataTableModel
 extends RefCounted
 
-## Table model of one FlowData.Data for the data inspector (data_inspector.gd):
+## Table model of one LoomData.Data for the data inspector (data_inspector.gd):
 ## columns, cell text, sort keys and the text filter, as pure functions, so
 ## every DataType can be checked without drawing. The inspector only maps
-## TableView callbacks onto it.
+## LoomTableView callbacks onto it.
 ##
 ## Columns per stream type:
 ##   Bool                       one column, True / False
@@ -25,7 +25,7 @@ extends RefCounted
 ## A stream holding one value for many rows (broadcast) shows that value on
 ## every row.
 ##
-## Shape-only Data (a FlowSpatial on Data.shape and no points) shows a summary
+## Shape-only Data (a LoomSpatial on Data.shape and no points) shows a summary
 ## table instead: one row for the shape and, for composites, one row per
 ## operand (depth-first, indented, at most MAX_SHAPE_ROWS), with the columns
 ## Shape, Kind, Points, Bounds Min, Bounds Max, Size and Detail.
@@ -36,17 +36,17 @@ const SHAPE_COLUMNS := [ "Shape", "Kind", "Points", "Bounds Min", "Bounds Max", 
 
 ## Component suffixes per multi-column type.
 const COMPONENTS := {
-	FlowData.DataType.Vector: [ "X", "Y", "Z" ],
-	FlowData.DataType.Vector2: [ "X", "Y" ],
-	FlowData.DataType.Vector4: [ "X", "Y", "Z", "W" ],
-	FlowData.DataType.Quaternion: [ "X", "Y", "Z", "W" ],
-	FlowData.DataType.Color: [ "R", "G", "B", "A" ],
-	FlowData.DataType.Transform: [ "Pos.X", "Pos.Y", "Pos.Z", "Rot.X", "Rot.Y", "Rot.Z", "Scale.X", "Scale.Y", "Scale.Z" ],
+	LoomData.DataType.Vector: [ "X", "Y", "Z" ],
+	LoomData.DataType.Vector2: [ "X", "Y" ],
+	LoomData.DataType.Vector4: [ "X", "Y", "Z", "W" ],
+	LoomData.DataType.Quaternion: [ "X", "Y", "Z", "W" ],
+	LoomData.DataType.Color: [ "R", "G", "B", "A" ],
+	LoomData.DataType.Transform: [ "Pos.X", "Pos.Y", "Pos.Z", "Rot.X", "Rot.Y", "Rot.Z", "Scale.X", "Scale.Y", "Scale.Z" ],
 }
 
 const LEFT_ALIGNED_TYPES := [
-	FlowData.DataType.String, FlowData.DataType.Resource,
-	FlowData.DataType.NodeMesh, FlowData.DataType.NodePath,
+	LoomData.DataType.String, LoomData.DataType.Resource,
+	LoomData.DataType.NodeMesh, LoomData.DataType.NodePath,
 ]
 
 class Column:
@@ -54,14 +54,14 @@ class Column:
 	var title : String = ""
 	## Stream name ("" for shape summary columns).
 	var stream_name : String = ""
-	var data_type : int = FlowData.DataType.Invalid
+	var data_type : int = LoomData.DataType.Invalid
 	## Component index for multi-column types, -1 for a whole value.
 	var component : int = -1
 	var alignment : int = HORIZONTAL_ALIGNMENT_RIGHT
 	## The stream's container (null for shape summary columns).
 	var container = null
 
-var data : FlowData.Data
+var data : LoomData.Data
 var columns : Array[Column] = []
 var row_count : int = 0
 ## True when the table is the shape summary of a shape-only Data.
@@ -69,10 +69,10 @@ var is_shape_summary : bool = false
 ## Shape summary rows: Array of { depth, role, shape, cells : PackedStringArray }.
 var shape_rows : Array = []
 
-func _init( source : FlowData.Data = null ) -> void:
+func _init( source : LoomData.Data = null ) -> void:
 	set_data( source )
 
-func set_data( source : FlowData.Data ) -> void:
+func set_data( source : LoomData.Data ) -> void:
 	data = source
 	columns.clear()
 	shape_rows.clear()
@@ -178,19 +178,19 @@ static func format_value( value, data_type : int, component : int = -1 ) -> Stri
 		var n = component_number( value, data_type, component )
 		return fmt_real( n ) if n != null else ""
 	match data_type:
-		FlowData.DataType.Bool:
-			return FlowI18n.t( "True" ) if value else FlowI18n.t( "False" )
-		FlowData.DataType.Int, FlowData.DataType.Int64:
+		LoomData.DataType.Bool:
+			return LoomI18n.t( "True" ) if value else LoomI18n.t( "False" )
+		LoomData.DataType.Int, LoomData.DataType.Int64:
 			return "%d" % int( value ) if _is_number( value ) else str( value )
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			return fmt_real( float( value ) ) if _is_number( value ) else str( value )
-		FlowData.DataType.Double:
+		LoomData.DataType.Double:
 			return fmt_real( float( value ), 6 ) if _is_number( value ) else str( value )
-		FlowData.DataType.String:
+		LoomData.DataType.String:
 			return str( value )
-		FlowData.DataType.Resource:
+		LoomData.DataType.Resource:
 			return _resource_text( value )
-		FlowData.DataType.NodePath, FlowData.DataType.NodeMesh:
+		LoomData.DataType.NodePath, LoomData.DataType.NodeMesh:
 			return _node_text( value )
 	if value is Object:
 		return _resource_text( value ) if value is Resource else _node_text( value )
@@ -219,25 +219,25 @@ static func _node_text( value ) -> String:
 ## that component.
 static func component_number( value, data_type : int, component : int ):
 	match data_type:
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			if value is Vector3 and component < 3:
 				return value[component]
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			if ( value is Vector2 or value is Vector2i ) and component < 2:
 				return float( value[component] )
-		FlowData.DataType.Vector4, FlowData.DataType.Quaternion:
+		LoomData.DataType.Vector4, LoomData.DataType.Quaternion:
 			if ( value is Vector4 or value is Quaternion ) and component < 4:
 				return value[component]
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			if value is Color and component < 4:
 				return value[component]
-		FlowData.DataType.Transform:
+		LoomData.DataType.Transform:
 			if value is Transform3D and component < 9:
 				var t : Transform3D = value
 				if component < 3:
 					return t.origin[component]
 				if component < 6:
-					return FlowData.basisToEuler( t.basis.orthonormalized() )[component - 3]
+					return LoomData.basisToEuler( t.basis.orthonormalized() )[component - 3]
 				return t.basis.get_scale()[component - 6]
 	return null
 
@@ -259,11 +259,11 @@ func sort_value( col : int, row : int ):
 	if c.component >= 0:
 		return component_number( value, c.data_type, c.component )
 	match c.data_type:
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return 1 if value else 0
-		FlowData.DataType.Int, FlowData.DataType.Int64:
+		LoomData.DataType.Int, LoomData.DataType.Int64:
 			return int( value ) if _is_number( value ) else str( value )
-		FlowData.DataType.Float, FlowData.DataType.Double:
+		LoomData.DataType.Float, LoomData.DataType.Double:
 			return float( value ) if _is_number( value ) else str( value )
 	# Text columns: an empty cell (no resource, a freed node, "") sorts last.
 	var text := format_value( value, c.data_type, c.component )
@@ -324,13 +324,13 @@ static func sort_less( va, vb, asc : bool, row_a : int, row_b : int ) -> bool:
 func _build_shape_summary() -> void:
 	is_shape_summary = true
 	for i in range( SHAPE_COLUMNS.size() ):
-		var c := _make_column( SHAPE_COLUMNS[i], "", FlowData.DataType.String, -1, null )
+		var c := _make_column( SHAPE_COLUMNS[i], "", LoomData.DataType.String, -1, null )
 		c.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		columns.append( c )
 	_add_shape_rows( data.shape, 0, "" )
 	row_count = shape_rows.size()
 
-func _add_shape_rows( shape : FlowSpatial, depth : int, role : String ) -> void:
+func _add_shape_rows( shape : LoomSpatial, depth : int, role : String ) -> void:
 	if shape == null or shape_rows.size() >= MAX_SHAPE_ROWS:
 		return
 	var b := shape.get_bounds()
@@ -344,7 +344,7 @@ func _add_shape_rows( shape : FlowSpatial, depth : int, role : String ) -> void:
 	cells.append( _vec_text( b.size ) )
 	cells.append( shape_detail( shape ) )
 	shape_rows.append( { "depth": depth, "role": role, "shape": shape, "cells": cells } )
-	if shape is FlowCompositeShape:
+	if shape is LoomCompositeShape:
 		_add_shape_rows( shape.a, depth + 1, "A" )
 		_add_shape_rows( shape.b, depth + 1, "B" )
 
@@ -352,18 +352,18 @@ func _add_shape_rows( shape : FlowSpatial, depth : int, role : String ) -> void:
 func row_world_position( row : int ):
 	if not is_shape_summary or row < 0 or row >= shape_rows.size():
 		return null
-	var shape : FlowSpatial = shape_rows[row].shape
+	var shape : LoomSpatial = shape_rows[row].shape
 	return shape.get_bounds().get_center()
 
 static func _vec_text( v : Vector3 ) -> String:
 	return "(%s, %s, %s)" % [ fmt_real( v.x ), fmt_real( v.y ), fmt_real( v.z ) ]
 
 static func kind_name( kind : int ) -> String:
-	var keys := FlowData.Kind.keys()
+	var keys := LoomData.Kind.keys()
 	return keys[kind] if kind >= 0 and kind < keys.size() else str( kind )
 
-## The shape's script class (FlowSplineShape, ...), or its type name.
-static func shape_class_name( shape : FlowSpatial ) -> String:
+## The shape's script class (LoomSplineShape, ...), or its type name.
+static func shape_class_name( shape : LoomSpatial ) -> String:
 	var script = shape.get_script()
 	if script is Script:
 		var global_name := String( script.get_global_name() )
@@ -372,26 +372,26 @@ static func shape_class_name( shape : FlowSpatial ) -> String:
 	return shape.get_type_name()
 
 ## One line of shape-specific facts.
-static func shape_detail( shape : FlowSpatial ) -> String:
-	if shape is FlowCompositeShape:
+static func shape_detail( shape : LoomSpatial ) -> String:
+	if shape is LoomCompositeShape:
 		var fn_names := [ "Binary", "Minimum", "Multiply", "Subtract" ]
 		var fn_name : String = fn_names[shape.density_function] if shape.density_function >= 0 and shape.density_function < fn_names.size() else str( shape.density_function )
-		return "%s, density %s" % [ FlowSpatial.Op.keys()[shape.op], fn_name ]
-	if shape is FlowSplineShape:
+		return "%s, density %s" % [ LoomSpatial.Op.keys()[shape.op], fn_name ]
+	if shape is LoomSplineShape:
 		return "%d points, length %s%s, tube %s" % [ shape.curve.point_count, fmt_real( shape.get_length() ), ", closed" if shape.closed else "", fmt_real( shape.half_width ) ]
-	if shape is FlowPolygonSurface:
+	if shape is LoomPolygonSurface:
 		return "%d vertices, area %s" % [ shape.polygon.size(), fmt_real( shape.get_area() ) ]
-	if shape is FlowHeightfieldSurface:
+	if shape is LoomHeightfieldSurface:
 		return "%dx%d samples, cell %s" % [ shape.width, shape.depth, fmt_real( shape.cell_size ) ]
-	if shape is FlowMeshSurface:
+	if shape is LoomMeshSurface:
 		return "%d triangles" % shape.get_triangle_count()
-	if shape is FlowMeshVolume:
+	if shape is LoomMeshVolume:
 		return "%d triangles" % ( shape.grid.tri_count if shape.grid != null else 0 )
-	if shape is FlowBoxVolume:
+	if shape is LoomBoxVolume:
 		return "half extents %s, steepness %s" % [ _vec_text( shape.half_extents ), fmt_real( shape.steepness ) ]
-	if shape is FlowSphereVolume:
+	if shape is LoomSphereVolume:
 		return "radius %s, steepness %s" % [ fmt_real( shape.radius ), fmt_real( shape.steepness ) ]
-	if shape is FlowPointsVolume:
+	if shape is LoomPointsVolume:
 		return "%d boxes" % shape.get_point_count()
 	return ""
 
@@ -399,7 +399,7 @@ static func shape_detail( shape : FlowSpatial ) -> String:
 func summary_text() -> String:
 	if data == null:
 		return ""
-	var text := FlowI18n.t( "%d rows · %d streams · %d cols" ) % [ row_count if not is_shape_summary else data.size(), data.numFields(), columns.size() if not is_shape_summary else 0 ]
+	var text := LoomI18n.t( "%d rows · %d streams · %d cols" ) % [ row_count if not is_shape_summary else data.size(), data.numFields(), columns.size() if not is_shape_summary else 0 ]
 	if data.shape != null:
-		text += " · %s %s (%s)" % [ FlowI18n.t( "shape" ), shape_class_name( data.shape ), kind_name( data.shape.get_kind() ) ]
+		text += " · %s %s (%s)" % [ LoomI18n.t( "shape" ), shape_class_name( data.shape ), kind_name( data.shape.get_kind() ) ]
 	return text

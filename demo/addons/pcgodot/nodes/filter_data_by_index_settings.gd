@@ -1,6 +1,6 @@
 @tool
 class_name FilterDataByIndexNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 enum eMode {
 	## Select whole data entries (the bulks on the input pin) by their index,

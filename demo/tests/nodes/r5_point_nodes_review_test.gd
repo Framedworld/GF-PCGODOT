@@ -4,7 +4,7 @@
 # quality levels, numeric cast limits and merge promotion order.
 class_name R5PointNodesReviewTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const AH = preload("res://tests/attributes/support/node_harness.gd")
 const FilterByIndex = preload("res://addons/pcgodot/nodes/filter_data_by_index.gd")
@@ -21,7 +21,7 @@ const MergeAttrsSettings = preload("res://addons/pcgodot/nodes/merge_attributes_
 const BitwiseNode = preload("res://addons/pcgodot/nodes/bitwise_op.gd")
 const BitwiseSettings = preload("res://addons/pcgodot/nodes/bitwise_op_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
 # --- filter_data_by_index ------------------------------------------------------------
 
@@ -49,7 +49,7 @@ func test_index_syntax_edges() -> void:
 
 # --- weighted_point_sampler -------------------------------------------------------------
 
-func _cloud(n: int) -> FlowData.Data:
+func _cloud(n: int) -> LoomData.Data:
 	var positions := []
 	var weights := PackedFloat32Array()
 	for i in range(n):
@@ -140,11 +140,11 @@ func test_unknown_quality_name_falls_back_to_the_project_setting() -> void:
 # --- create_points -----------------------------------------------------------------------
 
 func test_create_points_local_without_owner_is_world_space() -> void:
-	var e := FlowPointEntry.new()
+	var e := LoomPointEntry.new()
 	e.position = Vector3(1, 2, 3)
 	e.rotation = Vector3(0, 45, 0)
 	var s = CreatePointsNodeSettings.new()
-	var entries : Array[FlowPointEntry] = [e]
+	var entries : Array[LoomPointEntry] = [e]
 	s.points = entries
 	s.coordinate_space = CreatePointsNodeSettings.eCoordinateSpace.Local
 	var r = H.exec(CreatePoints, s, [])

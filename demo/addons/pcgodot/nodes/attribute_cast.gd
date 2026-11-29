@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const AttributeCastSettings = preload("res://addons/pcgodot/nodes/attribute_cast_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -22,12 +22,12 @@ func _init():
 func getTitle() -> String:
 	return "Cast to %s" % Ops.type_label( settings.output_type )
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 	var n : int = in_data.size()
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	if n == 0:
 		set_output( 0, out_data )
 		return
@@ -38,7 +38,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		setError( read.error )
 		return
 	var out_type : int = settings.output_type
-	if out_type == FlowData.DataType.Invalid or not FlowData.DataType.values().has( out_type ):
+	if out_type == LoomData.DataType.Invalid or not LoomData.DataType.values().has( out_type ):
 		setError( "Output type %s is not supported" % Ops.type_label( out_type ) )
 		return
 	var out_name := Ops.resolve_output_name( settings.output_attribute, read.name )

@@ -1,7 +1,7 @@
 # dungeon_room_candidates_test.gd
 class_name DungeonRoomCandidatesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DungeonRoomCandidatesNode = preload("res://addons/pcgodot/nodes/dungeon_room_candidates.gd")
 const DungeonRoomCandidatesSettings = preload("res://addons/pcgodot/nodes/dungeon_room_candidates_settings.gd")
 
@@ -10,15 +10,15 @@ func _run(settings: DungeonRoomCandidatesSettings) -> DungeonRoomCandidatesNode:
 	node.name = "dungeon_room_candidates_test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: DungeonRoomCandidatesNode) -> FlowData.Data:
+func _output(node: DungeonRoomCandidatesNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -43,7 +43,7 @@ func test_default_settings_produces_correct_count() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(40)
 
 func test_output_streams_exist() -> void:
@@ -52,9 +52,9 @@ func test_output_streams_exist() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrPosition)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrRotation)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSize)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrPosition)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrRotation)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSize)).is_not_null()
 	assert_object(out.findStream("RoomID")).is_not_null()
 	assert_object(out.findStream("RoomWidth")).is_not_null()
 	assert_object(out.findStream("RoomHeight")).is_not_null()
@@ -126,13 +126,13 @@ func test_deterministic_with_same_seed() -> void:
 	s1.random_seed = 99999
 	var node1 = _run(s1)
 	var out1 = _output(node1)
-	var pos1 = out1.getVector3Container(FlowDataScript.AttrPosition).duplicate()
+	var pos1 = out1.getVector3Container(LoomDataScript.AttrPosition).duplicate()
 
 	var s2 = _default_settings()
 	s2.random_seed = 99999
 	var node2 = _run(s2)
 	var out2 = _output(node2)
-	var pos2 = out2.getVector3Container(FlowDataScript.AttrPosition)
+	var pos2 = out2.getVector3Container(LoomDataScript.AttrPosition)
 
 	assert_int(pos1.size()).is_equal(pos2.size())
 	for i in range(pos1.size()):
@@ -143,13 +143,13 @@ func test_different_seeds_produce_different_output() -> void:
 	s1.random_seed = 1
 	var node1 = _run(s1)
 	var out1 = _output(node1)
-	var pos1 = out1.getVector3Container(FlowDataScript.AttrPosition).duplicate()
+	var pos1 = out1.getVector3Container(LoomDataScript.AttrPosition).duplicate()
 
 	var s2 = _default_settings()
 	s2.random_seed = 999999
 	var node2 = _run(s2)
 	var out2 = _output(node2)
-	var pos2 = out2.getVector3Container(FlowDataScript.AttrPosition)
+	var pos2 = out2.getVector3Container(LoomDataScript.AttrPosition)
 
 	var any_different := false
 	for i in range(mini(pos1.size(), pos2.size())):
@@ -172,7 +172,7 @@ func test_single_candidate() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(1)
 	var id_stream = out.findStream("RoomID")
 	var ids: PackedInt32Array = id_stream.container
@@ -185,7 +185,7 @@ func test_cell_size_scales_positions() -> void:
 	s1.candidate_count = 5
 	var node1 = _run(s1)
 	var out1 = _output(node1)
-	var pos1 = out1.getVector3Container(FlowDataScript.AttrPosition).duplicate()
+	var pos1 = out1.getVector3Container(LoomDataScript.AttrPosition).duplicate()
 
 	var s2 = _default_settings()
 	s2.cell_size = 2.0
@@ -193,7 +193,7 @@ func test_cell_size_scales_positions() -> void:
 	s2.candidate_count = 5
 	var node2 = _run(s2)
 	var out2 = _output(node2)
-	var pos2 = out2.getVector3Container(FlowDataScript.AttrPosition)
+	var pos2 = out2.getVector3Container(LoomDataScript.AttrPosition)
 
 	for i in range(pos1.size()):
 		assert_float(pos2[i].x).is_equal_approx(pos1[i].x * 2.0, 0.001)
@@ -208,5 +208,5 @@ func test_large_candidate_count() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(200)

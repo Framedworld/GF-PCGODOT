@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const AttributeRandomNodeSettings = preload("res://addons/pcgodot/nodes/attribute_random_settings.gd")
 
@@ -14,8 +14,8 @@ func _init():
 		"category" : "Metadata",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 
@@ -23,7 +23,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		setError("Attribute name can't be empty")
 		return
 
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var size = in_data.size()
 
 	var seed_val : int = derive_seed(graph_seed, int(getSettingValue(ctx, "random_seed", 12345)))
@@ -33,13 +33,13 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# stream, each point's randomness comes from point_seed ^ node_seed so the
 	# result is stable per point regardless of point order/count. Otherwise we
 	# keep the legacy node-level reseeding behavior exactly.
-	var point_seeds = in_data.getContainerChecked(FlowData.AttrSeed, FlowData.DataType.Int)
+	var point_seeds = in_data.getContainerChecked(LoomData.AttrSeed, LoomData.DataType.Int)
 	if point_seeds != null and point_seeds.size() != size:
 		point_seeds = null
 	# When no seed stream exists, fall back to hashing the point position so the
 	# result stays stable under reordering/count changes (UE parity) instead of
 	# the old index-additive seed.
-	var positions = in_data.getVector3Container(FlowData.AttrPosition)
+	var positions = in_data.getVector3Container(LoomData.AttrPosition)
 	if positions != null and positions.size() != size and positions.size() != 1:
 		positions = null
 
@@ -55,9 +55,9 @@ func execute( ctx : FlowData.EvaluationContext ):
 			else:
 				# Deterministic seed per point: prefer the point's own seed stream,
 				# else hash its position; only fall back to index arithmetic if neither.
-				rng.seed = FlowData.resolve_seed(point_seeds, positions, i, seed_val)
+				rng.seed = LoomData.resolve_seed(point_seeds, positions, i, seed_val)
 				container[i] = rng.randi_range(int(v_min), int(v_max))
-		var err = out_data.registerStream(settings.attribute_name, container, FlowData.DataType.Int)
+		var err = out_data.registerStream(settings.attribute_name, container, LoomData.DataType.Int)
 		if err:
 			setError(err)
 			return
@@ -68,9 +68,9 @@ func execute( ctx : FlowData.EvaluationContext ):
 			if settings.use_index_as_value:
 				container[i] = float(i)
 			else:
-				rng.seed = FlowData.resolve_seed(point_seeds, positions, i, seed_val)
+				rng.seed = LoomData.resolve_seed(point_seeds, positions, i, seed_val)
 				container[i] = rng.randf_range(v_min, v_max)
-		var err = out_data.registerStream(settings.attribute_name, container, FlowData.DataType.Float)
+		var err = out_data.registerStream(settings.attribute_name, container, LoomData.DataType.Float)
 		if err:
 			setError(err)
 			return

@@ -1,7 +1,7 @@
 # get_attribute_from_point_index_test.gd
 class_name GetAttributeFromPointIndexTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/get_attribute_from_point_index.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/get_attribute_from_point_index_settings.gd")
@@ -13,7 +13,7 @@ func _settings(attr : String, index : int = 0, out_name : String = ""):
 	s.output_attribute = out_name
 	return s
 
-func _data() -> FlowData.Data:
+func _data() -> LoomData.Data:
 	return H.points([Vector3(0, 1, 0), Vector3(5, 2, 0), Vector3(9, 3, 0)], {
 		"height": PackedFloat32Array([10.0, 20.0, 30.0]),
 		"label": PackedStringArray(["a", "b", "c"]),
@@ -35,7 +35,7 @@ func test_reads_value_into_attribute_set_point_and_data_attr() -> void:
 	var aset = H.port(r, 0)
 	assert_int(aset.size()).is_equal(1)
 	assert_float(aset.first("picked")).is_equal(20.0)
-	assert_int(aset.kind).is_equal(FlowDataScript.Kind.AttrSet)
+	assert_int(aset.kind).is_equal(LoomDataScript.Kind.AttrSet)
 	var point = H.port(r, 1)
 	assert_int(point.size()).is_equal(1)
 	assert_str(point.first("label")).is_equal("b")
@@ -57,7 +57,7 @@ func test_negative_index_and_derived_names() -> void:
 func test_types_are_kept() -> void:
 	var r := _exec(_data(), _settings("label", 2))
 	var aset = H.port(r, 0)
-	assert_int(aset.streams["label"].data_type).is_equal(FlowDataScript.DataType.String)
+	assert_int(aset.streams["label"].data_type).is_equal(LoomDataScript.DataType.String)
 	assert_str(aset.first("label")).is_equal("c")
 	var v := _exec(_data(), _settings("position", 1, "where"))
 	assert_vector(H.port(v, 0).first("where")).is_equal(Vector3(5, 2, 0))
@@ -66,7 +66,7 @@ func test_broadcast_stream_and_data_attribute_source() -> void:
 	var d = _data()
 	d.registerStream("bc", PackedFloat32Array([7.5]))
 	assert_float(H.port(_exec(d, _settings("bc", 2)), 0).first("bc")).is_equal(7.5)
-	var a = FlowDataScript.Data.new()
+	var a = LoomDataScript.Data.new()
 	a.set_data_attr("level", 4)
 	var r := _exec(a, _settings("@data.level", 0))
 	assert_str(r.err).is_empty()

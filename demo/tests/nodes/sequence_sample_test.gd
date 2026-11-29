@@ -1,13 +1,13 @@
 # sequence_sample_test.gd
 class_name SequenceSampleTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SequenceSampleNode = preload("res://addons/pcgodot/nodes/sequence_sample.gd")
 const SequenceSampleSettings = preload("res://addons/pcgodot/nodes/sequence_sample_settings.gd")
 
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -17,8 +17,8 @@ func _run(inputs: Array, settings) -> SequenceSampleNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -26,7 +26,7 @@ func _run(inputs: Array, settings) -> SequenceSampleNode:
 	return node
 
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -39,7 +39,7 @@ func test_default_settings_returns_all_floats() -> void:
 	s.count = 0
 	s.step = 1
 	var values = PackedFloat32Array([10.0, 20.0, 30.0, 40.0, 50.0])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -54,7 +54,7 @@ func test_count_limits_output() -> void:
 	s.count = 3
 	s.step = 1
 	var values = PackedFloat32Array([1.0, 2.0, 3.0, 4.0, 5.0])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -69,7 +69,7 @@ func test_step_skips_elements() -> void:
 	s.count = 0
 	s.step = 2
 	var values = PackedFloat32Array([10.0, 20.0, 30.0, 40.0, 50.0])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -84,7 +84,7 @@ func test_start_offset() -> void:
 	s.count = 0
 	s.step = 1
 	var values = PackedFloat32Array([1.0, 2.0, 3.0, 4.0, 5.0])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -99,7 +99,7 @@ func test_negative_start_counts_from_end() -> void:
 	s.count = 0
 	s.step = 1
 	var values = PackedFloat32Array([1.0, 2.0, 3.0, 4.0, 5.0])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -114,7 +114,7 @@ func test_negative_step_walks_backwards() -> void:
 	s.count = 0
 	s.step = -1
 	var values = PackedFloat32Array([1.0, 2.0, 3.0, 4.0, 5.0])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -134,7 +134,7 @@ func test_vector_stream_sampled_correctly() -> void:
 		Vector3(2.0, 0.0, 0.0),
 		Vector3(3.0, 0.0, 0.0),
 	])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Vector)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Vector)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -149,7 +149,7 @@ func test_single_element_input() -> void:
 	s.count = 0
 	s.step = 1
 	var values = PackedFloat32Array([42.0])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -164,7 +164,7 @@ func test_start_beyond_bounds_returns_empty() -> void:
 	s.count = 0
 	s.step = 1
 	var values = PackedFloat32Array([1.0, 2.0, 3.0])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Float)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Float)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -188,7 +188,7 @@ func test_int_stream_with_step_and_count() -> void:
 	s.count = 3
 	s.step = 2
 	var values = PackedInt32Array([100, 200, 300, 400, 500, 600, 700])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Int)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Int)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
@@ -207,7 +207,7 @@ func test_color_stream_sampled() -> void:
 		Color(0.0, 1.0, 0.0, 1.0),
 		Color(0.0, 0.0, 1.0, 1.0),
 	])
-	var node = _run([_make_data("In", values, FlowDataScript.DataType.Color)], s)
+	var node = _run([_make_data("In", values, LoomDataScript.DataType.Color)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()

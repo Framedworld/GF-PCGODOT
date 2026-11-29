@@ -1,5 +1,5 @@
 @tool
-class_name FlowAttributeOps
+class_name LoomAttributeOps
 extends RefCounted
 
 ## Shared helpers for the attribute-type nodes (attribute_cast, compare_op,
@@ -7,7 +7,7 @@ extends RefCounted
 ## copy_attribute, make/break_transform_attribute, merge_attributes, ...).
 ##
 ## Values are read per point as Variants (broadcast-aware) and written back
-## through FlowData.Data.newContainerOfType / writeValue, so every DataType,
+## through LoomData.Data.newContainerOfType / writeValue, so every DataType,
 ## including the extended ones (Vector2, Vector4, Transform, Int64, Double),
 ## goes through one code path.
 
@@ -57,34 +57,34 @@ static func resolve_output_name( out_name : String, source_name : String ) -> St
 	return trimmed
 
 static func type_label( data_type : int ) -> String:
-	var key = FlowData.DataType.find_key( data_type )
+	var key = LoomData.DataType.find_key( data_type )
 	return String( key ) if key != null else str( data_type )
 
 static func is_numeric_type( data_type : int ) -> bool:
-	return data_type == FlowData.DataType.Bool or data_type == FlowData.DataType.Int \
-		or data_type == FlowData.DataType.Float or data_type == FlowData.DataType.Int64 \
-		or data_type == FlowData.DataType.Double
+	return data_type == LoomData.DataType.Bool or data_type == LoomData.DataType.Int \
+		or data_type == LoomData.DataType.Float or data_type == LoomData.DataType.Int64 \
+		or data_type == LoomData.DataType.Double
 
 static func is_integer_type( data_type : int ) -> bool:
-	return data_type == FlowData.DataType.Int or data_type == FlowData.DataType.Int64
+	return data_type == LoomData.DataType.Int or data_type == LoomData.DataType.Int64
 
 static func is_real_type( data_type : int ) -> bool:
-	return data_type == FlowData.DataType.Float or data_type == FlowData.DataType.Double
+	return data_type == LoomData.DataType.Float or data_type == LoomData.DataType.Double
 
 ## Component count of a vector-like type, 0 for anything else.
 static func vector_width( data_type : int ) -> int:
 	match data_type:
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			return 2
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			return 3
-		FlowData.DataType.Vector4, FlowData.DataType.Color, FlowData.DataType.Quaternion:
+		LoomData.DataType.Vector4, LoomData.DataType.Color, LoomData.DataType.Quaternion:
 			return 4
 	return 0
 
 static func is_object_type( data_type : int ) -> bool:
-	return data_type == FlowData.DataType.Resource or data_type == FlowData.DataType.NodeMesh \
-		or data_type == FlowData.DataType.NodePath
+	return data_type == LoomData.DataType.Resource or data_type == LoomData.DataType.NodeMesh \
+		or data_type == LoomData.DataType.NodePath
 
 ## Numeric promotion used when two numeric operands meet (Bool < Int < Int64,
 ## Float < Double; any integer with any real gives the real side, and Int64
@@ -92,7 +92,7 @@ static func is_object_type( data_type : int ) -> bool:
 static func promote_numeric( a : int, b : int ) -> int:
 	if a == b:
 		return a
-	var D := FlowData.DataType
+	var D := LoomData.DataType
 	if a == D.Bool:
 		return b
 	if b == D.Bool:
@@ -111,7 +111,7 @@ static func promote_numeric( a : int, b : int ) -> int:
 
 ## The stream dictionary for `selector` in `data`, or null, without the
 ## push_error noise findStream emits for absent component roots.
-static func find_stream( data : FlowData.Data, selector : String ):
+static func find_stream( data : LoomData.Data, selector : String ):
 	if data == null or selector.strip_edges() == "":
 		return null
 	return data._findStreamQuiet( selector.strip_edges() )
@@ -119,7 +119,7 @@ static func find_stream( data : FlowData.Data, selector : String ):
 ## Reads `selector` from `data` as `n` Variants (a length-1 stream broadcasts).
 ## Bool streams come back as bool; Quaternion streams as Quaternion.
 ## Returns { ok, values, data_type, name } or { ok = false, error }.
-static func read_values( data : FlowData.Data, selector : String, n : int, label : String = "Attribute" ) -> Dictionary:
+static func read_values( data : LoomData.Data, selector : String, n : int, label : String = "Attribute" ) -> Dictionary:
 	var stream = find_stream( data, selector )
 	if stream == null:
 		return { "ok": false, "error": "%s '%s' not found" % [ label, selector ] }
@@ -133,25 +133,25 @@ static func read_values( data : FlowData.Data, selector : String, n : int, label
 	values.resize( n )
 	var data_type : int = stream.data_type
 	for i in range( n ):
-		values[i] = to_variant( container[ FlowData.bcast_idx( count, i ) ], data_type )
+		values[i] = to_variant( container[ LoomData.bcast_idx( count, i ) ], data_type )
 	return { "ok": true, "values": values, "data_type": data_type, "name": String( stream.name ) }
 
 ## Operand reader shared by the two-input ops (same order as boolean.gd):
 ## the attribute is looked up in `data_b` (the optional In B input) first and
 ## then in `data_a`. Returns what read_values returns.
-static func read_operand( data_a : FlowData.Data, data_b, selector : String, n : int, label : String ) -> Dictionary:
-	if data_b is FlowData.Data and find_stream( data_b, selector ) != null:
+static func read_operand( data_a : LoomData.Data, data_b, selector : String, n : int, label : String ) -> Dictionary:
+	if data_b is LoomData.Data and find_stream( data_b, selector ) != null:
 		return read_values( data_b, selector, n, label )
 	return read_values( data_a, selector, n, label )
 
 ## Converts a raw container element to the Variant the ops work with.
 static func to_variant( raw, data_type : int ):
 	match data_type:
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return bool( raw )
-		FlowData.DataType.Quaternion:
+		LoomData.DataType.Quaternion:
 			if raw is Vector4:
-				return FlowData.vec4ToQuat( raw )
+				return LoomData.vec4ToQuat( raw )
 	return raw
 
 ## `n` copies of `value`.
@@ -167,7 +167,7 @@ static func constant_values( value, n : int ) -> Array:
 ## "Transform3D(...)"). Returns { ok, value } or { ok = false, error }.
 static func parse_constant( text : String, data_type : int ) -> Dictionary:
 	var t := text.strip_edges()
-	var D := FlowData.DataType
+	var D := LoomData.DataType
 	match data_type:
 		D.String:
 			return { "ok": true, "value": text }
@@ -220,7 +220,7 @@ static func _parse_components( text : String, width : int ):
 	return comps
 
 static func _components_to_value( comps : Array, data_type : int ):
-	var D := FlowData.DataType
+	var D := LoomData.DataType
 	match data_type:
 		D.Vector2:
 			return Vector2( comps[0], comps[1] )
@@ -235,9 +235,9 @@ static func _components_to_value( comps : Array, data_type : int ):
 	return null
 
 ## DataType a Variant would be stored as (Vector4 values map to Vector4 here,
-## unlike FlowData's inference which maps them to Quaternion).
+## unlike LoomData's inference which maps them to Quaternion).
 static func _variant_type_to_data_type( value ) -> int:
-	var D := FlowData.DataType
+	var D := LoomData.DataType
 	match typeof( value ):
 		TYPE_BOOL: return D.Bool
 		TYPE_INT: return D.Int64
@@ -260,26 +260,26 @@ static func _variant_type_to_data_type( value ) -> int:
 ## A container of `data_type` holding `values` (written through writeValue, so
 ## Bool becomes 0/1 bytes and Quaternion/Vector4 values are stored as Vector4).
 static func make_container( values : Array, data_type : int ):
-	var container = FlowData.Data.newContainerOfType( data_type )
+	var container = LoomData.Data.newContainerOfType( data_type )
 	if container == null:
 		return null
 	container.resize( values.size() )
 	for i in range( values.size() ):
-		FlowData.Data.writeValue( container, i, values[i], data_type )
+		LoomData.Data.writeValue( container, i, values[i], data_type )
 	return container
 
 ## Registers `values` as stream `name` of `data_type` in `out_data`. When
 ## `replace_type` is set and a stream of that name exists with another type it
 ## is removed first (an intended retype, e.g. a cast in place) instead of
 ## overwritten with a conflict warning. Returns "" or the error.
-static func write_stream( out_data : FlowData.Data, name : String, values : Array, data_type : int, replace_type : bool = false ) -> String:
+static func write_stream( out_data : LoomData.Data, name : String, values : Array, data_type : int, replace_type : bool = false ) -> String:
 	if name.strip_edges() == "":
 		return "Output attribute name can't be empty"
 	var container = make_container( values, data_type )
 	if container == null:
 		return "Can't create a %s container" % type_label( data_type )
 	if replace_type and out_data.streams.has( name ) and out_data.streams[name].data_type != data_type:
-		var canonical := FlowData.canonical_type_error( name, data_type )
+		var canonical := LoomData.canonical_type_error( name, data_type )
 		if canonical != "":
 			return canonical
 		out_data.delStream( name )
@@ -293,7 +293,7 @@ static func write_stream( out_data : FlowData.Data, name : String, values : Arra
 ## vector_to_scalar (eVectorToScalar). Returns { ok, value } or { ok = false, error }.
 ## The full rule table is in docs/_round2/WP4a.md (Attribute Cast).
 static func cast_value( value, from_type : int, to_type : int, options : Dictionary ) -> Dictionary:
-	var D := FlowData.DataType
+	var D := LoomData.DataType
 	var float_to_int : int = options.get( "float_to_int", eFloatToInt.Truncate )
 	var int_overflow : int = options.get( "int_overflow", eIntOverflow.Wrap )
 	var vector_to_scalar : int = options.get( "vector_to_scalar", eVectorToScalar.Error )
@@ -301,7 +301,7 @@ static func cast_value( value, from_type : int, to_type : int, options : Diction
 	if from_type == D.Bool:
 		value = bool( value )
 	elif from_type == D.Quaternion and value is Vector4:
-		value = FlowData.vec4ToQuat( value )
+		value = LoomData.vec4ToQuat( value )
 
 	if to_type == D.String:
 		return _ok( _value_to_string( value, from_type ) )
@@ -363,9 +363,9 @@ static func cast_value( value, from_type : int, to_type : int, options : Diction
 			return _err( "%s can't be cast to Transform (only Vector and Quaternion can)" % type_label( from_type ) )
 		# Rotation semantics between Euler degrees and quaternions.
 		if from_type == D.Quaternion and to_type == D.Vector:
-			return _ok( FlowData.quatToEuler( value ) )
+			return _ok( LoomData.quatToEuler( value ) )
 		if from_type == D.Vector and to_type == D.Quaternion:
-			return _ok( FlowData.eulerToQuat( value ) )
+			return _ok( LoomData.eulerToQuat( value ) )
 		if to_type == D.Quaternion and from_type != D.Vector4 and from_type != D.Color:
 			return _err( "%s can't be cast to Quaternion (use Vector for Euler degrees, or Vector4)" % type_label( from_type ) )
 		var comps := _components( value, from_type )
@@ -395,11 +395,11 @@ static func _err( message : String ) -> Dictionary:
 
 static func _components( value, data_type : int ) -> Array:
 	match data_type:
-		FlowData.DataType.Vector2:
+		LoomData.DataType.Vector2:
 			return [ value.x, value.y ]
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			return [ value.x, value.y, value.z ]
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			return [ value.r, value.g, value.b, value.a ]
 	return [ value.x, value.y, value.z, value.w ]
 
@@ -452,7 +452,7 @@ static func _value_to_string( value, from_type : int ) -> String:
 	return str( value )
 
 static func _cast_from_string( text : String, to_type : int, options : Dictionary ) -> Dictionary:
-	var D := FlowData.DataType
+	var D := LoomData.DataType
 	var t := text.strip_edges()
 	match to_type:
 		D.Int, D.Int64:
@@ -484,19 +484,19 @@ static func make_transform( translation : Vector3, rotation, scale : Vector3 ) -
 	if rotation is Quaternion:
 		rot_basis = Basis( rotation )
 	else:
-		rot_basis = FlowData.eulerToBasis( rotation )
+		rot_basis = LoomData.eulerToBasis( rotation )
 	return Transform3D( rot_basis * Basis.from_scale( scale ), translation )
 
 ## The point transform of point `i` built with make_transform from the
 ## position / rotation (or rotation_quat) / size streams.
 static func point_transform( positions, rotations, quats, sizes, i : int ) -> Transform3D:
-	var p : Vector3 = positions[ FlowData.bcast_idx( positions.size(), i ) ] if positions != null and positions.size() > 0 else Vector3.ZERO
-	var s : Vector3 = sizes[ FlowData.bcast_idx( sizes.size(), i ) ] if sizes != null and sizes.size() > 0 else Vector3.ONE
+	var p : Vector3 = positions[ LoomData.bcast_idx( positions.size(), i ) ] if positions != null and positions.size() > 0 else Vector3.ZERO
+	var s : Vector3 = sizes[ LoomData.bcast_idx( sizes.size(), i ) ] if sizes != null and sizes.size() > 0 else Vector3.ONE
 	var r = Vector3.ZERO
 	if quats != null and quats.size() > 0:
-		r = FlowData.vec4ToQuat( quats[ FlowData.bcast_idx( quats.size(), i ) ] )
+		r = LoomData.vec4ToQuat( quats[ LoomData.bcast_idx( quats.size(), i ) ] )
 	elif rotations != null and rotations.size() > 0:
-		r = rotations[ FlowData.bcast_idx( rotations.size(), i ) ]
+		r = rotations[ LoomData.bcast_idx( rotations.size(), i ) ]
 	return make_transform( p, r, s )
 
 ## { translation : Vector3, rotation : Vector3 (Euler degrees), quaternion, scale }.
@@ -505,14 +505,14 @@ static func break_transform( xf : Transform3D ) -> Dictionary:
 	var q := xf.basis.get_rotation_quaternion()
 	return {
 		"translation": xf.origin,
-		"rotation": FlowData.quatToEuler( q ),
+		"rotation": LoomData.quatToEuler( q ),
 		"quaternion": q,
 		"scale": scale,
 	}
 
 ## The rotation of `xf` as Euler degrees, matching the point `rotation` convention.
 static func euler_of( xf : Transform3D ) -> Vector3:
-	return FlowData.quatToEuler( xf.basis.get_rotation_quaternion() )
+	return LoomData.quatToEuler( xf.basis.get_rotation_quaternion() )
 
 ## Inverse of `xf`. A singular basis (a zero scale axis) is inverted like UE's
 ## FTransform::Inverse: the zero axis gets a zero reciprocal scale. Godot's

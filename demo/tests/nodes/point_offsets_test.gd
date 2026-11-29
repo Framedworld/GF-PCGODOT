@@ -1,22 +1,22 @@
 # point_offsets_test.gd
 class_name PointOffsetsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const PointOffsetsNode = preload("res://addons/pcgodot/nodes/point_offsets.gd")
 const PointOffsetsSettings = preload("res://addons/pcgodot/nodes/point_offsets_settings.gd")
 
-func _make_anchor_data(positions: PackedVector3Array, rotations: PackedVector3Array = PackedVector3Array(), sizes: PackedVector3Array = PackedVector3Array()) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_anchor_data(positions: PackedVector3Array, rotations: PackedVector3Array = PackedVector3Array(), sizes: PackedVector3Array = PackedVector3Array()) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	var rots := rotations
 	if rots.size() == 0:
 		rots.resize(positions.size())
-	d.registerStream(FlowData.AttrRotation, rots, FlowDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrRotation, rots, LoomDataScript.DataType.Vector)
 	var szs := sizes
 	if szs.size() == 0:
 		szs.resize(positions.size())
 		szs.fill(Vector3.ONE)
-	d.registerStream(FlowData.AttrSize, szs, FlowDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, szs, LoomDataScript.DataType.Vector)
 	return d
 
 func _run(inputs: Array, settings) -> PointOffsetsNode:
@@ -24,15 +24,15 @@ func _run(inputs: Array, settings) -> PointOffsetsNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -60,7 +60,7 @@ func test_basic_single_offset_world_space() -> void:
 	var out = _output(node)
 	assert_object(out).is_not_null()
 	assert_int(out.size()).is_equal(2)
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_float(pos_stream.container[0].x).is_equal_approx(1.0, 0.001)
 	assert_float(pos_stream.container[1].x).is_equal_approx(6.0, 0.001)
@@ -110,7 +110,7 @@ func test_local_space_applies_anchor_rotation() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_float(pos_stream.container[0].x).is_equal_approx(0.0, 0.001)
 	assert_float(pos_stream.container[0].z).is_equal_approx(-1.0, 0.001)
@@ -204,10 +204,10 @@ func test_inherit_anchor_size_and_scale_offsets() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	assert_float(pos_stream.container[0].x).is_equal_approx(3.0, 0.001)
-	var size_stream = out.findStream(FlowData.AttrSize)
+	var size_stream = out.findStream(LoomData.AttrSize)
 	assert_object(size_stream).is_not_null()
 	assert_float(size_stream.container[0].x).is_equal_approx(6.0, 0.001)
 
@@ -219,7 +219,7 @@ func test_empty_input_returns_empty_output() -> void:
 	s.offset_index_attribute = ""
 	s.label_attribute = ""
 
-	var anchors = FlowDataScript.Data.new()
+	var anchors = LoomDataScript.Data.new()
 
 	var node = _run([anchors], s)
 	assert_str(node.err).is_empty()
@@ -271,7 +271,7 @@ func test_extra_streams_copied_to_output() -> void:
 
 	var positions = PackedVector3Array([Vector3(0.0, 0.0, 0.0), Vector3(5.0, 0.0, 0.0)])
 	var anchors = _make_anchor_data(positions)
-	anchors.registerStream("density", PackedFloat32Array([0.5, 0.8]), FlowDataScript.DataType.Float)
+	anchors.registerStream("density", PackedFloat32Array([0.5, 0.8]), LoomDataScript.DataType.Float)
 
 	var node = _run([anchors], s)
 	assert_str(node.err).is_empty()

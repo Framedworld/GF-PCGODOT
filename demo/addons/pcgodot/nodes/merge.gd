@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,9 +12,9 @@ func _init():
 		"tooltip" : "Merges and combines all streams of all input connections in a single output\nIf input A provides streams s1 and s2, and input B streams s1 and s3\nthe output will have streams s1,s2 and s3 and the default values will be used where the input does not define a value.",
 	}
 
-func run( ctx : FlowData.EvaluationContext ):
+func run( ctx : LoomData.EvaluationContext ):
 
-	var out_data := FlowData.Data.new()
+	var out_data := LoomData.Data.new()
 	var offset = 0
 	
 	# Each output connected to our input can bring several bulk datas

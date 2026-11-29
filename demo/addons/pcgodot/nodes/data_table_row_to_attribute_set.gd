@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const DataTableRowToAttributeSetSettings = preload("res://addons/pcgodot/nodes/data_table_row_to_attribute_set_settings.gd")
 
@@ -22,8 +22,8 @@ func _value_matches(value, target : String) -> bool:
 		rhs = rhs.to_lower()
 	return lhs == rhs
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx, "Input rows")
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx, "Input rows")
 	if in_data == null:
 		return
 	var in_size := in_data.size()

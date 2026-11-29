@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const AttributeSelectSettings = preload("res://addons/pcgodot/nodes/attribute_select_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -21,7 +21,7 @@ func getTitle() -> String:
 	return "Select %s" % AttributeSelectSettings.eOperation.keys()[ clampi( settings.operation, 0, AttributeSelectSettings.eOperation.size() - 1 ) ]
 
 func _key( value, data_type : int ):
-	var D := FlowData.DataType
+	var D := LoomData.DataType
 	var A := AttributeSelectSettings.eAxis
 	if data_type == D.String:
 		return value
@@ -46,13 +46,13 @@ func _key( value, data_type : int ):
 		return null
 	return comps[idx]
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 	var n : int = in_data.size()
 	if n == 0:
-		set_output( 0, FlowData.Data.new() )
+		set_output( 0, LoomData.Data.new() )
 		set_output( 1, in_data.duplicate() )
 		return
 	var read := Ops.read_values( in_data, settings.input_attribute, n, "Input attribute" )
@@ -98,13 +98,13 @@ func execute( ctx : FlowData.EvaluationContext ):
 	if finite.is_empty():
 		selected = 0
 
-	var out_set := FlowData.Data.new()
+	var out_set := LoomData.Data.new()
 	out_set.tags = in_data.tags.duplicate()
-	out_set.kind = FlowData.Kind.AttrSet
+	out_set.kind = LoomData.Kind.AttrSet
 	var out_name := Ops.resolve_output_name( settings.output_attribute, read.name )
 	var err := Ops.write_stream( out_set, out_name, [ read.values[selected] ], read.data_type )
 	if err == "" and settings.index_attribute.strip_edges() != "":
-		err = Ops.write_stream( out_set, settings.index_attribute.strip_edges(), [ selected ], FlowData.DataType.Int )
+		err = Ops.write_stream( out_set, settings.index_attribute.strip_edges(), [ selected ], LoomData.DataType.Int )
 	if err != "":
 		setError( err )
 		return

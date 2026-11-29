@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const CopyAttributeSettings = preload("res://addons/pcgodot/nodes/copy_attribute_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -23,19 +23,19 @@ func _init():
 func getTitle() -> String:
 	return "Copy Attribute (%s)" % CopyAttributeSettings.eMode.keys()[ clampi( settings.mode, 0, CopyAttributeSettings.eMode.size() - 1 ) ]
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var target : FlowData.Data = require_input( 0, ctx, "Input 'Target'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var target : LoomData.Data = require_input( 0, ctx, "Input 'Target'" )
 	if target == null:
 		return
 	var source = get_optional_input( 1 )
-	if not ( source is FlowData.Data ):
+	if not ( source is LoomData.Data ):
 		if is_ownerless_preview( ctx ):
 			set_output( 0, target.duplicate() )
 			return
 		setError( "Input 'Source' not connected" )
 		return
 	var nt : int = target.size()
-	var out_data : FlowData.Data = target.duplicate()
+	var out_data : LoomData.Data = target.duplicate()
 	if nt == 0:
 		set_output( 0, out_data )
 		return
@@ -68,14 +68,14 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var matched : Array = []
 		for j in mapping:
 			matched.append( j >= 0 )
-		var err := Ops.write_stream( out_data, settings.out_matched_attribute.strip_edges(), matched, FlowData.DataType.Bool )
+		var err := Ops.write_stream( out_data, settings.out_matched_attribute.strip_edges(), matched, LoomData.DataType.Bool )
 		if err != "":
 			setError( err )
 			return
 	set_output( 0, out_data )
 
 ## Source entry index per target point, -1 when unmatched. Empty on error.
-func _build_mapping( target : FlowData.Data, source : FlowData.Data, nt : int, ns : int ) -> PackedInt32Array:
+func _build_mapping( target : LoomData.Data, source : LoomData.Data, nt : int, ns : int ) -> PackedInt32Array:
 	var mapping := PackedInt32Array()
 	mapping.resize( nt )
 	mapping.fill( -1 )
@@ -105,8 +105,8 @@ func _build_mapping( target : FlowData.Data, source : FlowData.Data, nt : int, n
 			for i in range( nt ):
 				mapping[i] = lut.get( _key( dst_keys.values[i], dst_keys.data_type, both_int ), -1 )
 		CopyAttributeSettings.eMode.NearestPoint:
-			var src_pos = source.getContainerChecked( FlowData.AttrPosition, FlowData.DataType.Vector )
-			var dst_pos = target.getContainerChecked( FlowData.AttrPosition, FlowData.DataType.Vector )
+			var src_pos = source.getContainerChecked( LoomData.AttrPosition, LoomData.DataType.Vector )
+			var dst_pos = target.getContainerChecked( LoomData.AttrPosition, LoomData.DataType.Vector )
 			if src_pos == null or dst_pos == null:
 				setError( "NearestPoint needs a Vector 'position' stream on both Target and Source" )
 				return PackedInt32Array()
@@ -134,11 +134,11 @@ static func _key( value, data_type : int, both_int : bool ):
 
 ## Nearest source index per target position (the lowest index wins on ties).
 static func _nearest_indices( src : PackedVector3Array, dst : PackedVector3Array ) -> PackedInt32Array:
-	var index = FlowAccel.point_index()
+	var index = LoomAccel.point_index()
 	index.build( src )
 	return index.nearest_many( dst )
 
-func _copy_one( out_data : FlowData.Data, source : FlowData.Data, src_name : String, dst_name : String, mapping : PackedInt32Array, nt : int ) -> String:
+func _copy_one( out_data : LoomData.Data, source : LoomData.Data, src_name : String, dst_name : String, mapping : PackedInt32Array, nt : int ) -> String:
 	var src_stream = Ops.find_stream( source, src_name )
 	if src_stream == null:
 		return "Source attribute '%s' not found" % src_name
@@ -150,12 +150,12 @@ func _copy_one( out_data : FlowData.Data, source : FlowData.Data, src_name : Str
 	if existing != null and existing.data_type == data_type and existing.container.size() == nt:
 		container = existing.container.duplicate()
 	else:
-		container = FlowData.Data.newContainerOfType( data_type )
+		container = LoomData.Data.newContainerOfType( data_type )
 		if container == null:
 			return "Can't copy attribute '%s' of type %s" % [ src_name, Ops.type_label( data_type ) ]
 		container.resize( nt )
 		# The Quaternion default is the identity rotation, not a zero Vector4.
-		if data_type == FlowData.DataType.Quaternion:
+		if data_type == LoomData.DataType.Quaternion:
 			container.fill( Vector4( 0, 0, 0, 1 ) )
 		# A broadcast (length-1) target stream: unmatched points keep its value.
 		if existing != null and existing.data_type == data_type and existing.container.size() == 1:
@@ -165,12 +165,12 @@ func _copy_one( out_data : FlowData.Data, source : FlowData.Data, src_name : Str
 		var j : int = mapping[i]
 		if j < 0 or src_count == 0:
 			continue
-		var src_idx := FlowData.bcast_idx( src_count, j )
+		var src_idx := LoomData.bcast_idx( src_count, j )
 		if src_idx >= src_count:
 			continue
 		container[i] = src_container[ src_idx ]
 	if existing != null and existing.data_type != data_type:
-		var canonical := FlowData.canonical_type_error( dst_name, data_type )
+		var canonical := LoomData.canonical_type_error( dst_name, data_type )
 		if canonical != "":
 			return canonical
 		out_data.delStream( dst_name )

@@ -1,11 +1,11 @@
 # table_view_generic_cells_test.gd
-# TableView resets the cell formatter to a generic str() one before calling the
+# LoomTableView resets the cell formatter to a generic str() one before calling the
 # owner's column callback, so a column whose type the owner does not format
 # (Color, Quaternion, Vector2, Vector4, Transform, Int64, Double) shows its
 # values instead of reusing the previous column's typed formatter.
 class_name TableViewGenericCellsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TableViewScene = preload("res://addons/pcgodot/visualization/table_view.tscn")
 const CellContents = preload("res://addons/pcgodot/visualization/flow_table_grid.gd").Cell
 
@@ -50,7 +50,7 @@ func test_unhandled_types_use_the_generic_formatter_after_a_float_column() -> vo
 		[PackedInt64Array([1 << 40]), str(1 << 40)],
 		[PackedFloat64Array([0.125]), str(0.125)],
 		[PackedColorArray([Color.RED]), str(Color.RED)],
-		[FlowDataScript.Data.newContainerOfType(FlowDataScript.DataType.Transform), ""],
+		[LoomDataScript.Data.newContainerOfType(LoomDataScript.DataType.Transform), ""],
 	]
 	cases[5][0].append(Transform3D.IDENTITY)
 	cases[5][1] = str(Transform3D.IDENTITY)

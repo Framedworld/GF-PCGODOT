@@ -15,8 +15,8 @@ namespace godot {
 /// A static k-d tree over a point set. Answers "which stored point is closest
 /// to this position". When several stored points are equally close, the one
 /// with the lowest index wins, so results do not depend on the tree layout.
-class PcgPointIndex : public RefCounted {
-	GDCLASS(PcgPointIndex, RefCounted)
+class LoomPointIndex : public RefCounted {
+	GDCLASS(LoomPointIndex, RefCounted)
 
 public:
 	void build(const PackedVector3Array &p_points);

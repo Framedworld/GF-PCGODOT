@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const TransformOpSettings = preload("res://addons/pcgodot/nodes/transform_op_settings.gd")
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
@@ -20,14 +20,14 @@ func _init():
 func getTitle() -> String:
 	return "Transform %s" % TransformOpSettings.eOperation.keys()[ clampi( settings.operation, 0, TransformOpSettings.eOperation.size() - 1 ) ]
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var D := FlowData.DataType
+func execute( ctx : LoomData.EvaluationContext ):
+	var D := LoomData.DataType
 	var E := TransformOpSettings.eOperation
-	var in_a : FlowData.Data = require_input( 0, ctx, "Input A" )
+	var in_a : LoomData.Data = require_input( 0, ctx, "Input A" )
 	if in_a == null:
 		return
 	var n : int = in_a.size()
-	var out_data : FlowData.Data = in_a.duplicate()
+	var out_data : LoomData.Data = in_a.duplicate()
 	if n == 0:
 		set_output( 0, out_data )
 		return
@@ -100,15 +100,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 		return
 	set_output( 0, out_data )
 
-func _apply_to_points( out_data : FlowData.Data, transforms : Array, n : int ) -> void:
-	var D := FlowData.DataType
-	if not out_data.hasStreamOfType( FlowData.AttrPosition, D.Vector ):
+func _apply_to_points( out_data : LoomData.Data, transforms : Array, n : int ) -> void:
+	var D := LoomData.DataType
+	if not out_data.hasStreamOfType( LoomData.AttrPosition, D.Vector ):
 		setError( "ApplyToPoints needs point data with a Vector 'position' stream" )
 		return
-	var positions = out_data.getContainerChecked( FlowData.AttrPosition, D.Vector )
-	var rotations = out_data.getContainerChecked( FlowData.AttrRotation, D.Vector )
-	var quats = out_data.getContainerChecked( FlowData.AttrRotationQuat, D.Quaternion )
-	var sizes = out_data.getContainerChecked( FlowData.AttrSize, D.Vector )
+	var positions = out_data.getContainerChecked( LoomData.AttrPosition, D.Vector )
+	var rotations = out_data.getContainerChecked( LoomData.AttrRotation, D.Vector )
+	var quats = out_data.getContainerChecked( LoomData.AttrRotationQuat, D.Quaternion )
+	var sizes = out_data.getContainerChecked( LoomData.AttrSize, D.Vector )
 	var new_pos := PackedVector3Array()
 	var new_rot := PackedVector3Array()
 	var new_quat := PackedVector4Array()
@@ -123,15 +123,15 @@ func _apply_to_points( out_data : FlowData.Data, transforms : Array, n : int ) -
 		var parts := Ops.break_transform( moved )
 		new_pos[i] = parts.translation
 		new_rot[i] = parts.rotation
-		new_quat[i] = FlowData.quatToVec4( parts.quaternion )
+		new_quat[i] = LoomData.quatToVec4( parts.quaternion )
 		new_size[i] = parts.scale
-	var err = out_data.registerStream( FlowData.AttrPosition, new_pos, D.Vector )
+	var err = out_data.registerStream( LoomData.AttrPosition, new_pos, D.Vector )
 	if err == null and ( rotations != null or quats == null ):
-		err = out_data.registerStream( FlowData.AttrRotation, new_rot, D.Vector )
+		err = out_data.registerStream( LoomData.AttrRotation, new_rot, D.Vector )
 	if err == null and quats != null:
-		err = out_data.registerStream( FlowData.AttrRotationQuat, new_quat, D.Quaternion )
+		err = out_data.registerStream( LoomData.AttrRotationQuat, new_quat, D.Quaternion )
 	if err == null:
-		err = out_data.registerStream( FlowData.AttrSize, new_size, D.Vector )
+		err = out_data.registerStream( LoomData.AttrSize, new_size, D.Vector )
 	if err != null:
 		setError( str( err ) )
 		return

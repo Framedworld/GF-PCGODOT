@@ -1,6 +1,6 @@
 # evaluate_graph_variables_test.gd
 # set_variable / get_variable ordering and publishing through
-# FlowNodeIO.evaluate_graph (virtual variable dependencies,
+# LoomNodeIO.evaluate_graph (virtual variable dependencies,
 # _stabilize_variable_execution_order, _publish_flow_variables).
 class_name EvaluateGraphVariablesTest extends GdUnitTestSuite
 
@@ -36,7 +36,7 @@ func test_getter_declared_before_setter_still_reads_the_value() -> void:
 		.link("get", 0, "reader", 0) \
 		.link("reader", 0, "out", 0) \
 		.build()
-	var outputs = FlowNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 0)
+	var outputs = LoomNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 0)
 	var order : Array = Probe.executed_names()
 	assert_array(order).is_equal(["src", "reader"])
 	assert_array(Array(_log_entry("reader").a_trail)).is_equal(["src"])
@@ -54,7 +54,7 @@ func test_setter_is_executed_only_because_a_getter_reaches_a_final() -> void:
 		.link("other", 0, "out", 0) \
 		.build()
 	var ctx = TestGraph.make_ctx()
-	FlowNodeIO.evaluate_graph(graph, {}, ctx, {}, 0)
+	LoomNodeIO.evaluate_graph(graph, {}, ctx, {}, 0)
 	assert_array(Probe.executed_names()).is_equal(["other"])
 	assert_bool(ctx.variables.has("v")).is_false()
 
@@ -76,7 +76,7 @@ func test_two_setters_same_variable_both_run_before_getter_and_first_declared_wi
 		.link("get", 0, "reader", 0) \
 		.link("reader", 0, "out", 0) \
 		.build()
-	var ev = FlowNodeIO.begin_evaluation(graph, {}, TestGraph.make_ctx(), {}, 0)
+	var ev = LoomNodeIO.begin_evaluation(graph, {}, TestGraph.make_ctx(), {}, 0)
 	var order := []
 	for node in ev._ordered:
 		order.append(str(node.name))
@@ -97,7 +97,7 @@ func test_variables_are_published_to_the_parent_context() -> void:
 		.link("get", 0, "out", 0) \
 		.build()
 	var ctx = TestGraph.make_ctx()
-	FlowNodeIO.evaluate_graph(graph, {}, ctx, {}, 0)
+	LoomNodeIO.evaluate_graph(graph, {}, ctx, {}, 0)
 	assert_bool(ctx.variables.has("shared")).is_true()
 	assert_array(Array(TestGraph.trail(ctx.variables["shared"]))).is_equal(["src"])
 	# Mirrored into runtime_params for expression-style consumers.
@@ -114,7 +114,7 @@ func test_parent_variables_are_visible_to_getters() -> void:
 	var ctx = TestGraph.make_ctx()
 	var parent_value = TestGraph.float_data("value", [4.0, 5.0])
 	ctx.variables["from_parent"] = parent_value
-	FlowNodeIO.evaluate_graph(graph, {}, ctx, {}, 0)
+	LoomNodeIO.evaluate_graph(graph, {}, ctx, {}, 0)
 	# get_variable hands out the stored Data object itself (no copy).
 	assert_object(_log_entry("reader").a_data).is_same(parent_value)
 
@@ -127,7 +127,7 @@ func test_missing_variable_yields_empty_data() -> void:
 		.link("get", 0, "reader", 0) \
 		.link("reader", 0, "out", 0) \
 		.build()
-	FlowNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 0)
+	LoomNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 0)
 	var entry = _log_entry("reader")
 	assert_int(entry.a_size).is_equal(0)
 
@@ -145,6 +145,6 @@ func test_variable_set_in_subgraph_is_published_to_outer_graph() -> void:
 		.node("sub", "subgraph", {"graph": inner}) \
 		.build()
 	var ctx = TestGraph.make_ctx()
-	FlowNodeIO.evaluate_graph(graph, {}, ctx, {}, 0)
+	LoomNodeIO.evaluate_graph(graph, {}, ctx, {}, 0)
 	assert_bool(ctx.variables.has("from_inner")).is_true()
 	assert_array(Array(TestGraph.trail(ctx.variables["from_inner"]))).is_equal(["inner_src"])

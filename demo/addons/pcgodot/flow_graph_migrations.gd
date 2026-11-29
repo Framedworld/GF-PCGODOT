@@ -1,21 +1,21 @@
 @tool
 extends RefCounted
-class_name FlowGraphMigrations
+class_name LoomGraphMigrations
 
-## Upgrades serialized graph data (FlowGraphResource.data, clipboard JSON) from older
+## Upgrades serialized graph data (LoomGraphResource.data, clipboard JSON) from older
 ## format versions to CURRENT_VERSION.
 ##
 ## Called in three places only:
-##   * FlowNodeIO.loadFromResource / loadFromResourceWithProgress (editor load; the
+##   * LoomNodeIO.loadFromResource / loadFromResourceWithProgress (editor load; the
 ##     upgraded data replaces resource.data and the graph is marked dirty so the next
 ##     save writes CURRENT_VERSION),
-##   * FlowNodeIO._build_evaluation_state (runtime; the resource is never written),
-##   * FlowNodeIO.create_nodes_from_dict (clipboard paste).
+##   * LoomNodeIO._build_evaluation_state (runtime; the resource is never written),
+##   * LoomNodeIO.create_nodes_from_dict (clipboard paste).
 ##
 ## Data with no "version" key predates versioning and is treated as version 1.
 ## See "How to add a migration" in the addon README.
 
-## Format version written by FlowNodeIO.nodes_as_dict.
+## Format version written by LoomNodeIO.nodes_as_dict.
 const CURRENT_VERSION := 2
 
 ## Version assumed for data that carries no "version" key.
@@ -67,7 +67,7 @@ static func needs_migration(data: Dictionary) -> bool:
 
 ## Upgrades `data` to CURRENT_VERSION. Returns `data` itself (same instance) when there
 ## is nothing to do, otherwise a deep copy with settings keys migrated, deprecated
-## template names replaced through FlowNodeRegistry.template_aliases and
+## template names replaced through LoomNodeRegistry.template_aliases and
 ## `"version" = CURRENT_VERSION`. The input dictionary is never modified.
 static func migrate(data: Dictionary) -> Dictionary:
 	if data.is_empty():
@@ -108,7 +108,7 @@ static func _migrate_node_settings(node_data: Dictionary, table: Dictionary) -> 
 		rule_sets.append(table[template])
 	# Tables are keyed by the template's current name; also match graphs that still
 	# store a deprecated name.
-	var aliased := FlowNodeRegistry.resolve_template_alias(template)
+	var aliased := LoomNodeRegistry.resolve_template_alias(template)
 	if aliased != template and table.has(aliased):
 		rule_sets.append(table[aliased])
 	for rules in rule_sets:
@@ -144,18 +144,18 @@ static func _call_rule(rule: Callable, settings: Dictionary) -> Dictionary:
 
 static func _apply_template_alias(node_data: Dictionary) -> void:
 	var template := str(node_data.get("template", ""))
-	var target := FlowNodeRegistry.alias_for_missing_template(template)
+	var target := LoomNodeRegistry.alias_for_missing_template(template)
 	if not target.is_empty():
 		node_data["template"] = target
 
 static func _has_aliased_template(data: Dictionary) -> bool:
-	if not FlowNodeRegistry.has_template_aliases():
+	if not LoomNodeRegistry.has_template_aliases():
 		return false
 	var nodes = data.get("nodes", [])
 	if not (nodes is Array):
 		return false
 	for node_data in nodes:
 		if node_data is Dictionary:
-			if not FlowNodeRegistry.alias_for_missing_template(str(node_data.get("template", ""))).is_empty():
+			if not LoomNodeRegistry.alias_for_missing_template(str(node_data.get("template", ""))).is_empty():
 				return true
 	return false

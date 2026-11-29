@@ -1,5 +1,5 @@
 @tool
-class_name FlowPointEntry
+class_name LoomPointEntry
 extends Resource
 
 ## One hand-authored point of the Create Points node. Lives next to the node's

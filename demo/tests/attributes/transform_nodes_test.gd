@@ -2,7 +2,7 @@
 # make_transform_attribute, break_transform_attribute and transform_op.
 class_name TransformAttributeNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const MakeNode = preload("res://addons/pcgodot/nodes/make_transform_attribute.gd")
 const MakeSettings = preload("res://addons/pcgodot/nodes/make_transform_attribute_settings.gd")
@@ -11,16 +11,16 @@ const BreakSettings = preload("res://addons/pcgodot/nodes/break_transform_attrib
 const OpNode = preload("res://addons/pcgodot/nodes/transform_op.gd")
 const OpSettings = preload("res://addons/pcgodot/nodes/transform_op_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 
-func _points() -> FlowData.Data:
+func _points() -> LoomData.Data:
 	return H.data({
 		"position": [PackedVector3Array([Vector3(1, 2, 3), Vector3(-4, 0, 2)]), D.Vector],
 		"rotation": [PackedVector3Array([Vector3(0, 90, 0), Vector3(30, 45, 10)]), D.Vector],
 		"size": [PackedVector3Array([Vector3(2, 2, 2), Vector3(1, 2, 3)]), D.Vector],
 	})
 
-func _make(d: FlowData.Data) -> FlowData.Data:
+func _make(d: LoomData.Data) -> LoomData.Data:
 	var r = H.exec(MakeNode, MakeSettings.new(), [d])
 	assert_str(r.err).is_empty()
 	return r.out
@@ -34,7 +34,7 @@ func test_make_transform_from_point_streams() -> void:
 	assert_bool((xf.basis * Vector3.RIGHT).is_equal_approx(Vector3(0, 0, -2))).is_true()
 
 func test_make_transform_constants_and_quaternion_rotation() -> void:
-	var d = H.data({"q": [PackedVector4Array([FlowDataScript.quatToVec4(Quaternion(Vector3.UP, PI))]), D.Quaternion]})
+	var d = H.data({"q": [PackedVector4Array([LoomDataScript.quatToVec4(Quaternion(Vector3.UP, PI))]), D.Quaternion]})
 	var s = MakeSettings.new()
 	s.translation_attribute = ""
 	s.rotation_attribute = "q"
@@ -63,8 +63,8 @@ func test_break_round_trips_make() -> void:
 	for i in range(2):
 		assert_bool((H.values(r.out, "translation")[i] as Vector3).is_equal_approx(H.values(pts, "position")[i])).is_true()
 		assert_bool((H.values(r.out, "scale")[i] as Vector3).is_equal_approx(H.values(pts, "size")[i])).override_failure_message("scale %d" % i).is_true()
-		var a := FlowDataScript.eulerToQuat(H.values(r.out, "rotator")[i])
-		var b := FlowDataScript.eulerToQuat(H.values(pts, "rotation")[i])
+		var a := LoomDataScript.eulerToQuat(H.values(r.out, "rotator")[i])
+		var b := LoomDataScript.eulerToQuat(H.values(pts, "rotation")[i])
 		assert_float(absf(a.dot(b))).is_equal_approx(1.0, 1e-4)
 	assert_int(H.dtype(r.out, "q")).is_equal(D.Quaternion)
 
@@ -82,7 +82,7 @@ func _op(op: int) -> Object:
 func test_compose_applies_a_then_b() -> void:
 	var a := Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO)
 	var b := Transform3D(Basis.IDENTITY, Vector3(10, 0, 0))
-	var ca = FlowDataScript.Data.newContainerOfType(D.Transform)
+	var ca = LoomDataScript.Data.newContainerOfType(D.Transform)
 	ca.append(a)
 	var d = H.data({"transform": [ca, D.Transform]})
 	var s = _op(OpSettings.eOperation.Compose)
@@ -128,7 +128,7 @@ func test_invert_lerp_and_vector_ops() -> void:
 
 func test_apply_to_points_moves_points() -> void:
 	var pts = _points()
-	var c = FlowDataScript.Data.newContainerOfType(D.Transform)
+	var c = LoomDataScript.Data.newContainerOfType(D.Transform)
 	c.append(Transform3D(Basis.IDENTITY, Vector3(0, 10, 0)))
 	pts.registerStream("offset", c, D.Transform)
 	var s = _op(OpSettings.eOperation.ApplyToPoints)

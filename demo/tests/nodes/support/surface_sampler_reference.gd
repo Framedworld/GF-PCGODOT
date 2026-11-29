@@ -2,7 +2,7 @@
 ## (base d5bd9b6). Reference implementation for point_seed_stream_test.gd;
 ## not a registered node. Do not edit.
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const SurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
@@ -36,29 +36,29 @@ func onPropChanged( prop_name : String ):
 		call( "initFromScript" )
 
 ## The bounding input as a shape (spatial data, or point boxes), or null.
-func _bounding_shape() -> FlowSpatial:
+func _bounding_shape() -> LoomSpatial:
 	if settings.get( "use_bounding_shape" ) != true:
 		return null
 	var raw = get_optional_input( 1 )
-	if not ( raw is FlowData.Data ):
+	if not ( raw is LoomData.Data ):
 		return null
 	if raw.shape != null:
 		return raw.shape
-	if raw.size() > 0 and raw.hasStream( FlowData.AttrPosition ):
-		return FlowPointsVolume.from_data( raw )
+	if raw.size() > 0 and raw.hasStream( LoomData.AttrPosition ):
+		return LoomPointsVolume.from_data( raw )
 	return null
 
-## Surface data input: sample the surface itself (FlowSpatial.sample_surface),
+## Surface data input: sample the surface itself (LoomSpatial.sample_surface),
 ## restricted to the bounding shape when one is connected.
-func _execute_shape( ctx : FlowData.EvaluationContext, in_data : FlowData.Data, seed_val : int ) -> void:
-	var shape : FlowSpatial = in_data.shape
-	if shape.get_kind() != FlowData.Kind.Surface:
+func _execute_shape( ctx : LoomData.EvaluationContext, in_data : LoomData.Data, seed_val : int ) -> void:
+	var shape : LoomSpatial = in_data.shape
+	if shape.get_kind() != LoomData.Kind.Surface:
 		setError( "Surface Sampler needs surface data; got %s (use Volume Sampler, Sample Spline or To Point)" % shape.get_type_name() )
 		return
 	var bounding := _bounding_shape()
 	if bounding != null:
-		# The composite keeps the terrain's paint layers (FlowCompositeShape.get_layers).
-		shape = FlowCompositeShape.new( FlowSpatial.Op.Intersection, shape, bounding, FlowSpatial.DENSITY_BINARY )
+		# The composite keeps the terrain's paint layers (LoomCompositeShape.get_layers).
+		shape = LoomCompositeShape.new( LoomSpatial.Op.Intersection, shape, bounding, LoomSpatial.DENSITY_BINARY )
 	var opts := {
 		"points_per_square_meter": float( getSettingValue( ctx, "points_per_square_meter", 0.1 ) ),
 		"point_extents": getSettingValue( ctx, "point_extents", Vector3.ONE ),
@@ -68,7 +68,7 @@ func _execute_shape( ctx : FlowData.EvaluationContext, in_data : FlowData.Data, 
 		"keep_zero_density": bool( getSettingValue( ctx, "keep_zero_density_points", false ) ),
 		"align_to_normal": bool( getSettingValue( ctx, "align_to_normal", false ) ),
 		"point_size": getSettingValue( ctx, "point_size", Vector3.ONE ),
-		"max_candidates": int( getSettingValue( ctx, "max_candidates", FlowSpatial.DEFAULT_MAX_CANDIDATES ) ),
+		"max_candidates": int( getSettingValue( ctx, "max_candidates", LoomSpatial.DEFAULT_MAX_CANDIDATES ) ),
 		"seed": seed_val,
 		"write_layers": bool( getSettingValue( ctx, "write_terrain_layers", true ) ),
 		"layer_prefix": str( getSettingValue( ctx, "terrain_layer_prefix", "layer_" ) ),
@@ -76,7 +76,7 @@ func _execute_shape( ctx : FlowData.EvaluationContext, in_data : FlowData.Data, 
 	if settings.get( "shape_sampling" ) == SurfaceSamplerNodeSettings.eShapeSampling.Count:
 		opts["num_points"] = maxi( 0, int( getSettingValue( ctx, "num_points", 40 ) ) )
 	var errors : Array = []
-	var out := FlowSpatial.sample_surface( shape, opts, errors )
+	var out := LoomSpatial.sample_surface( shape, opts, errors )
 	if errors.size() > 0:
 		setError( errors[0] )
 	out.tags = in_data.tags.duplicate()
@@ -85,27 +85,27 @@ func _execute_shape( ctx : FlowData.EvaluationContext, in_data : FlowData.Data, 
 
 ## Point inputs with a bounding shape: keep the samples inside it, scaling their
 ## density by the bounding density.
-func _apply_bounding( out_data : FlowData.Data, bounding : FlowSpatial ) -> FlowData.Data:
-	var positions := out_data.getVector3Container( FlowData.AttrPosition )
-	var dens : PackedFloat32Array = out_data.getContainerChecked( FlowData.AttrDensity, FlowData.DataType.Float )
+func _apply_bounding( out_data : LoomData.Data, bounding : LoomSpatial ) -> LoomData.Data:
+	var positions := out_data.getVector3Container( LoomData.AttrPosition )
+	var dens : PackedFloat32Array = out_data.getContainerChecked( LoomData.AttrDensity, LoomData.DataType.Float )
 	var keep := PackedInt32Array()
 	for i in range( positions.size() ):
 		var b := bounding.sample_density( positions[i] )
 		if b > 0.0:
 			dens[i] = dens[i] * b
 			keep.append( i )
-	out_data.registerStream( FlowData.AttrDensity, dens, FlowData.DataType.Float )
+	out_data.registerStream( LoomData.AttrDensity, dens, LoomData.DataType.Float )
 	return out_data.filter( keep )
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 	if in_data.shape != null:
 		_execute_shape(ctx, in_data, derive_seed(graph_seed, int(getSettingValue(ctx, "random_seed", 12345))))
 		return
 	if in_data.size() == 0:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 		
 	# Sampling regions: either point transforms (position/rotation/size), or —
@@ -134,7 +134,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			var gt : Transform3D = mi.global_transform
 			centers.append(gt * aabb.get_center())
 			sizes.append(aabb.size * gt.basis.get_scale())
-			eulers.append(FlowData.basisToEuler(gt.basis.orthonormalized()))
+			eulers.append(LoomData.basisToEuler(gt.basis.orthonormalized()))
 		if centers.is_empty():
 			setError("'node' stream contains no MeshInstance3D with a mesh")
 			return
@@ -146,12 +146,12 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = seed_val
 
-	var out_data := FlowData.Data.new()
+	var out_data := LoomData.Data.new()
 	out_data.addCommonStreams(0)
 
-	var spos := out_data.getVector3Container(FlowData.AttrPosition)
-	var srot := out_data.getVector3Container(FlowData.AttrRotation)
-	var ssize := out_data.getVector3Container(FlowData.AttrSize)
+	var spos := out_data.getVector3Container(LoomData.AttrPosition)
+	var srot := out_data.getVector3Container(LoomData.AttrRotation)
+	var ssize := out_data.getVector3Container(LoomData.AttrSize)
 
 	var total_samples = centers.size() * num_pts
 	spos.resize(total_samples)
@@ -163,7 +163,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var center = centers[i]
 		var size = sizes[i]
 		var rotation = eulers[i]
-		var basis = FlowData.eulerToBasis(rotation)
+		var basis = LoomData.eulerToBasis(rotation)
 		
 		var half_size = size * 0.5
 		
@@ -184,12 +184,12 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var sdensity := PackedFloat32Array()
 	sdensity.resize(total_samples)
 	sdensity.fill(1.0)
-	out_data.registerStream(FlowData.AttrDensity, sdensity, FlowData.DataType.Float)
+	out_data.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
 	var sseed := PackedInt32Array()
 	sseed.resize(total_samples)
 	for i in range(total_samples):
-		sseed[i] = FlowData.point_seed(spos[i], seed_val)
-	out_data.registerStream(FlowData.AttrSeed, sseed, FlowData.DataType.Int)
+		sseed[i] = LoomData.point_seed(spos[i], seed_val)
+	out_data.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)
 
 	var bounding := _bounding_shape()
 	if bounding != null:

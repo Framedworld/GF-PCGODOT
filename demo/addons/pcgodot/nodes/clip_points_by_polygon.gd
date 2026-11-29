@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const ClipPointsByPolygonSettings = preload("res://addons/pcgodot/nodes/clip_points_by_polygon_settings.gd")
 
@@ -33,19 +33,19 @@ func _polygon_from_path(path : Path3D) -> PackedVector2Array:
 		poly.append(_to_plane(path.global_transform * p))
 	return poly
 
-func _collect_polygons_from_data(data : FlowData.Data) -> Array:
+func _collect_polygons_from_data(data : LoomData.Data) -> Array:
 	var polygons : Array = []
 	if data == null:
 		return polygons
 	var stream = data.findStream(settings.spline_stream_attribute)
-	if stream != null and stream.data_type == FlowData.DataType.NodePath:
+	if stream != null and stream.data_type == LoomData.DataType.NodePath:
 		for node in stream.container:
 			var path := node as Path3D
 			var poly := _polygon_from_path(path)
 			if poly.size() >= 3:
 				polygons.append(poly)
 		return polygons
-	var positions := data.getVector3Container(FlowData.AttrPosition)
+	var positions := data.getVector3Container(LoomData.AttrPosition)
 	if positions.size() >= 3:
 		var poly := PackedVector2Array()
 		for p in positions:
@@ -53,7 +53,7 @@ func _collect_polygons_from_data(data : FlowData.Data) -> Array:
 		polygons.append(poly)
 	return polygons
 
-func _collect_polygons_from_settings(ctx : FlowData.EvaluationContext) -> Array:
+func _collect_polygons_from_settings(ctx : LoomData.EvaluationContext) -> Array:
 	var polygons : Array = []
 	if settings.polygon_node_path == NodePath():
 		return polygons
@@ -76,13 +76,13 @@ func _is_inside_any(p : Vector2, polygons : Array) -> bool:
 # Editor dirty tracking: with a polygon_node_path the node reads a Path3D from
 # the scene, so any scene edit may change its output (polygons wired through
 # the Polygon input are covered by the node that scanned them).
-func computeSceneFingerprint(ctx : FlowData.EvaluationContext) -> Variant:
+func computeSceneFingerprint(ctx : LoomData.EvaluationContext) -> Variant:
 	if settings == null or settings.polygon_node_path == NodePath():
 		return SCENE_INDEPENDENT
 	return null
 
-func execute(ctx : FlowData.EvaluationContext):
-	var points : FlowData.Data = require_input(0, ctx, "Points input")
+func execute(ctx : LoomData.EvaluationContext):
+	var points : LoomData.Data = require_input(0, ctx, "Points input")
 	if points == null:
 		return
 	# An empty upstream (e.g. a filter that matched nothing) legitimately has no
@@ -91,12 +91,12 @@ func execute(ctx : FlowData.EvaluationContext):
 	if points.size() == 0:
 		set_output(0, points.duplicate())
 		return
-	var pos := points.getVector3Container(FlowData.AttrPosition)
+	var pos := points.getVector3Container(LoomData.AttrPosition)
 	if pos.size() != points.size():
 		setError("Points input must provide a position stream")
 		return
 
-	var polygon_data : FlowData.Data = get_input(1)
+	var polygon_data : LoomData.Data = get_input(1)
 	var polygons := _collect_polygons_from_data(polygon_data)
 	if polygons.is_empty():
 		polygons = _collect_polygons_from_settings(ctx)

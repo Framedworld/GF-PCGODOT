@@ -1,5 +1,5 @@
 # evaluate_graph_order_test.gd
-# Evaluator-level ordering tests for FlowNodeIO.evaluate_graph: linear chains,
+# Evaluator-level ordering tests for LoomNodeIO.evaluate_graph: linear chains,
 # diamonds, multiple finals, unreachable and disabled nodes. Graphs are built in
 # code (TestGraph) and use the test-only probe nodes, which log their execution
 # order and the inputs they received.
@@ -16,8 +16,8 @@ func before_test() -> void:
 func after_test() -> void:
 	TestGraph.unregister_probes()
 
-func _eval(graph: FlowGraphResource, inputs: Dictionary = {}) -> Dictionary:
-	return FlowNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
+func _eval(graph: LoomGraphResource, inputs: Dictionary = {}) -> Dictionary:
+	return LoomNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
 
 func _log_entry(node_name: String) -> Dictionary:
 	for entry in Probe.exec_log:
@@ -112,10 +112,10 @@ func test_diamond_into_subgraph_consumer_sees_both_inputs() -> void:
 	# A subgraph consumer is what _stabilize_consumer_input_order exists for:
 	# it must run after BOTH of its upstream branches.
 	var inner = TestGraph.new() \
-		.in_param("a", FlowData.DataType.String) \
-		.in_param("b", FlowData.DataType.String) \
-		.node("in_a", "input_a", {"name": "a", "data_type": FlowData.DataType.String}) \
-		.node("in_b", "input_b", {"name": "b", "data_type": FlowData.DataType.String}) \
+		.in_param("a", LoomData.DataType.String) \
+		.in_param("b", LoomData.DataType.String) \
+		.node("in_a", "input_a", {"name": "a", "data_type": LoomData.DataType.String}) \
+		.node("in_b", "input_b", {"name": "b", "data_type": LoomData.DataType.String}) \
 		.node("inner_join", "test_probe") \
 		.node("inner_out", "output", {"name": "joined"}) \
 		.link("in_a", 0, "inner_join", 0) \
@@ -191,8 +191,8 @@ func test_graph_without_finals_executes_nothing_and_returns_empty() -> void:
 # (begin_evaluation) before they run; the saved-flag path is covered by
 # test_disabled_saved_in_graph_passes_input_through and
 # test_disabled_output_is_not_an_execution_root below.
-func _eval_with_disabled(graph: FlowGraphResource, disabled_names: Array) -> Dictionary:
-	var ev = FlowNodeIO.begin_evaluation(graph, {}, TestGraph.make_ctx(), {}, 0)
+func _eval_with_disabled(graph: LoomGraphResource, disabled_names: Array) -> Dictionary:
+	var ev = LoomNodeIO.begin_evaluation(graph, {}, TestGraph.make_ctx(), {}, 0)
 	for node_name in disabled_names:
 		ev._instances[node_name].settings.disabled = true
 	return ev.run_to_completion()
@@ -226,7 +226,7 @@ func test_disabled_real_node_passes_input_data_object_through() -> void:
 		.link("op", 0, "p", 0) \
 		.link("p", 0, "out", 0) \
 		.build()
-	var ev = FlowNodeIO.begin_evaluation(graph, {}, TestGraph.make_ctx(), {}, 0)
+	var ev = LoomNodeIO.begin_evaluation(graph, {}, TestGraph.make_ctx(), {}, 0)
 	var grid_node = ev._instances["grid"]
 	ev._instances["op"].settings.disabled = true
 	ev.step(0.0) # grid only

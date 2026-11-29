@@ -1,6 +1,6 @@
 @tool
 class_name SamplePointsNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Sample Points")
 

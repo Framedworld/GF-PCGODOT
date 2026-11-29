@@ -1,11 +1,11 @@
 @tool
-class_name FlowDebugShapes
+class_name LoomDebugShapes
 extends RefCounted
 
 ## Data preparation for the viewport debug draw (node_draw_debug.gd): turns a
-## FlowData.Data into world-space line segments with per-vertex colours. Pure
+## LoomData.Data into world-space line segments with per-vertex colours. Pure
 ## functions, no RenderingServer, so the geometry can be checked numerically;
-## NodeDrawDebug only uploads the result as one PRIMITIVE_LINES mesh.
+## LoomNodeDebugDraw only uploads the result as one PRIMITIVE_LINES mesh.
 ##
 ## What is drawn:
 ## - Spline shapes: the polyline of the curve's baked points, through the
@@ -20,7 +20,7 @@ extends RefCounted
 ## - Composites: both operands, B tinted by the operation, plus a combining
 ##   indicator: the composite's bounds as a dashed box with an operation glyph
 ##   on top (Union "+", Intersection "x", Difference "-") in the operation colour.
-## - Unknown FlowSpatial subclasses: their bounds box.
+## - Unknown LoomSpatial subclasses: their bounds box.
 ## - Points with bounds_min and bounds_max streams: one box per point
 ##   (EXTENDS debug mode only), oriented by the point rotation, coloured like
 ##   the point cubes, the inspected row in the selection colour.
@@ -51,9 +51,9 @@ const MAX_POINT_BOXES := 4096
 const MAX_COMPOSITE_DEPTH := 8
 
 const OP_COLORS := {
-	FlowSpatial.Op.Union: Color( 0.35, 0.95, 0.45 ),
-	FlowSpatial.Op.Intersection: Color( 1.0, 0.85, 0.2 ),
-	FlowSpatial.Op.Difference: Color( 1.0, 0.35, 0.35 ),
+	LoomSpatial.Op.Union: Color( 0.35, 0.95, 0.45 ),
+	LoomSpatial.Op.Intersection: Color( 1.0, 0.85, 0.2 ),
+	LoomSpatial.Op.Difference: Color( 1.0, 0.35, 0.35 ),
 }
 
 ## Line segments with one colour per vertex, filled under a segment cap.
@@ -62,7 +62,7 @@ class Lines:
 	## Two vertices per segment.
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
-	var max_segments : int = FlowDebugShapes.MAX_SEGMENTS
+	var max_segments : int = LoomDebugShapes.MAX_SEGMENTS
 	## True when a cap dropped or subsampled geometry.
 	var truncated : bool = false
 	## Segments per category ("spline", "box", "sphere", "polygon",
@@ -109,14 +109,14 @@ class Lines:
 
 ## Builds the debug lines of `data`. Options:
 ##   color : Color            colour of shapes (debug_color)
-##   draw_point_bounds : bool per-point bounds boxes (default true; NodeDrawDebug
+##   draw_point_bounds : bool per-point bounds boxes (default true; LoomNodeDebugDraw
 ##                            passes false outside EXTENDS mode)
 ##   point_colors : PackedColorArray  colour per point for bounds boxes
 ##                            (missing entries use `color`)
 ##   selected_row : int       point drawn in `selection_color` (-1 = none)
 ##   selection_color : Color
 ##   max_segments : int       overrides MAX_SEGMENTS
-static func build_for_data( data : FlowData.Data, options : Dictionary = {} ) -> Lines:
+static func build_for_data( data : LoomData.Data, options : Dictionary = {} ) -> Lines:
 	var lines := Lines.new()
 	lines.max_segments = int( options.get( "max_segments", MAX_SEGMENTS ) )
 	if data == null:
@@ -129,41 +129,41 @@ static func build_for_data( data : FlowData.Data, options : Dictionary = {} ) ->
 	return lines
 
 ## True when the Data has both bounds streams and positions.
-static func has_point_bounds( data : FlowData.Data ) -> bool:
-	return data != null and data.size() > 0 and data.hasStream( FlowData.AttrPosition ) and data.streams.has( FlowData.AttrBoundsMin ) and data.streams.has( FlowData.AttrBoundsMax )
+static func has_point_bounds( data : LoomData.Data ) -> bool:
+	return data != null and data.size() > 0 and data.hasStream( LoomData.AttrPosition ) and data.streams.has( LoomData.AttrBoundsMin ) and data.streams.has( LoomData.AttrBoundsMax )
 
 # --- Shapes ----------------------------------------------------------------------
 
 ## Adds the lines of one shape (recursing into composites).
-static func add_shape( lines : Lines, shape : FlowSpatial, color : Color, depth : int = 0 ) -> void:
+static func add_shape( lines : Lines, shape : LoomSpatial, color : Color, depth : int = 0 ) -> void:
 	if shape == null:
 		return
-	if shape is FlowCompositeShape:
+	if shape is LoomCompositeShape:
 		_add_composite( lines, shape, color, depth )
-	elif shape is FlowSplineShape:
+	elif shape is LoomSplineShape:
 		var poly := spline_polyline( shape )
 		if poly.size() < 2 and shape.curve.point_count == 1:
 			# A one-point curve: a small cross at the point.
 			_add_cross( lines, shape.transform * shape.curve.get_point_position( 0 ), 0.25, color, "spline" )
 		else:
 			lines.add_polyline( poly, color, "spline", shape.closed )
-	elif shape is FlowBoxVolume:
+	elif shape is LoomBoxVolume:
 		add_box( lines, shape.transform, shape.half_extents, color, "box" )
-	elif shape is FlowSphereVolume:
+	elif shape is LoomSphereVolume:
 		for poly in sphere_circles( shape.transform, shape.radius ):
 			lines.add_polyline( poly, color, "sphere", false )
-	elif shape is FlowPolygonSurface:
+	elif shape is LoomPolygonSurface:
 		lines.add_polyline( polygon_outline( shape, lines ), color, "polygon", true )
-	elif shape is FlowHeightfieldSurface:
+	elif shape is LoomHeightfieldSurface:
 		for poly in heightfield_polylines( shape, lines ):
 			lines.add_polyline( poly, color, "heightfield", false )
-	elif shape is FlowMeshSurface:
+	elif shape is LoomMeshSurface:
 		add_aabb( lines, shape.get_bounds(), color.darkened( 0.4 ), "mesh_surface" )
 		for poly in surface_grid_polylines( shape, shape.get_bounds() ):
 			lines.add_polyline( poly, color, "mesh_surface", false )
-	elif shape is FlowMeshVolume:
+	elif shape is LoomMeshVolume:
 		_add_mesh_volume( lines, shape, color )
-	elif shape is FlowPointsVolume:
+	elif shape is LoomPointsVolume:
 		var n : int = shape.get_point_count()
 		if n > MAX_POINT_BOXES:
 			lines.note( "points volume: %d of %d boxes drawn" % [ MAX_POINT_BOXES, n ] )
@@ -172,7 +172,7 @@ static func add_shape( lines : Lines, shape : FlowSpatial, color : Color, depth 
 	else:
 		add_aabb( lines, shape.get_bounds(), color, "bounds" )
 
-static func _add_composite( lines : Lines, shape : FlowCompositeShape, color : Color, depth : int ) -> void:
+static func _add_composite( lines : Lines, shape : LoomCompositeShape, color : Color, depth : int ) -> void:
 	var op_color : Color = OP_COLORS.get( shape.op, Color.WHITE )
 	op_color.a = color.a
 	if depth >= MAX_COMPOSITE_DEPTH:
@@ -191,10 +191,10 @@ static func add_combining_indicator( lines : Lines, bounds : AABB, op : int, col
 	var top := bounds.get_center() + Vector3( 0.0, bounds.size.y * 0.5, 0.0 )
 	var s := maxf( 0.25, maxf( bounds.size.x, bounds.size.z ) * 0.08 )
 	match op:
-		FlowSpatial.Op.Union:
+		LoomSpatial.Op.Union:
 			lines.add( top - Vector3( s, 0, 0 ), top + Vector3( s, 0, 0 ), color, "composite" )
 			lines.add( top - Vector3( 0, 0, s ), top + Vector3( 0, 0, s ), color, "composite" )
-		FlowSpatial.Op.Intersection:
+		LoomSpatial.Op.Intersection:
 			lines.add( top + Vector3( -s, 0, -s ), top + Vector3( s, 0, s ), color, "composite" )
 			lines.add( top + Vector3( -s, 0, s ), top + Vector3( s, 0, -s ), color, "composite" )
 		_:
@@ -212,8 +212,8 @@ static func _add_cross( lines : Lines, p : Vector3, s : float, color : Color, ca
 	lines.add( p - Vector3( 0, s, 0 ), p + Vector3( 0, s, 0 ), color, category )
 	lines.add( p - Vector3( 0, 0, s ), p + Vector3( 0, 0, s ), color, category )
 
-static func _add_mesh_volume( lines : Lines, shape : FlowMeshVolume, color : Color ) -> void:
-	var grid : FlowTriangleGrid = shape.grid
+static func _add_mesh_volume( lines : Lines, shape : LoomMeshVolume, color : Color ) -> void:
+	var grid : LoomTriangleGrid = shape.grid
 	if grid == null or grid.tri_count * 3 > MAX_MESH_EDGES:
 		if grid != null:
 			lines.note( "mesh volume: %d triangles, drawn as bounds" % grid.tri_count )
@@ -230,7 +230,7 @@ static func _add_mesh_volume( lines : Lines, shape : FlowMeshVolume, color : Col
 ## World-space polyline of a spline shape: the curve's baked points through the
 ## shape transform, subsampled to at most MAX_SPLINE_POINTS (first and last
 ## point always kept).
-static func spline_polyline( shape : FlowSplineShape ) -> PackedVector3Array:
+static func spline_polyline( shape : LoomSplineShape ) -> PackedVector3Array:
 	var baked : PackedVector3Array = shape.curve.get_baked_points() if shape.curve != null else PackedVector3Array()
 	var out := PackedVector3Array()
 	var n := baked.size()
@@ -313,7 +313,7 @@ static func sphere_circles( xform : Transform3D, radius : float ) -> Array:
 
 ## World-space outline of a polygon surface at its height (closed by the
 ## caller), subsampled to MAX_OUTLINE_POINTS.
-static func polygon_outline( shape : FlowPolygonSurface, lines : Lines = null ) -> PackedVector3Array:
+static func polygon_outline( shape : LoomPolygonSurface, lines : Lines = null ) -> PackedVector3Array:
 	var n := shape.polygon.size()
 	if n > MAX_OUTLINE_POINTS and lines != null:
 		lines.note( "polygon outline: %d of %d vertices drawn" % [ MAX_OUTLINE_POINTS, n ] )
@@ -328,7 +328,7 @@ static func polygon_outline( shape : FlowPolygonSurface, lines : Lines = null ) 
 ## SURFACE_GRID + 1 lines along each local axis (the first and last of each set
 ## form the border), each following the heights with at most
 ## HEIGHTFIELD_LINE_POINTS samples. World space.
-static func heightfield_polylines( shape : FlowHeightfieldSurface, lines : Lines = null ) -> Array:
+static func heightfield_polylines( shape : LoomHeightfieldSurface, lines : Lines = null ) -> Array:
 	var out := []
 	var w := shape.width
 	var d := shape.depth
@@ -358,14 +358,14 @@ static func heightfield_polylines( shape : FlowHeightfieldSurface, lines : Lines
 static func _grid_line_indices( n : int ) -> PackedInt32Array:
 	return _subsample_indices( n, SURFACE_GRID + 1 )
 
-static func _heightfield_point( shape : FlowHeightfieldSurface, i : int, j : int ) -> Vector3:
+static func _heightfield_point( shape : LoomHeightfieldSurface, i : int, j : int ) -> Vector3:
 	var l := shape.origin + Vector3( i * shape.cell_size, shape.get_height( i, j ), j * shape.cell_size )
 	return shape.transform * l
 
 ## Coarse grid of vertical hits over `bounds` (SURFACE_GRID + 1 lines per
 ## axis): each polyline runs along one grid line and is split where the
 ## surface is missed. World space.
-static func surface_grid_polylines( shape : FlowSpatial, bounds : AABB ) -> Array:
+static func surface_grid_polylines( shape : LoomSpatial, bounds : AABB ) -> Array:
 	var out := []
 	var n := SURFACE_GRID
 	var hits := []
@@ -401,7 +401,7 @@ static func _append_runs( out : Array, hits : Array, index_of : Callable, count 
 ## bounds_max corners, rotated by the point rotation and placed at its position
 ## (the size stream does not scale them: with bounds streams present the
 ## bounds are the point's extents, as getEffectiveBounds reads them).
-static func add_point_bounds( lines : Lines, data : FlowData.Data, point_colors : PackedColorArray, color : Color, selected_row : int = -1, selection_color : Color = Color.MAGENTA ) -> void:
+static func add_point_bounds( lines : Lines, data : LoomData.Data, point_colors : PackedColorArray, color : Color, selected_row : int = -1, selection_color : Color = Color.MAGENTA ) -> void:
 	var boxes := point_bounds_boxes( data, MAX_POINT_BOXES )
 	var n := data.size()
 	if n > MAX_POINT_BOXES:
@@ -422,11 +422,11 @@ static func add_point_bounds( lines : Lines, data : FlowData.Data, point_colors 
 
 ## Per-point boxes: [{ index, corners (8 world points) }] for points
 ## first .. first + max_count - 1.
-static func point_bounds_boxes( data : FlowData.Data, max_count : int, first : int = 0 ) -> Array:
+static func point_bounds_boxes( data : LoomData.Data, max_count : int, first : int = 0 ) -> Array:
 	var out := []
 	if not has_point_bounds( data ):
 		return out
-	var positions := data.getVector3Container( FlowData.AttrPosition )
+	var positions := data.getVector3Container( LoomData.AttrPosition )
 	var bounds := data.getEffectiveBounds()
 	var bmin : PackedVector3Array = bounds.min
 	var bmax : PackedVector3Array = bounds.max

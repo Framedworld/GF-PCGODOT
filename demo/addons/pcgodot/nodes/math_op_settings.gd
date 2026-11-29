@@ -1,6 +1,6 @@
 @tool
 class_name MathOpNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Math Op")
 

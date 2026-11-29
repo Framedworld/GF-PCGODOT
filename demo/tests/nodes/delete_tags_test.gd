@@ -1,7 +1,7 @@
 # delete_tags_test.gd
 class_name DeleteTagsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DeleteTagsNode = preload("res://addons/pcgodot/nodes/delete_tags.gd")
 const TagsMutateSettings = preload("res://addons/pcgodot/nodes/tags_mutate_settings.gd")
 
@@ -11,27 +11,27 @@ func _make_settings(tags_csv: String, case_sensitive: bool = false) -> TagsMutat
 	s.case_sensitive = case_sensitive
 	return s
 
-func _make_data(existing_tags: PackedStringArray = PackedStringArray()) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(existing_tags: PackedStringArray = PackedStringArray()) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.tags = existing_tags
 	return d
 
-func _run(input: FlowData.Data, settings: TagsMutateSettings) -> DeleteTagsNode:
+func _run(input: LoomData.Data, settings: TagsMutateSettings) -> DeleteTagsNode:
 	var node := DeleteTagsNode.new()
 	node.name = "delete_tags_test_node"
 	node.settings = settings
 	node.inputs = []
 	node.inputs.resize(1)
 	node.inputs[0] = input
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node: DeleteTagsNode) -> FlowData.Data:
+func _output(node: DeleteTagsNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -115,8 +115,8 @@ func test_input_not_connected_sets_error() -> void:
 	node.name = "delete_tags_test_node"
 	node.settings = _make_settings("grass")
 	node.inputs = []
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)

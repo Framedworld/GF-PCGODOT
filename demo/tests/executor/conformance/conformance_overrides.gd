@@ -27,7 +27,7 @@ extends RefCounted
 ## Fixture ids are those of conformance_fixtures.gd; "scene_meshes" and
 ## "scene_paths" reference the owner scene's MeshInstance3D and Path3D.
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Fixtures = preload("res://tests/executor/conformance/conformance_fixtures.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const GrammarModuleResource = preload("res://addons/pcgodot/grammar_module_resource.gd")
@@ -165,10 +165,10 @@ static func _build_rows() -> Dictionary:
 	}
 
 # Body graph for loop and subgraph: input "item" -> output "result".
-static func _passthrough_graph() -> FlowGraphResource:
+static func _passthrough_graph() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", { "name": "item", "data_type": FlowData.DataType.Vector }) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", { "name": "item", "data_type": LoomData.DataType.Vector }) \
 		.node("out", "output", { "name": "result" }) \
 		.link("in_item", 0, "out", 0) \
 		.build()
@@ -189,7 +189,7 @@ static func _packed_scene() -> PackedScene:
 	return _shared_scene
 
 static func _grammar_modules() -> Array:
-	var modules : Array[FlowUserResourceData] = []
+	var modules : Array[LoomUserResourceData] = []
 	for def in [ [ "A", 1.0 ], [ "B", 0.5 ] ]:
 		var entry = GrammarModuleResource.new()
 		entry.symbol = def[0]
@@ -218,9 +218,9 @@ static func _terrain_layers() -> Array:
 	return layers
 
 static func _point_entries() -> Array:
-	var entries : Array[FlowPointEntry] = []
+	var entries : Array[LoomPointEntry] = []
 	for i in range(3):
-		var entry := FlowPointEntry.new()
+		var entry := LoomPointEntry.new()
 		entry.position = Vector3(i * 2.0, 0.0, 1.0)
 		entry.density = 0.5 + 0.25 * i
 		entry.seed = 10 + i

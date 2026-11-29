@@ -1,12 +1,12 @@
 # reroute_test.gd
 class_name RerouteTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const RerouteNode = preload("res://addons/pcgodot/nodes/reroute.gd")
 # No separate settings file
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -14,15 +14,15 @@ func _run(inputs: Array) -> RerouteNode:
 	var node = RerouteNode.new()
 	node.name = "test_reroute"
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -30,7 +30,7 @@ func _output(node) -> FlowData.Data:
 
 func test_passthrough_float_stream() -> void:
 	var values := PackedFloat32Array([1.0, 2.0, 3.0])
-	var in_data = _make_data("density", values, FlowDataScript.DataType.Float)
+	var in_data = _make_data("density", values, LoomDataScript.DataType.Float)
 	var node = _run([in_data])
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -44,7 +44,7 @@ func test_passthrough_float_stream() -> void:
 
 func test_passthrough_vector_stream() -> void:
 	var values := PackedVector3Array([Vector3(1, 2, 3), Vector3(4, 5, 6)])
-	var in_data = _make_data("position", values, FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", values, LoomDataScript.DataType.Vector)
 	var node = _run([in_data])
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -57,7 +57,7 @@ func test_passthrough_vector_stream() -> void:
 
 func test_passthrough_int_stream() -> void:
 	var values := PackedInt32Array([10, 20, 30, 40])
-	var in_data = _make_data("point_id", values, FlowDataScript.DataType.Int)
+	var in_data = _make_data("point_id", values, LoomDataScript.DataType.Int)
 	var node = _run([in_data])
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -70,7 +70,7 @@ func test_passthrough_int_stream() -> void:
 
 func test_passthrough_color_stream() -> void:
 	var values := PackedColorArray([Color(1, 0, 0, 1), Color(0, 1, 0, 1)])
-	var in_data = _make_data("tint", values, FlowDataScript.DataType.Color)
+	var in_data = _make_data("tint", values, LoomDataScript.DataType.Color)
 	var node = _run([in_data])
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -82,10 +82,10 @@ func test_passthrough_color_stream() -> void:
 	assert_bool(stream.container[1].is_equal_approx(Color(0, 1, 0, 1))).is_true()
 
 func test_passthrough_multiple_streams() -> void:
-	var in_data = FlowDataScript.Data.new()
-	in_data.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
-	in_data.registerStream("density", PackedFloat32Array([0.5, 0.9]), FlowDataScript.DataType.Float)
-	in_data.registerStream("id", PackedInt32Array([0, 1]), FlowDataScript.DataType.Int)
+	var in_data = LoomDataScript.Data.new()
+	in_data.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
+	in_data.registerStream("density", PackedFloat32Array([0.5, 0.9]), LoomDataScript.DataType.Float)
+	in_data.registerStream("id", PackedInt32Array([0, 1]), LoomDataScript.DataType.Int)
 	var node = _run([in_data])
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -102,7 +102,7 @@ func test_no_input_produces_empty_data() -> void:
 
 func test_passthrough_single_element() -> void:
 	var values := PackedFloat32Array([42.0])
-	var in_data = _make_data("val", values, FlowDataScript.DataType.Float)
+	var in_data = _make_data("val", values, LoomDataScript.DataType.Float)
 	var node = _run([in_data])
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -117,7 +117,7 @@ func test_passthrough_large_float_array() -> void:
 	values.resize(1000)
 	for i in range(1000):
 		values[i] = float(i) * 0.1
-	var in_data = _make_data("big", values, FlowDataScript.DataType.Float)
+	var in_data = _make_data("big", values, LoomDataScript.DataType.Float)
 	var node = _run([in_data])
 	assert_str(node.err).is_empty()
 	var out = _output(node)

@@ -1,5 +1,5 @@
 @tool
-extends NodeSettings
+extends LoomNodeSettings
 
 const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
 
@@ -10,7 +10,7 @@ const Ops = preload("res://addons/pcgodot/attributes/flow_attribute_ops.gd")
 ## The attribute to write. "@Source" (or empty) writes back to the input attribute, changing its type.
 @export var output_attribute : String = "@Source"
 ## The type to convert to.
-@export var output_type : FlowData.DataType = FlowData.DataType.Float
+@export var output_type : LoomData.DataType = LoomData.DataType.Float
 ## How Float / Double values become Int / Int64. Truncate (toward zero) matches UE.
 @export var float_to_int : Ops.eFloatToInt = Ops.eFloatToInt.Truncate
 ## What happens when an Int64 (or a converted real) does not fit in a 32-bit Int.

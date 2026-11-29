@@ -37,7 +37,7 @@ ambient_light_source = 3
 [node name="Ground" type="MeshInstance3D" parent="." unique_id=129733072 groups=["hier_ground"]]
 mesh = SubResource("PlaneMesh_ground")
 
-[node name="FlowWorld3D" type="Node3D" parent="." unique_id=1066708196]
+[node name="LoomWorld3D" type="Node3D" parent="." unique_id=1066708196]
 script = ExtResource("1_world")
 graph = ExtResource("2_nd00s")
 world_bounds = AABB(-128, -16, -128, 256, 32, 256)

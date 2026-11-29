@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -13,7 +13,7 @@ func _init():
 		"tooltip" : "Similar to spawn meshes but a full scene is instantiated on each node.\nA set of properties can be transfered from the nodes to each instanced scene.\nproperty_overrides maps point attributes to (nested) property paths of the instance.",
 	}
 
-func removeInstancedNodes( root : Node3D, ctx : FlowData.EvaluationContext = null ):
+func removeInstancedNodes( root : Node3D, ctx : LoomData.EvaluationContext = null ):
 	removeOwnFlowContent( root, ctx )
 
 func _resolve_spawn_parent(root : Node3D) -> Node3D:
@@ -61,7 +61,7 @@ func _pick_weighted_variant(weights : Array[float], rnd : float) -> int:
 
 func _resolve_scene_for_point(idx : int, scenes_stream, variants : Array[PackedScene], variant_weights : Array[float], selector_stream, point_seeds):
 	if scenes_stream != null:
-		var read_idx = FlowData.bcast_idx( scenes_stream.size(), idx )
+		var read_idx = LoomData.bcast_idx( scenes_stream.size(), idx )
 		var scene_val = scenes_stream[read_idx] as PackedScene
 		if scene_val != null:
 			return scene_val
@@ -77,8 +77,8 @@ func _resolve_scene_for_point(idx : int, scenes_stream, variants : Array[PackedS
 		var ridx = _pick_weighted_variant(variant_weights, local_rng.randf())
 		return variants[ridx]
 	if selector_stream != null:
-		var read_idx = FlowData.bcast_idx( selector_stream.container.size(), idx )
-		if selector_stream.data_type == FlowData.DataType.Int:
+		var read_idx = LoomData.bcast_idx( selector_stream.container.size(), idx )
+		if selector_stream.data_type == LoomData.DataType.Int:
 			var int_idx = clampi(int(selector_stream.container[read_idx]), 0, variants.size() - 1)
 			return variants[int_idx]
 		var selector_value = float(selector_stream.container[read_idx])
@@ -87,8 +87,8 @@ func _resolve_scene_for_point(idx : int, scenes_stream, variants : Array[PackedS
 		return variants[ridx]
 	return variants[idx % variants.size()]
 		
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx )
 	if in_data == null:
 		return
 	if handleMissingOwner( ctx ):
@@ -104,7 +104,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if stream_scenes == null:
 			setError( "Input does not have attribute '%s'" % settings.scene_attribute)
 			return
-		if stream_scenes.data_type != FlowData.DataType.Resource:
+		if stream_scenes.data_type != LoomData.DataType.Resource:
 			setError( "Attribute '%s' should be of type Resource Packed Scene" % settings.scene_attribute)
 			return
 		scenes = stream_scenes.container
@@ -115,7 +115,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var selector_stream = null
 	if settings.scene_selector_attribute.strip_edges() != "":
 		selector_stream = in_data.findStream(settings.scene_selector_attribute)
-		if selector_stream != null and selector_stream.data_type != FlowData.DataType.Int and selector_stream.data_type != FlowData.DataType.Float:
+		if selector_stream != null and selector_stream.data_type != LoomData.DataType.Int and selector_stream.data_type != LoomData.DataType.Float:
 			setError("Scene selector attribute '%s' must be Int or Float" % settings.scene_selector_attribute)
 			return
 		if selector_stream != null:
@@ -137,7 +137,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if is_ownerless_preview(ctx):
 			set_output(0, in_data)
 			return
-		setError("Missing required streams %s/%s" % [ FlowData.AttrPosition, FlowData.AttrRotation ])
+		setError("Missing required streams %s/%s" % [ LoomData.AttrPosition, LoomData.AttrRotation ])
 		return
 		
 	var spawn_parent = _resolve_spawn_parent(root)
@@ -145,15 +145,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 	# Optional per-point / per-data parents (Create Target Node). Empty = today.
 	var point_parents : Array = []
 	if settings.spawn_parent_attribute.strip_edges() != "":
-		var parents_res := FlowSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
+		var parents_res := LoomSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
 		if not parents_res.ok:
 			return
 		point_parents = parents_res.parents
-	var clear_parents : Array = FlowSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
-	var pool : FlowSpawnPool = null
+	var clear_parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
+	var pool : LoomSpawnPool = null
 	if settings.clear_previous_instances:
 		if settings.reuse_instances:
-			pool = FlowSpawnPool.collect( self, clear_parents, ctx )
+			pool = LoomSpawnPool.collect( self, clear_parents, ctx )
 		else:
 			for parent in clear_parents:
 				removeInstancedNodes( parent, ctx )
@@ -201,7 +201,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	var overrides : Array = []
 	if not settings.property_overrides.is_empty():
-		var prepared = FlowSpawnUtil.prepare_property_overrides( self, in_data, settings.property_overrides )
+		var prepared = LoomSpawnUtil.prepare_property_overrides( self, in_data, settings.property_overrides )
 		if prepared == null:
 			_release_pool( pool )
 			return
@@ -210,8 +210,8 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	# Per-point seed stream (UE parity): present when a sampler emitted AttrSeed
 	var point_seeds = null
-	var seed_stream = in_data.findStream( FlowData.AttrSeed )
-	if seed_stream != null and seed_stream.data_type == FlowData.DataType.Int and seed_stream.container.size() == in_size:
+	var seed_stream = in_data.findStream( LoomData.AttrSeed )
+	if seed_stream != null and seed_stream.data_type == LoomData.DataType.Int and seed_stream.container.size() == in_size:
 		point_seeds = seed_stream.container
 
 	# Collect which indices use the same by resource type
@@ -223,7 +223,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var pool_key := ""
 		var node : Node3D = null
 		if pool != null:
-			pool_key = "scene|" + FlowSpawnPool.resource_key( packed_scene )
+			pool_key = "scene|" + LoomSpawnPool.resource_key( packed_scene )
 			node = pool.take( pool_key, parent ) as Node3D
 		var reused := node != null
 		if not reused:
@@ -236,15 +236,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 				setError("Instanced scene is not a Node3D at index %d" % idx)
 				return
 		node.transform = transforms.atIndex( idx )
-		FlowSpawnUtil.set_spawned_name( node, "Scene_%04d" % idx )
+		LoomSpawnUtil.set_spawned_name( node, "Scene_%04d" % idx )
 		if reused:
-			FlowSpawnUtil.claim_spawned( self, node, owner_of_spawned_nodes, ctx )
+			LoomSpawnUtil.claim_spawned( self, node, owner_of_spawned_nodes, ctx )
 		else:
-			FlowSpawnUtil.add_spawned_child( parent, node )
+			LoomSpawnUtil.add_spawned_child( parent, node )
 			assignSpawnOwner( node, owner_of_spawned_nodes, ctx )
 			tagFlowContent( node, ctx )
 			if pool != null:
-				FlowSpawnPool.tag( node, pool_key )
+				LoomSpawnPool.tag( node, pool_key )
 		var assign_target : Node = node
 		var assign_target_path = settings.assign_target_path.strip_edges()
 		if assign_target_path != "":
@@ -255,15 +255,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 			var read_idx = idx if s.container.size() > 1 else 0
 			assign_target.set( s.node_property, s.container[ read_idx ])
 		if not overrides.is_empty():
-			FlowSpawnUtil.apply_property_overrides( node, overrides, idx, override_problems )
+			LoomSpawnUtil.apply_property_overrides( node, overrides, idx, override_problems )
 	_release_pool( pool )
-	FlowSpawnUtil.report_override_problems( self, override_problems )
+	LoomSpawnUtil.report_override_problems( self, override_problems )
 
 	if Engine.is_editor_hint():
 		editor_mark_scene_unsaved()
 
 	set_output(0, in_data)
 
-func _release_pool( pool : FlowSpawnPool ) -> void:
+func _release_pool( pool : LoomSpawnPool ) -> void:
 	if pool != null:
 		pool.release_unused()

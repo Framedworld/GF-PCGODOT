@@ -5,7 +5,7 @@ set. They use primitive meshes only, so they work on a fresh clone, and every
 graph is split into numbered comment frames that say what each step does.
 
 **How to use them.** Open the `demo/` project in Godot 4.6 or newer, open a
-tutorial scene and select its `PCG` node (a `FlowGraphNode3D`). The **PCGODOT**
+tutorial scene and select its `PCG` node (a `LoomGraphNode3D`). The **PCGODOT**
 panel opens at the bottom with the graph. Then:
 
 - press `D` on a node to draw its points in the 3D viewport;
@@ -25,7 +25,7 @@ ones introduced.
 | 5 | `05_exclusion_zones` | Clearing a strip around a road and removing overlaps | Self Pruning, Bounds Modifier, Difference |
 | 6 | `06_subgraphs_and_parameters` | Reusing a graph with per-use parameter values | Subgraph, Input, Copy Points, setting bindings |
 | 7 | `07_weighted_variety` | Weighted mesh variants and per-instance colour | Random Color, Spawn Meshes variants |
-| 8 | `08_runtime_generation` | Regenerating from a script with a seed and runtime parameters | Output, `FlowGraphNode3D` API |
+| 8 | `08_runtime_generation` | Regenerating from a script with a seed and runtime parameters | Output, `LoomGraphNode3D` API |
 
 ---
 

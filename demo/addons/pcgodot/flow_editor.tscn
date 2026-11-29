@@ -261,7 +261,7 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[node name="FlowEditor" type="Control" unique_id=146156528]
+[node name="LoomEditor" type="Control" unique_id=146156528]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -291,7 +291,7 @@ theme_override_constants/separation = 8
 [node name="ButtonOpenGraph" type="Button" parent="VBoxContainer/TabBarPanel/TabBarRow" unique_id=1686074305]
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-tooltip_text = "Open a FlowGraph resource"
+tooltip_text = "Open a PCG graph resource"
 focus_mode = 3
 theme_type_variation = &"FlatMenuButton"
 icon = SubResource("DPITexture_2a35a")
@@ -327,7 +327,7 @@ theme_override_constants/separation = 8
 [node name="ButtonSave" type="Button" parent="VBoxContainer/ScrollContainer/HBoxContainer" unique_id=262417721]
 custom_minimum_size = Vector2(68, 64)
 layout_mode = 2
-tooltip_text = "Save the current FlowGraph resource"
+tooltip_text = "Save the current PCG graph resource"
 focus_mode = 3
 theme_type_variation = &"FlatButton"
 icon = SubResource("DPITexture_kkyc3")
@@ -345,7 +345,7 @@ icon_alignment = 1
 [node name="ButtonReload" type="Button" parent="VBoxContainer/ScrollContainer/HBoxContainer" unique_id=802637541]
 custom_minimum_size = Vector2(68, 64)
 layout_mode = 2
-tooltip_text = "Reload the current FlowGraph resource"
+tooltip_text = "Reload the current PCG graph resource"
 focus_mode = 3
 theme_type_variation = &"FlatButton"
 icon = SubResource("DPITexture_vns0m")
@@ -501,7 +501,7 @@ layout_mode = 2
 layout_mode = 2
 size_flags_vertical = 0
 
-[node name="FlowStatusLabel" type="Label" parent="VBoxContainer/StatusPanel" unique_id=1689010186]
+[node name="LoomStatusLabel" type="Label" parent="VBoxContainer/StatusPanel" unique_id=1689010186]
 unique_name_in_owner = true
 layout_mode = 2
 text = "0 nodes · 0 connections · 1 evals in 0.019 ms"

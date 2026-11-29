@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const GridConnectPointsNodeSettings = preload("res://addons/pcgodot/nodes/grid_connect_points_settings.gd")
 
@@ -46,11 +46,11 @@ func _walk_axis(from_cell : Vector3i, to_cell : Vector3i, axis : String, path_id
 		_append_cell(current, path_idx, positions, path_ids, seen, cell_size)
 	return current
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
-	var in_positions := in_data.getVector3Container(FlowData.AttrPosition)
+	var in_positions := in_data.getVector3Container(LoomData.AttrPosition)
 	if in_positions.size() != in_data.size():
 		setError("Input must provide position for each point")
 		return
@@ -82,13 +82,13 @@ func execute(ctx : FlowData.EvaluationContext):
 		if settings.include_input_points and current != end_cell:
 			_append_cell(end_cell, idx, positions, path_ids, seen, cell_size)
 
-	var out_data := FlowData.Data.new()
+	var out_data := LoomData.Data.new()
 	out_data.addCommonStreams(positions.size())
-	var out_positions := out_data.getVector3Container(FlowData.AttrPosition)
-	var out_sizes := out_data.getVector3Container(FlowData.AttrSize)
+	var out_positions := out_data.getVector3Container(LoomData.AttrPosition)
+	var out_sizes := out_data.getVector3Container(LoomData.AttrSize)
 	for idx : int in range(positions.size()):
 		out_positions[idx] = positions[idx]
 		out_sizes[idx] = cell_size
 	if settings.path_index_attribute != "":
-		out_data.registerStream(settings.path_index_attribute, path_ids, FlowData.DataType.Int)
+		out_data.registerStream(settings.path_index_attribute, path_ids, LoomData.DataType.Int)
 	set_output(0, out_data)

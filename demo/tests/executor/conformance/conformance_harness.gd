@@ -1,24 +1,24 @@
 extends RefCounted
 
-## Node conformance harness (WP9): drives one node element the way FlowExecutor
+## Node conformance harness (WP9): drives one node element the way LoomExecutor
 ## does and checks it against the executor's contracts.
 ##
 ## For every template and every fixture case (conformance_fixtures.gd, with
 ## per-template adjustments from conformance_overrides.gd) it runs the element
-## through FlowExecutor.execute_node, the evaluator's own per-node entry point,
+## through LoomExecutor.execute_node, the evaluator's own per-node entry point,
 ## with its inputs wired from synthetic source elements, and checks:
 ##
 ##   1. mutation     the content_hash of every input Data is unchanged after
 ##                   every execution (no in-place writes into inputs);
 ##   2. determinism  two executions on fresh, equal inputs give equal outputs,
 ##                   errors included;
-##   3. thread       for templates FlowNodeTraits marks threadable, execution
+##   3. thread       for templates LoomNodeTraits marks threadable, execution
 ##                   on WorkerThreadPool equals main-thread execution; the
 ##                   worker run is WORKER_BATCH elements at once in one group
 ##                   task (a threaded-mode batch), so races on shared state in
 ##                   the node script surface too;
 ##   4. cache        for templates marked cacheable, a cold run through
-##                   FlowOutputCache and a warm run (a cache hit) both equal a
+##                   LoomOutputCache and a warm run (a cache hit) both equal a
 ##                   fresh uncached run, errors included.
 ##
 ## Outputs are compared through outputs_fingerprint(): every bulk and port, each
@@ -29,7 +29,7 @@ extends RefCounted
 ##
 ## Elements are RefCounted: the harness drops them and never calls free().
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Fixtures = preload("res://tests/executor/conformance/conformance_fixtures.gd")
 const Overrides = preload("res://tests/executor/conformance/conformance_overrides.gd")
 
@@ -47,7 +47,7 @@ static var include_known_bugs : bool = false
 ## thread: SCRIPT ERRORs (a crash inside a node script: a genuine bug) and
 ## other errors printed outside setError (setError copies are deferred and
 ## dropped by the harness, so whatever reaches here bypassed the node's error
-## log and FlowNodeIO.last_errors).
+## log and LoomNodeIO.last_errors).
 class CaptureLogger extends Logger:
 	var _mutex := Mutex.new()
 	var _entries : Array = []
@@ -91,19 +91,19 @@ class CaptureLogger extends Logger:
 
 # --- Templates --------------------------------------------------------------------
 
-## Every stock template: the scripts in FlowNodeRegistry.DEFAULT_NODE_DIRECTORY
-## whose instance is a FlowNodeBase, sorted by name.
+## Every stock template: the scripts in LoomNodeRegistry.DEFAULT_NODE_DIRECTORY
+## whose instance is a LoomNodeBase, sorted by name.
 static func stock_templates() -> Array:
 	var templates := []
-	var dir := DirAccess.open(FlowNodeRegistry.DEFAULT_NODE_DIRECTORY)
+	var dir := DirAccess.open(LoomNodeRegistry.DEFAULT_NODE_DIRECTORY)
 	for file_name in dir.get_files():
 		if not file_name.ends_with(".gd") or file_name.ends_with("_settings.gd"):
 			continue
-		var script : Script = load(FlowNodeRegistry.DEFAULT_NODE_DIRECTORY.path_join(file_name))
+		var script : Script = load(LoomNodeRegistry.DEFAULT_NODE_DIRECTORY.path_join(file_name))
 		if script == null or not script.can_instantiate():
 			continue
 		var instance = script.new()
-		if instance is FlowNodeBase:
+		if instance is LoomNodeBase:
 			templates.append(file_name.get_basename())
 		elif instance is Object and not (instance is RefCounted):
 			instance.free()
@@ -111,15 +111,15 @@ static func stock_templates() -> Array:
 	return templates
 
 static func script_for(template : String) -> Script:
-	return load(FlowNodeRegistry.DEFAULT_NODE_DIRECTORY.path_join(template + ".gd"))
+	return load(LoomNodeRegistry.DEFAULT_NODE_DIRECTORY.path_join(template + ".gd"))
 
 ## Where a template's effective traits come from: "meta" when its meta_node
 ## declares "pure" or "main_thread" (those win over the table), "table" when
-## FlowNodeTraits.TABLE has a row, else "default".
+## LoomNodeTraits.TABLE has a row, else "default".
 static func traits_source(template : String, meta : Dictionary) -> String:
 	if meta.has("pure") or meta.has("main_thread"):
 		return "meta"
-	if FlowNodeTraits.TABLE.has(template):
+	if LoomNodeTraits.TABLE.has(template):
 		return "table"
 	return "default"
 
@@ -138,16 +138,16 @@ static func check_template(template : String, script : Script = null, override =
 		script = script_for(template)
 	if override == null:
 		override = Overrides.for_template(template)
-	var probe : FlowNodeBase = script.new()
+	var probe : LoomNodeBase = script.new()
 	var meta : Dictionary = probe.meta_node
-	var traits := FlowNodeTraits.resolve(template, meta)
+	var traits := LoomNodeTraits.resolve(template, meta)
 	var result := {
 		"template": template,
 		"script_path": script.resource_path,
 		"main_thread": traits.main_thread,
 		"cacheable": traits.cacheable,
 		"traits_source": traits_source(template, meta),
-		"table_row": FlowNodeTraits.TABLE.get(template, null),
+		"table_row": LoomNodeTraits.TABLE.get(template, null),
 		"skip": String(override.get("skip", "")),
 		"owner_mode": owner_mode(override),
 		"note": String(override.get("note", "")),
@@ -169,7 +169,7 @@ static func check_template(template : String, script : Script = null, override =
 		"override": override,
 		"settings": override.get("settings", {}),
 		"num_ins": 0,
-		"graph": FlowGraphResource.new(),
+		"graph": LoomGraphResource.new(),
 		"owner": _make_owner(result.owner_mode),
 		"settings_key": null,
 	}
@@ -193,9 +193,9 @@ static func check_template(template : String, script : Script = null, override =
 		spec.num_ins = (configured.getMeta().get("ins", []) as Array).size()
 		spec.settings_key = null
 		if traits.cacheable:
-			# FlowExecutor.build_state computes the settings part of the cache key
+			# LoomExecutor.build_state computes the settings part of the cache key
 			# once per compiled-graph node and reuses it for every later run.
-			spec.settings_key = FlowOutputCache.settings_values(configured.settings)
+			spec.settings_key = LoomOutputCache.settings_values(configured.settings)
 		for case in cases_for(spec.num_ins, override):
 			var label := case_label(case)
 			if settings_pass[0] != "":
@@ -283,7 +283,7 @@ static func _check_case(spec : Dictionary, case : Array, traits : Dictionary, lo
 
 	if not traits.main_thread:
 		record.thread = ""
-		# A node that prints errors outside setError (a FlowData helper's
+		# A node that prints errors outside setError (a LoomData helper's
 		# push_error, an engine error) would print them from several pool threads
 		# at once in a batch. Script Loggers are called on the raising thread, and
 		# a non-thread-safe one (a test harness's) crashes the process on
@@ -302,12 +302,12 @@ static func _check_case(spec : Dictionary, case : Array, traits : Dictionary, lo
 				break
 
 	if traits.cacheable:
-		FlowOutputCache.clear()
+		LoomOutputCache.clear()
 		var cold := execute(spec, case, "cache")
-		var hits_before := FlowOutputCache.hits
+		var hits_before := LoomOutputCache.hits
 		var warm := execute(spec, case, "cache")
-		record.cache_hit = FlowOutputCache.hits > hits_before
-		FlowOutputCache.clear()
+		record.cache_hit = LoomOutputCache.hits > hits_before
+		LoomOutputCache.clear()
 		mutations.append(cold.mutation)
 		mutations.append(warm.mutation)
 		record.cache = ""
@@ -348,7 +348,7 @@ const WORKER_BATCH := 3
 ## Executes the template once on fresh fixtures. `mode` is "main" (calling
 ## thread), "worker" (WORKER_BATCH elements, each on fresh inputs, as one
 ## WorkerThreadPool group task while the calling thread waits; see
-## execute_worker_batch) or "cache" (main thread with FlowOutputCache on).
+## execute_worker_batch) or "cache" (main thread with LoomOutputCache on).
 ## Returns
 ##   fingerprint  outputs_fingerprint() of the generated bulks and errors
 ##   summary      human-readable digest of the same
@@ -363,11 +363,11 @@ static func execute(spec : Dictionary, case : Array, mode : String) -> Dictionar
 	var run := _prepare(spec, case, mode)
 	if run.has("fatal"):
 		return run
-	FlowExecutor.execute_node(run.element, run.instances, spec.graph, run.ctx)
+	LoomExecutor.execute_node(run.element, run.instances, spec.graph, run.ctx)
 	return _collect(run, case, mode)
 
 ## Runs `count` fresh executions of the case concurrently on WorkerThreadPool
-## (one group task, high priority, like FlowExecutor's threaded batches, with
+## (one group task, high priority, like LoomExecutor's threaded batches, with
 ## the same main-thread prewarm of shared Curve/Gradient settings resources)
 ## and returns their execute() records.
 static func execute_worker_batch(spec : Dictionary, case : Array, count : int) -> Array:
@@ -376,12 +376,12 @@ static func execute_worker_batch(spec : Dictionary, case : Array, count : int) -
 		var run := _prepare(spec, case, "worker")
 		if run.has("fatal"):
 			return [ run ]
-		FlowExecutor._prewarm_shared_resources(run.element)
+		LoomExecutor._prewarm_shared_resources(run.element)
 		runs.append(run)
-	var graph : FlowGraphResource = spec.graph
+	var graph : LoomGraphResource = spec.graph
 	var task := WorkerThreadPool.add_group_task(func(k : int):
 		var run : Dictionary = runs[k]
-		FlowExecutor.execute_node(run.element, run.instances, graph, run.ctx), count, -1, true, "conformance")
+		LoomExecutor.execute_node(run.element, run.instances, graph, run.ctx), count, -1, true, "conformance")
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var records := []
 	for run in runs:
@@ -401,7 +401,7 @@ static func _prepare(spec : Dictionary, case : Array, mode : String) -> Dictiona
 	var instances := {}
 	var deps : Array[Dictionary] = []
 	for port in range(inputs.size()):
-		var source := FlowNodeBase.new()
+		var source := LoomNodeBase.new()
 		source.name = StringName(SOURCE_PREFIX + str(port))
 		source.node_template = "conformance_source"
 		source.generated_bulks = [ [ inputs[port] ] ]
@@ -413,14 +413,14 @@ static func _prepare(spec : Dictionary, case : Array, mode : String) -> Dictiona
 	element.deps = deps
 	instances[NODE_NAME] = element
 	if mode == "cache" and spec.settings_key != null:
-		element.set_meta(FlowOutputCache.SETTINGS_KEY_META, spec.settings_key)
+		element.set_meta(LoomOutputCache.SETTINGS_KEY_META, spec.settings_key)
 
 	var ctx := _make_ctx(spec, instances)
 	if mode == "cache":
-		ctx.set_meta(FlowExecutor.OUTPUT_CACHE_META, true)
-		ctx.set_meta(FlowOutputCache.FINGERPRINT_MEMO_META, {})
+		ctx.set_meta(LoomExecutor.OUTPUT_CACHE_META, true)
+		ctx.set_meta(LoomOutputCache.FINGERPRINT_MEMO_META, {})
 	var error_log := []
-	ctx.set_meta(FlowNodeBase.ERROR_LOG_META, error_log)
+	ctx.set_meta(LoomNodeBase.ERROR_LOG_META, error_log)
 	# Errors are read back from the log; route the console copies through the
 	# deferred queue (as threaded mode does) and drop them to keep the run quiet.
 	element._defer_error_push = true
@@ -435,7 +435,7 @@ static func _prepare(spec : Dictionary, case : Array, mode : String) -> Dictiona
 
 # Reads one finished execution back and releases its context.
 static func _collect(run : Dictionary, case : Array, mode : String) -> Dictionary:
-	var element : FlowNodeBase = run.element
+	var element : LoomNodeBase = run.element
 	element._deferred_error_pushes.clear()
 	var mutation := ""
 	var inputs : Array = run.inputs
@@ -472,16 +472,16 @@ static func build_inputs(spec : Dictionary, case : Array) -> Array:
 			inputs.append(Fixtures.build(id))
 	return inputs
 
-static func _make_element(spec : Dictionary) -> FlowNodeBase:
-	var element : FlowNodeBase = spec.script.new()
+static func _make_element(spec : Dictionary) -> LoomNodeBase:
+	var element : LoomNodeBase = spec.script.new()
 	element.name = NODE_NAME
 	element.node_template = spec.template
 	var meta : Dictionary = element.meta_node
-	var settings : NodeSettings
+	var settings : LoomNodeSettings
 	if meta.has("settings") and meta.settings:
 		settings = meta.settings.new()
 	else:
-		settings = NodeSettings.new()
+		settings = LoomNodeSettings.new()
 	var values : Dictionary = spec.get("settings", {})
 	for prop in values:
 		var value = values[prop]
@@ -490,8 +490,8 @@ static func _make_element(spec : Dictionary) -> FlowNodeBase:
 	element.refreshFromSettings()
 	return element
 
-static func _make_ctx(spec : Dictionary, instances : Dictionary) -> FlowData.EvaluationContext:
-	var ctx := FlowDataScript.EvaluationContext.new()
+static func _make_ctx(spec : Dictionary, instances : Dictionary) -> LoomData.EvaluationContext:
+	var ctx := LoomDataScript.EvaluationContext.new()
 	ctx.owner = spec.owner
 	ctx.seed = CTX_SEED
 	ctx.graph = spec.graph
@@ -555,7 +555,7 @@ static func outputs_fingerprint(bulks : Array, errors : Array) -> Array:
 static func data_digest(data) -> int:
 	if data == null:
 		return 0
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		return hash([ "non-data", type_string(typeof(data)), value_digest(data) ])
 	var h : int = hash([ int(data.kind), data.last_added_stream_name, Array(data.tags) ])
 	for stream_name in data.streams:
@@ -641,7 +641,7 @@ static func describe(bulks : Array, errors : Array) -> String:
 static func describe_data(data) -> String:
 	if data == null:
 		return "null"
-	if not (data is FlowData.Data):
+	if not (data is LoomData.Data):
 		return type_string(typeof(data))
 	var text := "size=%d streams=%d kind=%d digest=%d" % [ data.size(), data.streams.size(), int(data.kind), data_digest(data) ]
 	if not data.tags.is_empty():
@@ -657,6 +657,6 @@ static func _has_output(bulks : Array) -> bool:
 		if not (bulk is Array):
 			continue
 		for item in bulk:
-			if item is FlowData.Data and (item.size() > 0 or item.shape != null or not item.data_attrs.is_empty()):
+			if item is LoomData.Data and (item.size() > 0 or item.shape != null or not item.data_attrs.is_empty()):
 				return true
 	return false

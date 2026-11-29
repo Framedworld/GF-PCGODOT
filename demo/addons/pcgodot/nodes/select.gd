@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,9 +12,9 @@ func _init():
 		"tooltip" : "Selects one of two inputs to be forwarded to a single output based on a Boolean attribute or value.\nThe selection is constant per evaluation: in attribute mode only element [0] of the attribute is read\n(from input A if available, else B) — there is no per-point selection.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_dataA : FlowData.Data = get_optional_input(0)
-	var in_dataB : FlowData.Data = get_optional_input(1)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_dataA : LoomData.Data = get_optional_input(0)
+	var in_dataB : LoomData.Data = get_optional_input(1)
 
 	var select_b : bool = settings.select_b
 	if settings.use_attribute and settings.attribute_name != "":
@@ -31,5 +31,5 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	var selected_data = in_dataB if select_b else in_dataA
 	if selected_data == null:
-		selected_data = FlowData.Data.new()
+		selected_data = LoomData.Data.new()
 	set_output(0, selected_data)

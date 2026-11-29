@@ -1,6 +1,6 @@
 @tool
 class_name MakeVectorNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Make Vector")
 

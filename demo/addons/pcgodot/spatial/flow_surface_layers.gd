@@ -1,12 +1,12 @@
 @tool
-class_name FlowSurfaceLayers
+class_name LoomSurfaceLayers
 extends RefCounted
 
 ## Paint-layer weights of a surface (UE landscape layer weights), carried by a
-## surface shape (FlowHeightfieldSurface.layers, FlowMeshSurface.layers) so that
+## surface shape (LoomHeightfieldSurface.layers, LoomMeshSurface.layers) so that
 ## samplers can write one weight attribute per layer onto the points they make.
 ##
-## Immutable value object, like every FlowSpatial: the weights are copied into
+## Immutable value object, like every LoomSpatial: the weights are copied into
 ## float grids at construction, so queries are pure reads (thread safe) and a
 ## later edit of the terrain or its splat images never changes a cached result.
 ##
@@ -55,7 +55,7 @@ func _init( layer_names : PackedStringArray = PackedStringArray(), layer_grids :
 		grids.append( g )
 		sizes.append( sz )
 		_index[ names[i] ] = i
-	_hash = hash( [ "surface_layers", names, grids, sizes, world_min, world_max, FlowSpatial.hash_transform( world_to_layer ) ] )
+	_hash = hash( [ "surface_layers", names, grids, sizes, world_min, world_max, LoomSpatial.hash_transform( world_to_layer ) ] )
 
 func content_hash() -> int:
 	return _hash
@@ -105,8 +105,8 @@ func get_weights( x : float, z : float ) -> PackedFloat32Array:
 
 ## Writes one Float stream per layer (`prefix + name`) onto `data`, sampled at
 ## its positions. Returns the first registerStream error, or "".
-func write_streams( data : FlowData.Data, prefix : String ) -> String:
-	var positions := data.getVector3Container( FlowData.AttrPosition )
+func write_streams( data : LoomData.Data, prefix : String ) -> String:
+	var positions := data.getVector3Container( LoomData.AttrPosition )
 	var n := positions.size()
 	var values : Array = []
 	for li in range( names.size() ):
@@ -118,7 +118,7 @@ func write_streams( data : FlowData.Data, prefix : String ) -> String:
 		for li in range( names.size() ):
 			values[li][i] = _texel( li, uv )
 	for li in range( names.size() ):
-		var err = data.registerStream( prefix + names[li], values[li], FlowData.DataType.Float )
+		var err = data.registerStream( prefix + names[li], values[li], LoomData.DataType.Float )
 		if err:
 			return str( err )
 	return ""
@@ -144,7 +144,7 @@ static func channel_value( c : Color, channel : int ) -> float:
 ## the world XZ rectangle [rect_min, rect_max] at its own resolution (lookups
 ## then match Sample Terrain Layers texel for texel). Null or empty images give
 ## zero weights.
-static func from_images( layer_names : PackedStringArray, images : Array, channels : PackedInt32Array, rect_min : Vector2, rect_max : Vector2, to_layer : Transform3D = Transform3D.IDENTITY ) -> FlowSurfaceLayers:
+static func from_images( layer_names : PackedStringArray, images : Array, channels : PackedInt32Array, rect_min : Vector2, rect_max : Vector2, to_layer : Transform3D = Transform3D.IDENTITY ) -> LoomSurfaceLayers:
 	var grids_out : Array = []
 	var sizes_out : Array = []
 	for li in range( layer_names.size() ):
@@ -166,11 +166,11 @@ static func from_images( layer_names : PackedStringArray, images : Array, channe
 				g[j * w + i] = channel_value( img.get_pixel( i, j ), ch )
 		grids_out.append( g )
 		sizes_out.append( Vector2i( w, d ) )
-	return FlowSurfaceLayers.new( layer_names, grids_out, sizes_out, rect_min, rect_max, to_layer )
+	return LoomSurfaceLayers.new( layer_names, grids_out, sizes_out, rect_min, rect_max, to_layer )
 
 ## Snapshot of `weight_fn.call(name, x, z) -> float` on a grid_width x grid_depth
 ## lattice of world positions spanning [rect_min, rect_max] (corners included).
-static func from_function( layer_names : PackedStringArray, weight_fn : Callable, rect_min : Vector2, rect_max : Vector2, grid_width : int, grid_depth : int ) -> FlowSurfaceLayers:
+static func from_function( layer_names : PackedStringArray, weight_fn : Callable, rect_min : Vector2, rect_max : Vector2, grid_width : int, grid_depth : int ) -> LoomSurfaceLayers:
 	var w := maxi( 1, grid_width )
 	var d := maxi( 1, grid_depth )
 	var grids_out : Array = []
@@ -184,19 +184,19 @@ static func from_function( layer_names : PackedStringArray, weight_fn : Callable
 			var x := lerpf( rect_min.x, rect_max.x, float( i ) / float( maxi( 1, w - 1 ) ) )
 			for li in range( layer_names.size() ):
 				grids_out[li][j * w + i] = clampf( float( weight_fn.call( layer_names[li], x, z ) ), 0.0, 1.0 )
-	return FlowSurfaceLayers.new( layer_names, grids_out, [ Vector2i( w, d ) ], rect_min, rect_max )
+	return LoomSurfaceLayers.new( layer_names, grids_out, [ Vector2i( w, d ) ], rect_min, rect_max )
 
 ## Same layers with new names (missing names keep the old one).
-func renamed( new_names : PackedStringArray ) -> FlowSurfaceLayers:
+func renamed( new_names : PackedStringArray ) -> LoomSurfaceLayers:
 	var out_names := names.duplicate()
 	for i in range( mini( new_names.size(), out_names.size() ) ):
 		if new_names[i] != "":
 			out_names[i] = new_names[i]
-	return FlowSurfaceLayers.new( out_names, grids, sizes, world_min, world_max, world_to_layer )
+	return LoomSurfaceLayers.new( out_names, grids, sizes, world_min, world_max, world_to_layer )
 
 ## Layers of `a` followed by the layers of `b` whose names `a` lacks (each keeps
 ## its own mapping only when both share it; otherwise use separate shapes).
-static func merged( a : FlowSurfaceLayers, b : FlowSurfaceLayers ) -> FlowSurfaceLayers:
+static func merged( a : LoomSurfaceLayers, b : LoomSurfaceLayers ) -> LoomSurfaceLayers:
 	if a == null:
 		return b
 	if b == null:
@@ -209,4 +209,4 @@ static func merged( a : FlowSurfaceLayers, b : FlowSurfaceLayers ) -> FlowSurfac
 			out_names.append( b.names[i] )
 			out_grids.append( b.grids[i] )
 			out_sizes.append( b.sizes[i] )
-	return FlowSurfaceLayers.new( out_names, out_grids, out_sizes, a.world_min, a.world_max, a.world_to_layer )
+	return LoomSurfaceLayers.new( out_names, out_grids, out_sizes, a.world_min, a.world_max, a.world_to_layer )

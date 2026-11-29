@@ -1,6 +1,6 @@
 @tool
 extends Object
-class_name FlowNodeRegistry
+class_name LoomNodeRegistry
 
 ## Resolves node templates ("grid", "my_game_room_loop", ...) to node scripts.
 ##
@@ -22,7 +22,7 @@ const SETTING_NODE_DIRECTORIES := "flow_nodes/node_directories"
 ## Old template name -> new template name. Consulted by get_node_script_path when the
 ## requested template has no script of its own; the first use of each alias logs a
 ## deprecation warning. Stock aliases live in STOCK_TEMPLATE_ALIASES; projects may add
-## their own at startup (FlowNodeRegistry.template_aliases["old"] = "new").
+## their own at startup (LoomNodeRegistry.template_aliases["old"] = "new").
 static var template_aliases : Dictionary = {}
 
 ## Aliases shipped with the addon. Empty until a stock template is renamed.

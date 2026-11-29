@@ -1,6 +1,6 @@
 @tool
-class_name FlowTerrain3DAdapter
-extends FlowTerrainAdapter
+class_name LoomTerrain3DAdapter
+extends LoomTerrainAdapter
 
 ## Duck-typed adapter for the Terrain3D plugin (TokisanGames). It never names a
 ## plugin class, so it works with an unmodified plugin and loads without it.
@@ -47,7 +47,7 @@ var _names_built := false
 func _init( terrain_node : Object = null, adapter_options : Dictionary = {} ) -> void:
 	super._init( adapter_options )
 	terrain = terrain_node
-	data = FlowTerrainAdapter.terrain3d_data( terrain_node )
+	data = LoomTerrainAdapter.terrain3d_data( terrain_node )
 	if data == null:
 		error = "not a Terrain3D-like node (no data object with get_height and get_normal)"
 		return

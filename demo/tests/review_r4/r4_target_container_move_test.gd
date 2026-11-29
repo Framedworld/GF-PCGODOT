@@ -5,13 +5,13 @@
 # get_nodes_in_group() still found it) next to the new one until cleanup().
 class_name R4TargetContainerMoveTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "TargetOwner"
 	_owner.generate_on_ready = false
 	add_child(_owner)
@@ -19,7 +19,7 @@ func before_test() -> void:
 	holder.name = "Holder"
 	_owner.add_child(holder)
 
-func _node() -> FlowNodeBase:
+func _node() -> LoomNodeBase:
 	var s = load("res://addons/pcgodot/nodes/create_target_node_settings.gd").new()
 	s.node_name = "Props"
 	s.groups = PackedStringArray(["r4_props"])

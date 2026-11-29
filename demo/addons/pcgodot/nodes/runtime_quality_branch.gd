@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Runtime Quality Branch. Routes the whole input to the output
 # pin of the current quality level (Unreal's pcg.Quality scalability levels:
@@ -56,7 +56,7 @@ static func parse_level( value ) -> int:
 			for i in range( LEVEL_NAMES.size() ):
 				if LEVEL_NAMES[i].to_lower() == text.to_lower():
 					return i
-	if value is FlowData.Data:
+	if value is LoomData.Data:
 		return parse_level( value.first( "@last" ) if value.last_added_stream_name != "" else null )
 	return -1
 
@@ -93,12 +93,12 @@ func _init():
 		"tooltip" : "Routes the whole input to the pin of the current quality level (Low 0 .. Cinematic 4) when that pin is enabled\nin the settings, otherwise to Default. The other pins get the input's schema with no rows.\nLevel: quality_override, else the runtime parameter \"quality\", else the project setting flow_nodes/quality_level (default 0).",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		if num_generated_bulks > 0 and generated_bulks[num_generated_bulks - 1].size() == 1:
 			for p in range( 1, 6 ):
-				set_output( p, FlowData.Data.new() )
+				set_output( p, LoomData.Data.new() )
 		return
 	var level := quality_level( ctx, settings.quality_override )
 	var target := pin_for_level( level, settings.level_pins() )

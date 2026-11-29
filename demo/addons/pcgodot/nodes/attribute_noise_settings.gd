@@ -1,6 +1,6 @@
 @tool
 class_name AttributeNoiseNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Attribute Noise")
 

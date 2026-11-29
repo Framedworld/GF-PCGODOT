@@ -1,10 +1,10 @@
 @tool
-class_name FlowMeshSpawnEntry
+class_name LoomMeshSpawnEntry
 extends Resource
 
 ## One mesh choice for the Spawn Meshes node (Unreal's Static Mesh Spawner
 ## descriptor). Spawn Meshes groups the points that pick entries with the same
-## render settings into one MultiMeshInstance3D (see FlowSpawnUtil.entry_group_key).
+## render settings into one MultiMeshInstance3D (see LoomSpawnUtil.entry_group_key).
 ##
 ## Saved as an embedded sub-resource of the graph's node settings, so a graph
 ## .tres keeps every field.
@@ -21,7 +21,7 @@ enum eCollisionMode {
 }
 
 enum eCollisionBodies {
-	## One FlowInstancedCollision3D (a StaticBody3D) per MultiMesh, with one shape
+	## One LoomInstancedCollision3D (a StaticBody3D) per MultiMesh, with one shape
 	## owner per instance that shares a single Shape3D. One node, whatever the count.
 	PerMultiMesh,
 	## One StaticBody3D + CollisionShape3D per instance (two nodes per instance).

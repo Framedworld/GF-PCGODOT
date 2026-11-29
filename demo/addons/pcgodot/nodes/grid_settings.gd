@@ -1,6 +1,6 @@
 @tool
 class_name GridNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Grid")
 

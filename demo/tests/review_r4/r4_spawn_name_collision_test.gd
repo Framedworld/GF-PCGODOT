@@ -14,14 +14,14 @@
 # parent), and Spawn Meshes always did for its unnamed MultiMeshInstance3Ds.
 class_name R4SpawnNameCollisionTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "NameOwner"
 	_owner.generate_on_ready = false
 	add_child(_owner)
@@ -78,7 +78,7 @@ func _scene(root_name : String) -> PackedScene:
 	root.free()
 	return packed
 
-func _scenes_node(parent_path : String, reuse := false) -> FlowNodeBase:
+func _scenes_node(parent_path : String, reuse := false) -> LoomNodeBase:
 	var s = load("res://addons/pcgodot/nodes/spawn_scenes_settings.gd").new()
 	s.scene = _scene("Crate")
 	s.spawn_parent_path = parent_path
@@ -155,7 +155,7 @@ func test_spawn_meshes_beside_saved_auto_named_multimeshes() -> void:
 func test_spawn_meshes_entries_beside_saved_auto_named_multimeshes() -> void:
 	var holder := _saved_auto_named_holder(_owner, "MultiMeshInstance3D", 64)
 	var s = load("res://addons/pcgodot/nodes/spawn_meshes_settings.gd").new()
-	var entries : Array[FlowMeshSpawnEntry] = [S.entry(BoxMesh.new())]
+	var entries : Array[LoomMeshSpawnEntry] = [S.entry(BoxMesh.new())]
 	s.mesh_entries = entries
 	s.use_vertex_colors = false
 	s.spawn_parent_path = "Holder"
@@ -199,8 +199,8 @@ func test_spawn_spline_mesh_name_taken_by_user_node() -> void:
 	var node = load("res://addons/pcgodot/nodes/spawn_spline_mesh.gd").new()
 	node.name = "spline"
 	node.settings = s
-	var d := FlowData.Data.new()
-	d.registerStream("node", Array([path], TYPE_OBJECT, "Node", null), FlowData.DataType.NodePath)
+	var d := LoomData.Data.new()
+	d.registerStream("node", Array([path], TYPE_OBJECT, "Node", null), LoomData.DataType.NodePath)
 	S.run(node, d, _owner)
 	assert_str(node.err).is_empty()
 	assert_int(S.spawned(_owner).size()).is_equal(2)
@@ -229,18 +229,18 @@ func test_two_components_sharing_a_parent_get_unique_names() -> void:
 	shared.name = "Shared"
 	add_child(shared)
 	auto_free(shared)
-	var graph : FlowGraphResource = TestGraph.new() \
+	var graph : LoomGraphResource = TestGraph.new() \
 		.node("grid", "grid", {"x": 3, "y": 1, "z": 1}) \
 		.node("spawn", "spawn_nodes", {"node_class": "Node3D", "spawn_parent_path": "../Shared"}) \
 		.link("grid", 0, "spawn", 0) \
 		.build()
-	var a := FlowGraphNode3D.new()
+	var a := LoomGraphNode3D.new()
 	a.name = "A"
 	a.generate_on_ready = false
 	a.graph = graph
 	add_child(a)
 	auto_free(a)
-	var b := FlowGraphNode3D.new()
+	var b := LoomGraphNode3D.new()
 	b.name = "B"
 	b.generate_on_ready = false
 	b.graph = graph

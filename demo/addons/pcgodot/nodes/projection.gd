@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Projection — projects points onto physics geometry along a
 # direction, optionally aligning rotation to the hit normal. Writes the hit
@@ -36,12 +36,12 @@ func onPropChanged( prop_name : String ):
 
 ## Surface target of Surface mode: the target's shape, or a mesh surface built
 ## from a scan_meshes 'node' stream. null after setError when unusable.
-func _target_surface( target ) -> FlowSpatial:
-	if not ( target is FlowData.Data ):
+func _target_surface( target ) -> LoomSpatial:
+	if not ( target is LoomData.Data ):
 		setError( "Projection Target not connected" )
 		return null
 	if target.shape != null:
-		if target.shape.get_kind() != FlowData.Kind.Surface:
+		if target.shape.get_kind() != LoomData.Kind.Surface:
 			setError( "Projection Target must be surface data; got %s" % target.shape.get_type_name() )
 			return null
 		return target.shape
@@ -52,7 +52,7 @@ func _target_surface( target ) -> FlowSpatial:
 			if n is MeshInstance3D and is_instance_valid( n ):
 				instances.append( n )
 		if not instances.is_empty():
-			return FlowMeshSurface.from_mesh_instances( instances )
+			return LoomMeshSurface.from_mesh_instances( instances )
 	setError( "Projection Target has no surface data (wire Get Surface Data, a surface composite or Scan Meshes)" )
 	return null
 
@@ -60,28 +60,28 @@ func _target_surface( target ) -> FlowSpatial:
 ## (vertical hit, nearest point for meshes), takes the hit normal (and rotation
 ## with align_to_normal) and, with project_density, the surface density. A miss
 ## (or a hit of density 0) keeps the point unchanged unless discard_misses.
-func _execute_surface( ctx : FlowData.EvaluationContext, in_data : FlowData.Data ) -> void:
+func _execute_surface( ctx : LoomData.EvaluationContext, in_data : LoomData.Data ) -> void:
 	var surface := _target_surface( get_optional_input( 1 ) )
 	if surface == null:
 		return
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var n := in_data.size()
 	if n == 0:
 		set_output( 0, out_data )
 		return
-	var pos_stream := in_data.getVector3Container( FlowData.AttrPosition )
+	var pos_stream := in_data.getVector3Container( LoomData.AttrPosition )
 	if pos_stream.size() != n:
 		setError( "Input data is missing the 'position' stream" )
 		return
 	var rot_stream := PackedVector3Array()
-	if in_data.hasStreamOfType( FlowData.AttrRotation, FlowData.DataType.Vector ):
-		rot_stream = in_data.getVector3Container( FlowData.AttrRotation )
+	if in_data.hasStreamOfType( LoomData.AttrRotation, LoomData.DataType.Vector ):
+		rot_stream = in_data.getVector3Container( LoomData.AttrRotation )
 	else:
 		rot_stream.resize( n )
 	var in_normals := PackedVector3Array()
-	if in_data.hasStreamOfType( FlowData.AttrNormal, FlowData.DataType.Vector ):
-		in_normals = in_data.getVector3Container( FlowData.AttrNormal )
-	var dsrc = in_data.getContainerChecked( FlowData.AttrDensity, FlowData.DataType.Float )
+	if in_data.hasStreamOfType( LoomData.AttrNormal, LoomData.DataType.Vector ):
+		in_normals = in_data.getVector3Container( LoomData.AttrNormal )
+	var dsrc = in_data.getContainerChecked( LoomData.AttrDensity, LoomData.DataType.Float )
 	var align : bool = settings.align_to_normal
 	var discard : bool = settings.discard_misses
 	var with_density : bool = getSettingValue( ctx, "project_density", true )
@@ -96,33 +96,33 @@ func _execute_surface( ctx : FlowData.EvaluationContext, in_data : FlowData.Data
 	var keep := PackedInt32Array()
 	for i in range( n ):
 		var p := pos_stream[i]
-		var rot := rot_stream[FlowData.bcast_idx( rot_stream.size(), i )]
-		var d : float = dsrc[FlowData.bcast_idx( dsrc.size(), i )] if dsrc != null and dsrc.size() > 0 else 1.0
+		var rot := rot_stream[LoomData.bcast_idx( rot_stream.size(), i )]
+		var d : float = dsrc[LoomData.bcast_idx( dsrc.size(), i )] if dsrc != null and dsrc.size() > 0 else 1.0
 		var hit := surface.project( p )
 		if not hit.is_empty() and float( hit.get( "density", 1.0 ) ) > 0.0:
 			out_pos[i] = hit.position
 			out_nrm[i] = hit.normal
-			out_rot[i] = FlowData.basisToEuler( FlowData.basisFromNormal( hit.normal, Vector3.UP, "y" ) ) if align else rot
+			out_rot[i] = LoomData.basisToEuler( LoomData.basisFromNormal( hit.normal, Vector3.UP, "y" ) ) if align else rot
 			out_den[i] = d * float( hit.density ) if with_density else d
 			keep.append( i )
 		else:
 			out_pos[i] = p
 			out_rot[i] = rot
-			out_nrm[i] = in_normals[FlowData.bcast_idx( in_normals.size(), i )] if in_normals.size() > 0 else FlowData.eulerToBasis( rot ).y
+			out_nrm[i] = in_normals[LoomData.bcast_idx( in_normals.size(), i )] if in_normals.size() > 0 else LoomData.eulerToBasis( rot ).y
 			out_den[i] = d
 			if not discard:
 				keep.append( i )
-	out_data.registerStream( FlowData.AttrPosition, out_pos, FlowData.DataType.Vector )
-	out_data.registerStream( FlowData.AttrRotation, out_rot, FlowData.DataType.Vector )
-	out_data.registerStream( FlowData.AttrNormal, out_nrm, FlowData.DataType.Vector )
+	out_data.registerStream( LoomData.AttrPosition, out_pos, LoomData.DataType.Vector )
+	out_data.registerStream( LoomData.AttrRotation, out_rot, LoomData.DataType.Vector )
+	out_data.registerStream( LoomData.AttrNormal, out_nrm, LoomData.DataType.Vector )
 	if dsrc != null or with_density:
-		out_data.registerStream( FlowData.AttrDensity, out_den, FlowData.DataType.Float )
+		out_data.registerStream( LoomData.AttrDensity, out_den, LoomData.DataType.Float )
 	if keep.size() < n:
 		out_data = out_data.filter( keep )
 	set_output( 0, out_data )
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 	if settings.get( "projection_mode" ) == ProjectionNodeSettings.eProjectionMode.Surface:
@@ -143,28 +143,28 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	var space_state = world.direct_space_state
 
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var in_size := in_data.size()
 	if in_size == 0:
 		set_output(0, out_data)
 		return
 
-	var pos_stream := in_data.getVector3Container(FlowData.AttrPosition)
+	var pos_stream := in_data.getVector3Container(LoomData.AttrPosition)
 	if pos_stream.size() != in_size:
 		setError("Input data is missing the 'position' stream")
 		return
 
 	var rot_stream : PackedVector3Array
-	if in_data.hasStreamOfType(FlowData.AttrRotation, FlowData.DataType.Vector):
-		rot_stream = in_data.getVector3Container(FlowData.AttrRotation)
+	if in_data.hasStreamOfType(LoomData.AttrRotation, LoomData.DataType.Vector):
+		rot_stream = in_data.getVector3Container(LoomData.AttrRotation)
 	else:
 		rot_stream = PackedVector3Array()
 		rot_stream.resize(in_size)
 		rot_stream.fill(Vector3.ZERO)
 
 	var in_normals := PackedVector3Array()
-	if in_data.hasStreamOfType(FlowData.AttrNormal, FlowData.DataType.Vector):
-		in_normals = in_data.getVector3Container(FlowData.AttrNormal)
+	if in_data.hasStreamOfType(LoomData.AttrNormal, LoomData.DataType.Vector):
+		in_normals = in_data.getVector3Container(LoomData.AttrNormal)
 
 	var out_pos := PackedVector3Array()
 	var out_rot := PackedVector3Array()
@@ -190,7 +190,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 
 	for i in range(in_size):
 		var p := pos_stream[i]
-		var rot_idx := FlowData.bcast_idx(rot_stream.size(), i)
+		var rot_idx := LoomData.bcast_idx(rot_stream.size(), i)
 		query.from = p - dir * 1.0 # Slight backwards offset to avoid starting inside the surface
 		query.to = p + dir * ray_length
 
@@ -200,7 +200,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			out_nrm[i] = result.normal
 			if align_to_normal:
 				# Align the point's up vector (Y) to the hit normal — degrees, like every rotation stream.
-				out_rot[i] = FlowData.basisToEuler(FlowData.basisFromNormal(result.normal, Vector3.UP, "y"))
+				out_rot[i] = LoomData.basisToEuler(LoomData.basisFromNormal(result.normal, Vector3.UP, "y"))
 			else:
 				out_rot[i] = rot_stream[rot_idx]
 			valid_indices.append(i)
@@ -208,15 +208,15 @@ func execute( ctx : FlowData.EvaluationContext ):
 			out_pos[i] = p
 			out_rot[i] = rot_stream[rot_idx]
 			if in_normals.size() > 0:
-				out_nrm[i] = in_normals[FlowData.bcast_idx(in_normals.size(), i)]
+				out_nrm[i] = in_normals[LoomData.bcast_idx(in_normals.size(), i)]
 			else:
-				out_nrm[i] = FlowData.eulerToBasis(rot_stream[rot_idx]).y
+				out_nrm[i] = LoomData.eulerToBasis(rot_stream[rot_idx]).y
 			if not discard_misses:
 				valid_indices.append(i)
 
-	out_data.registerStream(FlowData.AttrPosition, out_pos, FlowData.DataType.Vector)
-	out_data.registerStream(FlowData.AttrRotation, out_rot, FlowData.DataType.Vector)
-	out_data.registerStream(FlowData.AttrNormal, out_nrm, FlowData.DataType.Vector)
+	out_data.registerStream(LoomData.AttrPosition, out_pos, LoomData.DataType.Vector)
+	out_data.registerStream(LoomData.AttrRotation, out_rot, LoomData.DataType.Vector)
+	out_data.registerStream(LoomData.AttrNormal, out_nrm, LoomData.DataType.Vector)
 
 	# When discarding misses, keep only the points that hit something
 	if discard_misses and valid_indices.size() < in_size:

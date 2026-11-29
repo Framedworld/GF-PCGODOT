@@ -1,6 +1,6 @@
 @tool
 class_name DistanceToDensityNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Distance to Density")
 

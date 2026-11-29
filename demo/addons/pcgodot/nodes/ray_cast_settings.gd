@@ -1,6 +1,6 @@
 @tool
 class_name RayCastNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("RayCast")
 

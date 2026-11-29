@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Bounds From Mesh. Writes each point's bounds_min/bounds_max
 # from a mesh's local AABB (the settings mesh, or a per-point Mesh attribute),
@@ -21,8 +21,8 @@ func _init():
 		"tooltip" : "Sets every point's bounds_min/bounds_max to the local AABB of a mesh: the 'mesh' setting,\nor per point the Mesh in 'mesh_attribute' (falling back to 'mesh').\nPoints without any mesh keep their current bounds. Transforms and size are untouched.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 
@@ -34,7 +34,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		if mesh_stream == null:
 			setError( "Mesh attribute '%s' not found" % attr )
 			return
-		if mesh_stream.data_type != FlowData.DataType.Resource:
+		if mesh_stream.data_type != LoomData.DataType.Resource:
 			setError( "Mesh attribute '%s' must be a Resource attribute" % attr )
 			return
 	elif mesh == null:
@@ -49,7 +49,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 	for i in range( n ):
 		var point_mesh : Mesh = mesh
 		if mesh_stream != null and mesh_stream.container.size() > 0:
-			var candidate = mesh_stream.container[ FlowData.bcast_idx( mesh_stream.container.size(), i ) ]
+			var candidate = mesh_stream.container[ LoomData.bcast_idx( mesh_stream.container.size(), i ) ]
 			if candidate is Mesh:
 				point_mesh = candidate
 		if point_mesh == null:
@@ -58,10 +58,10 @@ func execute( ctx : FlowData.EvaluationContext ):
 		new_min[i] = aabb.position
 		new_max[i] = aabb.end
 
-	var out_data : FlowData.Data = in_data.duplicate()
-	var err = out_data.registerStream( FlowData.AttrBoundsMin, new_min, FlowData.DataType.Vector )
+	var out_data : LoomData.Data = in_data.duplicate()
+	var err = out_data.registerStream( LoomData.AttrBoundsMin, new_min, LoomData.DataType.Vector )
 	if err == null:
-		err = out_data.registerStream( FlowData.AttrBoundsMax, new_max, FlowData.DataType.Vector )
+		err = out_data.registerStream( LoomData.AttrBoundsMax, new_max, LoomData.DataType.Vector )
 	if err:
 		setError( err )
 		return

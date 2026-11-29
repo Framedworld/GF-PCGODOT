@@ -1,6 +1,6 @@
 @tool
 class_name RandomColorNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Random Color")
 

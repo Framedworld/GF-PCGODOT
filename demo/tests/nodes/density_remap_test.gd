@@ -1,20 +1,20 @@
 # density_remap_test.gd
 class_name DensityRemapTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DensityRemapNode = preload("res://addons/pcgodot/nodes/density_remap.gd")
 const DensityRemapSettings = preload("res://addons/pcgodot/nodes/density_remap_settings.gd")
 
-func _make_data_with_density(values: PackedFloat32Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream("density", values, FlowDataScript.DataType.Float)
+func _make_data_with_density(values: PackedFloat32Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream("density", values, LoomDataScript.DataType.Float)
 	return d
 
-func _make_data_no_density(count: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data_no_density(count: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	var positions := PackedVector3Array()
 	positions.resize(count)
-	d.registerStream("position", positions, FlowDataScript.DataType.Vector)
+	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
 	return d
 
 func _make_settings(in_min: float, in_max: float, out_min: float, out_max: float, clamp_to_output: bool) -> DensityRemapNodeSettings:
@@ -31,15 +31,15 @@ func _run(inputs: Array, settings) -> DensityRemapNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null

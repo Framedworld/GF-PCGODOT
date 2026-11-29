@@ -1,5 +1,5 @@
 extends Node
-class_name FlowNodeIO
+class_name LoomNodeIO
 
 # Here are all functions related to read/write the resources, including
 # serialization to/from json for the clipboard
@@ -14,7 +14,7 @@ const OMIT_WHEN_EMPTY_PROPS := { "bindings": true }
 static func resource_to_dict(resource: Resource) -> Dictionary:
 	var dict := {}
 	for prop in resource.get_property_list():
-		if prop.name in FlowNodeAssets.discarded_props:
+		if prop.name in LoomNodeAssets.discarded_props:
 			continue
 		if prop.usage & PROPERTY_USAGE_STORAGE != 0:
 			var name = prop.name
@@ -55,7 +55,7 @@ static  func _parse_vector3(value) -> Vector3:
 static func dict_to_resource(data: Dictionary, resource: Resource) -> void:
 	for prop in resource.get_property_list():
 		var name = prop.name
-		if name in FlowNodeAssets.discarded_props:
+		if name in LoomNodeAssets.discarded_props:
 			continue
 		if not data.has(name):
 			continue
@@ -81,7 +81,7 @@ static func dict_to_resource(data: Dictionary, resource: Resource) -> void:
 					resource.set(name, value)
 
 ## The writes dict_to_resource(data, resource) makes, as a list to replay on
-## fresh instances of the same settings class (FlowCompiledGraph): one
+## fresh instances of the same settings class (LoomCompiledGraph): one
 ## [property, value, is_typed_array] per saved property, in property-list order,
 ## with Color / Vector2 / Vector3 strings already parsed. A typed array entry
 ## means "clear the instance's own typed array and append these items".
@@ -89,7 +89,7 @@ static func settings_assignments(data: Dictionary, resource: Resource) -> Array:
 	var assignments := []
 	for prop in resource.get_property_list():
 		var name = prop.name
-		if name in FlowNodeAssets.discarded_props:
+		if name in LoomNodeAssets.discarded_props:
 			continue
 		if not data.has(name):
 			continue
@@ -217,7 +217,7 @@ static func nodes_as_dict( nodes, frames, editor : Control ):
 
 	var data := {
 		"type" : "flow_graph_nodes",
-		"version" : FlowGraphMigrations.CURRENT_VERSION,
+		"version" : LoomGraphMigrations.CURRENT_VERSION,
 		"min_pos" : min_pos,
 		"nodes" : nodes_clean,
 		"links" : links,
@@ -270,7 +270,7 @@ static func create_nodes_from_dict( dict, editor : Control, paste_offset = null)
 		return []
 	# Clipboard JSON (and resources loaded outside loadFromResource) may predate the
 	# current graph format. No-op when already current.
-	dict = FlowGraphMigrations.migrate(dict)
+	dict = LoomGraphMigrations.migrate(dict)
 	var new_nodes = []
 	var old_to_new_names = {}
 	var variable_name_remaps := {}
@@ -291,7 +291,7 @@ static func create_nodes_from_dict( dict, editor : Control, paste_offset = null)
 		# Apply saved settings...
 		dict_to_resource( in_node.settings, node.settings )
 		# Same per-node fallback seed the runtime evaluator uses, so the dock
-		# previews what a FlowGraphNode3D generates for graphs saved without it.
+		# previews what a LoomGraphNode3D generates for graphs saved without it.
 		_stabilize_missing_seed( node.settings, String( new_name ), node_template, in_node.settings )
 		_normalize_loaded_node_template(node, editor)
 		_ensure_unique_set_variable_name(node, editor, variable_name_remaps)
@@ -344,7 +344,7 @@ static func create_nodes_from_dict_with_progress(dict, editor: Control, paste_of
 	if dict.get("type", null) != "flow_graph_nodes":
 		push_error("Invalid dict to paste nodes from")
 		return []
-	dict = FlowGraphMigrations.migrate(dict)
+	dict = LoomGraphMigrations.migrate(dict)
 
 	var source_nodes: Array = dict.get("nodes", [])
 	if source_nodes.size() <= FAST_GRAPH_LOAD_NODE_THRESHOLD:
@@ -511,10 +511,10 @@ static func saveToResource( editor : Control ):
 ## stamp is written with the next real save (nodes_as_dict always writes the
 ## current version), and a freshly opened tab must not show as modified. Returns
 ## true when the resource data changed.
-static func migrate_resource_for_editor(editor: Control, resource: FlowGraphResource) -> bool:
+static func migrate_resource_for_editor(editor: Control, resource: LoomGraphResource) -> bool:
 	if resource == null or resource.data.is_empty():
 		return false
-	var migrated: Dictionary = FlowGraphMigrations.migrate(resource.data)
+	var migrated: Dictionary = LoomGraphMigrations.migrate(resource.data)
 	if is_same(migrated, resource.data):
 		return false
 	var content_changed := not _same_except_version(migrated, resource.data)
@@ -600,9 +600,9 @@ static func _call_load_progress(progress_callback: Callable, message: String, va
 		await progress_callback.call(message, value)
 
 static func _node_variable_name(node) -> String:
-	return FlowVariableEval.variable_name_from_node(node)
+	return LoomVariableEval.variable_name_from_node(node)
 
-static func _inherit_flow_variables(target_ctx: FlowData.EvaluationContext, parent_ctx: FlowData.EvaluationContext) -> void:
+static func _inherit_flow_variables(target_ctx: LoomData.EvaluationContext, parent_ctx: LoomData.EvaluationContext) -> void:
 	target_ctx.variables.clear()
 	if parent_ctx == null:
 		return
@@ -610,15 +610,15 @@ static func _inherit_flow_variables(target_ctx: FlowData.EvaluationContext, pare
 		target_ctx.variables[var_name] = parent_ctx.variables[var_name]
 
 
-static func _publish_flow_variables(child_ctx: FlowData.EvaluationContext, parent_ctx: FlowData.EvaluationContext) -> void:
+static func _publish_flow_variables(child_ctx: LoomData.EvaluationContext, parent_ctx: LoomData.EvaluationContext) -> void:
 	if parent_ctx == null:
 		return
 	for var_name in child_ctx.variables.keys():
 		parent_ctx.variables[var_name] = child_ctx.variables[var_name]
-	FlowVariableEval._mirror_variables_to_runtime(parent_ctx)
+	LoomVariableEval._mirror_variables_to_runtime(parent_ctx)
 
 
-static func _publish_runtime_params(child_ctx: FlowData.EvaluationContext, parent_ctx: FlowData.EvaluationContext, local_params: Dictionary) -> void:
+static func _publish_runtime_params(child_ctx: LoomData.EvaluationContext, parent_ctx: LoomData.EvaluationContext, local_params: Dictionary) -> void:
 	if parent_ctx == null:
 		return
 	for key in child_ctx.runtime_params.keys():
@@ -641,7 +641,7 @@ static func _is_local_runtime_param(runtime_key: String) -> bool:
 	]
 
 
-static func _is_topo_final_root(node: FlowNodeBase) -> bool:
+static func _is_topo_final_root(node: LoomNodeBase) -> bool:
 	if node.node_template == "output" or node.node_template.begins_with("output_"):
 		return true
 	if node.settings.inspect_enabled or node.settings.debug_enabled:
@@ -658,7 +658,7 @@ static func _is_topo_final_root(node: FlowNodeBase) -> bool:
 	return true
 
 
-static func _needs_input_order_stabilization(node: FlowNodeBase) -> bool:
+static func _needs_input_order_stabilization(node: LoomNodeBase) -> bool:
 	if node.node_template == "subgraph":
 		return true
 	# Final nodes that also consume other nodes' outputs can be scheduled too early
@@ -790,33 +790,33 @@ static func build_execution_order(node_list: Array, instances_by_name: Dictionar
 	return ordered_nodes
 
 
-# Runtime args (e.g. FlowGraphNode3D.args) may hold raw primitives instead of
-# FlowData.Data. Wrap supported primitives into a single-entry Data whose
+# Runtime args (e.g. LoomGraphNode3D.args) may hold raw primitives instead of
+# LoomData.Data. Wrap supported primitives into a single-entry Data whose
 # stream is named after the input param, so graph-input constants work at
 # runtime. Falsy primitives (0, 0.0, "") are valid values — hence the explicit
 # null/type checks instead of truthiness.
 #
 # Supported raw values: bool, int, float, String, Vector2 (and Vector2i),
 # Vector3, Vector4, Quaternion, Color, Transform3D and Resources. The stream
-# type comes from the value (FlowNodeBase.getFlowDataTypeFromObject). When the
+# type comes from the value (LoomNodeBase.getFlowDataTypeFromObject). When the
 # caller knows the graph parameter's type (`param_type`) and the value feeds it
-# as is (FlowNodeBase.valueMatchesFlowDataType: an int for an Int64 parameter, a
+# as is (LoomNodeBase.valueMatchesFlowDataType: an int for an Int64 parameter, a
 # float for a Double one, a Vector4 for a Quaternion one), the parameter's type
 # is used instead. An int fed into a Float parameter still arrives as Int.
-static func _coerce_input_data(val, input_name: String, param_type: int = FlowData.DataType.Invalid):
+static func _coerce_input_data(val, input_name: String, param_type: int = LoomData.DataType.Invalid):
 	if val == null:
 		return null
-	if val is FlowData.Data:
+	if val is LoomData.Data:
 		return val
-	var data_type = FlowNodeBase.getFlowDataTypeFromObject(val)
-	if data_type == FlowData.DataType.Invalid:
-		push_warning("evaluate_graph: input '%s' got unsupported runtime value of type %s — expected FlowData.Data or bool/int/float/String/Vector2/Vector3/Vector4/Quaternion/Color/Transform3D/Resource" % [input_name, type_string(typeof(val))])
+	var data_type = LoomNodeBase.getFlowDataTypeFromObject(val)
+	if data_type == LoomData.DataType.Invalid:
+		push_warning("evaluate_graph: input '%s' got unsupported runtime value of type %s — expected LoomData.Data or bool/int/float/String/Vector2/Vector3/Vector4/Quaternion/Color/Transform3D/Resource" % [input_name, type_string(typeof(val))])
 		return null
-	if param_type != FlowData.DataType.Invalid and param_type != data_type and FlowNodeBase.valueMatchesFlowDataType(val, param_type):
+	if param_type != LoomData.DataType.Invalid and param_type != data_type and LoomNodeBase.valueMatchesFlowDataType(val, param_type):
 		data_type = param_type
 	# An input named like a canonical attribute (density, seed, ...) takes that
 	# attribute's numeric type, so `{"density": 1}` still registers as Float.
-	data_type = FlowData.canonical_numeric_type(input_name, data_type)
+	data_type = LoomData.canonical_numeric_type(input_name, data_type)
 	var data = load("res://addons/pcgodot/flow_data.gd").Data.new()
 	var container = data.addStream(input_name, data_type)
 	if container == null:
@@ -829,7 +829,7 @@ static func _coerce_input_data(val, input_name: String, param_type: int = FlowDa
 	# bool/int/String into the wrong packed type crashes or silently coerces the
 	# runtime feed — the original primitive-graph-input bug. writeValue() casts to
 	# the container's element type, matching the generic-input default-value path.
-	FlowData.Data.writeValue(container, 0, val, data_type)
+	LoomData.Data.writeValue(container, 0, val, data_type)
 	return data
 
 # ---------------------------------------------------------------------------
@@ -838,8 +838,8 @@ static func _coerce_input_data(val, input_name: String, param_type: int = FlowDa
 # Precedence for a node setting at evaluation time, highest first:
 #   1. a wired parameter port (getSettingValue reads the connected input at
 #      execute time, so it wins over whatever is written here)
-#   2. a per-instance override  (ctx.overrides, from FlowGraphNode3D.overrides)
-#   3. a $param binding         (NodeSettings.bindings)
+#   2. a per-instance override  (ctx.overrides, from LoomGraphNode3D.overrides)
+#   3. a $param binding         (LoomNodeSettings.bindings)
 #   4. the value saved in the graph resource
 # ---------------------------------------------------------------------------
 
@@ -850,7 +850,7 @@ const OVERRIDE_HITS_META := &"flow_override_hits"
 ## True when `settings` could be changed by apply_setting_bindings under `ctx`:
 ## the context carries overrides or the settings declare bindings. Cheap; lets the
 ## evaluators skip all binding work for graphs that use neither.
-static func has_setting_bindings(settings: Resource, ctx: FlowData.EvaluationContext) -> bool:
+static func has_setting_bindings(settings: Resource, ctx: LoomData.EvaluationContext) -> bool:
 	if settings == null:
 		return false
 	if ctx != null and ctx.overrides != null and not ctx.overrides.is_empty():
@@ -868,12 +868,12 @@ static func has_setting_bindings(settings: Resource, ctx: FlowData.EvaluationCon
 ## (e.g. binding "args/theme", override "node/args/theme"); on an Expression node a
 ## bare name that is an existing key of its `args` resolves to "args/<name>". Bindings resolve
 ## "property" -> "param" against input_data_map, then ctx.runtime_params, then
-## ctx.variables (a FlowData.Data value yields its first element), then the default
+## ctx.variables (a LoomData.Data value yields its first element), then the default
 ## of `graph`'s declared input of that name (graph.in_params). A missing
 ## parameter keeps the saved value silently; a value that cannot be assigned to the
 ## property keeps it with a warning. Does not call refreshFromSettings.
 ## Returns true when at least one setting was written.
-static func apply_setting_bindings(node_instance, graph: FlowGraphResource, ctx: FlowData.EvaluationContext, input_data_map: Dictionary = {}, target_settings: Resource = null) -> bool:
+static func apply_setting_bindings(node_instance, graph: LoomGraphResource, ctx: LoomData.EvaluationContext, input_data_map: Dictionary = {}, target_settings: Resource = null) -> bool:
 	node_instance = _as_element(node_instance)
 	if node_instance == null or ctx == null:
 		return false
@@ -929,8 +929,8 @@ static func apply_setting_bindings(node_instance, graph: FlowGraphResource, ctx:
 ## never dirtied, saved or re-emitted as changed) and returns the authored settings
 ## to hand back to end_scratch_setting_bindings() after the node ran. Returns null,
 ## leaving the node untouched, when nothing applies.
-## `node` is a FlowNodeBase element or the editor's FlowNodeWidget showing one.
-static func begin_scratch_setting_bindings(node, graph: FlowGraphResource, ctx: FlowData.EvaluationContext, input_data_map: Dictionary = {}) -> Resource:
+## `node` is a LoomNodeBase element or the editor's LoomNodeWidget showing one.
+static func begin_scratch_setting_bindings(node, graph: LoomGraphResource, ctx: LoomData.EvaluationContext, input_data_map: Dictionary = {}) -> Resource:
 	node = _as_element(node)
 	if node == null or node.settings == null or not has_setting_bindings(node.settings, ctx):
 		return null
@@ -949,11 +949,11 @@ static func end_scratch_setting_bindings(node, authored: Resource) -> void:
 	node.settings = authored
 
 ## The runtime element behind `node`: the element itself, or the element of an
-## editor widget (FlowNodeWidget, a GraphNode). Null for anything else.
-static func _as_element(node) -> FlowNodeBase:
+## editor widget (LoomNodeWidget, a GraphNode). Null for anything else.
+static func _as_element(node) -> LoomNodeBase:
 	if node is GraphNode:
 		node = node.get("element")
-	return node as FlowNodeBase
+	return node as LoomNodeBase
 
 ## Name used for "<graph>:" override prefixes: the graph file's basename
 ## ("res://graphs/style_room_default.tres" -> "style_room_default"). Graphs without
@@ -967,7 +967,7 @@ static func graph_basename(graph: Resource) -> String:
 	return path.get_file().get_basename()
 
 static func _is_bindable_setting(settings: Resource, prop: String) -> bool:
-	if prop == "bindings" or FlowNodeAssets.discarded_props.has(prop):
+	if prop == "bindings" or LoomNodeAssets.discarded_props.has(prop):
 		return false
 	return prop in settings
 
@@ -1043,7 +1043,7 @@ static func _parse_override_key(key: String) -> Dictionary:
 # Context the bindings of one graph level resolve against: what the child ctx
 # built later in _build_evaluation_state will hold (parent overrides, parent +
 # local runtime params, inherited variables), without copying anything deeply.
-static func _binding_scope_context(graph: FlowGraphResource, parent_ctx: FlowData.EvaluationContext, runtime_params: Dictionary, override_hits: Dictionary) -> FlowData.EvaluationContext:
+static func _binding_scope_context(graph: LoomGraphResource, parent_ctx: LoomData.EvaluationContext, runtime_params: Dictionary, override_hits: Dictionary) -> LoomData.EvaluationContext:
 	var scope = load("res://addons/pcgodot/flow_data.gd").EvaluationContext.new()
 	scope.graph = graph
 	scope.owner = parent_ctx.owner
@@ -1059,12 +1059,12 @@ static func _binding_scope_context(graph: FlowGraphResource, parent_ctx: FlowDat
 # the default of the graph's own declared input (`graph.in_params`) of that name,
 # so one declared graph input can single-source a knob in dock previews (which
 # feed no inputs) as well as at runtime.
-static func _resolve_binding_param(param_name: String, ctx: FlowData.EvaluationContext, input_data_map: Dictionary, graph: FlowGraphResource = null) -> Array:
+static func _resolve_binding_param(param_name: String, ctx: LoomData.EvaluationContext, input_data_map: Dictionary, graph: LoomGraphResource = null) -> Array:
 	for source in [input_data_map, ctx.runtime_params, ctx.variables]:
 		if source == null or not source.has(param_name):
 			continue
 		var value = source[param_name]
-		if value is FlowData.Data:
+		if value is LoomData.Data:
 			value = _first_value_of(value, param_name)
 		if value != null:
 			return [value]
@@ -1081,10 +1081,10 @@ static func _resolve_binding_param(param_name: String, ctx: FlowData.EvaluationC
 # A Data holding exactly one stream yields that stream's first element whatever its
 # name, mirroring how the graph-input feed treats a Data's main stream. Bool streams
 # are stored as bytes and come back as bool. Returns null when nothing matches.
-static func _first_value_of(data: FlowData.Data, name: String):
+static func _first_value_of(data: LoomData.Data, name: String):
 	if data == null:
 		return null
-	var attr_name := name.trim_prefix(FlowData.DataAttrPrefix)
+	var attr_name := name.trim_prefix(LoomData.DataAttrPrefix)
 	if not data.streams.has(name) and data.data_attrs.has(attr_name):
 		return data.data_attrs[attr_name].get("value", null)
 	var stream = data.streams.get(name, null)
@@ -1093,7 +1093,7 @@ static func _first_value_of(data: FlowData.Data, name: String):
 	if stream == null or stream.container == null or stream.container.size() == 0:
 		return null
 	var value = stream.container[0]
-	if stream.data_type == FlowData.DataType.Bool:
+	if stream.data_type == LoomData.DataType.Bool:
 		return bool(value)
 	return value
 
@@ -1196,8 +1196,8 @@ static func _warn_unmatched_overrides(overrides: Dictionary, hits: Dictionary) -
 
 # ---------------------------------------------------------------------------
 # Evaluator (docs/PARITY_ROUND2.md WP1). The work lives in
-# executor/flow_executor.gd (FlowExecutor) on top of a cached
-# executor/flow_compiled_graph.gd (FlowCompiledGraph). The functions below keep
+# executor/flow_executor.gd (LoomExecutor) on top of a cached
+# executor/flow_compiled_graph.gd (LoomCompiledGraph). The functions below keep
 # the historical entry points and their signatures:
 #
 #   evaluate_graph()          synchronous (threaded when the context asks)
@@ -1210,31 +1210,31 @@ static func _warn_unmatched_overrides(overrides: Dictionary, hits: Dictionary) -
 # Phase 1: elements from the compiled graph + context + input feed. Returns a
 # state Dictionary ("graph", "parent_ctx", "instances", "node_list",
 # "ordered_nodes", "ctx", ...).
-static func _build_evaluation_state(graph: FlowGraphResource, input_data_map: Dictionary, parent_ctx: FlowData.EvaluationContext, runtime_params: Dictionary, depth: int) -> Dictionary:
-	return FlowExecutor.build_state(graph, input_data_map, parent_ctx, runtime_params, depth)
+static func _build_evaluation_state(graph: LoomGraphResource, input_data_map: Dictionary, parent_ctx: LoomData.EvaluationContext, runtime_params: Dictionary, depth: int) -> Dictionary:
+	return LoomExecutor.build_state(graph, input_data_map, parent_ctx, runtime_params, depth)
 
 
 # Phase 2 (one node).
-static func _execute_single_node(node, instances: Dictionary, graph: FlowGraphResource, ctx: FlowData.EvaluationContext) -> void:
-	FlowExecutor.execute_node(node, instances, graph, ctx)
+static func _execute_single_node(node, instances: Dictionary, graph: LoomGraphResource, ctx: LoomData.EvaluationContext) -> void:
+	LoomExecutor.execute_node(node, instances, graph, ctx)
 
 
 # Phase 3: collect outputs, publish variables, release the elements.
 static func _finalize_evaluation(state: Dictionary) -> Dictionary:
-	return FlowExecutor.finalize_state(state)
+	return LoomExecutor.finalize_state(state)
 
 
 ## Build a root EvaluationContext (docs/RUNTIME_API_P0.md §3).
 ## `owner` may be null for owner-less evaluation. Any Node3D can host the
 ## evaluation (spawned content is parented under it and tagged with its
-## instance id); a FlowGraphNode3D additionally contributes its `overrides`,
-## and its `threaded` / `output_cache` options (FlowExecutor.THREADED_META /
+## instance id); a LoomGraphNode3D additionally contributes its `overrides`,
+## and its `threaded` / `output_cache` options (LoomExecutor.THREADED_META /
 ## OUTPUT_CACHE_META on the context).
 ## `params` become ctx.runtime_params, with "seed" mirrored from `seed`.
 ## `overrides` ("node_name/property" -> value) are merged over the owner's.
 ## eval_id starts at 0 here; nested evaluations copy the parent's verbatim.
 static func make_context(owner : Node3D = null, seed : int = 0, params : Dictionary = {},
-		overrides : Dictionary = {}) -> FlowData.EvaluationContext:
+		overrides : Dictionary = {}) -> LoomData.EvaluationContext:
 	var ctx = load("res://addons/pcgodot/flow_data.gd").EvaluationContext.new()
 	ctx.owner = owner
 	ctx.component_id = owner.get_instance_id() if owner != null else 0
@@ -1244,9 +1244,9 @@ static func make_context(owner : Node3D = null, seed : int = 0, params : Diction
 		if owner_overrides is Dictionary:
 			merged_overrides = owner_overrides.duplicate()
 		if owner.get("threaded") == true:
-			ctx.set_meta(FlowExecutor.THREADED_META, true)
+			ctx.set_meta(LoomExecutor.THREADED_META, true)
 		if owner.get("output_cache") == true:
-			ctx.set_meta(FlowExecutor.OUTPUT_CACHE_META, true)
+			ctx.set_meta(LoomExecutor.OUTPUT_CACHE_META, true)
 	if overrides:
 		merged_overrides.merge(overrides, true)
 	ctx.overrides = merged_overrides
@@ -1257,8 +1257,8 @@ static func make_context(owner : Node3D = null, seed : int = 0, params : Diction
 	ctx.runtime_params["seed"] = seed
 	return ctx
 
-## Errors raised (FlowNodeBase.setError) during the most recent top-level
-## FlowNodeIO.evaluate() or FlowGraphNode3D.generate()/generate_async(), in the
+## Errors raised (LoomNodeBase.setError) during the most recent top-level
+## LoomNodeIO.evaluate() or LoomGraphNode3D.generate()/generate_async(), in the
 ## order they were raised, nested subgraph and loop evaluations included:
 ## [{ "node": <node name>, "template": <template>, "message": <text> }, ...].
 ## Reset at the start of every top-level evaluation; empty when nothing failed.
@@ -1270,9 +1270,9 @@ static var _sync_error_log = null
 ## Runs `graph` from the root context `ctx` (depth 0) and collects every node
 ## error into `ctx`'s error log. Sets last_errors and returns
 ## { "outputs": Dictionary, "errors": Array }. Used by evaluate() and
-## FlowGraphNode3D.generate(). A nested call (a node that calls evaluate())
+## LoomGraphNode3D.generate(). A nested call (a node that calls evaluate())
 ## also reports its errors to the evaluation around it.
-static func evaluate_collecting_errors(graph : FlowGraphResource, input_data_map : Dictionary, ctx : FlowData.EvaluationContext) -> Dictionary:
+static func evaluate_collecting_errors(graph : LoomGraphResource, input_data_map : Dictionary, ctx : LoomData.EvaluationContext) -> Dictionary:
 	var error_log := start_error_log(ctx)
 	var outer = _sync_error_log
 	_sync_error_log = error_log
@@ -1284,25 +1284,25 @@ static func evaluate_collecting_errors(graph : FlowGraphResource, input_data_map
 	return { "outputs": outputs, "errors": error_log }
 
 ## Attaches a fresh error log to the root context `ctx`, resets last_errors to
-## it and returns it. The async path (FlowGraphNode3D.generate_async) calls this
+## it and returns it. The async path (LoomGraphNode3D.generate_async) calls this
 ## before begin_evaluation().
-static func start_error_log(ctx : FlowData.EvaluationContext) -> Array:
+static func start_error_log(ctx : LoomData.EvaluationContext) -> Array:
 	var error_log : Array = []
-	ctx.set_meta(FlowNodeBase.ERROR_LOG_META, error_log)
+	ctx.set_meta(LoomNodeBase.ERROR_LOG_META, error_log)
 	last_errors = error_log
 	return error_log
 
 ## One-call evaluation: builds a context with make_context() and runs
-## evaluate_graph(). `inputs` maps graph input names to FlowData.Data or plain
+## evaluate_graph(). `inputs` maps graph input names to LoomData.Data or plain
 ## values (float/int/bool/String/Vector3/Color). Returns the graph outputs,
-## name -> FlowData.Data. With `owner == null`, owner-dependent nodes
+## name -> LoomData.Data. With `owner == null`, owner-dependent nodes
 ## (spawners, scene scanners, apply_on_actor) report an error and pass their
-## input through. The run's node errors are in FlowNodeIO.last_errors.
-static func evaluate(graph : FlowGraphResource, inputs : Dictionary = {}, seed : int = 0,
+## input through. The run's node errors are in LoomNodeIO.last_errors.
+static func evaluate(graph : LoomGraphResource, inputs : Dictionary = {}, seed : int = 0,
 		params : Dictionary = {}, owner : Node3D = null, overrides : Dictionary = {}) -> Dictionary:
 	if graph == null:
 		last_errors = []
-		push_warning("FlowNodeIO.evaluate: graph is null")
+		push_warning("LoomNodeIO.evaluate: graph is null")
 		return {}
 	var ctx := make_context(owner, seed, params, overrides)
 	return evaluate_collecting_errors(graph, inputs.duplicate() if inputs else {}, ctx).outputs
@@ -1310,23 +1310,23 @@ static func evaluate(graph : FlowGraphResource, inputs : Dictionary = {}, seed :
 
 ## Synchronous graph evaluation — the default runtime path. Same phases, order,
 ## side effects and return value as always; the graph is parsed once
-## (FlowCompiledGraph) and reused. Nested subgraph/loop nodes keep calling
-## this. Runs threaded when `parent_ctx` carries FlowExecutor.THREADED_META.
-static func evaluate_graph(graph: FlowGraphResource, input_data_map: Dictionary, parent_ctx: FlowData.EvaluationContext, runtime_params: Dictionary = {}, depth: int = 0) -> Dictionary:
-	return FlowExecutor.evaluate(graph, input_data_map, parent_ctx, runtime_params, depth)
+## (LoomCompiledGraph) and reused. Nested subgraph/loop nodes keep calling
+## this. Runs threaded when `parent_ctx` carries LoomExecutor.THREADED_META.
+static func evaluate_graph(graph: LoomGraphResource, input_data_map: Dictionary, parent_ctx: LoomData.EvaluationContext, runtime_params: Dictionary = {}, depth: int = 0) -> Dictionary:
+	return LoomExecutor.evaluate(graph, input_data_map, parent_ctx, runtime_params, depth)
 
 
 ## Dynamic subgraph (loop / subgraph `graph_attribute`): resolves one attribute
-## value to a graph. A FlowGraphResource is used as is; a String (or
+## value to a graph. A LoomGraphResource is used as is; a String (or
 ## StringName) is a resource path loaded through ResourceLoader (which returns
-## the already-loaded object, so FlowCompiledGraph.for_graph reuses its
+## the already-loaded object, so LoomCompiledGraph.for_graph reuses its
 ## compiled form); an empty String means `default_graph`. Returns
-## { "graph": FlowGraphResource or null, "error": String } with a readable
+## { "graph": LoomGraphResource or null, "error": String } with a readable
 ## error when the value names no usable graph. `memo` (optional) maps each
 ## resolved String path to its result, so one node run loads and validates a
 ## path once and keeps the loaded graph alive across its iterations.
-static func resolve_graph_reference(value, default_graph: FlowGraphResource = null, memo = null) -> Dictionary:
-	if value is FlowGraphResource:
+static func resolve_graph_reference(value, default_graph: LoomGraphResource = null, memo = null) -> Dictionary:
+	if value is LoomGraphResource:
 		return { "graph": value, "error": "" }
 	if value is String or value is StringName:
 		var path := String(value).strip_edges()
@@ -1341,18 +1341,18 @@ static func resolve_graph_reference(value, default_graph: FlowGraphResource = nu
 			result.error = "graph not found: %s" % path
 		else:
 			var loaded = ResourceLoader.load(path)
-			if loaded is FlowGraphResource:
+			if loaded is LoomGraphResource:
 				result.graph = loaded
 			else:
-				result.error = "%s is not a FlowGraphResource" % path
+				result.error = "%s is not a LoomGraphResource" % path
 		if memo is Dictionary:
 			memo[path] = result
 		return result
 	if value == null:
 		return { "graph": null, "error": "no graph value" }
 	if value is Object:
-		return { "graph": null, "error": "value is a %s, not a FlowGraphResource or a path" % value.get_class() }
-	return { "graph": null, "error": "value %s is not a FlowGraphResource or a path" % type_string(typeof(value)) }
+		return { "graph": null, "error": "value is a %s, not a LoomGraphResource or a path" % value.get_class() }
+	return { "graph": null, "error": "value %s is not a LoomGraphResource or a path" % type_string(typeof(value)) }
 
 
 ## OPT-IN resumable evaluation (PARITY_ROADMAP async stage 2).
@@ -1360,19 +1360,19 @@ static func resolve_graph_reference(value, default_graph: FlowGraphResource = nu
 ## The work, ordering and side effects are identical to evaluate_graph(); only
 ## phase 2 (node execution) is spread over multiple calls. Returns null on the
 ## recursion-guard trip, matching evaluate_graph's {} early-out.
-static func begin_evaluation(graph: FlowGraphResource, input_data_map: Dictionary, parent_ctx: FlowData.EvaluationContext, runtime_params: Dictionary = {}, depth: int = 0):
-	var executor := FlowExecutor.new()
-	executor.mode = FlowExecutor.Mode.TIME_SLICED
+static func begin_evaluation(graph: LoomGraphResource, input_data_map: Dictionary, parent_ctx: LoomData.EvaluationContext, runtime_params: Dictionary = {}, depth: int = 0):
+	var executor := LoomExecutor.new()
+	executor.mode = LoomExecutor.Mode.TIME_SLICED
 	if not executor.begin(graph, input_data_map, parent_ctx, runtime_params, depth):
 		return null
 	return GraphEvaluation.new(executor)
 
 
-## Resumable, time-sliced driver: a compatibility wrapper over a FlowExecutor
+## Resumable, time-sliced driver: a compatibility wrapper over a LoomExecutor
 ## in TIME_SLICED mode.
 ##
 ## Lifecycle:
-##   var ev = FlowNodeIO.begin_evaluation(graph, args, ctx)
+##   var ev = LoomNodeIO.begin_evaluation(graph, args, ctx)
 ##   while ev != null and not ev.is_done():
 ##       ev.step(frame_budget_ms)   # run nodes until the ms budget is spent
 ##   var outputs = ev.outputs       # populated once is_done() is true
@@ -1384,15 +1384,15 @@ static func begin_evaluation(graph: FlowGraphResource, input_data_map: Dictionar
 class GraphEvaluation:
 	extends RefCounted
 
-	var executor: FlowExecutor
-	## The evaluation state built by FlowExecutor.build_state.
+	var executor: LoomExecutor
+	## The evaluation state built by LoomExecutor.build_state.
 	var _state: Dictionary
 	## Node name -> element, and the ordered element list (emptied on finalize).
 	var _instances: Dictionary
 	var _ordered: Array
 	var outputs: Dictionary = {}
 
-	func _init(new_executor: FlowExecutor) -> void:
+	func _init(new_executor: LoomExecutor) -> void:
 		executor = new_executor
 		_state = executor.state
 		_instances = _state["instances"]
@@ -1452,15 +1452,15 @@ const SNAPSHOT_FLOAT_QUANTUM := 1000.0
 ## []; an unset port maps to null). Summaries come from snapshot_summarize_data().
 ## When `outputs_out` is a Dictionary it receives the graph outputs that
 ## evaluate_graph() would have returned.
-static func evaluate_graph_snapshot(graph: FlowGraphResource, input_data_map: Dictionary, parent_ctx: FlowData.EvaluationContext, runtime_params: Dictionary = {}, depth: int = 0, outputs_out = null) -> Dictionary:
-	var executor := FlowExecutor.new()
-	if parent_ctx != null and parent_ctx.get_meta(FlowExecutor.THREADED_META, false):
-		executor.mode = FlowExecutor.Mode.THREADED
+static func evaluate_graph_snapshot(graph: LoomGraphResource, input_data_map: Dictionary, parent_ctx: LoomData.EvaluationContext, runtime_params: Dictionary = {}, depth: int = 0, outputs_out = null) -> Dictionary:
+	var executor := LoomExecutor.new()
+	if parent_ctx != null and parent_ctx.get_meta(LoomExecutor.THREADED_META, false):
+		executor.mode = LoomExecutor.Mode.THREADED
 	if not executor.begin(graph, input_data_map, parent_ctx, runtime_params, depth):
 		return {}
 	var node_list : Array = executor.state["node_list"].duplicate()
 	# Execute without finalizing, so the elements' bulks can be read first.
-	if executor.mode == FlowExecutor.Mode.THREADED:
+	if executor.mode == LoomExecutor.Mode.THREADED:
 		executor._run_threaded()
 	else:
 		for node in executor.state["ordered_nodes"]:
@@ -1471,7 +1471,7 @@ static func evaluate_graph_snapshot(graph: FlowGraphResource, input_data_map: Di
 		for bulk in node.generated_bulks:
 			var ports := []
 			for port_data in bulk:
-				if port_data is FlowData.Data:
+				if port_data is LoomData.Data:
 					ports.append(snapshot_summarize_data(port_data))
 				else:
 					ports.append(null)
@@ -1487,7 +1487,7 @@ static func evaluate_graph_snapshot(graph: FlowGraphResource, input_data_map: Di
 ## Stable, JSON-friendly summary of a Data: point count, kind, sorted tags,
 ## per-data attributes and, per stream (sorted by name): name, data_type,
 ## element count and a content hash.
-static func snapshot_summarize_data(data: FlowData.Data) -> Dictionary:
+static func snapshot_summarize_data(data: LoomData.Data) -> Dictionary:
 	var names := []
 	for stream_name in data.streams.keys():
 		names.append(str(stream_name))

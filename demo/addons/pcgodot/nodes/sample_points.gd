@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 var blue_noise_image : Image = preload("res://addons/pcgodot/resources/bluenoise256.png" )
 
@@ -9,16 +9,16 @@ class BNSample:
 	var v : float
 
 static var blue_noise_samples : Array[BNSample] = []
-# Serializes the one-time table build: FlowExecutor's threaded mode may run
+# Serializes the one-time table build: LoomExecutor's threaded mode may run
 # several sample_points nodes at once (docs/PARITY_ROUND2.md WP1). The table is
 # built into a local array and published whole, so readers see it empty or full.
 static var _blue_noise_mutex := Mutex.new()
 
 ## Streams the sampler generates itself; never inherited from the input points.
 const GENERATED_STREAMS := [
-	FlowData.AttrPosition, FlowData.AttrRotation, FlowData.AttrRotationQuat,
-	FlowData.AttrSize, FlowData.AttrBoundsMin, FlowData.AttrBoundsMax,
-	FlowData.AttrDensity, FlowData.AttrSeed,
+	LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrRotationQuat,
+	LoomData.AttrSize, LoomData.AttrBoundsMin, LoomData.AttrBoundsMax,
+	LoomData.AttrDensity, LoomData.AttrSeed,
 ]
 
 # Parent (input point) index of every generated sample. Filled by the samplers
@@ -63,7 +63,7 @@ func onPropChanged( prop_name : String ):
 	if prop_name == "distribution":
 		initFromScript()
 
-func uniformSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.TransformsStream, output : FlowData.Data ):
+func uniformSampling( ctx : LoomData.EvaluationContext, in_trs : LoomData.TransformsStream, output : LoomData.Data ):
 		
 	var max_samples_x : int = getSettingValue( ctx, "max_x" )
 	var max_samples_y : int = getSettingValue( ctx, "max_y" )
@@ -74,9 +74,9 @@ func uniformSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.Transf
 		setError( "Sampling distance must be greater than zero" )
 		return
 
-	var spos := output.getVector3Container( FlowData.AttrPosition )
-	var srot := output.getVector3Container( FlowData.AttrRotation )
-	var ssize := output.getVector3Container( FlowData.AttrSize )
+	var spos := output.getVector3Container( LoomData.AttrPosition )
+	var srot := output.getVector3Container( LoomData.AttrRotation )
+	var ssize := output.getVector3Container( LoomData.AttrSize )
 
 	# Grid cell extent (spacing * factor) — recorded as bounds; also written to
 	# scale when the opt-in legacy bridge is on (restores old size-as-scale).
@@ -106,7 +106,7 @@ func uniformSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.Transf
 		var origin : Vector3 = in_trs.positions[ i ]
 		var rotation : Vector3 = in_trs.eulers[ i ]
 		var step : Vector3 = Vector3.ONE * sampling_distance
-		var transform = Transform3D( FlowData.eulerToBasis(rotation), origin )
+		var transform = Transform3D( LoomData.eulerToBasis(rotation), origin )
 		# Center the grid symmetrically around the origin (even counts included)
 		var hx := (nx - 1) * 0.5
 		var hy := (ny - 1) * 0.5
@@ -159,13 +159,13 @@ func uniformDistributedSample3D( n : int, base : float) -> Vector3:
 	var q = uniformDistributedSample2D( n, base )
 	return Vector3(q.x, rng.randf(), q.y)
 
-func quasiRandomSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.TransformsStream, output : FlowData.Data ):
+func quasiRandomSampling( ctx : LoomData.EvaluationContext, in_trs : LoomData.TransformsStream, output : LoomData.Data ):
 	
 	var is_2d : bool = settings.distribution == SamplePointsNodeSettings.eDistribution.QuasiRandom2D
 		
-	var spos := output.getVector3Container( FlowData.AttrPosition )
-	var srot := output.getVector3Container( FlowData.AttrRotation )
-	var ssize := output.getVector3Container( FlowData.AttrSize )
+	var spos := output.getVector3Container( LoomData.AttrPosition )
+	var srot := output.getVector3Container( LoomData.AttrRotation )
+	var ssize := output.getVector3Container( LoomData.AttrSize )
 	var phase : float = getSettingValue( ctx, "phase" )
 	var point_size : Vector3 = Vector3.ONE * getSettingValue( ctx, "size")
 	
@@ -176,7 +176,7 @@ func quasiRandomSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.Tr
 	var save_group_id : bool = true if settings.out_group_id else false
 	var out_group_container := PackedInt32Array()
 	if save_group_id:
-		out_group_container = output.addStream( settings.out_group_id, FlowData.DataType.Int )
+		out_group_container = output.addStream( settings.out_group_id, LoomData.DataType.Int )
 
 	var qs_num_samples := 0
 	for val : int in settings.groups:
@@ -208,7 +208,7 @@ func quasiRandomSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.Tr
 		var origin : Vector3 = in_trs.positions[ i ]
 		var rotation : Vector3 = in_trs.eulers[ i ] 
 		var size : Vector3 = in_trs.sizes[i]
-		var transform := Transform3D( FlowData.eulerToBasis(rotation), origin )
+		var transform := Transform3D( LoomData.eulerToBasis(rotation), origin )
 		
 		var offset := -size * 0.5
 		if is_2d:
@@ -270,11 +270,11 @@ func _build_blue_noise_samples():
 		return a.key < b.key )
 	blue_noise_samples = samples
 
-func blueNoiseSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.TransformsStream, output : FlowData.Data ):
+func blueNoiseSampling( ctx : LoomData.EvaluationContext, in_trs : LoomData.TransformsStream, output : LoomData.Data ):
 
-	var spos := output.getVector3Container( FlowData.AttrPosition )
-	var srot := output.getVector3Container( FlowData.AttrRotation )
-	var ssize := output.getVector3Container( FlowData.AttrSize )
+	var spos := output.getVector3Container( LoomData.AttrPosition )
+	var srot := output.getVector3Container( LoomData.AttrRotation )
+	var ssize := output.getVector3Container( LoomData.AttrSize )
 	var phase : float = getSettingValue( ctx, "phase" )
 	var point_size : Vector3 = Vector3.ONE * getSettingValue( ctx, "size")
 	var num_samples : int = getSettingValue( ctx, "num_samples" )
@@ -299,7 +299,7 @@ func blueNoiseSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.Tran
 		var origin : Vector3 = in_trs.positions[ i ]
 		var rotation : Vector3 = in_trs.eulers[ i ]
 		var size : Vector3 = in_trs.sizes[i]
-		var transform = Transform3D( FlowData.eulerToBasis(rotation), origin )
+		var transform = Transform3D( LoomData.eulerToBasis(rotation), origin )
 
 		var max_size : float = maxf( size.x, size.z )
 		var cell_size : Vector3 = Vector3( max_size, 1.0, max_size )
@@ -330,25 +330,25 @@ func blueNoiseSampling( ctx : FlowData.EvaluationContext, in_trs : FlowData.Tran
 		
 # Sampler convention (UE parity): outputs carry a density stream (1.0) and a
 # per-point deterministic seed stream derived from the position + node seed.
-func registerDensityAndSeedStreams( out_data : FlowData.Data ):
-	var sdensity : PackedFloat32Array = out_data.addStream( FlowData.AttrDensity, FlowData.DataType.Float )
+func registerDensityAndSeedStreams( out_data : LoomData.Data ):
+	var sdensity : PackedFloat32Array = out_data.addStream( LoomData.AttrDensity, LoomData.DataType.Float )
 	sdensity.fill( 1.0 )
-	var sseed : PackedInt32Array = out_data.addStream( FlowData.AttrSeed, FlowData.DataType.Int )
-	var spos := out_data.getVector3Container( FlowData.AttrPosition )
+	var sseed : PackedInt32Array = out_data.addStream( LoomData.AttrSeed, LoomData.DataType.Int )
+	var spos := out_data.getVector3Container( LoomData.AttrPosition )
 	# effective_seed() is constant during the loop. The seed stream is as long
 	# as the position stream (addStream sizes it by size(), the first stream).
 	var node_seed : int = effective_seed()
 	if spos.size() == sseed.size():
-		var seeds := FlowData.point_seed_stream( spos, node_seed )
+		var seeds := LoomData.point_seed_stream( spos, node_seed )
 		for i in sseed.size():
 			sseed[i] = seeds[i]
 	else:
 		for i in sseed.size():
-			sseed[i] = FlowData.point_seed( spos[i], node_seed )
+			sseed[i] = LoomData.point_seed( spos[i], node_seed )
 
 ## Copies every non-generated input stream onto the samples, gathering each
 ## sample's value from its parent input point (see _sample_parents).
-func inheritInputAttributes( in_data : FlowData.Data, out_data : FlowData.Data ):
+func inheritInputAttributes( in_data : LoomData.Data, out_data : LoomData.Data ):
 	for stream_name in in_data.streams:
 		if GENERATED_STREAMS.has( StringName( stream_name ) ) or out_data.streams.has( stream_name ):
 			continue
@@ -363,11 +363,11 @@ func inheritInputAttributes( in_data : FlowData.Data, out_data : FlowData.Data )
 			continue
 		out_data.registerStream( stream_name, container, istream.data_type )
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx )
 	if in_data == null:
 		return
-	var out_data := FlowData.Data.new()
+	var out_data := LoomData.Data.new()
 	out_data.addCommonStreams( 0 )
 	_track_parents = settings.inherit_attributes
 	_sample_parents = PackedInt32Array()
@@ -378,7 +378,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 			inheritInputAttributes( in_data, out_data )
 		set_output( 0, out_data )
 		return
-	var in_trs : FlowData.TransformsStream = in_data.getTransformsStream()
+	var in_trs : LoomData.TransformsStream = in_data.getTransformsStream()
 	if in_trs == null:
 		setError( "Input does not provide position, rotation or scale streams" )
 		return

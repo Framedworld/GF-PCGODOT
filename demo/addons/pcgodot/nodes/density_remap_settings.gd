@@ -1,6 +1,6 @@
 @tool
 class_name DensityRemapNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Density Remap")
 

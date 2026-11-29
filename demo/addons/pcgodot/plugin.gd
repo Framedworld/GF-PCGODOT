@@ -4,7 +4,7 @@ extends EditorPlugin
 # This is the entry point for the plugin
 # Where we register all editors, inspectors and hocks
 
-const FlowEditorDockScript := preload("res://addons/pcgodot/flow_editor_dock.gd")
+const LoomEditorDockScript := preload("res://addons/pcgodot/flow_editor_dock.gd")
 
 var graph_dock: Control
 var graph_dock_wrapper: EditorDock
@@ -12,7 +12,7 @@ var data_inspector_dock: Control
 const _SHADER_DOCK_ICON := &"ShaderDock"
 const _BOTTOM_DOCK_PLACE_RETRY_INTERVAL_SEC := 0.5
 const _BOTTOM_DOCK_PLACE_MAX_RETRIES := 120
-const _FLOW_DOCK_LAYOUT_KEY := "FlowNodesEditor_GraphDock_Bottom"
+const _FLOW_DOCK_LAYOUT_KEY := "LoomNodesEditor_GraphDock_Bottom"
 const _DOCK_LAYOUT_WATCH_MS := 120000
 var _bottom_dock_place_retries := 0
 var _dock_layout_watch_started_ms := 0
@@ -65,9 +65,9 @@ func _remove_graph_dock() -> void:
 func _create_graph_dock() -> void:
 	var packed: PackedScene = load("res://addons/pcgodot/flow_editor.tscn")
 	graph_dock = packed.instantiate() as Control
-	var title := FlowI18n.t("PCGODOT")
+	var title := LoomI18n.t("PCGODOT")
 	graph_dock.name = title
-	graph_dock_wrapper = FlowEditorDockScript.new()
+	graph_dock_wrapper = LoomEditorDockScript.new()
 	graph_dock_wrapper.title = title
 	graph_dock_wrapper.layout_key = _FLOW_DOCK_LAYOUT_KEY
 	graph_dock_wrapper.default_slot = EditorDock.DOCK_SLOT_BOTTOM
@@ -179,7 +179,7 @@ func _place_graph_dock_after_shader_editor() -> bool:
 func _ensure_graph_dock() -> void:
 	if graph_dock != null and is_instance_valid(graph_dock) and graph_dock_wrapper == null:
 		_remove_graph_dock()
-	if _has_valid_graph_dock() and not FlowEditorChrome.is_valid_layout(graph_dock):
+	if _has_valid_graph_dock() and not LoomEditorChrome.is_valid_layout(graph_dock):
 		_remove_graph_dock()
 	if _has_valid_graph_dock() and not _graph_dock_uses_bottom_slot():
 		_remove_graph_dock()
@@ -193,7 +193,7 @@ func _ensure_graph_dock() -> void:
 ## flow_nodes/quality_level. The quality nodes also register the latter the
 ## first time one is instantiated, which is too late for Project Settings.
 static func register_project_settings() -> void:
-	FlowNodeRegistry.ensure_project_setting()
+	LoomNodeRegistry.ensure_project_setting()
 	# Loaded lazily: a node script must not be the first addon script compiled.
 	load("res://addons/pcgodot/nodes/runtime_quality_branch.gd").ensure_project_setting()
 
@@ -288,15 +288,15 @@ func _ready():
 		_selection_changed()
 
 func _handles(object: Object) -> bool:
-	return object is FlowGraphResource
+	return object is LoomGraphResource
 
 func _edit(object: Object) -> void:
-	var graph_resource := object as FlowGraphResource
+	var graph_resource := object as LoomGraphResource
 	if graph_resource == null:
 		return
 	call_deferred("_open_flow_graph_resource_from_filesystem", graph_resource)
 
-func _open_flow_graph_resource_from_filesystem(graph_resource: FlowGraphResource) -> void:
+func _open_flow_graph_resource_from_filesystem(graph_resource: LoomGraphResource) -> void:
 	if graph_resource == null:
 		return
 	_ensure_graph_dock()
@@ -333,7 +333,7 @@ func on_scene_changed(scene_root: Node) -> void:
 
 	# Auto activate the first flow node graph found in the scene
 	for node in scene_root.get_children():
-		var flow_node = node as FlowGraphNode3D
+		var flow_node = node as LoomGraphNode3D
 		if flow_node:
 			graph_dock.setResourceToEdit( flow_node.graph, flow_node )
 			break
@@ -350,7 +350,7 @@ func _selection_changed():
 	var scene_nodes = selection.get_selected_nodes()
 	if not scene_nodes.is_empty():
 		var scene_node = scene_nodes[0]
-		if scene_node is FlowGraphNode3D:
+		if scene_node is LoomGraphNode3D:
 			setWatchedNode( scene_node )
 			graph_dock.setResourceToEdit( scene_node.graph, scene_node )
 			return
@@ -365,7 +365,7 @@ func setWatchedNode( new_node ):
 		current_watched_node = new_node
 		new_node.graph_node_changed.connect( onSelectedGraphNodeChanged )
 
-func onSelectedGraphNodeChanged( node : FlowGraphNode3D, prop_name: String ):
+func onSelectedGraphNodeChanged( node : LoomGraphNode3D, prop_name: String ):
 	if not _has_valid_graph_dock():
 		return
 	print( "onSelectedGraphNodeChanged %s.%s" % [node.name, prop_name] )

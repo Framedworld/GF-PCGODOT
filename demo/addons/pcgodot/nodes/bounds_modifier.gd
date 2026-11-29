@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,12 +12,12 @@ func _init():
 		"category" : "Spatial",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 
 	var mode = settings.mode
 	var b_min = settings.bounds_min
@@ -29,16 +29,16 @@ func execute( ctx : FlowData.EvaluationContext ):
 		return
 
 	# Legacy default: collapse |max-min| into the symmetric `size` stream.
-	if not out_data.hasStream(FlowData.AttrSize):
+	if not out_data.hasStream(LoomData.AttrSize):
 		if is_ownerless_preview(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input must provide a size stream")
 		return
-	var ssizes = out_data.cloneStream(FlowData.AttrSize)
+	var ssizes = out_data.cloneStream(LoomData.AttrSize)
 	if ssizes == null:
 		if is_ownerless_preview(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input must provide a size stream")
 		return
@@ -53,7 +53,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		elif mode == BoundsModifierNodeSettings.eMode.Multiply:
 			ssizes[i] = ssizes[i] * size_val
 
-	var err = out_data.registerStream(FlowData.AttrSize, ssizes, FlowData.DataType.Vector)
+	var err = out_data.registerStream(LoomData.AttrSize, ssizes, LoomData.DataType.Vector)
 	if err:
 		setError(err)
 		return
@@ -62,11 +62,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 # Writes asymmetric per-point `bounds_min`/`bounds_max` streams. Existing bounds
 # (resolved from explicit bounds streams, or symmetrically from `size`) provide
 # the base for Add/Multiply; Set replaces them outright. `size` is left untouched.
-func _write_per_point_bounds(out_data : FlowData.Data, ctx : FlowData.EvaluationContext, mode : int, b_min : Vector3, b_max : Vector3) -> void:
+func _write_per_point_bounds(out_data : LoomData.Data, ctx : LoomData.EvaluationContext, mode : int, b_min : Vector3, b_max : Vector3) -> void:
 	var n := out_data.size()
 	if n == 0:
 		if is_ownerless_preview(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		set_output(0, out_data)
 		return
@@ -91,11 +91,11 @@ func _write_per_point_bounds(out_data : FlowData.Data, ctx : FlowData.Evaluation
 			new_min[i] = base_min[i] * b_min
 			new_max[i] = base_max[i] * b_max
 
-	var err = out_data.registerStream(FlowData.AttrBoundsMin, new_min, FlowData.DataType.Vector)
+	var err = out_data.registerStream(LoomData.AttrBoundsMin, new_min, LoomData.DataType.Vector)
 	if err:
 		setError(err)
 		return
-	err = out_data.registerStream(FlowData.AttrBoundsMax, new_max, FlowData.DataType.Vector)
+	err = out_data.registerStream(LoomData.AttrBoundsMax, new_max, LoomData.DataType.Vector)
 	if err:
 		setError(err)
 		return

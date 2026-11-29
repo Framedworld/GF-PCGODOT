@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Normal To Density — turns how well each point's surface
 # normal aligns with a reference direction into a density value.
@@ -15,33 +15,33 @@ func _init():
 		"tooltip" : "density = clamp(dot(normal, normal_to_compare) + offset, 0, 1) ^ strength,\ncombined with the existing density per density_mode. Uses the 'normal' stream,\nfalling back to each point's up vector derived from its rotation.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
 
-	var out_data : FlowData.Data = in_data.duplicate()
+	var out_data : LoomData.Data = in_data.duplicate()
 	var num_points := in_data.size()
 	if num_points == 0:
 		set_output(0, out_data)
 		return
 
 	# Normal source: AttrNormal stream, else up vector from the rotation stream.
-	var normal_stream = in_data.findStream(FlowData.AttrNormal)
-	if normal_stream != null and (normal_stream.data_type != FlowData.DataType.Vector or normal_stream.container.size() == 0):
+	var normal_stream = in_data.findStream(LoomData.AttrNormal)
+	if normal_stream != null and (normal_stream.data_type != LoomData.DataType.Vector or normal_stream.container.size() == 0):
 		normal_stream = null
 	var rot_stream = null
 	if normal_stream == null:
-		rot_stream = in_data.findStream(FlowData.AttrRotation)
-		if rot_stream != null and (rot_stream.data_type != FlowData.DataType.Vector or rot_stream.container.size() == 0):
+		rot_stream = in_data.findStream(LoomData.AttrRotation)
+		if rot_stream != null and (rot_stream.data_type != LoomData.DataType.Vector or rot_stream.container.size() == 0):
 			rot_stream = null
 		if rot_stream == null:
 			setError("Input has neither a 'normal' nor a 'rotation' stream")
 			return
 
 	# Existing density (missing stream = constant 1.0).
-	var density_stream = in_data.findStream(FlowData.AttrDensity)
-	if density_stream != null and (density_stream.data_type != FlowData.DataType.Float or density_stream.container.size() == 0):
+	var density_stream = in_data.findStream(LoomData.AttrDensity)
+	if density_stream != null and (density_stream.data_type != LoomData.DataType.Float or density_stream.container.size() == 0):
 		density_stream = null
 
 	var compare : Vector3 = getSettingValue(ctx, "normal_to_compare", Vector3.UP)
@@ -58,17 +58,17 @@ func execute( ctx : FlowData.EvaluationContext ):
 	for i in range(num_points):
 		var normal : Vector3
 		if normal_stream != null:
-			normal = normal_stream.container[FlowData.bcast_idx(normal_stream.container.size(), i)]
+			normal = normal_stream.container[LoomData.bcast_idx(normal_stream.container.size(), i)]
 		else:
-			var euler : Vector3 = rot_stream.container[FlowData.bcast_idx(rot_stream.container.size(), i)]
-			normal = FlowData.eulerToBasis(euler).y
+			var euler : Vector3 = rot_stream.container[LoomData.bcast_idx(rot_stream.container.size(), i)]
+			normal = LoomData.eulerToBasis(euler).y
 		normal = normal.normalized()
 
 		var value := pow(clampf(normal.dot(compare) + offset, 0.0, 1.0), strength)
 
 		var current := 1.0
 		if density_stream != null:
-			current = density_stream.container[FlowData.bcast_idx(density_stream.container.size(), i)]
+			current = density_stream.container[LoomData.bcast_idx(density_stream.container.size(), i)]
 
 		var result : float
 		match density_mode:
@@ -84,5 +84,5 @@ func execute( ctx : FlowData.EvaluationContext ):
 				result = value
 		densities[i] = clampf(result, 0.0, 1.0)
 
-	out_data.registerStream(FlowData.AttrDensity, densities, FlowData.DataType.Float)
+	out_data.registerStream(LoomData.AttrDensity, densities, LoomData.DataType.Float)
 	set_output(0, out_data)

@@ -1,8 +1,8 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Get Spline Data. Collects Path3D nodes and outputs spline
-# spatial data (FlowSplineShape on Data.shape, zero points) instead of the
+# spatial data (LoomSplineShape on Data.shape, zero points) instead of the
 # `node` reference stream scan_splines emits. Shape-aware consumers
 # (sample_spline, difference/intersection/union, to_point, filter_data_by_type,
 # get_bounds) read the shape; scan_splines keeps working for legacy graphs.
@@ -18,31 +18,31 @@ func _init():
 		"category" : "Input",
 		"scans_scene" : true,
 		"ins" : [],
-		"outs" : [{ "label" : "Out", "data_type" : FlowData.DataType.NodePath }],	# pin colour of the legacy Path3D stream
+		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.NodePath }],	# pin colour of the legacy Path3D stream
 		"tooltip" : "Collects Path3D nodes as spline data (a copied curve + transform per Data).\nFeeds Sample Spline, To Point and the spatial set operations (a spline acts as a tube of 'tube_half_width').",
 	}
 
-func _paths( ctx : FlowData.EvaluationContext ) -> Array:
+func _paths( ctx : LoomData.EvaluationContext ) -> Array:
 	var owner_node = ctx.owner if ctx != null else null
-	return FlowSpatialSources.collect( owner_node, str( getSettingValue( ctx, "group_name", "" ) ), bool( getSettingValue( ctx, "recursive", true ) ), settings.required_meta_bool,
+	return LoomSpatialSources.collect( owner_node, str( getSettingValue( ctx, "group_name", "" ) ), bool( getSettingValue( ctx, "recursive", true ) ), settings.required_meta_bool,
 		func( n ): return n is Path3D and n.curve != null )
 
-func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
+func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	if ctx == null or ctx.owner == null:
 		return null
-	return FlowSpatialSources.fingerprint( ctx.owner, _paths( ctx ) )
+	return LoomSpatialSources.fingerprint( ctx.owner, _paths( ctx ) )
 
-static func spline_data( shape : FlowSplineShape, source : String ) -> FlowData.Data:
-	var d := FlowData.Data.from_shape( shape )
-	d.set_data_attr( "spline_length", shape.get_length(), FlowData.DataType.Float )
-	d.set_data_attr( "spline_closed", shape.closed, FlowData.DataType.Bool )
-	d.set_data_attr( "source", source, FlowData.DataType.String )
+static func spline_data( shape : LoomSplineShape, source : String ) -> LoomData.Data:
+	var d := LoomData.Data.from_shape( shape )
+	d.set_data_attr( "spline_length", shape.get_length(), LoomData.DataType.Float )
+	d.set_data_attr( "spline_closed", shape.closed, LoomData.DataType.Bool )
+	d.set_data_attr( "source", source, LoomData.DataType.String )
 	return d
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	if reportMissingOwner( ctx ) or ctx == null or ctx.owner == null:
-		var empty := FlowData.Data.new()
-		empty.kind = FlowData.Kind.Spline
+		var empty := LoomData.Data.new()
+		empty.kind = LoomData.Kind.Spline
 		set_output( 0, empty )
 		return
 	var half_width : float = getSettingValue( ctx, "tube_half_width", 1.0 )
@@ -50,21 +50,21 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var shapes : Array = []
 	var names : Array = []
 	for path in _paths( ctx ):
-		var s := FlowSplineShape.from_path( path, half_width, steep )
+		var s := LoomSplineShape.from_path( path, half_width, steep )
 		if s == null:
 			continue
 		shapes.append( s )
 		names.append( String( path.name ) )
 	if shapes.is_empty():
-		var none := FlowData.Data.new()
-		none.kind = FlowData.Kind.Spline
+		var none := LoomData.Data.new()
+		none.kind = LoomData.Kind.Spline
 		set_output( 0, none )
 		return
 	if settings.output_mode == GetSplineDataSettings.eOutputMode.Merged:
 		# Union by maximum (UE union density): a Binary union would be 1 wherever any
 		# operand is > 0 and erase the steepness falloff of soft sources.
-		var merged := FlowData.Data.from_shape( FlowCompositeShape.union_of( shapes, FlowSpatial.DENSITY_MINIMUM ) )
-		merged.set_data_attr( "spline_count", shapes.size(), FlowData.DataType.Int )
+		var merged := LoomData.Data.from_shape( LoomCompositeShape.union_of( shapes, LoomSpatial.DENSITY_MINIMUM ) )
+		merged.set_data_attr( "spline_count", shapes.size(), LoomData.DataType.Int )
 		set_output( 0, merged )
 		return
 	for i in range( shapes.size() ):

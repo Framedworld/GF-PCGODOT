@@ -2,12 +2,12 @@
 ##
 ## Schematic (visual scripting for Godot) loads this file when both addons are
 ## installed and adds the nodes below to its action menu, so a Schematic can
-## drive a PCG component (a FlowGraphNode3D) without hand-written code. Each
+## drive a generator (a LoomGraphNode3D) without hand-written code. Each
 ## node compiles to the plain GDScript in its `lines` / `exprs`. PCGODOT itself
 ## never loads this file and does not depend on Schematic.
 ##
 ## These nodes control the component: generate, regenerate, clean up, seed,
-## overrides, waiting for a generation. Schematic's own "FlowNodes" nodes cover
+## overrides, waiting for a generation. Schematic's built-in graph and data nodes cover
 ## the data side (running a graph resource, reading and writing point data).
 ##
 ## Node ids are saved in users' graphs: do not rename them.
@@ -17,43 +17,43 @@ const KIT_NAME := "PCGODOT"
 const KIT_VERSION := "2.0.0"
 
 const _CAT := "PCGODOT"
-const _TARGET := ["target", "PCG Node", "FlowGraphNode3D", ""]
+const _TARGET := ["target", "Generator", "LoomGraphNode3D", ""]
 
 
 static func register(kit) -> void:
 	# --- running a generation ---------------------------------------------------
 	kit.template("generate", {
-		"title": "PCG Generate",
+		"title": "Run Generation",
 		"cat": _CAT,
-		"tip": "Runs the node's graph now and returns its outputs by name. Content from an earlier run stays; use PCG Regenerate to replace it.",
+		"tip": "Runs the node's graph now and returns its outputs by name. Content from an earlier run stays; use Regenerate to replace it.",
 		"search": "pcg procedural generate run evaluate execute graph spawn",
 		"ins": [_TARGET, ["params", "Runtime Params", "Dictionary", "{}"]],
 		"outs": [["outputs", "Outputs", "Dictionary"]],
-		"lines": ["var __pcg_outputs_{id}: Dictionary = {target}.generate({}, {params})"],
-		"exprs": {"outputs": "__pcg_outputs_{id}"},
+		"lines": ["var __gen_outputs_{id}: Dictionary = {target}.generate({}, {params})"],
+		"exprs": {"outputs": "__gen_outputs_{id}"},
 	})
 	kit.template("regenerate", {
-		"title": "PCG Regenerate",
+		"title": "Regenerate",
 		"cat": _CAT,
 		"tip": "Removes what the node generated before, then runs its graph again and returns the outputs by name.",
 		"search": "pcg procedural regenerate rebuild refresh reroll run graph",
 		"ins": [_TARGET, ["params", "Runtime Params", "Dictionary", "{}"]],
 		"outs": [["outputs", "Outputs", "Dictionary"]],
-		"lines": ["var __pcg_outputs_{id}: Dictionary = {target}.regenerate({}, {params})"],
-		"exprs": {"outputs": "__pcg_outputs_{id}"},
+		"lines": ["var __gen_outputs_{id}: Dictionary = {target}.regenerate({}, {params})"],
+		"exprs": {"outputs": "__gen_outputs_{id}"},
 	})
 	kit.template("regenerate_with_seed", {
-		"title": "PCG Regenerate With Seed",
+		"title": "Regenerate With Seed",
 		"cat": _CAT,
 		"tip": "Sets the node's seed, then regenerates. The same seed always gives the same result; 0 keeps each graph node's own seed.",
 		"search": "pcg procedural seed random reroll regenerate variation",
 		"ins": [_TARGET, ["seed", "Seed", "int", "1"], ["params", "Runtime Params", "Dictionary", "{}"]],
 		"outs": [["outputs", "Outputs", "Dictionary"]],
-		"lines": ["{target}.seed = {seed}", "var __pcg_outputs_{id}: Dictionary = {target}.regenerate({}, {params})"],
-		"exprs": {"outputs": "__pcg_outputs_{id}"},
+		"lines": ["{target}.seed = {seed}", "var __gen_outputs_{id}: Dictionary = {target}.regenerate({}, {params})"],
+		"exprs": {"outputs": "__gen_outputs_{id}"},
 	})
 	kit.template("generate_async", {
-		"title": "PCG Generate Over Frames",
+		"title": "Generate Over Frames",
 		"cat": _CAT,
 		"latent": true,
 		"for": ["Node"],
@@ -65,7 +65,7 @@ static func register(kit) -> void:
 		"exprs": {"outputs": "{target}.last_outputs"},
 	})
 	kit.template("wait_until_generated", {
-		"title": "PCG Wait Until Generated",
+		"title": "Wait Until Generated",
 		"cat": _CAT,
 		"latent": true,
 		"for": ["Node"],
@@ -75,9 +75,9 @@ static func register(kit) -> void:
 		"lines": ["if {target}.is_generating():", "\tawait {target}.generated"],
 	})
 	kit.template("cleanup", {
-		"title": "PCG Clean Up",
+		"title": "Clear Generated Content",
 		"cat": _CAT,
-		"tip": "Removes everything this node generated. Other PCG nodes' content is left alone.",
+		"tip": "Removes everything this node generated. Content of other generators is left alone.",
 		"search": "pcg procedural clear remove delete cleanup reset spawned",
 		"ins": [_TARGET],
 		"lines": ["{target}.cleanup()"],
@@ -85,7 +85,7 @@ static func register(kit) -> void:
 
 	# --- settings ---------------------------------------------------------------
 	kit.template("set_seed", {
-		"title": "PCG Set Seed",
+		"title": "Set Generation Seed",
 		"cat": _CAT + "|Settings",
 		"tip": "Sets the node's seed for its next generation. 0 keeps each graph node's own seed.",
 		"search": "pcg procedural seed random",
@@ -93,7 +93,7 @@ static func register(kit) -> void:
 		"lines": ["{target}.seed = {seed}"],
 	})
 	kit.template("get_seed", {
-		"title": "PCG Get Seed",
+		"title": "Get Generation Seed",
 		"cat": _CAT + "|Settings",
 		"pure": true,
 		"search": "pcg procedural seed random",
@@ -102,32 +102,32 @@ static func register(kit) -> void:
 		"exprs": {"seed": "{target}.seed"},
 	})
 	kit.template("set_override", {
-		"title": "PCG Set Override",
+		"title": "Set Graph Override",
 		"cat": _CAT + "|Settings",
-		"tip": "Overrides one setting of one graph node for this PCG node only, from its next generation on. Graph Node is the node's name in the graph, Setting the property name.",
+		"tip": "Overrides one setting of one graph node for this generator only, from its next generation on. Graph Node is the node's name in the graph, Setting the property name.",
 		"search": "pcg procedural override setting property parameter node",
 		"ins": [_TARGET, ["node", "Graph Node", "String", "\"\""], ["setting", "Setting", "String", "\"\""], ["value", "Value", "any", ""]],
 		"lines": ["{target}.overrides[{node} + \"/\" + {setting}] = {value}"],
 	})
 	kit.template("clear_overrides", {
-		"title": "PCG Clear Overrides",
+		"title": "Clear Graph Overrides",
 		"cat": _CAT + "|Settings",
 		"search": "pcg procedural override reset clear",
 		"ins": [_TARGET],
 		"lines": ["{target}.overrides.clear()"],
 	})
 	kit.template("set_graph", {
-		"title": "PCG Set Graph",
+		"title": "Set Generation Graph",
 		"cat": _CAT + "|Settings",
 		"tip": "Gives the node another graph to run. It does not generate by itself.",
 		"search": "pcg procedural graph resource assign swap",
-		"ins": [_TARGET, ["graph", "Graph", "FlowGraphResource", ""]],
+		"ins": [_TARGET, ["graph", "Graph", "LoomGraphResource", ""]],
 		"lines": ["{target}.graph = {graph}"],
 	})
 
 	# --- state and results --------------------------------------------------------
 	kit.template("is_generating", {
-		"title": "PCG Is Generating",
+		"title": "Is Generating",
 		"cat": _CAT + "|State",
 		"pure": true,
 		"search": "pcg procedural busy running generating",
@@ -136,7 +136,7 @@ static func register(kit) -> void:
 		"exprs": {"busy": "{target}.is_generating()"},
 	})
 	kit.template("last_outputs", {
-		"title": "PCG Last Outputs",
+		"title": "Last Generation Outputs",
 		"cat": _CAT + "|State",
 		"pure": true,
 		"tip": "The outputs of the node's most recent generation, by name.",
@@ -146,7 +146,7 @@ static func register(kit) -> void:
 		"exprs": {"outputs": "{target}.last_outputs"},
 	})
 	kit.template("has_errors", {
-		"title": "PCG Has Errors",
+		"title": "Generation Has Errors",
 		"cat": _CAT + "|State",
 		"pure": true,
 		"tip": "Whether any graph node reported an error during the most recent generation.",
@@ -156,7 +156,7 @@ static func register(kit) -> void:
 		"exprs": {"failed": "(not {target}.last_errors.is_empty())"},
 	})
 	kit.template("last_errors", {
-		"title": "PCG Last Errors",
+		"title": "Last Generation Errors",
 		"cat": _CAT + "|State",
 		"pure": true,
 		"tip": "The errors of the most recent generation: one dictionary per error, with the keys node, template and message.",
@@ -166,7 +166,7 @@ static func register(kit) -> void:
 		"exprs": {"errors": "{target}.last_errors"},
 	})
 	kit.template("output_data", {
-		"title": "PCG Output",
+		"title": "Generation Output",
 		"cat": _CAT + "|State",
 		"pure": true,
 		"tip": "One named output from an outputs dictionary (null when there is none of that name). Wire it into the Flow Data nodes to read its points.",
@@ -176,7 +176,7 @@ static func register(kit) -> void:
 		"exprs": {"data": "{outputs}.get({name})"},
 	})
 	kit.template("output_point_count", {
-		"title": "PCG Output Point Count",
+		"title": "Generation Output Point Count",
 		"cat": _CAT + "|State",
 		"pure": true,
 		"tip": "How many points a named output holds (0 when there is no output of that name).",

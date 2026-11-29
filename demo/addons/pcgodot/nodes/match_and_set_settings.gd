@@ -1,6 +1,6 @@
 @tool
 class_name MatchAndSetNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Match And Set")
 
@@ -9,7 +9,7 @@ extends NodeSettings
 ## Optional attribute stream name specifying selection weights for random distribution.
 @export var weight_attr : String
 ## Points without a `seed` stream normally get a per-point seed from their
-## position (FlowData.resolve_seed), like transform and attribute_noise.
+## position (LoomData.resolve_seed), like transform and attribute_noise.
 ## Enable to draw them from the node-global RNG in point order instead, which
 ## reproduces the output of graphs built before that change.
 @export var legacy_global_rng : bool = false

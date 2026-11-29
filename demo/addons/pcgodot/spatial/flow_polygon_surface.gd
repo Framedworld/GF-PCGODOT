@@ -1,6 +1,6 @@
 @tool
-class_name FlowPolygonSurface
-extends FlowSpatial
+class_name LoomPolygonSurface
+extends LoomSpatial
 
 ## A flat surface bounded by a closed polygon (UE `UPCGPolygon2DData` /
 ## Create Surface From Spline). The polygon lives on the local XZ plane at local
@@ -40,12 +40,12 @@ func _init( local_polygon : PackedVector2Array = PackedVector2Array(), xform : T
 	vertical_tolerance = tolerance
 	_inv = transform.affine_inverse()
 	_build()
-	_hash = hash( [ "polygon_surface", polygon, FlowSpatial.hash_transform( transform ), height, vertical_tolerance ] )
+	_hash = hash( [ "polygon_surface", polygon, LoomSpatial.hash_transform( transform ), height, vertical_tolerance ] )
 
 ## Polygon from world-space points (a closed outline) projected on the plane
 ## chosen by `plane` (0 = XZ, 1 = XY, 2 = YZ, matching create_surface_* ePlane).
 ## The surface height is the mean of the points along the plane normal.
-static func from_world_points( points : PackedVector3Array, plane : int = 0 ) -> FlowPolygonSurface:
+static func from_world_points( points : PackedVector3Array, plane : int = 0 ) -> LoomPolygonSurface:
 	var basis := plane_basis( plane )
 	var xform := Transform3D( basis, Vector3.ZERO )
 	var inv := xform.affine_inverse()
@@ -57,7 +57,7 @@ static func from_world_points( points : PackedVector3Array, plane : int = 0 ) ->
 		h += l.y
 	if points.size() > 0:
 		h /= points.size()
-	return FlowPolygonSurface.new( poly, xform, h )
+	return LoomPolygonSurface.new( poly, xform, h )
 
 ## Local->world basis mapping the local XZ plane onto the requested world plane
 ## (0 = XZ identity, 1 = XY, 2 = YZ). Right handed in every case.
@@ -113,7 +113,7 @@ func _build() -> void:
 		_band_edges.append_array( per_band[b] )
 
 func get_kind() -> int:
-	return FlowData.Kind.Surface
+	return LoomData.Kind.Surface
 
 func get_type_name() -> String:
 	return "Polygon Surface"
@@ -156,13 +156,13 @@ func sample_density( world_pos : Vector3 ) -> float:
 		return 0.0
 	return 1.0 if contains_local( l.x, l.z ) else 0.0
 
-## BoundsBox overlap (FlowSpatial.box_overlap). The base XZ broad phase assumes
+## BoundsBox overlap (LoomSpatial.box_overlap). The base XZ broad phase assumes
 ## the density column is world-vertical; when the local Y axis is not (XY / YZ
 ## planes, tilted transforms) the column runs along another world axis, so the
 ## sample set is evaluated without that broad phase.
 func box_overlap( box_min : Vector3, box_max : Vector3 ) -> Vector2:
-	if not FlowSpatial.column_is_world_y( transform ):
-		return FlowSpatial.box_overlap_sampled( self, box_min, box_max )
+	if not LoomSpatial.column_is_world_y( transform ):
+		return LoomSpatial.box_overlap_sampled( self, box_min, box_max )
 	return super.box_overlap( box_min, box_max )
 
 func _hit_local( lx : float, lz : float ) -> Dictionary:
@@ -170,7 +170,7 @@ func _hit_local( lx : float, lz : float ) -> Dictionary:
 		return {}
 	return {
 		"position": transform * Vector3( lx, height, lz ),
-		"normal": FlowSpatial.transform_normal( transform, Vector3.UP ),
+		"normal": LoomSpatial.transform_normal( transform, Vector3.UP ),
 		"density": 1.0,
 	}
 
@@ -182,7 +182,7 @@ func project( world_pos : Vector3 ) -> Dictionary:
 ## Intersection of the world vertical through (x, z) with the polygon plane.
 ## Vertical planes (XY / YZ polygons) have no such hit and return {}.
 func project_vertical( x : float, z : float ) -> Dictionary:
-	var n := FlowSpatial.transform_normal( transform, Vector3.UP )
+	var n := LoomSpatial.transform_normal( transform, Vector3.UP )
 	if absf( n.y ) < 1e-6:
 		return {}
 	var p0 := transform * Vector3( 0.0, height, 0.0 )

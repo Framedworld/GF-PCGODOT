@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Reset Point Center. Moves each point's pivot to a normalized
 # location inside its bounds and shifts bounds_min/bounds_max the other way,
@@ -22,14 +22,14 @@ func _init():
 		"tooltip" : "Moves each point's position to a normalized location inside its bounds (0 = min corner, 1 = max corner, 0.5 = center)\nand offsets bounds_min/bounds_max so the bounds box stays in place. Always writes explicit bounds; size is unchanged.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 
 	var n := in_data.size()
-	var out_data : FlowData.Data = in_data.duplicate()
-	var positions : PackedVector3Array = in_data.getVector3Container( FlowData.AttrPosition )
+	var out_data : LoomData.Data = in_data.duplicate()
+	var positions : PackedVector3Array = in_data.getVector3Container( LoomData.AttrPosition )
 	if n > 0 and positions.size() == 0:
 		setError( "Input must provide a position stream" )
 		return
@@ -48,18 +48,18 @@ func execute( ctx : FlowData.EvaluationContext ):
 		var lo : Vector3 = lo_arr[i]
 		var hi : Vector3 = hi_arr[i]
 		var pivot : Vector3 = lo + ( hi - lo ) * loc
-		var p : Vector3 = positions[ FlowData.bcast_idx( positions.size(), i ) ]
+		var p : Vector3 = positions[ LoomData.bcast_idx( positions.size(), i ) ]
 		new_pos[i] = p + SplitPoints.rotation_basis_at( in_data, i ) * pivot
 		new_min[i] = lo - pivot
 		new_max[i] = hi - pivot
 
 	var err = null
 	if n > 0:
-		err = out_data.registerStream( FlowData.AttrPosition, new_pos, FlowData.DataType.Vector )
+		err = out_data.registerStream( LoomData.AttrPosition, new_pos, LoomData.DataType.Vector )
 	if err == null:
-		err = out_data.registerStream( FlowData.AttrBoundsMin, new_min, FlowData.DataType.Vector )
+		err = out_data.registerStream( LoomData.AttrBoundsMin, new_min, LoomData.DataType.Vector )
 	if err == null:
-		err = out_data.registerStream( FlowData.AttrBoundsMax, new_max, FlowData.DataType.Vector )
+		err = out_data.registerStream( LoomData.AttrBoundsMax, new_max, LoomData.DataType.Vector )
 	if err:
 		setError( err )
 		return

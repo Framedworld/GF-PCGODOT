@@ -1,21 +1,21 @@
 # subgraph_test.gd
 class_name SubgraphTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 const SubgraphNode = preload("res://addons/pcgodot/nodes/subgraph.gd")
 const SubgraphSettings = preload("res://addons/pcgodot/nodes/subgraph_settings.gd")
 
 ## inner graph: input x (Float, default 1.0) -> output "result"
-func _echo_graph(default_value := 1.0) -> FlowGraphResource:
+func _echo_graph(default_value := 1.0) -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("x", FlowData.DataType.Float, default_value) \
-		.node("in_x", "input_x", {"name": "x", "data_type": FlowData.DataType.Float}) \
+		.in_param("x", LoomData.DataType.Float, default_value) \
+		.node("in_x", "input_x", {"name": "x", "data_type": LoomData.DataType.Float}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_x", 0, "out", 0) \
 		.build()
 
-func _make(graph: FlowGraphResource, overrides := {}) -> FlowNodeBase:
+func _make(graph: LoomGraphResource, overrides := {}) -> LoomNodeBase:
 	var node = SubgraphNode.new()
 	node.name = "test_subgraph"
 	var s = SubgraphSettings.new()
@@ -24,7 +24,7 @@ func _make(graph: FlowGraphResource, overrides := {}) -> FlowNodeBase:
 	node.settings = s
 	return auto_free(node)
 
-func _run(node, inputs: Array, owner: FlowGraphNode3D = null) -> void:
+func _run(node, inputs: Array, owner: LoomGraphNode3D = null) -> void:
 	node.inputs = inputs
 	var ctx = TestGraph.make_ctx(owner)
 	node.preExecute(ctx)
@@ -47,10 +47,10 @@ func _x(data):
 
 func test_meta_ports_come_from_in_and_out_params() -> void:
 	var inner = TestGraph.new() \
-		.in_param("a", FlowData.DataType.Float) \
-		.in_param("b", FlowData.DataType.Vector) \
-		.out_param("first", FlowData.DataType.Float) \
-		.out_param("second", FlowData.DataType.Int) \
+		.in_param("a", LoomData.DataType.Float) \
+		.in_param("b", LoomData.DataType.Vector) \
+		.out_param("first", LoomData.DataType.Float) \
+		.out_param("second", LoomData.DataType.Int) \
 		.build()
 	var node = _make(inner)
 	var meta = node.getMeta()
@@ -89,7 +89,7 @@ func test_graph_default_is_shadowed_by_owner_args_with_the_same_name() -> void:
 	# Current behaviour: input.gd reads ctx.owner.args for ANY graph in the
 	# evaluation tree, so a root component arg named like a nested graph's
 	# input overrides that nested graph's default.
-	var owner : FlowGraphNode3D = auto_free(FlowGraphNode3D.new())
+	var owner : LoomGraphNode3D = auto_free(LoomGraphNode3D.new())
 	owner.args = {"x": 42.0}
 	var node = _make(_echo_graph(2.5))
 	_run(node, [null], owner)
@@ -97,10 +97,10 @@ func test_graph_default_is_shadowed_by_owner_args_with_the_same_name() -> void:
 
 func test_int_and_vector_overrides_are_written_with_the_param_type() -> void:
 	var inner = TestGraph.new() \
-		.in_param("n", FlowData.DataType.Int, 1) \
-		.in_param("v", FlowData.DataType.Vector, Vector3.ZERO) \
-		.node("in_n", "input_n", {"name": "n", "data_type": FlowData.DataType.Int}) \
-		.node("in_v", "input_v", {"name": "v", "data_type": FlowData.DataType.Vector}) \
+		.in_param("n", LoomData.DataType.Int, 1) \
+		.in_param("v", LoomData.DataType.Vector, Vector3.ZERO) \
+		.node("in_n", "input_n", {"name": "n", "data_type": LoomData.DataType.Int}) \
+		.node("in_v", "input_v", {"name": "v", "data_type": LoomData.DataType.Vector}) \
 		.node("out_n", "output", {"name": "n_out"}) \
 		.node("out_v", "output", {"name": "v_out"}) \
 		.link("in_n", 0, "out_n", 0) \
@@ -113,7 +113,7 @@ func test_int_and_vector_overrides_are_written_with_the_param_type() -> void:
 	var v_port = meta_outs.find("v_out")
 	var n_stream = _out(node, n_port).findStream("n")
 	var v_stream = _out(node, v_port).findStream("v")
-	assert_int(n_stream.data_type).is_equal(FlowData.DataType.Int)
+	assert_int(n_stream.data_type).is_equal(LoomData.DataType.Int)
 	assert_int(n_stream.container[0]).is_equal(3)
 	assert_vector(v_stream.container[0]).is_equal(Vector3(1, 2, 3))
 

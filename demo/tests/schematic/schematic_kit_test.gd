@@ -2,7 +2,7 @@
 # The Schematic kit (addons/pcgodot/schematic_kit.gd). Schematic is not part of
 # this project, so the kit is loaded with a stand-in for the `kit` object, its
 # templates are checked against the rules in Schematic's docs/KITS.md, and the
-# GDScript the nodes compile to is run against a real FlowGraphNode3D.
+# GDScript the nodes compile to is run against a real LoomGraphNode3D.
 class_name SchematicKitTest extends GdUnitTestSuite
 
 const Kit := preload("res://addons/pcgodot/schematic_kit.gd")
@@ -68,9 +68,9 @@ func test_templates_follow_the_kit_contract() -> void:
 			assert_bool("\n".join(t.lines).contains("await")).override_failure_message("%s: a latent node needs an await" % id).is_true()
 
 func test_every_target_member_exists_on_the_component() -> void:
-	# Each `{target}.<member>` the kit writes must be a real member of FlowGraphNode3D.
+	# Each `{target}.<member>` the kit writes must be a real member of LoomGraphNode3D.
 	var member := RegEx.create_from_string("\\{target\\}\\.([A-Za-z_][A-Za-z0-9_]*)")
-	var host := FlowGraphNode3D.new()
+	var host := LoomGraphNode3D.new()
 	var templates := _templates()
 	for id in templates:
 		var t : Dictionary = templates[id]
@@ -80,18 +80,18 @@ func test_every_target_member_exists_on_the_component() -> void:
 			for found in member.search_all(text):
 				var name := found.get_string(1)
 				assert_bool(host.has_method(name) or name in host or host.has_signal(name)) \
-					.override_failure_message("%s: FlowGraphNode3D has no member '%s'" % [id, name]).is_true()
+					.override_failure_message("%s: LoomGraphNode3D has no member '%s'" % [id, name]).is_true()
 	host.free()
 
-## What Schematic generates for: Set Override, Regenerate With Seed, Generate Over
-## Frames, Wait Until Generated, then Output Point Count (compiled with Schematic
+## What Schematic generates for: Set Graph Override, Regenerate With Seed,
+## Generate Over Frames, Wait Until Generated, then Generation Output Point Count (compiled with Schematic
 ## 0.5.0 and pasted here).
 const GENERATED := """extends Node
 func reroll(pcg: Node, new_seed: int) -> int:
 	pcg.overrides["scatter" + "/" + "x"] = 5
 	pcg.seed = new_seed
-	var __pcg_outputs_4: Dictionary = pcg.regenerate({}, {})
-	var outputs_4: Dictionary = __pcg_outputs_4
+	var __gen_outputs_4: Dictionary = pcg.regenerate({}, {})
+	var outputs_4: Dictionary = __gen_outputs_4
 	pcg.generate_async({}, {})
 	if pcg.is_generating():
 		await pcg.generated
@@ -104,12 +104,12 @@ func pcgodot_output_count(outputs: Dictionary, output_name: String) -> int:
 """
 
 func test_generated_code_drives_a_component() -> void:
-	var graph : FlowGraphResource = TestGraph.new() \
+	var graph : LoomGraphResource = TestGraph.new() \
 		.node("scatter", "grid", {"x": 2, "y": 1, "z": 3}) \
 		.node("out", "output", {"name": "points"}) \
 		.link("scatter", 0, "out", 0) \
 		.build()
-	var pcg : FlowGraphNode3D = auto_free(FlowGraphNode3D.new())
+	var pcg : LoomGraphNode3D = auto_free(LoomGraphNode3D.new())
 	pcg.generate_on_ready = false
 	pcg.graph = graph
 	add_child(pcg)

@@ -1,6 +1,6 @@
 @tool
 class_name SequenceSampleNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Sequence Sample")
 

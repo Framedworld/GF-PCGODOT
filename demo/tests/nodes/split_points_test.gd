@@ -1,12 +1,12 @@
 # split_points_test.gd
 class_name SplitPointsTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/split_points.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/split_points_settings.gd")
 
-const VEC := FlowDataScript.DataType.Vector
+const VEC := LoomDataScript.DataType.Vector
 
 func _settings(axis : int = 1, ratio : float = 0.5, mode : int = 0):
 	var s = SettingsScript.new()
@@ -145,7 +145,7 @@ func test_missing_input_reports_error() -> void:
 	assert_str(r.err).contains("not connected")
 
 func test_recenter_requires_position() -> void:
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	d.registerStream("size", PackedVector3Array([Vector3.ONE]), VEC)
 	var r := _exec(d, _settings(1, 0.5, 1))
 	assert_str(r.err).contains("position")

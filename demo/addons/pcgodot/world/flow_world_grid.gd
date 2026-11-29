@@ -1,5 +1,5 @@
 @tool
-class_name FlowWorldGrid
+class_name LoomWorldGrid
 extends RefCounted
 
 ## Cell math for hierarchical generation (Unreal's HiGen grid). Pure static
@@ -150,7 +150,7 @@ static func distance_to_footprint(p : Vector3, box : AABB) -> float:
 	var qz := clampf(p.z, box.position.z, box.end.z)
 	return Vector2(p.x - qx, p.z - qz).length()
 
-## Container name of a cell component: FlowCell_L<level>_<x>_<z>
-## (level 0 is the Unbounded run, FlowCell_L0_0_0).
+## Container name of a cell component: LoomCell_L<level>_<x>_<z>
+## (level 0 is the Unbounded run, LoomCell_L0_0_0).
 static func cell_name(level : int, coord : Vector2i) -> String:
-	return "FlowCell_L%d_%d_%d" % [level, coord.x, coord.y]
+	return "LoomCell_L%d_%d_%d" % [level, coord.x, coord.y]

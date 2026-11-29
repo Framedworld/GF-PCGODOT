@@ -1,6 +1,6 @@
 @tool
-class_name FlowPointsVolume
-extends FlowSpatial
+class_name LoomPointsVolume
+extends LoomSpatial
 
 ## Point data seen as a spatial volume (UE: `UPCGPointData` is itself spatial
 ## data). Each point is its world AABB (position + effective bounds, the same
@@ -38,8 +38,8 @@ func _init( mins : PackedVector3Array = PackedVector3Array(), maxs : PackedVecto
 	_hash = hash( [ "points_volume", box_min, box_max, box_steepness, box_density ] )
 
 ## Volume of a point Data (position + effective bounds, steepness and density).
-static func from_data( data : FlowData.Data ) -> FlowPointsVolume:
-	var positions := data.getVector3Container( FlowData.AttrPosition )
+static func from_data( data : LoomData.Data ) -> LoomPointsVolume:
+	var positions := data.getVector3Container( LoomData.AttrPosition )
 	var n := positions.size()
 	var mins := PackedVector3Array()
 	var maxs := PackedVector3Array()
@@ -54,12 +54,12 @@ static func from_data( data : FlowData.Data ) -> FlowPointsVolume:
 			mins[i] = positions[i] + lmin[li]
 			maxs[i] = positions[i] + lmax[li]
 	var dens := PackedFloat32Array()
-	var dsrc = data.getContainerChecked( FlowData.AttrDensity, FlowData.DataType.Float )
+	var dsrc = data.getContainerChecked( LoomData.AttrDensity, LoomData.DataType.Float )
 	if dsrc != null and dsrc.size() > 0:
 		dens.resize( n )
 		for i in range( n ):
-			dens[i] = clampf( dsrc[FlowData.bcast_idx( dsrc.size(), i )], 0.0, 1.0 )
-	return FlowPointsVolume.new( mins, maxs, data.getEffectiveSteepness() if n > 0 else PackedFloat32Array(), dens )
+			dens[i] = clampf( dsrc[LoomData.bcast_idx( dsrc.size(), i )], 0.0, 1.0 )
+	return LoomPointsVolume.new( mins, maxs, data.getEffectiveSteepness() if n > 0 else PackedFloat32Array(), dens )
 
 func _build() -> void:
 	var n := box_min.size()
@@ -93,7 +93,7 @@ func _cell_of( p : Vector3 ) -> Vector3i:
 	return Vector3i( floori( p.x / _cell ), floori( p.y / _cell ), floori( p.z / _cell ) )
 
 func get_kind() -> int:
-	return FlowData.Kind.Volume
+	return LoomData.Kind.Volume
 
 func get_type_name() -> String:
 	return "Points Volume"
@@ -127,7 +127,7 @@ func sample_density( world_pos : Vector3 ) -> float:
 			t = maxf( t, d / ha )
 		if outside:
 			continue
-		best = maxf( best, FlowSpatial.falloff( t, box_steepness[i] ) * box_density[i] )
+		best = maxf( best, LoomSpatial.falloff( t, box_steepness[i] ) * box_density[i] )
 		if best >= 1.0:
 			break
 	return best

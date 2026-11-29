@@ -1,12 +1,12 @@
 @tool
-class_name FlowWorldCell
+class_name LoomWorldCell
 extends RefCounted
 
-## One cell of hierarchical generation: what FlowGraphNode3D.generate_cell()
+## One cell of hierarchical generation: what LoomGraphNode3D.generate_cell()
 ## needs to evaluate a graph for a single (level, coord).
 ##
 ##   level            grid size in world units (a power of two), or 0 for the
-##                    Unbounded level (FlowWorldGrid.UNBOUNDED)
+##                    Unbounded level (LoomWorldGrid.UNBOUNDED)
 ##   coord            XZ cell coordinate ((0, 0) on the Unbounded level)
 ##   bounds           execution bounds: the cell box intersected with the world
 ##                    bounds (the world bounds on the Unbounded level)
@@ -19,7 +19,7 @@ extends RefCounted
 ##   variables        graph variables published by the coarser cells
 ##                    containing this one, seeded into ctx.variables
 ##
-## Build one with FlowWorldCell.for_graph(); FlowWorld3D does.
+## Build one with LoomWorldCell.for_graph(); LoomWorld3D does.
 
 var level : int = 0
 var coord : Vector2i = Vector2i.ZERO
@@ -31,12 +31,12 @@ var variables : Dictionary = {}
 
 ## The cell of `graph` at (level, coord) inside `world_bounds`, with the node
 ## sets from the graph's compiled level plan.
-static func for_graph(graph : FlowGraphResource, cell_level : int, cell_coord : Vector2i, world_bounds : AABB) -> FlowWorldCell:
-	var cell := FlowWorldCell.new()
+static func for_graph(graph : LoomGraphResource, cell_level : int, cell_coord : Vector2i, world_bounds : AABB) -> LoomWorldCell:
+	var cell := LoomWorldCell.new()
 	cell.level = cell_level
 	cell.coord = cell_coord if cell_level > 0 else Vector2i.ZERO
-	cell.bounds = FlowWorldGrid.execution_bounds(cell.coord, cell_level, world_bounds)
-	var compiled := FlowCompiledGraph.for_graph(graph)
+	cell.bounds = LoomWorldGrid.execution_bounds(cell.coord, cell_level, world_bounds)
+	var compiled := LoomCompiledGraph.for_graph(graph)
 	if compiled != null:
 		cell.hierarchy_level = compiled.hierarchy_index(cell_level)
 		var plan := compiled.level_plan(cell_level)
@@ -55,13 +55,13 @@ func key() -> Vector3i:
 func grid_size() -> float:
 	return float(level)
 
-## FlowExecutor.node_filter for this cell: runs the nodes of its level only.
+## LoomExecutor.node_filter for this cell: runs the nodes of its level only.
 func node_filter() -> Callable:
 	var nodes := run_nodes
 	return func(element) -> bool: return nodes.has(element.name)
 
 ## Writes the cell fields into a root evaluation context.
-func apply_to_context(ctx : FlowData.EvaluationContext) -> void:
+func apply_to_context(ctx : LoomData.EvaluationContext) -> void:
 	ctx.bounds = bounds
 	ctx.has_bounds = true
 	ctx.grid_size = grid_size()
@@ -71,4 +71,4 @@ func apply_to_context(ctx : FlowData.EvaluationContext) -> void:
 		ctx.variables[variable_name] = variables[variable_name]
 
 func _to_string() -> String:
-	return FlowWorldGrid.cell_name(level, coord)
+	return LoomWorldGrid.cell_name(level, coord)

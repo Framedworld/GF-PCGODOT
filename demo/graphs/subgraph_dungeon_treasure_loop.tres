@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FlowGraphResource" format=3 uid="uid://g7kk643b7cgn"]
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3 uid="uid://g7kk643b7cgn"]
 
 [ext_resource type="PackedScene" uid="uid://vnhta1hy7cpo" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/coin_stack_medium.gltf.glb" id="1_coins_med"]
 [ext_resource type="PackedScene" uid="uid://jtqau82fxahn" path="res://addons/kaykit_dungeon_remastered/Assets/gltf/coin_stack_large.gltf.glb" id="2_coins_lg"]

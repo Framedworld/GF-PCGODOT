@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Find Convex Hull 2D. One hull per input Data, computed on the
 # points projected to the X/Z plane (Godot is Y-up) with Andrew's monotone
@@ -104,31 +104,31 @@ func compute_hull( positions : PackedVector3Array, seeds, include_collinear : bo
 		hull = _chain( positions, unique, false )
 	return PackedInt32Array( hull )
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 
 	var n := in_data.size()
-	var positions : PackedVector3Array = in_data.getVector3Container( FlowData.AttrPosition )
+	var positions : PackedVector3Array = in_data.getVector3Container( LoomData.AttrPosition )
 	if n > 0 and positions.size() != n:
 		setError( "Input must provide a position stream with one value per point (got %d for %d points)" % [ positions.size(), n ] )
 		return
 
-	var seeds = in_data.getContainerChecked( FlowData.AttrSeed, FlowData.DataType.Int )
+	var seeds = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
 	var hull := compute_hull( positions, seeds, settings.include_collinear )
 	var hull_count := hull.size()
 	if settings.repeat_first_point and hull_count > 0:
 		hull.append( hull[0] )
 
-	var out_data : FlowData.Data = in_data.filter( hull )
+	var out_data : LoomData.Data = in_data.filter( hull )
 	var order_attr : String = String( settings.order_attribute ).strip_edges()
 	if order_attr != "":
 		var order := PackedInt32Array()
 		order.resize( hull.size() )
 		for i in range( hull.size() ):
 			order[i] = i
-		var err = out_data.registerStream( order_attr, order, FlowData.DataType.Int )
+		var err = out_data.registerStream( order_attr, order, LoomData.DataType.Int )
 		if err:
 			setError( err )
 			return

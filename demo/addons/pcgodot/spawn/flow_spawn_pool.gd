@@ -1,5 +1,5 @@
 @tool
-class_name FlowSpawnPool
+class_name LoomSpawnPool
 extends RefCounted
 
 ## Instance pooling for spawners (`reuse_instances` setting, off by default).
@@ -17,7 +17,7 @@ extends RefCounted
 ## `tag`). Nodes without one (spawned with pooling off) never match a key and
 ## are freed by `release_unused`, so turning pooling on is always safe.
 ##
-## `FlowGraphNode3D.cleanup()` and `regenerate()` free every generated node, so
+## `LoomGraphNode3D.cleanup()` and `regenerate()` free every generated node, so
 ## there is nothing to reuse after them; pooling pays off when `generate()` (or
 ## an editor re-evaluation) runs again over existing content.
 
@@ -33,8 +33,8 @@ var _taken : Dictionary = {}
 ## evaluation's component, optionally narrowed by `filter(child) -> bool`.
 ## Collected nodes are renamed to temporary unique names so the run can hand
 ## out the canonical names (Scene_0000, ...) without clashes.
-static func collect( element, parents : Array, ctx, filter : Callable = Callable() ) -> FlowSpawnPool:
-	var pool := FlowSpawnPool.new()
+static func collect( element, parents : Array, ctx, filter : Callable = Callable() ) -> LoomSpawnPool:
+	var pool := LoomSpawnPool.new()
 	for parent in parents:
 		if parent == null or not is_instance_valid( parent ):
 			continue

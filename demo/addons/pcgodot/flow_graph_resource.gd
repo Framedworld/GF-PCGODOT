@@ -1,13 +1,13 @@
 @tool
 extends Resource
-class_name FlowGraphResource
+class_name LoomGraphResource
 
 # This the resource to store a full flow graph
 
 var _in_params_changed_queued := false
 
-## Runtime only (never saved): this graph's FlowCompiledGraph, owned by the
-## graph so it lives and dies with it. See FlowCompiledGraph.for_graph().
+## Runtime only (never saved): this graph's LoomCompiledGraph, owned by the
+## graph so it lives and dies with it. See LoomCompiledGraph.for_graph().
 var _flow_compiled = null
 
 @export_category("Flow Graph Resource")
@@ -27,13 +27,13 @@ var _flow_compiled = null
 # To always generate unique name ids for each node
 @export var new_name_counter : int = 0
 
-@export var in_params : Array[GraphInputParameter] = []:
+@export var in_params : Array[LoomGraphParameter] = []:
 	set(value):
 		in_params = value
 		_watch_input_changes()
 		_queue_in_params_changed()
 
-@export var out_params : Array[GraphInputParameter] = []:
+@export var out_params : Array[LoomGraphParameter] = []:
 	set(value):
 		out_params = value
 		_watch_output_changes()

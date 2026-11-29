@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const TagsMutateSettings = preload("res://addons/pcgodot/nodes/tags_mutate_settings.gd")
 
@@ -10,7 +10,7 @@ func _init():
 		"settings" : TagsMutateSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Adds, removes, or replaces FlowData tags.",
+		"tooltip" : "Adds, removes, or replaces LoomData tags.",
 	}
 
 func _parse_tags() -> PackedStringArray:
@@ -37,8 +37,8 @@ func _has_tag(tags : PackedStringArray, query : String) -> bool:
 				return true
 	return false
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = get_input(0)
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = get_input(0)
 	if in_data == null:
 		setError("Input not found")
 		return

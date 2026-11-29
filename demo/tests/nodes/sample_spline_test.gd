@@ -1,7 +1,7 @@
 # sample_spline_test.gd
 class_name SampleSplineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SampleSplineNode = preload("res://addons/pcgodot/nodes/sample_spline.gd")
 const SampleSplineSettings = preload("res://addons/pcgodot/nodes/sample_spline_settings.gd")
 
@@ -14,16 +14,16 @@ func _run_sample_spline(path_3d: Path3D, fill_curve: bool, custom_settings_cb: C
 	if custom_settings_cb.is_valid():
 		custom_settings_cb.call(node.settings)
 	
-	var in_data := FlowDataScript.Data.new()
+	var in_data := LoomDataScript.Data.new()
 	var nodes: Array[Node] = [path_3d]
-	in_data.registerStream("node", nodes, FlowDataScript.DataType.NodePath)
+	in_data.registerStream("node", nodes, LoomDataScript.DataType.NodePath)
 	
 	node.inputs = []
 	node.inputs.resize(1)
 	node.inputs[0] = in_data
 	
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy_owner = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy_owner = LoomGraphNode3D.new()
 	ctx.owner = dummy_owner
 	
 	node.preExecute(ctx)
@@ -32,7 +32,7 @@ func _run_sample_spline(path_3d: Path3D, fill_curve: bool, custom_settings_cb: C
 	dummy_owner.free()
 	return node
 
-func _get_output_data(node: SampleSplineNode) -> FlowData.Data:
+func _get_output_data(node: SampleSplineNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -57,7 +57,7 @@ func test_uniform_path_sampling() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	# Godot's baked points generation for a line of length 10 at interval 2.0 may yield 7 points
 	assert_int(positions.size()).is_equal(7)
 	
@@ -65,8 +65,8 @@ func test_uniform_path_sampling() -> void:
 	assert_bool(positions[positions.size() - 1].is_equal_approx(Vector3(10, 0, 0))).is_true()
 	
 	# Verify density and seed streams exist
-	assert_object(out.findStream(FlowDataScript.AttrDensity)).is_not_null()
-	assert_object(out.findStream(FlowDataScript.AttrSeed)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrDensity)).is_not_null()
+	assert_object(out.findStream(LoomDataScript.AttrSeed)).is_not_null()
 
 	path_3d.free()
 
@@ -88,14 +88,14 @@ func test_uniform_samples_have_unit_scale_and_interval_bounds() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_bool(sizes.size() > 0).is_true()
 	for sz in sizes:
 		assert_bool(sz.is_equal_approx(Vector3.ONE)).is_true()
 
 	# Bounds carry the spacing extent (~uniform_interval) instead.
-	var bmin = out.getVector3Container(FlowDataScript.AttrBoundsMin)
-	var bmax = out.getVector3Container(FlowDataScript.AttrBoundsMax)
+	var bmin = out.getVector3Container(LoomDataScript.AttrBoundsMin)
+	var bmax = out.getVector3Container(LoomDataScript.AttrBoundsMax)
 	assert_int(bmin.size()).is_equal(sizes.size())
 	var ext = bmax[0] - bmin[0]
 	assert_float(ext.x).is_equal_approx(2.0, 0.001)
@@ -119,12 +119,12 @@ func test_legacy_scale_from_extent_writes_size() -> void:
 	assert_str(node.err).is_empty()
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_bool(sizes.size() > 0).is_true()
 	for sz in sizes:
 		assert_float(sz.x).is_equal_approx(2.0, 0.001)  # size == interval (old behavior)
 	# The bridge reproduces the pre-bounds node exactly: no bounds streams.
-	assert_bool(out.hasStream(FlowDataScript.AttrBoundsMin)).is_false()
+	assert_bool(out.hasStream(LoomDataScript.AttrBoundsMin)).is_false()
 	path_3d.free()
 
 func test_random_path_sampling() -> void:
@@ -142,7 +142,7 @@ func test_random_path_sampling() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(8)
 	
 	# All points should be on the X axis between 0 and 10
@@ -172,7 +172,7 @@ func test_grid_fill() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_bool(positions.size() > 0).is_true()
 	
 	# All grid points must lie within the bounds [0, 4] on X and Z
@@ -200,7 +200,7 @@ func test_random_fill() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(positions.size()).is_equal(12)
 	
 	for p in positions:
@@ -227,7 +227,7 @@ func test_poisson_fill() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_bool(positions.size() > 0).is_true()
 	
 	# Verify that the points are within the bounds
@@ -245,24 +245,24 @@ func test_poisson_fill() -> void:
 # computes distances, so they do not depend on the native point index.
 # ---------------------------------------------------------------------------
 
-func _run_with_input(in_data: FlowData.Data, custom_settings_cb: Callable = Callable()) -> SampleSplineNode:
+func _run_with_input(in_data: LoomData.Data, custom_settings_cb: Callable = Callable()) -> SampleSplineNode:
 	var node = SampleSplineNode.new()
 	node.name = "sample_spline_test_node"
 	node.settings = SampleSplineSettings.new()
 	if custom_settings_cb.is_valid():
 		custom_settings_cb.call(node.settings)
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy_owner = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy_owner = LoomGraphNode3D.new()
 	ctx.owner = dummy_owner
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy_owner.free()
 	return node
 
-func _node_stream_input(entries: Array[Node]) -> FlowData.Data:
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("node", entries, FlowDataScript.DataType.NodePath)
+func _node_stream_input(entries: Array[Node]) -> LoomData.Data:
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("node", entries, LoomDataScript.DataType.NodePath)
 	return in_data
 
 func _line_path() -> Path3D:
@@ -317,14 +317,14 @@ func test_empty_node_stream_yields_empty_data_silently() -> void:
 		assert_object(out).is_not_null()
 		if out != null:
 			assert_int(out.size()).is_equal(0)
-			for stream_name in [FlowDataScript.AttrPosition, FlowDataScript.AttrRotation, FlowDataScript.AttrSize,
-					FlowDataScript.AttrDensity, FlowDataScript.AttrSeed]:
+			for stream_name in [LoomDataScript.AttrPosition, LoomDataScript.AttrRotation, LoomDataScript.AttrSize,
+					LoomDataScript.AttrDensity, LoomDataScript.AttrSeed]:
 				assert_object(out.findStream(stream_name)).override_failure_message("missing %s" % stream_name).is_not_null()
 
 func test_invalid_node_entries_are_skipped_with_one_warning() -> void:
 	var valid := _line_path()
 	var reference = _run_sample_spline(valid, false, func(s): _uniform_settings(s))
-	var expected: PackedVector3Array = _get_output_data(reference).getVector3Container(FlowDataScript.AttrPosition)
+	var expected: PackedVector3Array = _get_output_data(reference).getVector3Container(LoomDataScript.AttrPosition)
 
 	var freed := Path3D.new()
 	freed.curve = Curve3D.new()
@@ -346,7 +346,7 @@ func test_invalid_node_entries_are_skipped_with_one_warning() -> void:
 	var out = _get_output_data(node)
 	assert_object(out).is_not_null()
 	if out != null:
-		assert_array(out.getVector3Container(FlowDataScript.AttrPosition)).is_equal(expected)
+		assert_array(out.getVector3Container(LoomDataScript.AttrPosition)).is_equal(expected)
 	not_a_path.free()
 	no_curve.free()
 	valid.free()
@@ -366,16 +366,16 @@ func test_only_invalid_entries_yield_empty_data() -> void:
 	not_a_path.free()
 
 func test_missing_node_stream_errors() -> void:
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream(FlowDataScript.AttrPosition, PackedVector3Array([Vector3.ZERO]), FlowDataScript.DataType.Vector)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream(LoomDataScript.AttrPosition, PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
 	var node = _run_with_input(in_data)
 	assert_str(node.err).contains("Input has no 'node' stream")
 
 func test_wrong_node_stream_type_errors() -> void:
 	var mi := MeshInstance3D.new()
-	var in_data := FlowDataScript.Data.new()
+	var in_data := LoomDataScript.Data.new()
 	var meshes: Array[Node] = [mi]
-	in_data.registerStream("node", meshes, FlowDataScript.DataType.NodeMesh)
+	in_data.registerStream("node", meshes, LoomDataScript.DataType.NodeMesh)
 	var node = _run_with_input(in_data)
 	assert_str(node.err).contains("'node' stream must be NodePath/Node typed (got NodeMesh)")
 	mi.free()
@@ -398,9 +398,9 @@ func test_legacy_scale_from_extent_writes_no_bounds_streams() -> void:
 	)
 	assert_str(node.err).is_empty()
 	var out = _get_output_data(node)
-	assert_bool(out.hasStream(FlowDataScript.AttrBoundsMin)).is_false()
-	assert_bool(out.hasStream(FlowDataScript.AttrBoundsMax)).is_false()
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	assert_bool(out.hasStream(LoomDataScript.AttrBoundsMin)).is_false()
+	assert_bool(out.hasStream(LoomDataScript.AttrBoundsMax)).is_false()
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_bool(sizes[0] != Vector3.ONE).is_true()
 	path_3d.free()
 
@@ -415,6 +415,6 @@ func test_legacy_scale_from_extent_writes_no_bounds_streams() -> void:
 		s.adjust_to_borders = true
 	)
 	var out_b = _get_output_data(node_b)
-	assert_bool(out_b.hasStream(FlowDataScript.AttrBoundsMin)).is_true()
-	assert_bool(out_b.getVector3Container(FlowDataScript.AttrSize)[0].is_equal_approx(Vector3.ONE)).is_true()
+	assert_bool(out_b.hasStream(LoomDataScript.AttrBoundsMin)).is_true()
+	assert_bool(out_b.getVector3Container(LoomDataScript.AttrSize)[0].is_equal_approx(Vector3.ONE)).is_true()
 	path_b.free()

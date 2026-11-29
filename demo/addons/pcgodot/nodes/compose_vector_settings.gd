@@ -1,6 +1,6 @@
 @tool
 class_name ComposeVectorNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Compose Vector")
 ## The attribute stream name to read the Vector's X component from.

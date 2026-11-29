@@ -8,23 +8,23 @@
 # names, because the copied names were taken).
 class_name R4CopiedContentTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
 
 var _host : Node3D
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
 	_host = auto_free(Node3D.new())
 	_host.name = "Host"
 	add_child(_host)
-	_owner = FlowGraphNode3D.new()
+	_owner = LoomGraphNode3D.new()
 	_owner.name = "Original"
 	_owner.generate_on_ready = false
 	_host.add_child(_owner)
 	_owner.owner = _host
 
-func _graph(reuse := false) -> FlowGraphResource:
+func _graph(reuse := false) -> LoomGraphResource:
 	return TestGraph.new() \
 		.node("grid", "grid", {"x": 3, "y": 1, "z": 1}) \
 		.node("spawn", "spawn_nodes", {"node_class": "Node3D", "reuse_instances": reuse}) \
@@ -46,7 +46,7 @@ func _assert_unique_child_names(parent : Node) -> void:
 func test_duplicated_component_regenerates_without_duplicates() -> void:
 	_owner.graph = _graph()
 	_owner.generate()
-	var copy : FlowGraphNode3D = _owner.duplicate()
+	var copy : LoomGraphNode3D = _owner.duplicate()
 	copy.name = "Copy"
 	_host.add_child(copy)
 	assert_int(_live_content(copy).size()).is_equal(3)
@@ -59,7 +59,7 @@ func test_duplicated_component_regenerates_without_duplicates() -> void:
 func test_duplicated_component_cleanup_frees_copied_content() -> void:
 	_owner.graph = _graph()
 	_owner.generate()
-	var copy : FlowGraphNode3D = _owner.duplicate()
+	var copy : LoomGraphNode3D = _owner.duplicate()
 	copy.name = "Copy"
 	_host.add_child(copy)
 	copy.cleanup()
@@ -69,7 +69,7 @@ func test_duplicated_component_cleanup_frees_copied_content() -> void:
 func test_duplicated_component_with_pooling() -> void:
 	_owner.graph = _graph(true)
 	_owner.generate()
-	var copy : FlowGraphNode3D = _owner.duplicate()
+	var copy : LoomGraphNode3D = _owner.duplicate()
 	copy.name = "Copy"
 	_host.add_child(copy)
 	var copied := _live_content(copy).map(func(n): return n.get_instance_id())
@@ -90,7 +90,7 @@ func test_packed_and_reinstanced_scene_regenerates_without_duplicates() -> void:
 	assert_int(packed.pack(_host)).is_equal(OK)
 	var instance : Node3D = auto_free(packed.instantiate())
 	add_child(instance)
-	var comp : FlowGraphNode3D = instance.get_node("Original")
+	var comp : LoomGraphNode3D = instance.get_node("Original")
 	assert_int(_live_content(comp).size()).is_equal(3)
 	comp.generate()
 	assert_int(_live_content(comp).size()).is_equal(3)
@@ -106,13 +106,13 @@ func test_live_foreign_component_content_outside_own_subtree_is_kept() -> void:
 	var shared := Node3D.new()
 	shared.name = "Shared"
 	_host.add_child(shared)
-	var graph : FlowGraphResource = TestGraph.new() \
+	var graph : LoomGraphResource = TestGraph.new() \
 		.node("grid", "grid", {"x": 2, "y": 1, "z": 1}) \
 		.node("spawn", "spawn_nodes", {"node_class": "Node3D", "spawn_parent_path": "../Shared"}) \
 		.link("grid", 0, "spawn", 0) \
 		.build()
 	_owner.graph = graph
-	var other := FlowGraphNode3D.new()
+	var other := LoomGraphNode3D.new()
 	other.name = "Other"
 	other.generate_on_ready = false
 	_host.add_child(other)

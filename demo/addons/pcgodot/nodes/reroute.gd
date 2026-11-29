@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const HIT_SIZE := Vector2(42, 24)
 const PIN_RADIUS := 5.0
@@ -10,9 +10,9 @@ const SELECTED_OUTLINE_WIDTH := 1.5
 func _init():
 	meta_node = {
 		"title" : "",
-		"settings" : NodeSettings,
-		"ins" : [{ "label" : "", "data_type" : FlowData.DataType.Invalid }],
-		"outs" : [{ "label" : "", "data_type" : FlowData.DataType.Invalid }],
+		"settings" : LoomNodeSettings,
+		"ins" : [{ "label" : "", "data_type" : LoomData.DataType.Invalid }],
+		"outs" : [{ "label" : "", "data_type" : LoomData.DataType.Invalid }],
 		"aliases" : ["Reroute"],
 		"category" : "Utility",
 		"tooltip" : "Reroute point - passes data through unchanged",
@@ -34,7 +34,7 @@ func widget_script() -> Script:
 
 func widget_init(widget):
 	for child in widget.get_children():
-		var row := child as FlowPortRow
+		var row := child as LoomPortRow
 		if row == null:
 			continue
 		row.custom_minimum_size = HIT_SIZE
@@ -54,12 +54,12 @@ func widget_refresh(widget):
 	if widget.is_slot_enabled_right(0):
 		widget.set_slot_color_right(0, Color.WHITE)
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	var in_data = get_optional_input(0)
 	if in_data:
 		set_output(0, in_data)
 	else:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 
 func widget_ready(widget):
 	widget.custom_minimum_size = HIT_SIZE

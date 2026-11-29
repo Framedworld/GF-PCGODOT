@@ -6,7 +6,7 @@
 # support/fake_terrain_plugins.gd.
 class_name TerrainNodesTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spatial/support/spatial_test_support.gd")
 const Fakes = preload("res://tests/terrain/support/fake_terrain_plugins.gd")
 const GetSurfaceData = preload("res://addons/pcgodot/nodes/get_surface_data.gd")
@@ -16,10 +16,10 @@ const SurfaceSamplerSettings = preload("res://addons/pcgodot/nodes/surface_sampl
 const SampleTerrainLayersNode = preload("res://addons/pcgodot/nodes/sample_terrain_layers.gd")
 const SampleTerrainLayersSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	add_child(_owner)
 
 func _terrain_settings(path : String = "") -> GetSurfaceDataSettings:
@@ -28,8 +28,8 @@ func _terrain_settings(path : String = "") -> GetSurfaceDataSettings:
 	s.terrain_node_path = NodePath(path)
 	return s
 
-func _ctx() -> FlowData.EvaluationContext:
-	var ctx := FlowDataScript.EvaluationContext.new()
+func _ctx() -> LoomData.EvaluationContext:
+	var ctx := LoomDataScript.EvaluationContext.new()
 	ctx.owner = _owner
 	return ctx
 
@@ -50,9 +50,9 @@ func test_get_surface_data_auto_detects_terrain3d() -> void:
 	var node = S.run(GetSurfaceData, _terrain_settings(), [], _owner)
 	assert_str(node.err).is_empty()
 	var d := S.output(node)
-	assert_object(d.shape).is_instanceof(FlowHeightfieldSurface)
+	assert_object(d.shape).is_instanceof(LoomHeightfieldSurface)
 	assert_int(d.size()).is_equal(0)
-	assert_int(d.kind).is_equal(FlowData.Kind.Surface)
+	assert_int(d.kind).is_equal(LoomData.Kind.Surface)
 	assert_str(str(d.get_data_attr("terrain_type"))).is_equal("Terrain3D")
 	assert_str(str(d.get_data_attr("terrain_layers"))).is_equal("grass,rock,sand")
 	assert_str(str(d.get_data_attr("source"))).contains("Terrain3D")
@@ -64,7 +64,7 @@ func test_get_surface_data_hterrain_by_path_and_ambiguity() -> void:
 	var amb = S.run(GetSurfaceData, _terrain_settings(), [], _owner)
 	assert_str(amb.err).contains("ambiguous terrain: 2 terrain nodes")
 	assert_object(S.output(amb).shape).is_null()
-	assert_int(S.output(amb).kind).is_equal(FlowData.Kind.Surface)
+	assert_int(S.output(amb).kind).is_equal(LoomData.Kind.Surface)
 	var explicit = S.run(GetSurfaceData, _terrain_settings("HTerrain"), [], _owner)
 	assert_str(explicit.err).is_empty()
 	var d := S.output(explicit)
@@ -95,7 +95,7 @@ func test_get_surface_data_terrain_heightmap_shape_by_path_with_splat() -> void:
 	var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.2, 0.8, 0, 1))
 	var s := _terrain_settings("Ground")
-	s.terrain_splat_layers = [FlowTerrainSplatLayer.make("moss", img, FlowTerrainSplatLayer.eChannel.G)]
+	s.terrain_splat_layers = [LoomTerrainSplatLayer.make("moss", img, LoomTerrainSplatLayer.eChannel.G)]
 	s.vertical_tolerance = 0.5
 	var node = S.run(GetSurfaceData, s, [], _owner)
 	assert_str(node.err).is_empty()
@@ -113,11 +113,11 @@ func test_heightmap_image_source_unchanged_without_splat_and_layers_with_it() ->
 	s.source = GetSurfaceDataSettings.eSource.HeightmapImage
 	s.heightmap_image = img
 	var plain := S.output(S.run(GetSurfaceData, s, [], null))
-	assert_int(plain.shape.content_hash()).is_equal(FlowHeightfieldSurface.from_image(img, 1.0, 1.0, Transform3D.IDENTITY, true).content_hash())
+	assert_int(plain.shape.content_hash()).is_equal(LoomHeightfieldSurface.from_image(img, 1.0, 1.0, Transform3D.IDENTITY, true).content_hash())
 	assert_object(plain.shape.get_layers()).is_null()
 	var splat := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	splat.fill(Color(1, 0, 0, 1))
-	s.terrain_splat_layers = [FlowTerrainSplatLayer.make("snow", splat)]
+	s.terrain_splat_layers = [LoomTerrainSplatLayer.make("snow", splat)]
 	var layered := S.output(S.run(GetSurfaceData, s, [], null))
 	assert_object(layered.shape.get_layers()).is_not_null()
 	assert_float(layered.shape.project_vertical(0.5, 0).position.y).is_equal_approx(plain.shape.project_vertical(0.5, 0).position.y, 1e-6)
@@ -138,7 +138,7 @@ func test_get_surface_data_terrain_fingerprint() -> void:
 	var s := GetSurfaceDataSettings.new()
 	s.source = GetSurfaceDataSettings.eSource.HeightmapImage
 	img_node.settings = s
-	assert_that(img_node.computeSceneFingerprint(_ctx())).is_equal(FlowNodeBase.SCENE_INDEPENDENT)
+	assert_that(img_node.computeSceneFingerprint(_ctx())).is_equal(LoomNodeBase.SCENE_INDEPENDENT)
 
 # --- surface_sampler on terrain -------------------------------------------------------
 
@@ -152,16 +152,16 @@ func test_surface_sampler_writes_terrain_layer_weights() -> void:
 	var pts := S.output(node)
 	assert_int(pts.size()).is_greater(100)
 	var layers := terrain.shape.get_layers()
-	var positions := pts.getVector3Container(FlowData.AttrPosition)
+	var positions := pts.getVector3Container(LoomData.AttrPosition)
 	for lname in ["grass", "rock", "sand"]:
 		assert_bool(pts.hasStream("layer_" + lname)).is_true()
-		var w : PackedFloat32Array = pts.getContainerChecked("layer_" + lname, FlowData.DataType.Float)
+		var w : PackedFloat32Array = pts.getContainerChecked("layer_" + lname, LoomData.DataType.Float)
 		for i in positions.size():
 			assert_float(w[i]).is_equal(layers.get_weight(lname, positions[i].x, positions[i].z))
 	# Weights are partitions of unity on this terrain.
-	var g : PackedFloat32Array = pts.getContainerChecked("layer_grass", FlowData.DataType.Float)
-	var r : PackedFloat32Array = pts.getContainerChecked("layer_rock", FlowData.DataType.Float)
-	var sa : PackedFloat32Array = pts.getContainerChecked("layer_sand", FlowData.DataType.Float)
+	var g : PackedFloat32Array = pts.getContainerChecked("layer_grass", LoomData.DataType.Float)
+	var r : PackedFloat32Array = pts.getContainerChecked("layer_rock", LoomData.DataType.Float)
+	var sa : PackedFloat32Array = pts.getContainerChecked("layer_sand", LoomData.DataType.Float)
 	for i in g.size():
 		assert_float(g[i] + r[i] + sa[i]).is_equal_approx(1.0, 1e-5)
 	# Prefix and opt-out.
@@ -180,20 +180,20 @@ func test_surface_sampler_bounding_shape_keeps_layers() -> void:
 	var s := SurfaceSamplerSettings.new()
 	s.points_per_square_meter = 0.25
 	s.use_bounding_shape = true
-	var box := FlowDataScript.Data.from_shape(FlowBoxVolume.from_aabb(AABB(Vector3(2, -50, 2), Vector3(6, 100, 6))))
+	var box := LoomDataScript.Data.from_shape(LoomBoxVolume.from_aabb(AABB(Vector3(2, -50, 2), Vector3(6, 100, 6))))
 	var pts := S.output(S.run(SurfaceSamplerNode, s, [terrain, box]))
 	assert_int(pts.size()).is_greater(0)
-	for w in pts.getContainerChecked("layer_rock", FlowData.DataType.Float):
+	for w in pts.getContainerChecked("layer_rock", LoomData.DataType.Float):
 		assert_float(w).is_equal_approx(0.75, 1e-6)
 
 # --- sample_terrain_layers from an adapter ----------------------------------------------------
 
-func _points(positions : Array) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, PackedVector3Array(positions), FlowData.DataType.Vector)
+func _points(positions : Array) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, PackedVector3Array(positions), LoomData.DataType.Vector)
 	return d
 
-func _stl(s : SampleTerrainLayersSettings, input : FlowData.Data, owner : Node3D = null):
+func _stl(s : SampleTerrainLayersSettings, input : LoomData.Data, owner : Node3D = null):
 	return S.run(SampleTerrainLayersNode, s, [input], owner if owner != null else _owner)
 
 func test_sample_terrain_layers_reads_adapter_weights() -> void:
@@ -203,15 +203,15 @@ func test_sample_terrain_layers_reads_adapter_weights() -> void:
 	var node = _stl(s, _points([Vector3(-5, 0, -5), Vector3(5, 0, 5), Vector3(500, 0, 500)]))
 	assert_str(node.err).is_empty()
 	var d := S.output(node)
-	assert_array(Array(d.getContainerChecked("layer_grass", FlowData.DataType.Float))).is_equal([1.0, 0.0, 0.0])
-	var rock : PackedFloat32Array = d.getContainerChecked("layer_rock", FlowData.DataType.Float)
+	assert_array(Array(d.getContainerChecked("layer_grass", LoomData.DataType.Float))).is_equal([1.0, 0.0, 0.0])
+	var rock : PackedFloat32Array = d.getContainerChecked("layer_rock", LoomData.DataType.Float)
 	assert_float(rock[1]).is_equal_approx(0.75, 1e-6)
 	assert_float(rock[2]).is_equal_approx(0.75, 1e-6)	# clamped onto the edge
 	# Subset and rename.
 	s.terrain_layers = PackedStringArray(["sand"])
 	var only := S.output(_stl(s, _points([Vector3(5, 0, 5)])))
 	assert_bool(only.hasStream("layer_grass")).is_false()
-	assert_float(only.getContainerChecked("layer_sand", FlowData.DataType.Float)[0]).is_equal_approx(0.25, 1e-6)
+	assert_float(only.getContainerChecked("layer_sand", LoomData.DataType.Float)[0]).is_equal_approx(0.25, 1e-6)
 	s.terrain_layers = PackedStringArray(["lava"])
 	assert_str(_stl(s, _points([Vector3.ZERO])).err).contains("no layer 'lava'")
 
@@ -221,7 +221,7 @@ func test_sample_terrain_layers_adapter_errors_and_fingerprint() -> void:
 	assert_str(_stl(s, _points([Vector3.ZERO])).err).contains("no terrain node found")
 	var node = SampleTerrainLayersNode.new()
 	node.settings = SampleTerrainLayersSettings.new()
-	assert_that(node.computeSceneFingerprint(_ctx())).is_equal(FlowNodeBase.SCENE_INDEPENDENT)
+	assert_that(node.computeSceneFingerprint(_ctx())).is_equal(LoomNodeBase.SCENE_INDEPENDENT)
 	var t := Fakes.hterrain(9)
 	_owner.add_child(t)
 	node.settings = s
@@ -232,8 +232,8 @@ func test_sample_terrain_layers_adapter_errors_and_fingerprint() -> void:
 	# HTerrain splat weights through the node.
 	var d := S.output(_stl(s, _points([Vector3(8, 0, 8)])))
 	assert_int(d.streams.size()).is_equal(1 + 8)
-	assert_float(d.getContainerChecked("layer_texture_0", FlowData.DataType.Float)[0]).is_equal((t._data.splat_maps[0] as Image).get_pixel(8, 8).r)
+	assert_float(d.getContainerChecked("layer_texture_0", LoomData.DataType.Float)[0]).is_equal((t._data.splat_maps[0] as Image).get_pixel(8, 8).r)
 
 func test_sample_terrain_layers_in_scene_dependent_templates() -> void:
-	assert_bool(FlowNodeBase.SCENE_DEPENDENT_TEMPLATES.has("sample_terrain_layers")).is_true()
-	assert_bool(FlowNodeBase.SCENE_DEPENDENT_TEMPLATES.has("get_surface_data")).is_true()
+	assert_bool(LoomNodeBase.SCENE_DEPENDENT_TEMPLATES.has("sample_terrain_layers")).is_true()
+	assert_bool(LoomNodeBase.SCENE_DEPENDENT_TEMPLATES.has("get_surface_data")).is_true()

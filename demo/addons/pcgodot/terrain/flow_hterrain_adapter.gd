@@ -1,6 +1,6 @@
 @tool
-class_name FlowHTerrainAdapter
-extends FlowTerrainAdapter
+class_name LoomHTerrainAdapter
+extends LoomTerrainAdapter
 
 ## Duck-typed adapter for the HTerrain plugin (Zylann's godot_heightmap_plugin).
 ## It never names a plugin class, so it works with an unmodified plugin and
@@ -41,15 +41,15 @@ var resolution : int = 0
 var xform : Transform3D = Transform3D.IDENTITY
 
 var _inv : Transform3D
-var _snapshot : FlowHeightfieldSurface = null
-var _with_layers : FlowHeightfieldSurface = null
-var _native : FlowSurfaceLayers = null
+var _snapshot : LoomHeightfieldSurface = null
+var _with_layers : LoomHeightfieldSurface = null
+var _native : LoomSurfaceLayers = null
 var _native_built := false
 
 func _init( terrain_node : Object = null, adapter_options : Dictionary = {} ) -> void:
 	super._init( adapter_options )
 	terrain = terrain_node
-	data = FlowTerrainAdapter.hterrain_data( terrain_node )
+	data = LoomTerrainAdapter.hterrain_data( terrain_node )
 	if data == null:
 		error = "not an HTerrain-like node (get_data() without get_interpolated_height_at / get_resolution)"
 		return
@@ -70,7 +70,7 @@ func _read_transform() -> Transform3D:
 			return t
 	var base := Transform3D.IDENTITY
 	if terrain is Node3D:
-		base = FlowSpatialSources.world_transform( terrain )
+		base = LoomSpatialSources.world_transform( terrain )
 	var scale := Vector3.ONE
 	if "map_scale" in terrain and terrain.get( "map_scale" ) is Vector3:
 		scale = terrain.get( "map_scale" )
@@ -81,7 +81,7 @@ func _read_transform() -> Transform3D:
 
 ## Height snapshot in cell space (every `step`-th cell, step chosen so at most
 ## max_resolution samples per side), placed by `xform`.
-func _heightfield() -> FlowHeightfieldSurface:
+func _heightfield() -> LoomHeightfieldSurface:
 	if _snapshot != null or data == null or resolution < 2:
 		return _snapshot
 	var step := maxi( 1, int( ceil( float( resolution ) / float( _max_resolution() ) ) ) )
@@ -94,7 +94,7 @@ func _heightfield() -> FlowHeightfieldSurface:
 			var cx := i * step
 			var cz := j * step
 			heights[j * n + i] = float( data.call( "get_height_at", Vector2i( cx, cz ) ) ) if direct else float( data.call( "get_interpolated_height_at", Vector3( cx, 0.0, cz ) ) )
-	_snapshot = FlowHeightfieldSurface.new( heights, n, n, float( step ), Vector3.ZERO, xform )
+	_snapshot = LoomHeightfieldSurface.new( heights, n, n, float( step ), Vector3.ZERO, xform )
 	return _snapshot
 
 func get_bounds() -> AABB:
@@ -133,7 +133,7 @@ func get_normal( x : float, z : float ) -> Vector3:
 	var hz1 := float( data.call( "get_interpolated_height_at", Vector3( cx, 0.0, z1 ) ) )
 	var sx := ( hx1 - hx0 ) / ( x1 - x0 ) if x1 > x0 else 0.0
 	var sz := ( hz1 - hz0 ) / ( z1 - z0 ) if z1 > z0 else 0.0
-	return FlowSpatial.transform_normal( xform, Vector3( -sx, 1.0, -sz ).normalized() )
+	return LoomSpatial.transform_normal( xform, Vector3( -sx, 1.0, -sz ).normalized() )
 
 ## Cheap summary for scene fingerprints: transform, resolution, live heights on
 ## a 9 x 9 cell lattice and splat texels at the same cells (no snapshot).
@@ -167,7 +167,7 @@ func _splat_channel() -> int:
 	return DEFAULT_CHANNEL_SPLAT
 
 ## Splat maps as layers over the cell grid.
-func _native_layers() -> FlowSurfaceLayers:
+func _native_layers() -> LoomSurfaceLayers:
 	if _native_built:
 		return _native
 	_native_built = true
@@ -188,7 +188,7 @@ func _native_layers() -> FlowSurfaceLayers:
 			channels.append( c )
 	if names.is_empty():
 		return null
-	_native = FlowSurfaceLayers.from_images( names, images, channels, Vector2.ZERO, Vector2( resolution - 1, resolution - 1 ), _inv )
+	_native = LoomSurfaceLayers.from_images( names, images, channels, Vector2.ZERO, Vector2( resolution - 1, resolution - 1 ), _inv )
 	return _native
 
 func _native_layer_names() -> PackedStringArray:
@@ -203,17 +203,17 @@ func _splat_mapping() -> Dictionary:
 	return { "min": Vector2.ZERO, "max": Vector2( resolution - 1, resolution - 1 ), "to_layer": _inv }
 
 ## Native splat layers keep their images (no resampling).
-func _snapshot_layers( _w : int, _d : int ) -> FlowSurfaceLayers:
-	var out : FlowSurfaceLayers = null
+func _snapshot_layers( _w : int, _d : int ) -> LoomSurfaceLayers:
+	var out : LoomSurfaceLayers = null
 	var native := _native_layers()
 	if native != null:
 		out = native.renamed( _renamed( native.names ) )
 	var splat := _splat_layers()
 	if splat != null:
-		out = splat if out == null else FlowSurfaceLayers.merged( out, splat )
+		out = splat if out == null else LoomSurfaceLayers.merged( out, splat )
 	return out
 
-func to_surface() -> FlowSpatial:
+func to_surface() -> LoomSpatial:
 	var hf := _heightfield()
 	if hf == null:
 		return null

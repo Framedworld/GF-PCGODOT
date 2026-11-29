@@ -1,7 +1,7 @@
 # dungeon_generator_test.gd
 class_name DungeonGeneratorTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DungeonGeneratorNode = preload("res://addons/pcgodot/nodes/dungeon_generator.gd")
 const DungeonGeneratorSettings = preload("res://addons/pcgodot/nodes/dungeon_generator_settings.gd")
 
@@ -24,15 +24,15 @@ func _run(settings) -> DungeonGeneratorNode:
 	node.name = "test_dungeon_generator"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -46,7 +46,7 @@ func test_default_settings_produces_output() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
 	assert_bool(positions.size() > 0).is_true()
 
 func test_output_has_required_streams() -> void:
@@ -55,9 +55,9 @@ func test_output_has_required_streams() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	assert_object(out.getVector3Container(FlowDataScript.AttrPosition)).is_not_null()
-	assert_object(out.getVector3Container(FlowDataScript.AttrRotation)).is_not_null()
-	assert_object(out.getVector3Container(FlowDataScript.AttrSize)).is_not_null()
+	assert_object(out.getVector3Container(LoomDataScript.AttrPosition)).is_not_null()
+	assert_object(out.getVector3Container(LoomDataScript.AttrRotation)).is_not_null()
+	assert_object(out.getVector3Container(LoomDataScript.AttrSize)).is_not_null()
 	assert_object(out.findStream("type")).is_not_null()
 
 func test_type_stream_contains_known_values_only() -> void:
@@ -120,8 +120,8 @@ func test_cell_size_affects_positions() -> void:
 
 	assert_object(out1).is_not_null()
 	assert_object(out2).is_not_null()
-	var pos1 = out1.getVector3Container(FlowDataScript.AttrPosition)
-	var pos2 = out2.getVector3Container(FlowDataScript.AttrPosition)
+	var pos1 = out1.getVector3Container(LoomDataScript.AttrPosition)
+	var pos2 = out2.getVector3Container(LoomDataScript.AttrPosition)
 	assert_bool(pos1.size() == pos2.size()).is_true()
 	if pos1.size() > 0 and pos2.size() > 0:
 		assert_bool(pos1[0] != pos2[0]).is_true()
@@ -140,8 +140,8 @@ func test_deterministic_with_same_seed() -> void:
 
 	assert_object(out1).is_not_null()
 	assert_object(out2).is_not_null()
-	var pos1 = out1.getVector3Container(FlowDataScript.AttrPosition)
-	var pos2 = out2.getVector3Container(FlowDataScript.AttrPosition)
+	var pos1 = out1.getVector3Container(LoomDataScript.AttrPosition)
+	var pos2 = out2.getVector3Container(LoomDataScript.AttrPosition)
 	assert_int(pos1.size()).is_equal(pos2.size())
 
 
@@ -190,7 +190,7 @@ func test_all_sizes_are_unit_vectors() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	assert_bool(sizes.size() > 0).is_true()
 	for sz in sizes:
 		assert_bool(sz == Vector3.ONE).is_true()
@@ -201,9 +201,9 @@ func test_stream_lengths_are_consistent() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var positions = out.getVector3Container(FlowDataScript.AttrPosition)
-	var rotations = out.getVector3Container(FlowDataScript.AttrRotation)
-	var sizes = out.getVector3Container(FlowDataScript.AttrSize)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
+	var rotations = out.getVector3Container(LoomDataScript.AttrRotation)
+	var sizes = out.getVector3Container(LoomDataScript.AttrSize)
 	var type_stream = out.findStream("type")
 	var types: PackedFloat32Array = type_stream.container
 	var n := positions.size()

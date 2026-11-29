@@ -1,5 +1,5 @@
 @tool
-class_name FlowEditorChrome
+class_name LoomEditorChrome
 extends RefCounted
 
 ## Toolbar + tab row (styles, signals, i18n). Does not touch graph / comment code.
@@ -19,9 +19,9 @@ const TOOLBAR_ICON_BY_NAME := {
 }
 
 const TOOLBAR_TOOLTIP_BY_NAME := {
-	"ButtonSave": "Save the current FlowGraph resource",
+	"ButtonSave": "Save the current PCG graph resource",
 	"ButtonBrowse": "Reveal the saved graph resource in the FileSystem dock",
-	"ButtonReload": "Reload the current FlowGraph resource",
+	"ButtonReload": "Reload the current PCG graph resource",
 	"ButtonAnalyze": "Inspect selected node raw data (A)",
 	"ButtonRegenerate": "Regenerate the graph output",
 	"ButtonArrange": "Automatically arrange selected nodes.",
@@ -171,7 +171,7 @@ static func apply_styles(refs: Refs) -> void:
 static func apply_translations(refs: Refs) -> void:
 	if not refs.is_valid():
 		return
-	FlowI18n.reload_locale_files()
+	LoomI18n.reload_locale_files()
 	var text_by_name := {
 		"AutoRegen": "Auto Generate",
 		"CheckColorNodes": "Color Nodes",
@@ -179,18 +179,18 @@ static func apply_translations(refs: Refs) -> void:
 	for node_name in text_by_name:
 		var control := _get_control(refs, node_name)
 		if control is Button:
-			(control as Button).text = FlowI18n.t(String(text_by_name[node_name]))
+			(control as Button).text = LoomI18n.t(String(text_by_name[node_name]))
 		elif control is Label:
-			(control as Label).text = FlowI18n.t(String(text_by_name[node_name]))
+			(control as Label).text = LoomI18n.t(String(text_by_name[node_name]))
 	var tooltip_by_name := {
 		"ButtonExpandGraph": "Float Graph Panel",
 	}
 	if refs.open_graph_button:
 		refs.open_graph_button.text = ""
-		refs.open_graph_button.tooltip_text = FlowI18n.t("Open a FlowGraph resource")
+		refs.open_graph_button.tooltip_text = LoomI18n.t("Open a PCG graph resource")
 	if refs.expand_graph_button:
 		refs.expand_graph_button.text = ""
-		refs.expand_graph_button.tooltip_text = FlowI18n.t("Float Graph Panel")
+		refs.expand_graph_button.tooltip_text = LoomI18n.t("Float Graph Panel")
 
 
 static func _get_control(refs: Refs, node_name: String) -> Control:

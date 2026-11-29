@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -9,7 +9,7 @@ func _init():
 		"category" : "Input",
 		"scans_scene" : true,
 		"ins" : [],
-		"outs" : [{ "label" : "Out", "data_type" : FlowData.DataType.NodeMesh }],
+		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.NodeMesh }],
 		"tooltip" : "Collects MeshInstance3D nodes from the scene and outputs a 'node' stream plus a 'mesh' Resource stream.\nFilter by group and/or a boolean metadata flag. Recursive scan can be disabled to inspect only direct children of the scene root.",
 	}
 
@@ -18,7 +18,7 @@ func _gather_descendants( node : Node, out : Array[Node] ) -> void:
 		out.append( child )
 		_gather_descendants( child, out )
 
-func _collect_scene_nodes( ctx : FlowData.EvaluationContext, filter_class_name : String ) -> Array[ Node3D ]:
+func _collect_scene_nodes( ctx : LoomData.EvaluationContext, filter_class_name : String ) -> Array[ Node3D ]:
 	var scene_nodes : Array[ Node3D ] = []
 	if ctx.owner == null:
 		return scene_nodes
@@ -54,22 +54,22 @@ func _collect_scene_nodes( ctx : FlowData.EvaluationContext, filter_class_name :
 		scene_nodes.append( node3d )
 	return scene_nodes
 
-func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
+func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	var nodes = filterOutGeneratedNodes( _collect_scene_nodes( ctx, "MeshInstance3D" ) )
 	var extra := []
 	for node in nodes:
 		extra.append( node.mesh.get_instance_id() if node.mesh else 0 )
 	return hashSceneNodesForFingerprint( ctx, nodes, extra )
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	# Owner-less runtime evaluation: report it, still emit the empty schema.
 	reportMissingOwner( ctx )
 	var nodes = _collect_scene_nodes( ctx, "MeshInstance3D" )
 	# Drop instances without a mesh so 'node' and 'mesh' streams stay aligned
 	# and downstream nodes never receive null Resources.
 	nodes = nodes.filter( func( obj ): return obj.mesh != null )
-	var output := FlowData.Data.new()
-	output.registerStream( "node", nodes, FlowData.DataType.NodeMesh )
+	var output := LoomData.Data.new()
+	output.registerStream( "node", nodes, LoomData.DataType.NodeMesh )
 	var resources = nodes.map( func( obj ): return obj.mesh )
-	output.registerStream( "mesh", resources, FlowData.DataType.Resource )
+	output.registerStream( "mesh", resources, LoomData.DataType.Resource )
 	set_output( 0, output )

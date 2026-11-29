@@ -1,6 +1,6 @@
 @tool
 class_name SwitchNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Switch")
 

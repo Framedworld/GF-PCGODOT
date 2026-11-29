@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 # UE PCG parity: Get Volume Data / Get Primitive Data. Outputs volume spatial
 # data (Data.shape, zero points) from CollisionShape3D (directly or under an
@@ -31,11 +31,11 @@ func _accept( n : Node ) -> bool:
 		return true
 	return false
 
-func _sources( ctx : FlowData.EvaluationContext ) -> Array:
+func _sources( ctx : LoomData.EvaluationContext ) -> Array:
 	var owner_node = ctx.owner if ctx != null else null
 	# Group members that are areas / bodies contribute their collision shapes
 	# even without `recursive`.
-	var found := FlowSpatialSources.collect( owner_node, str( getSettingValue( ctx, "group_name", "" ) ), bool( getSettingValue( ctx, "recursive", true ) ), settings.required_meta_bool, _accept )
+	var found := LoomSpatialSources.collect( owner_node, str( getSettingValue( ctx, "group_name", "" ) ), bool( getSettingValue( ctx, "recursive", true ) ), settings.required_meta_bool, _accept )
 	var group_name := str( getSettingValue( ctx, "group_name", "" ) )
 	if group_name != "" and settings.include_collision_shapes and owner_node != null and owner_node.is_inside_tree():
 		for member in owner_node.get_tree().get_nodes_in_group( group_name ):
@@ -45,17 +45,17 @@ func _sources( ctx : FlowData.EvaluationContext ) -> Array:
 						found.append( child )
 	return found
 
-func computeSceneFingerprint( ctx : FlowData.EvaluationContext ) -> Variant:
+func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	if ctx == null or ctx.owner == null:
 		return null
-	return FlowSpatialSources.fingerprint( ctx.owner, _sources( ctx ) )
+	return LoomSpatialSources.fingerprint( ctx.owner, _sources( ctx ) )
 
 func _emit_empty() -> void:
-	var empty := FlowData.Data.new()
-	empty.kind = FlowData.Kind.Volume
+	var empty := LoomData.Data.new()
+	empty.kind = LoomData.Kind.Volume
 	set_output( 0, empty )
 
-func execute( ctx : FlowData.EvaluationContext ):
+func execute( ctx : LoomData.EvaluationContext ):
 	if reportMissingOwner( ctx ) or ctx == null or ctx.owner == null:
 		_emit_empty()
 		return
@@ -64,13 +64,13 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var volumes : Array = []
 	var names : Array = []
 	for n in _sources( ctx ):
-		var v : FlowSpatial = null
+		var v : LoomSpatial = null
 		if n is CollisionShape3D:
-			v = FlowSpatialSources.volume_from_collision_shape( n, steep )
+			v = LoomSpatialSources.volume_from_collision_shape( n, steep )
 		elif n is MeshInstance3D:
-			v = FlowSpatialSources.volume_from_mesh_instance( n, closed_mesh, steep )
+			v = LoomSpatialSources.volume_from_mesh_instance( n, closed_mesh, steep )
 		elif n.is_class( "CSGShape3D" ):
-			v = FlowSpatialSources.volume_from_csg( n, steep )
+			v = LoomSpatialSources.volume_from_csg( n, steep )
 		if v == null:
 			continue
 		volumes.append( v )
@@ -81,11 +81,11 @@ func execute( ctx : FlowData.EvaluationContext ):
 	if settings.output_mode == GetVolumeDataSettings.eOutputMode.Merged:
 		# Union by maximum (UE union density): a Binary union would be 1 wherever any
 		# operand is > 0 and erase the steepness falloff of soft sources.
-		var merged := FlowData.Data.from_shape( FlowCompositeShape.union_of( volumes, FlowSpatial.DENSITY_MINIMUM ) )
-		merged.set_data_attr( "source_count", volumes.size(), FlowData.DataType.Int )
+		var merged := LoomData.Data.from_shape( LoomCompositeShape.union_of( volumes, LoomSpatial.DENSITY_MINIMUM ) )
+		merged.set_data_attr( "source_count", volumes.size(), LoomData.DataType.Int )
 		set_output( 0, merged )
 		return
 	for i in range( volumes.size() ):
-		var d := FlowData.Data.from_shape( volumes[i] )
-		d.set_data_attr( "source", names[i], FlowData.DataType.String )
+		var d := LoomData.Data.from_shape( volumes[i] )
+		d.set_data_attr( "source", names[i], LoomData.DataType.String )
 		set_output( 0, d )

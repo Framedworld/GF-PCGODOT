@@ -12,7 +12,7 @@ extends Object
 ## `size`-derived bounds otherwise (via Data.getEffectiveBounds). `positions`
 ## is supplied by the caller (already validated to be one-per-point).
 ## Returns { "min": PackedVector3Array, "max": PackedVector3Array }.
-static func world_aabbs(data : FlowData.Data, positions : PackedVector3Array) -> Dictionary:
+static func world_aabbs(data : LoomData.Data, positions : PackedVector3Array) -> Dictionary:
 	var local := data.getEffectiveBounds()
 	var lmin : PackedVector3Array = local.min
 	var lmax : PackedVector3Array = local.max

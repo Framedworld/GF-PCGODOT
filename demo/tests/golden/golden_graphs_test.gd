@@ -1,6 +1,6 @@
 # golden_graphs_test.gd
 # Golden-output harness: evaluates every graph under GRAPH_DIRS / GRAPH_FILES
-# (FlowGraphResource .tres files, and every FlowGraphNode3D inside .tscn
+# (LoomGraphResource .tres files, and every LoomGraphNode3D inside .tscn
 # scenes) and compares a per-node summary of every stream against
 # baseline.json. See tests/golden/README.md.
 #
@@ -22,9 +22,9 @@ const GRAPH_FILES : Array[String] = []
 const BASELINE_PATH := "res://tests/golden/baseline.json"
 const BASELINE_FORMAT := 1
 
-## The native acceleration classes. Nodes reach them through FlowAccel, which
+## The native acceleration classes. Nodes reach them through LoomAccel, which
 ## falls back to GDScript with the same results when the library is missing.
-const NATIVE_CLASSES : Array[String] = ["PcgPointIndex", "PcgBoxIndex", "PcgSort"]
+const NATIVE_CLASSES : Array[String] = ["LoomPointIndex", "LoomBoxIndex", "LoomSort"]
 
 ## Maximum differences reported per graph (the first one is the earliest
 ## drifting node in node-name order; see the full list by regenerating into a
@@ -36,7 +36,7 @@ static var _cache : Dictionary = {}
 
 # --- log capture ---------------------------------------------------------------
 
-## Collects script errors and node errors (FlowNodeBase.setError pushes
+## Collects script errors and node errors (LoomNodeBase.setError pushes
 ## "Node.Err <node> : <message>") raised while a graph evaluates, so they can be
 ## recorded in the baseline instead of failing the test run.
 class CaptureLogger extends Logger:
@@ -144,7 +144,7 @@ static func _list_recursive(dir_path: String) -> Array:
 	return result
 
 ## Every node template used by `graph`, including nested subgraph/loop graphs.
-static func collect_templates(graph: FlowGraphResource, into: Dictionary = {}, visited: Dictionary = {}) -> Dictionary:
+static func collect_templates(graph: LoomGraphResource, into: Dictionary = {}, visited: Dictionary = {}) -> Dictionary:
 	if graph == null or visited.has(graph.get_instance_id()):
 		return into
 	visited[graph.get_instance_id()] = true
@@ -153,19 +153,19 @@ static func collect_templates(graph: FlowGraphResource, into: Dictionary = {}, v
 		var settings = n_data.get("settings", {})
 		if settings is Dictionary:
 			var nested = settings.get("graph", null)
-			if nested is FlowGraphResource:
+			if nested is LoomGraphResource:
 				collect_templates(nested, into, visited)
 	return into
 
 ## Returns "" when the graph can be evaluated here, else the skip reason.
-static func skip_reason(graph: FlowGraphResource) -> String:
+static func skip_reason(graph: LoomGraphResource) -> String:
 	var unknown := []
 	var needs_native := []
 	var native_ok := native_available()
 	var templates := collect_templates(graph).keys()
 	templates.sort()
 	for template in templates:
-		var script_path := FlowNodeRegistry.get_node_script_path(template)
+		var script_path := LoomNodeRegistry.get_node_script_path(template)
 		if script_path.is_empty():
 			unknown.append(template)
 			continue
@@ -199,22 +199,22 @@ func evaluate_all() -> Dictionary:
 	return entries
 
 ## Evaluates one discovered source file (a graph resource, or every
-## FlowGraphNode3D of a scene, in tree order) under `parent` and returns
+## LoomGraphNode3D of a scene, in tree order) under `parent` and returns
 ## { key: entry }. Shared with the seed-zero suite's platform-noise fallback.
 static func evaluate_source(parent: Node, path: String, logger: CaptureLogger) -> Dictionary:
 	var ext : String = path.get_extension()
 	if ext == "tscn" or ext == "scn":
 		return _evaluate_scene(parent, path, logger)
 	var res = ResourceLoader.load(path)
-	if res is FlowGraphResource:
+	if res is LoomGraphResource:
 		return { path: _evaluate_resource(parent, res, logger) }
 	return {}
 
-static func _evaluate_resource(parent: Node, graph: FlowGraphResource, logger: CaptureLogger) -> Dictionary:
+static func _evaluate_resource(parent: Node, graph: LoomGraphResource, logger: CaptureLogger) -> Dictionary:
 	var reason := skip_reason(graph)
 	if not reason.is_empty():
 		return { "status": "skipped", "reason": reason }
-	var owner := FlowGraphNode3D.new()
+	var owner := LoomGraphNode3D.new()
 	owner.name = "GoldenOwner"
 	parent.add_child(owner)
 	var entry := _evaluate(graph, owner, {}, owner, logger)
@@ -229,10 +229,10 @@ static func _evaluate_scene(parent: Node, path: String, logger: CaptureLogger) -
 		return entries
 	var root : Node = packed.instantiate()
 	var flow_nodes := []
-	if root is FlowGraphNode3D:
+	if root is LoomGraphNode3D:
 		flow_nodes.append(root)
 	for n in root.find_children("*", "", true, false):
-		if n is FlowGraphNode3D:
+		if n is LoomGraphNode3D:
 			flow_nodes.append(n)
 	if flow_nodes.is_empty():
 		root.free()
@@ -245,7 +245,7 @@ static func _evaluate_scene(parent: Node, path: String, logger: CaptureLogger) -
 	parent.add_child(root)
 	for fn in flow_nodes:
 		var key := "%s::%s" % [path, str(root.get_path_to(fn))]
-		var graph : FlowGraphResource = graphs[fn]
+		var graph : LoomGraphResource = graphs[fn]
 		fn.graph = graph
 		if graph == null:
 			continue
@@ -258,20 +258,20 @@ static func _evaluate_scene(parent: Node, path: String, logger: CaptureLogger) -
 	root.free()
 	return entries
 
-static func _evaluate(graph: FlowGraphResource, owner: FlowGraphNode3D, inputs: Dictionary, count_root: Node, logger: CaptureLogger) -> Dictionary:
-	var ctx := FlowData.EvaluationContext.new()
+static func _evaluate(graph: LoomGraphResource, owner: LoomGraphNode3D, inputs: Dictionary, count_root: Node, logger: CaptureLogger) -> Dictionary:
+	var ctx := LoomData.EvaluationContext.new()
 	ctx.owner = owner
 	ctx.eval_id = 0
 	ctx.gedit_nodes_by_name = {}
 	ctx.runtime_params = {}
 	var outputs := {}
 	logger.begin()
-	var nodes := FlowNodeIO.evaluate_graph_snapshot(graph, inputs, ctx, {}, 0, outputs)
+	var nodes := LoomNodeIO.evaluate_graph_snapshot(graph, inputs, ctx, {}, 0, outputs)
 	var logs := logger.end()
 	var out_summary := {}
 	for key in outputs:
-		if outputs[key] is FlowData.Data:
-			out_summary[str(key)] = FlowNodeIO.snapshot_summarize_data(outputs[key])
+		if outputs[key] is LoomData.Data:
+			out_summary[str(key)] = LoomNodeIO.snapshot_summarize_data(outputs[key])
 	return {
 		"status": "ok",
 		"outputs": out_summary,
@@ -320,7 +320,7 @@ func _build_baseline(entries: Dictionary) -> Dictionary:
 	return {
 		"format": BASELINE_FORMAT,
 		"generated_with_native_library": native_available(),
-		"float_quantum": FlowNodeIO.SNAPSHOT_FLOAT_QUANTUM,
+		"float_quantum": LoomNodeIO.SNAPSHOT_FLOAT_QUANTUM,
 		"sources": configured_sources(),
 		"skipped": skipped,
 		"graphs": entries,

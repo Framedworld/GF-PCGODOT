@@ -1,6 +1,6 @@
 @tool
 class_name SanityCheckNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Sanity Check")
 

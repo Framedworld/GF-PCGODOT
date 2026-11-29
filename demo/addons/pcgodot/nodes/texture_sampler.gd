@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const TextureSamplerNodeSettings = preload("res://addons/pcgodot/nodes/texture_sampler_settings.gd")
 
@@ -16,24 +16,24 @@ func _init():
 
 # Sampler parity: points leaving a sampler always carry density + seed streams.
 # This node passes points through, so upstream values are kept when present.
-func _ensure_density_seed(out_data : FlowData.Data):
+func _ensure_density_seed(out_data : LoomData.Data):
 	var num_points := out_data.size()
 	if num_points == 0:
 		return
-	if not out_data.hasStream(FlowData.AttrDensity):
+	if not out_data.hasStream(LoomData.AttrDensity):
 		var sdensity := PackedFloat32Array()
 		sdensity.resize(num_points)
 		sdensity.fill(1.0)
-		out_data.registerStream(FlowData.AttrDensity, sdensity, FlowData.DataType.Float)
-	if not out_data.hasStream(FlowData.AttrSeed):
-		var spos := out_data.getVector3Container(FlowData.AttrPosition)
+		out_data.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
+	if not out_data.hasStream(LoomData.AttrSeed):
+		var spos := out_data.getVector3Container(LoomData.AttrPosition)
 		if spos.size() == num_points:
 			var node_seed : int = effective_seed()
 			var sseed := PackedInt32Array()
 			sseed.resize(num_points)
 			for i in range(num_points):
-				sseed[i] = FlowData.point_seed(spos[i], node_seed)
-			out_data.registerStream(FlowData.AttrSeed, sseed, FlowData.DataType.Int)
+				sseed[i] = LoomData.point_seed(spos[i], node_seed)
+			out_data.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)
 
 func _get_numeric_from_stream(stream, index : int) -> Dictionary:
 	var size = stream.container.size()
@@ -41,11 +41,11 @@ func _get_numeric_from_stream(stream, index : int) -> Dictionary:
 		return { "ok": false, "value": 0.0 }
 	var read_idx = index if size > 1 else 0
 	match stream.data_type:
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			return { "ok": true, "value": float(stream.container[read_idx]) }
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			return { "ok": true, "value": float(stream.container[read_idx]) }
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return { "ok": true, "value": 1.0 if stream.container[read_idx] != 0 else 0.0 }
 	return { "ok": false, "value": 0.0 }
 
@@ -55,15 +55,15 @@ func _read_uv_from_stream(stream, index : int) -> Dictionary:
 		return { "ok": false, "uv": Vector2.ZERO }
 	var read_idx = index if size > 1 else 0
 	match stream.data_type:
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			var v : Vector3 = stream.container[read_idx]
 			return { "ok": true, "uv": Vector2(v.x, v.y) }
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			var c : Color = stream.container[read_idx]
 			return { "ok": true, "uv": Vector2(c.r, c.g) }
 	return { "ok": false, "uv": Vector2.ZERO }
 
-func _resolve_uv(in_data : FlowData.Data, index : int, uv_stream, pos_stream) -> Dictionary:
+func _resolve_uv(in_data : LoomData.Data, index : int, uv_stream, pos_stream) -> Dictionary:
 	if uv_stream != null:
 		var uv_read = _read_uv_from_stream(uv_stream, index)
 		if uv_read.ok:
@@ -98,8 +98,8 @@ func _sample_value_channel(color : Color) -> float:
 		_:
 			return color.get_luminance()
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx, "Input 'In'")
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx, "Input 'In'")
 	if in_data == null:
 		return
 
@@ -141,7 +141,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 	var uv_name = settings.uv_attribute_name.strip_edges()
 	if uv_name != "":
 		uv_stream = in_data.findStream(uv_name)
-		if uv_stream != null and uv_stream.data_type != FlowData.DataType.Vector and uv_stream.data_type != FlowData.DataType.Color:
+		if uv_stream != null and uv_stream.data_type != LoomData.DataType.Vector and uv_stream.data_type != LoomData.DataType.Color:
 			setError("UV attribute '%s' must be Vector or Color" % uv_name)
 			return
 		if uv_stream != null:
@@ -156,7 +156,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 		if pos_name != "":
 			pos_stream = in_data.findStream(pos_name)
 		if pos_stream != null:
-			if pos_stream.data_type != FlowData.DataType.Vector:
+			if pos_stream.data_type != LoomData.DataType.Vector:
 				setError("Position fallback attribute '%s' must be Vector" % pos_name)
 				return
 			var pos_size = pos_stream.container.size()
@@ -195,7 +195,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 		if out_color_name == "":
 			setError("Output color attribute name can't be empty")
 			return
-		var err = out_data.registerStream(out_color_name, out_colors, FlowData.DataType.Color)
+		var err = out_data.registerStream(out_color_name, out_colors, LoomData.DataType.Color)
 		if err:
 			setError(err)
 			return
@@ -205,7 +205,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 		if out_value_name == "":
 			setError("Output value attribute name can't be empty")
 			return
-		var err = out_data.registerStream(out_value_name, out_values, FlowData.DataType.Float)
+		var err = out_data.registerStream(out_value_name, out_values, LoomData.DataType.Float)
 		if err:
 			setError(err)
 			return

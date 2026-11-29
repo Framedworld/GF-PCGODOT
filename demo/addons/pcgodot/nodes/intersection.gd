@@ -16,7 +16,7 @@ func _init():
 func getTitle() -> String:
 	return "Intersection"
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	# Force the Intersection operation WITHOUT mutating the saved settings
 	# resource (which would dirty/rewrite the shared .tres and make the
 	# inspector's operation dropdown a lie). A duplicated settings resource is

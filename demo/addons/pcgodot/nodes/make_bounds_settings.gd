@@ -1,6 +1,6 @@
 @tool
 class_name MakeBoundsNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Make Bounds")
 ## The Vector3 size dimensions of the bounding box.
@@ -18,7 +18,7 @@ extends NodeSettings
 enum eOutputMode {
 	## One bounds point (today's output).
 	Points,
-	## A box volume shape (FlowBoxVolume, zero points): spatial data for the
+	## A box volume shape (LoomBoxVolume, zero points): spatial data for the
 	## set operations, Volume Sampler or To Point.
 	Shape,
 }

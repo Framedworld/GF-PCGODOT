@@ -1,8 +1,8 @@
 @tool
-class_name FlowSpatialSources
+class_name LoomSpatialSources
 extends RefCounted
 
-## Scene -> FlowSpatial builders shared by the Get Spline / Surface / Volume Data
+## Scene -> LoomSpatial builders shared by the Get Spline / Surface / Volume Data
 ## nodes. Every builder reads the scene once and copies what it needs, so the
 ## returned shapes never refer back to scene nodes or resources.
 
@@ -106,33 +106,33 @@ static func fingerprint( owner : Node, nodes : Array ) -> int:
 
 ## Volume for a CollisionShape3D (Box, Sphere, Capsule, Cylinder, Concave;
 ## Convex approximated by the box of its points), or null.
-static func volume_from_collision_shape( cs : CollisionShape3D, volume_steepness : float = 1.0 ) -> FlowSpatial:
+static func volume_from_collision_shape( cs : CollisionShape3D, volume_steepness : float = 1.0 ) -> LoomSpatial:
 	if cs == null or cs.shape == null or cs.disabled:
 		return null
 	var xform := world_transform( cs )
 	var s : Shape3D = cs.shape
 	if s is BoxShape3D:
-		return FlowBoxVolume.new( xform, s.size * 0.5, volume_steepness )
+		return LoomBoxVolume.new( xform, s.size * 0.5, volume_steepness )
 	if s is SphereShape3D:
-		return FlowSphereVolume.new( xform, s.radius, volume_steepness )
+		return LoomSphereVolume.new( xform, s.radius, volume_steepness )
 	if s is CapsuleShape3D:
 		var cm := CapsuleMesh.new()
 		cm.radius = s.radius
 		cm.height = s.height
-		return FlowMeshVolume.from_meshes( [ cm ], [ xform ] )
+		return LoomMeshVolume.from_meshes( [ cm ], [ xform ] )
 	if s is CylinderShape3D:
 		var cy := CylinderMesh.new()
 		cy.top_radius = s.radius
 		cy.bottom_radius = s.radius
 		cy.height = s.height
-		return FlowMeshVolume.from_meshes( [ cy ], [ xform ] )
+		return LoomMeshVolume.from_meshes( [ cy ], [ xform ] )
 	if s is ConcavePolygonShape3D:
 		var faces : PackedVector3Array = s.get_faces()
 		var world := PackedVector3Array()
 		world.resize( faces.size() )
 		for i in range( faces.size() ):
 			world[i] = xform * faces[i]
-		return FlowMeshVolume.new( world )
+		return LoomMeshVolume.new( world )
 	if s is ConvexPolygonShape3D:
 		var pts : PackedVector3Array = s.points
 		if pts.is_empty():
@@ -140,13 +140,13 @@ static func volume_from_collision_shape( cs : CollisionShape3D, volume_steepness
 		var aabb := AABB( pts[0], Vector3.ZERO )
 		for p in pts:
 			aabb = aabb.expand( p )
-		return FlowBoxVolume.new( xform * Transform3D( Basis.IDENTITY, aabb.get_center() ), aabb.size * 0.5, volume_steepness )
+		return LoomBoxVolume.new( xform * Transform3D( Basis.IDENTITY, aabb.get_center() ), aabb.size * 0.5, volume_steepness )
 	return null
 
 ## Volume for a CSG root: a plain CSGBox3D / CSGSphere3D exactly, other CSG roots
 ## (combiners, boxes with child operations, ...) from their baked mesh, falling
 ## back to their AABB when the mesh is not available yet.
-static func volume_from_csg( csg : Node3D, volume_steepness : float = 1.0 ) -> FlowSpatial:
+static func volume_from_csg( csg : Node3D, volume_steepness : float = 1.0 ) -> LoomSpatial:
 	var xform := world_transform( csg )
 	var has_csg_children := false
 	for child in csg.get_children():
@@ -154,25 +154,25 @@ static func volume_from_csg( csg : Node3D, volume_steepness : float = 1.0 ) -> F
 			has_csg_children = true
 			break
 	if csg.is_class( "CSGBox3D" ) and not has_csg_children:
-		return FlowBoxVolume.new( xform, ( csg.get( "size" ) as Vector3 ) * 0.5, volume_steepness )
+		return LoomBoxVolume.new( xform, ( csg.get( "size" ) as Vector3 ) * 0.5, volume_steepness )
 	if csg.is_class( "CSGSphere3D" ) and not has_csg_children:
-		return FlowSphereVolume.new( xform, float( csg.get( "radius" ) ), volume_steepness )
+		return LoomSphereVolume.new( xform, float( csg.get( "radius" ) ), volume_steepness )
 	if csg.has_method( "get_meshes" ) and csg.has_method( "is_root_shape" ) and csg.call( "is_root_shape" ):
 		var baked = csg.call( "get_meshes" )
 		if baked is Array and baked.size() >= 2 and baked[1] is Mesh:
-			return FlowMeshVolume.from_meshes( [ baked[1] ], [ xform * ( baked[0] as Transform3D ) ] )
+			return LoomMeshVolume.from_meshes( [ baked[1] ], [ xform * ( baked[0] as Transform3D ) ] )
 	if csg.has_method( "get_aabb" ):
 		var aabb : AABB = csg.call( "get_aabb" )
-		return FlowBoxVolume.new( xform * Transform3D( Basis.IDENTITY, aabb.get_center() ), aabb.size * 0.5, volume_steepness )
+		return LoomBoxVolume.new( xform * Transform3D( Basis.IDENTITY, aabb.get_center() ), aabb.size * 0.5, volume_steepness )
 	return null
 
 ## Volume for a MeshInstance3D: its oriented local AABB (default) or, with
-## `closed_mesh`, the mesh itself as a FlowMeshVolume.
-static func volume_from_mesh_instance( mi : MeshInstance3D, closed_mesh : bool, volume_steepness : float = 1.0 ) -> FlowSpatial:
+## `closed_mesh`, the mesh itself as a LoomMeshVolume.
+static func volume_from_mesh_instance( mi : MeshInstance3D, closed_mesh : bool, volume_steepness : float = 1.0 ) -> LoomSpatial:
 	if mi == null or mi.mesh == null:
 		return null
 	var xform := world_transform( mi )
 	if closed_mesh:
-		return FlowMeshVolume.from_meshes( [ mi.mesh ], [ xform ] )
+		return LoomMeshVolume.from_meshes( [ mi.mesh ], [ xform ] )
 	var aabb := mi.mesh.get_aabb()
-	return FlowBoxVolume.new( xform * Transform3D( Basis.IDENTITY, aabb.get_center() ), aabb.size * 0.5, volume_steepness )
+	return LoomBoxVolume.new( xform * Transform3D( Basis.IDENTITY, aabb.get_center() ), aabb.size * 0.5, volume_steepness )

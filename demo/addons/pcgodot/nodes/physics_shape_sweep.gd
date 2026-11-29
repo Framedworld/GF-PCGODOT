@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PhysicsShapeSweepSettings = preload("res://addons/pcgodot/nodes/physics_shape_sweep_settings.gd")
 
@@ -15,7 +15,7 @@ func _init():
 		"tooltip" : "Sweeps a sphere or box from each point through the Godot physics world.",
 	}
 
-func _scene_root(ctx : FlowData.EvaluationContext) -> Node:
+func _scene_root(ctx : LoomData.EvaluationContext) -> Node:
 	if Engine.is_editor_hint():
 		return editor_edited_scene_root()
 	if ctx.owner and ctx.owner.get_tree():
@@ -44,7 +44,7 @@ func _create_shape(point_size : Vector3) -> Shape3D:
 	sphere.radius = maxf(0.0001, r)
 	return sphere
 
-func _resolve_vector_stream(in_data : FlowData.Data, name : String, in_size : int):
+func _resolve_vector_stream(in_data : LoomData.Data, name : String, in_size : int):
 	var attr : String = name.strip_edges()
 	if attr == "":
 		return null
@@ -52,7 +52,7 @@ func _resolve_vector_stream(in_data : FlowData.Data, name : String, in_size : in
 	if stream == null:
 		setError("Direction attribute '%s' not found" % attr)
 		return null
-	if stream.data_type != FlowData.DataType.Vector:
+	if stream.data_type != LoomData.DataType.Vector:
 		setError("Direction attribute '%s' must be a Vector stream" % attr)
 		return null
 	if stream.container.size() != in_size and stream.container.size() != 1:
@@ -60,7 +60,7 @@ func _resolve_vector_stream(in_data : FlowData.Data, name : String, in_size : in
 		return null
 	return stream.container
 
-func _resolve_scalar_stream(in_data : FlowData.Data, name : String, in_size : int):
+func _resolve_scalar_stream(in_data : LoomData.Data, name : String, in_size : int):
 	var attr : String = name.strip_edges()
 	if attr == "":
 		return null
@@ -68,7 +68,7 @@ func _resolve_scalar_stream(in_data : FlowData.Data, name : String, in_size : in
 	if stream == null:
 		setError("Distance attribute '%s' not found" % attr)
 		return null
-	if stream.data_type != FlowData.DataType.Float and stream.data_type != FlowData.DataType.Int:
+	if stream.data_type != LoomData.DataType.Float and stream.data_type != LoomData.DataType.Int:
 		setError("Distance attribute '%s' must be Float or Int" % attr)
 		return null
 	if stream.container.size() != in_size and stream.container.size() != 1:
@@ -76,8 +76,8 @@ func _resolve_scalar_stream(in_data : FlowData.Data, name : String, in_size : in
 		return null
 	return stream
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, ctx)
+func execute(ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, ctx)
 	if in_data == null:
 		return
 	if handleMissingOwner(ctx):
@@ -97,7 +97,7 @@ func execute(ctx : FlowData.EvaluationContext):
 		setError("Scene root has no 3D world to query")
 		return
 	var state = root.get_world_3d().direct_space_state
-	var positions = in_data.getContainerChecked(settings.position_attribute, FlowData.DataType.Vector)
+	var positions = in_data.getContainerChecked(settings.position_attribute, LoomData.DataType.Vector)
 	if positions == null or (positions.size() != in_size and positions.size() != 1):
 		setError("Position attribute '%s' must be a Vector stream with %d values or 1 value" % [settings.position_attribute, in_size])
 		return
@@ -115,13 +115,13 @@ func execute(ctx : FlowData.EvaluationContext):
 		distances = _resolve_scalar_stream(in_data, settings.distance_attribute, in_size)
 		if distances == null:
 			return
-	var point_sizes = in_data.getVector3Container(FlowData.AttrSize)
+	var point_sizes = in_data.getVector3Container(LoomData.AttrSize)
 	var has_point_sizes := point_sizes.size() == in_size
 
 	var out_positions := PackedVector3Array()
 	out_positions.resize(in_size)
 	for i in range(in_size):
-		out_positions[i] = positions[FlowData.bcast_idx(pos_size, i)]
+		out_positions[i] = positions[LoomData.bcast_idx(pos_size, i)]
 	var hits := PackedByteArray()
 	var safe_fractions := PackedFloat32Array()
 	var unsafe_fractions := PackedFloat32Array()
@@ -143,15 +143,15 @@ func execute(ctx : FlowData.EvaluationContext):
 		shared_shape = _create_shape(Vector3.ONE)
 
 	for i in range(in_size):
-		var ppos : Vector3 = positions[FlowData.bcast_idx(pos_size, i)]
+		var ppos : Vector3 = positions[LoomData.bcast_idx(pos_size, i)]
 		var dir : Vector3 = settings.direction
 		if directions != null:
-			dir = directions[FlowData.bcast_idx(directions.size(), i)]
+			dir = directions[LoomData.bcast_idx(directions.size(), i)]
 		if dir.length_squared() > 0.0000001:
 			dir = dir.normalized()
 		var dist : float = settings.distance
 		if distances != null:
-			dist = float(distances.container[FlowData.bcast_idx(distances.container.size(), i)])
+			dist = float(distances.container[LoomData.bcast_idx(distances.container.size(), i)])
 		var motion := dir * maxf(0.0, dist)
 		query.shape = shared_shape if shared_shape else _create_shape(point_sizes[i] if has_point_sizes else Vector3.ONE)
 		query.transform = Transform3D(Basis.IDENTITY, ppos)
@@ -179,13 +179,13 @@ func execute(ctx : FlowData.EvaluationContext):
 
 	var out := in_data.duplicate()
 	if settings.out_position_attribute.strip_edges() != "":
-		out.registerStream(settings.out_position_attribute, out_positions, FlowData.DataType.Vector)
+		out.registerStream(settings.out_position_attribute, out_positions, LoomData.DataType.Vector)
 	if settings.out_hit_attribute.strip_edges() != "":
-		out.registerStream(settings.out_hit_attribute, hits, FlowData.DataType.Bool)
+		out.registerStream(settings.out_hit_attribute, hits, LoomData.DataType.Bool)
 	if settings.out_safe_fraction_attribute.strip_edges() != "":
-		out.registerStream(settings.out_safe_fraction_attribute, safe_fractions, FlowData.DataType.Float)
+		out.registerStream(settings.out_safe_fraction_attribute, safe_fractions, LoomData.DataType.Float)
 	if settings.out_unsafe_fraction_attribute.strip_edges() != "":
-		out.registerStream(settings.out_unsafe_fraction_attribute, unsafe_fractions, FlowData.DataType.Float)
+		out.registerStream(settings.out_unsafe_fraction_attribute, unsafe_fractions, LoomData.DataType.Float)
 	if settings.out_collider_attribute.strip_edges() != "":
-		out.registerStream(settings.out_collider_attribute, colliders, FlowData.DataType.NodePath)
+		out.registerStream(settings.out_collider_attribute, colliders, LoomData.DataType.NodePath)
 	set_output(0, out)

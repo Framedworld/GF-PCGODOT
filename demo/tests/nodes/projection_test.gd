@@ -1,13 +1,13 @@
 # projection_test.gd
 class_name ProjectionTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const ProjectionNode = preload("res://addons/pcgodot/nodes/projection.gd")
 const ProjectionSettings = preload("res://addons/pcgodot/nodes/projection_settings.gd")
 
-func _make_pos_data(positions: PackedVector3Array) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowDataScript.DataType.Vector)
+func _make_pos_data(positions: PackedVector3Array) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
 func _make_settings(dir := Vector3(0, -1, 0), align := true, discard := false) -> ProjectionSettings:
@@ -23,7 +23,7 @@ func _make_settings(dir := Vector3(0, -1, 0), align := true, discard := false) -
 # awaits two physics frames so the body registers, runs the node, returns it.
 # The caller is responsible for calling node.free().
 func _run_against_floor(in_data, settings) -> ProjectionNode:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 
 	var floor_body = StaticBody3D.new()
@@ -41,7 +41,7 @@ func _run_against_floor(in_data, settings) -> ProjectionNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -55,15 +55,15 @@ func _run_no_scene(inputs: Array, settings) -> ProjectionNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -79,7 +79,7 @@ func test_null_input_sets_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_no_world_sets_error() -> void:
-	# FlowGraphNode3D not added to the tree has no World3D.
+	# LoomGraphNode3D not added to the tree has no World3D.
 	var s = _make_settings()
 	var positions = PackedVector3Array([Vector3(0, 10, 0)])
 	var in_data = _make_pos_data(positions)
@@ -89,8 +89,8 @@ func test_no_world_sets_error() -> void:
 func test_missing_position_stream_sets_error() -> void:
 	# Input data has no position stream — node should error.
 	var s = _make_settings()
-	var d = FlowDataScript.Data.new()
-	d.registerStream("color", PackedFloat32Array([1.0, 0.0, 0.0, 1.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("color", PackedFloat32Array([1.0, 0.0, 0.0, 1.0]), LoomDataScript.DataType.Float)
 	# Run against a live floor so World3D is valid and the error comes from the
 	# missing stream check (not the missing world check).
 	var node = await _run_against_floor(d, s)
@@ -108,7 +108,7 @@ func test_hit_snaps_position_to_floor() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	assert_object(pos_stream).is_not_null()
 	# Hit position should be near the top face of the box (y = 0.5)
 	assert_float(pos_stream.container[0].y).is_equal_approx(0.5, 0.05)
@@ -120,7 +120,7 @@ func test_hit_writes_normal_stream() -> void:
 	var node = await _run_against_floor(in_data, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var nrm_stream = out.findStream(FlowData.AttrNormal)
+	var nrm_stream = out.findStream(LoomData.AttrNormal)
 	assert_object(nrm_stream).is_not_null()
 	var n = nrm_stream.container[0]
 	# Normal of a flat floor hit from above is (0, 1, 0)
@@ -136,7 +136,7 @@ func test_miss_preserves_original_position() -> void:
 	var node = await _run_against_floor(in_data, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var pos_stream = out.findStream(FlowData.AttrPosition)
+	var pos_stream = out.findStream(LoomData.AttrPosition)
 	# Miss: output position equals input position unchanged
 	assert_float(pos_stream.container[0].x).is_equal_approx(original_pos.x, 0.01)
 	assert_float(pos_stream.container[0].y).is_equal_approx(original_pos.y, 0.01)
@@ -173,7 +173,7 @@ func test_align_to_normal_sets_rotation() -> void:
 	var node = await _run_against_floor(in_data, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
-	var rot_stream = out.findStream(FlowData.AttrRotation)
+	var rot_stream = out.findStream(LoomData.AttrRotation)
 	assert_object(rot_stream).is_not_null()
 	# Rotation stream exists and has one entry
 	assert_int(rot_stream.container.size()).is_equal(1)

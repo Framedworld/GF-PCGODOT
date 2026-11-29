@@ -1,6 +1,6 @@
 @tool
 class_name SplitPointsNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 enum eAxis {
 	## Split across the point's local X axis.

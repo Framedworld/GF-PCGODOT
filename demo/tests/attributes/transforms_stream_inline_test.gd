@@ -1,18 +1,18 @@
 # transforms_stream_inline_test.gd
-# Pins FlowData.TransformsStream.basisAt / atIndex / atIndexAbsScale after the
+# Pins LoomData.TransformsStream.basisAt / atIndex / atIndexAbsScale after the
 # WP13-P1 change that inlined the Euler and quaternion conversions: every
 # result must equal, bit for bit, the composition of the public helpers they
-# were defined with (FlowData.eulerToBasis, quatToBasis(vec4ToQuat())).
+# were defined with (LoomData.eulerToBasis, quatToBasis(vec4ToQuat())).
 class_name TransformsStreamInlineTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
-static func _data(n : int, with_quats : bool) -> FlowData.Data:
+static func _data(n : int, with_quats : bool) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	d.addCommonStreams(n)
 	var pos := d.getVector3Container("position")
 	var rot := d.getVector3Container("rotation")
@@ -30,10 +30,10 @@ static func _data(n : int, with_quats : bool) -> FlowData.Data:
 		d.registerStream("rotation_quat", quats, T.Quaternion)
 	return d
 
-static func _reference_basis(trs : FlowData.TransformsStream, id : int) -> Basis:
+static func _reference_basis(trs : LoomData.TransformsStream, id : int) -> Basis:
 	if trs.use_quats:
-		return FlowDataScript.quatToBasis(FlowDataScript.vec4ToQuat(trs.quats[id]))
-	return FlowDataScript.eulerToBasis(trs.eulers[id])
+		return LoomDataScript.quatToBasis(LoomDataScript.vec4ToQuat(trs.quats[id]))
+	return LoomDataScript.eulerToBasis(trs.eulers[id])
 
 func _check(with_quats : bool) -> void:
 	var n := 2000
@@ -43,7 +43,7 @@ func _check(with_quats : bool) -> void:
 	if with_quats:
 		# getTransformsStream derives the Euler stream from the quaternions.
 		for i in range(n):
-			var expected_euler := FlowDataScript.quatToEuler(FlowDataScript.vec4ToQuat(trs.quats[i]))
+			var expected_euler := LoomDataScript.quatToEuler(LoomDataScript.vec4ToQuat(trs.quats[i]))
 			if var_to_bytes(trs.eulers[i]) != var_to_bytes(expected_euler):
 				mismatches += 1
 	for i in range(n):

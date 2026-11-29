@@ -1,19 +1,19 @@
 # terrain_adapters_test.gd
-# WP6: FlowTerrainAdapter and its adapters (HeightMapShape3D, heightmap Image,
-# MeshInstance3D, Terrain3D and HTerrain by duck typing), FlowSurfaceLayers,
+# WP6: LoomTerrainAdapter and its adapters (HeightMapShape3D, heightmap Image,
+# MeshInstance3D, Terrain3D and HTerrain by duck typing), LoomSurfaceLayers,
 # edge clamping, detection. The plugin adapters run against the fakes in
 # support/fake_terrain_plugins.gd only; nothing here touches the real plugins.
 class_name TerrainAdaptersTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Fakes = preload("res://tests/terrain/support/fake_terrain_plugins.gd")
 const SampleTerrainLayersNode = preload("res://addons/pcgodot/nodes/sample_terrain_layers.gd")
 const SampleTerrainLayersSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	add_child(_owner)
 
 func _add(n : Node) -> Node:
@@ -35,8 +35,8 @@ func _heightmap_cs() -> CollisionShape3D:
 
 func test_heightmap_shape_adapter_heights_and_edge_clamp() -> void:
 	var cs : CollisionShape3D = auto_free(_heightmap_cs())
-	var a := FlowTerrainAdapter.for_node(cs)
-	assert_object(a).is_instanceof(FlowHeightMapShapeTerrainAdapter)
+	var a := LoomTerrainAdapter.for_node(cs)
+	assert_object(a).is_instanceof(LoomHeightMapShapeTerrainAdapter)
 	assert_bool(a.is_valid()).is_true()
 	assert_float(a.get_height(5, 5)).is_equal_approx(2.0, 1e-5)
 	assert_float(a.get_height(5.5, 5)).is_equal_approx(2.5, 1e-5)
@@ -58,16 +58,16 @@ func assert_aabb_eq(a : AABB, b : AABB) -> void:
 
 func test_heightmap_shape_to_surface_is_the_grid() -> void:
 	var cs : CollisionShape3D = auto_free(_heightmap_cs())
-	var a := FlowTerrainAdapter.for_node(cs)
+	var a := LoomTerrainAdapter.for_node(cs)
 	var surf := a.to_surface()
-	assert_object(surf).is_instanceof(FlowHeightfieldSurface)
-	assert_int(surf.content_hash()).is_equal(FlowHeightfieldSurface.from_heightmap_shape(cs.shape, cs.transform).content_hash())
+	assert_object(surf).is_instanceof(LoomHeightfieldSurface)
+	assert_int(surf.content_hash()).is_equal(LoomHeightfieldSurface.from_heightmap_shape(cs.shape, cs.transform).content_hash())
 	assert_object(surf.get_layers()).is_null()
 	assert_object(a.to_surface()).is_same(surf)
 	assert_int(a.get_layer_names().size()).is_equal(0)
 	assert_float(a.get_layer_weight("grass", 5, 5)).is_equal(0.0)
 	# vertical_tolerance option reaches the surface.
-	var t := FlowTerrainAdapter.for_node(cs, {"vertical_tolerance": 0.5})
+	var t := LoomTerrainAdapter.for_node(cs, {"vertical_tolerance": 0.5})
 	assert_float(t.to_surface().vertical_tolerance).is_equal(0.5)
 
 # --- heightmap Image + splat layers -------------------------------------------------------
@@ -85,8 +85,8 @@ func test_image_adapter_splat_layers_match_sample_terrain_layers() -> void:
 	# 64 x 64 heightmap, cell 2, centred: footprint [-63, 63]^2. Splat 37 x 23.
 	var height := _random_image(64, 64, 1)
 	var splat := _random_image(37, 23, 2)
-	var layer := FlowTerrainSplatLayer.make("grass", splat, FlowTerrainSplatLayer.eChannel.G)
-	var a := FlowImageTerrainAdapter.new(height, 2.0, 10.0, Transform3D.IDENTITY, true, {"splat_layers": [layer]})
+	var layer := LoomTerrainSplatLayer.make("grass", splat, LoomTerrainSplatLayer.eChannel.G)
+	var a := LoomImageTerrainAdapter.new(height, 2.0, 10.0, Transform3D.IDENTITY, true, {"splat_layers": [layer]})
 	assert_bool(a.is_valid()).is_true()
 	assert_array(Array(a.get_layer_names())).is_equal(["grass"])
 	var positions := PackedVector3Array()
@@ -105,17 +105,17 @@ func test_image_adapter_splat_layers_match_sample_terrain_layers() -> void:
 	s.world_min = Vector2(-63, -63)
 	s.world_max = Vector2(63, 63)
 	s.value_channel = SampleTerrainLayersNodeSettings.eValueChannel.G
-	var d := FlowDataScript.Data.new()
-	d.registerStream(FlowData.AttrPosition, positions, FlowData.DataType.Vector)
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, positions, LoomData.DataType.Vector)
 	var node = SampleTerrainLayersNode.new()
 	node.settings = s
 	node.inputs = [d]
-	var ctx := FlowDataScript.EvaluationContext.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
 	ctx.owner = _owner
 	node.preExecute(ctx)
 	node.execute(ctx)
 	assert_str(node.err).is_empty()
-	var expected : PackedFloat32Array = node.generated_bulks[0][0].getContainerChecked("layer_grass", FlowData.DataType.Float)
+	var expected : PackedFloat32Array = node.generated_bulks[0][0].getContainerChecked("layer_grass", LoomData.DataType.Float)
 	var layers := a.to_surface().get_layers()
 	assert_object(layers).is_not_null()
 	for i in positions.size():
@@ -125,8 +125,8 @@ func test_image_adapter_splat_layers_match_sample_terrain_layers() -> void:
 func test_image_adapter_heights_match_from_image() -> void:
 	var height := _random_image(9, 7, 3)
 	var xform := Transform3D(Basis(Vector3.UP, 0.3), Vector3(3, 1, -2))
-	var a := FlowImageTerrainAdapter.new(height, 1.5, 4.0, xform, false)
-	var ref := FlowHeightfieldSurface.from_image(height, 1.5, 4.0, xform, false)
+	var a := LoomImageTerrainAdapter.new(height, 1.5, 4.0, xform, false)
+	var ref := LoomHeightfieldSurface.from_image(height, 1.5, 4.0, xform, false)
 	assert_int(a.to_surface().content_hash()).is_equal(ref.content_hash())
 	var inside : Vector3 = xform * Vector3(4.2, 0, 3.1)
 	assert_float(a.get_height(inside.x, inside.z)).is_equal_approx(ref.project_vertical(inside.x, inside.z).position.y, 1e-5)
@@ -134,7 +134,7 @@ func test_image_adapter_heights_match_from_image() -> void:
 	var far : Vector3 = xform * Vector3(100, 0, -100)
 	assert_bool(is_finite(a.get_height(far.x, far.z))).is_true()
 	assert_bool(a.get_normal(far.x, far.z).is_finite()).is_true()
-	assert_bool(FlowImageTerrainAdapter.new(null).is_valid()).is_false()
+	assert_bool(LoomImageTerrainAdapter.new(null).is_valid()).is_false()
 
 # --- MeshInstance3D -------------------------------------------------------------------------
 
@@ -147,13 +147,13 @@ func test_mesh_adapter() -> void:
 	mi.mesh = plane
 	mi.position = Vector3(0, 3, 0)
 	var splat := _random_image(8, 8, 4)
-	var a := FlowTerrainAdapter.for_node(mi, {"splat_layers": [FlowTerrainSplatLayer.make("dirt", splat)]})
-	assert_object(a).is_instanceof(FlowMeshTerrainAdapter)
+	var a := LoomTerrainAdapter.for_node(mi, {"splat_layers": [LoomTerrainSplatLayer.make("dirt", splat)]})
+	assert_object(a).is_instanceof(LoomMeshTerrainAdapter)
 	assert_float(a.get_height(1, 2)).is_equal_approx(3.0, 1e-5)
 	assert_float(a.get_height(50, -50)).is_equal_approx(3.0, 1e-5)
 	assert_float(a.get_normal(50, -50).distance_to(Vector3.UP)).is_less(1e-5)
 	var surf := a.to_surface()
-	assert_object(surf).is_instanceof(FlowMeshSurface)
+	assert_object(surf).is_instanceof(LoomMeshSurface)
 	assert_object(surf.get_layers()).is_not_null()
 	assert_float(surf.get_layers().get_weight("dirt", -5, -5)).is_equal(splat.get_pixel(0, 0).r)
 	assert_float(a.get_layer_weight("dirt", 5, 5)).is_equal(splat.get_pixel(7, 7).r)
@@ -166,18 +166,18 @@ func _t3d(regions = null, with_assets : bool = true) -> Node:
 
 func test_terrain3d_detection_and_bounds() -> void:
 	var t := _t3d()
-	assert_bool(FlowTerrainAdapter.is_terrain3d(t)).is_true()
-	assert_bool(FlowTerrainAdapter.is_hterrain(t)).is_false()
-	assert_bool(FlowTerrainAdapter.is_terrain_plugin_node(t)).is_true()
-	var a := FlowTerrainAdapter.for_node(t)
-	assert_object(a).is_instanceof(FlowTerrain3DAdapter)
+	assert_bool(LoomTerrainAdapter.is_terrain3d(t)).is_true()
+	assert_bool(LoomTerrainAdapter.is_hterrain(t)).is_false()
+	assert_bool(LoomTerrainAdapter.is_terrain_plugin_node(t)).is_true()
+	var a := LoomTerrainAdapter.for_node(t)
+	assert_object(a).is_instanceof(LoomTerrain3DAdapter)
 	assert_str(a.error).is_empty()
 	# region_size 32 * vertex_spacing 2 = 64 per region; height range from data.
 	assert_aabb_eq(a.get_bounds(), AABB(Vector3(-64, -7.6, -64), Vector3(128, 19.2, 128)))
 	assert_float(a.get_sample_spacing()).is_equal(2.0)
 
 func test_terrain3d_heights_normals_and_clamp() -> void:
-	var a := FlowTerrainAdapter.for_node(_t3d())
+	var a := LoomTerrainAdapter.for_node(_t3d())
 	assert_float(a.get_height(0, 0)).is_equal_approx(2.0, 1e-5)
 	assert_float(a.get_height(30, -20)).is_equal_approx(4.0, 1e-5)
 	# Beyond the terrain: clamped onto the edge (x = 64).
@@ -193,7 +193,7 @@ func test_terrain3d_heights_normals_and_clamp() -> void:
 	assert_float(hole_normal.length()).is_equal_approx(1.0, 1e-5)
 
 func test_terrain3d_layers_from_control_map() -> void:
-	var a := FlowTerrainAdapter.for_node(_t3d())
+	var a := LoomTerrainAdapter.for_node(_t3d())
 	assert_array(Array(a.get_layer_names())).is_equal(["grass", "rock", "sand"])
 	assert_float(a.get_layer_weight("grass", -5, -5)).is_equal(1.0)
 	assert_float(a.get_layer_weight("rock", -5, -5)).is_equal(0.0)
@@ -202,17 +202,17 @@ func test_terrain3d_layers_from_control_map() -> void:
 	assert_float(a.get_layer_weight("sand", 12, 12)).is_equal(0.0)	# hole
 	assert_float(a.get_layer_weight("unknown", 5, 5)).is_equal(0.0)
 	# Renaming.
-	var r := FlowTerrainAdapter.for_node(_t3d(), {"layer_names": PackedStringArray(["meadow", "", "beach"])})
+	var r := LoomTerrainAdapter.for_node(_t3d(), {"layer_names": PackedStringArray(["meadow", "", "beach"])})
 	assert_array(Array(r.get_layer_names())).is_equal(["meadow", "rock", "beach"])
 	assert_float(r.get_layer_weight("beach", 5, 5)).is_equal_approx(0.25, 1e-6)
 	# Without an asset list the ids found on a probe lattice name the layers.
-	var probed := FlowTerrainAdapter.for_node(_t3d(null, false))
+	var probed := LoomTerrainAdapter.for_node(_t3d(null, false))
 	assert_array(Array(probed.get_layer_names())).is_equal(["texture_0", "texture_1", "texture_2"])
 
 func test_terrain3d_to_surface() -> void:
-	var a := FlowTerrainAdapter.for_node(_t3d())
-	var surf : FlowHeightfieldSurface = a.to_surface()
-	assert_object(surf).is_instanceof(FlowHeightfieldSurface)
+	var a := LoomTerrainAdapter.for_node(_t3d())
+	var surf : LoomHeightfieldSurface = a.to_surface()
+	assert_object(surf).is_instanceof(LoomHeightfieldSurface)
 	assert_int(surf.width).is_equal(65)
 	assert_float(surf.cell_size).is_equal_approx(2.0, 1e-6)
 	assert_float(surf.project_vertical(30, -20).position.y).is_equal_approx(4.0, 1e-4)
@@ -224,7 +224,7 @@ func test_terrain3d_to_surface() -> void:
 	assert_float(layers.get_weight("rock", 5.5, 5.5)).is_equal_approx(0.75, 1e-6)
 	assert_float(layers.get_weight("grass", -5.5, -5.5)).is_equal(1.0)
 	# max_resolution caps the snapshot grid.
-	var coarse : FlowHeightfieldSurface = FlowTerrainAdapter.for_node(_t3d(), {"max_resolution": 9}).to_surface()
+	var coarse : LoomHeightfieldSurface = LoomTerrainAdapter.for_node(_t3d(), {"max_resolution": 9}).to_surface()
 	assert_int(coarse.width).is_equal(9)
 	assert_float(coarse.cell_size).is_equal_approx(16.0, 1e-5)
 
@@ -233,11 +233,11 @@ func test_terrain3d_legacy_storage_and_explicit_bounds() -> void:
 	var d = Fakes.FakeTerrain3DData.new()
 	d.region_locations = [Vector2i(0, 0)]
 	t.storage = d
-	assert_bool(FlowTerrainAdapter.is_terrain3d(t)).is_true()
-	var a := FlowTerrainAdapter.for_node(t)
+	assert_bool(LoomTerrainAdapter.is_terrain3d(t)).is_true()
+	var a := LoomTerrainAdapter.for_node(t)
 	assert_bool(a.is_valid()).is_false()
 	assert_str(a.error).contains("bounds")
-	var b := FlowTerrainAdapter.for_node(t, {"bounds": AABB(Vector3(0, -10, 0), Vector3(20, 20, 30))})
+	var b := LoomTerrainAdapter.for_node(t, {"bounds": AABB(Vector3(0, -10, 0), Vector3(20, 20, 30))})
 	assert_bool(b.is_valid()).is_true()
 	assert_float(b.get_height(5, 5)).is_equal_approx(2.75, 1e-5)
 	assert_float(b.get_height(100, 5)).is_equal_approx(2.0 + 2.0 + 0.25, 1e-5)
@@ -249,10 +249,10 @@ func _ht_xform() -> Transform3D:
 
 func test_hterrain_detection_heights_and_clamp() -> void:
 	var t : Node = auto_free(Fakes.hterrain(17, _ht_xform()))
-	assert_bool(FlowTerrainAdapter.is_hterrain(t)).is_true()
-	assert_bool(FlowTerrainAdapter.is_terrain3d(t)).is_false()
-	var a := FlowTerrainAdapter.for_node(t)
-	assert_object(a).is_instanceof(FlowHTerrainAdapter)
+	assert_bool(LoomTerrainAdapter.is_hterrain(t)).is_true()
+	assert_bool(LoomTerrainAdapter.is_terrain3d(t)).is_false()
+	var a := LoomTerrainAdapter.for_node(t)
+	assert_object(a).is_instanceof(LoomHTerrainAdapter)
 	assert_str(a.error).is_empty()
 	# World (14, -1) is cell (2, 2): raw 1.5, world 2.5.
 	assert_float(a.get_height(14, -1)).is_equal_approx(2.5, 1e-5)
@@ -266,9 +266,9 @@ func test_hterrain_detection_heights_and_clamp() -> void:
 
 func test_hterrain_to_surface_and_splat_layers() -> void:
 	var t : Node = auto_free(Fakes.hterrain(17, _ht_xform()))
-	var a := FlowTerrainAdapter.for_node(t)
-	var surf : FlowHeightfieldSurface = a.to_surface()
-	assert_object(surf).is_instanceof(FlowHeightfieldSurface)
+	var a := LoomTerrainAdapter.for_node(t)
+	var surf : LoomHeightfieldSurface = a.to_surface()
+	assert_object(surf).is_instanceof(LoomHeightfieldSurface)
 	assert_int(surf.width).is_equal(17)
 	assert_float(surf.project_vertical(14, -1).position.y).is_equal_approx(2.5, 1e-5)
 	assert_int(int(t._data.calls.get("get_height_at", 0))).is_equal(17 * 17)
@@ -286,7 +286,7 @@ func test_hterrain_to_surface_and_splat_layers() -> void:
 	assert_float(a.get_layer_weight("texture_0", 1000, -1)).is_equal(map0.get_pixel(16, 2).r)
 	assert_float(surf.get_layers().get_weight("texture_1", 14, -1)).is_equal(map0.get_pixel(2, 2).g)
 	# max_resolution coarsens the snapshot.
-	var coarse : FlowHeightfieldSurface = FlowTerrainAdapter.for_node(t, {"max_resolution": 5}).to_surface()
+	var coarse : LoomHeightfieldSurface = LoomTerrainAdapter.for_node(t, {"max_resolution": 5}).to_surface()
 	assert_int(coarse.width).is_equal(5)
 	assert_float(coarse.cell_size).is_equal(4.0)
 
@@ -297,25 +297,25 @@ func test_hterrain_fallback_transform() -> void:
 	t.map_scale = Vector3(2, 1, 2)
 	t.centered = true
 	t.position = Vector3(10, 1, -5)
-	var a := FlowTerrainAdapter.for_node(t)
+	var a := LoomTerrainAdapter.for_node(t)
 	assert_bool(a.is_valid()).is_true()
 	# Centred: cell (8, 8) sits at the node origin. Raw 0.5*8 + 0.25*8 = 6.
 	assert_float(a.get_height(10, -5)).is_equal_approx(7.0, 1e-5)
 	# No splat maps: no layers.
 	assert_int(a.get_layer_names().size()).is_equal(0)
 
-# --- FlowSurfaceLayers ---------------------------------------------------------------------------
+# --- LoomSurfaceLayers ---------------------------------------------------------------------------
 
 func test_surface_layers_function_snapshot_and_merge() -> void:
 	var fn := func(n : String, x : float, _z : float) -> float: return (x + 10.0) / 20.0 if n == "a" else 0.25
-	var l := FlowSurfaceLayers.from_function(PackedStringArray(["a", "b"]), fn, Vector2(-10, -10), Vector2(10, 10), 5, 5)
+	var l := LoomSurfaceLayers.from_function(PackedStringArray(["a", "b"]), fn, Vector2(-10, -10), Vector2(10, 10), 5, 5)
 	assert_float(l.get_weight("a", -10, 0)).is_equal(0.0)
 	assert_float(l.get_weight("a", 10, 0)).is_equal(1.0)
 	assert_float(l.get_weight("a", 2, 0)).is_equal(0.5)	# nearest-lower lattice point x = 0
 	assert_float(l.get_weight("b", 100, 100)).is_equal(0.25)
 	assert_array(Array(l.get_weights(10, 0))).is_equal([1.0, 0.25])
-	var other := FlowSurfaceLayers.from_function(PackedStringArray(["b", "c"]), func(_n, _x, _z): return 1.0, Vector2(-10, -10), Vector2(10, 10), 2, 2)
-	var m := FlowSurfaceLayers.merged(l, other)
+	var other := LoomSurfaceLayers.from_function(PackedStringArray(["b", "c"]), func(_n, _x, _z): return 1.0, Vector2(-10, -10), Vector2(10, 10), 2, 2)
+	var m := LoomSurfaceLayers.merged(l, other)
 	assert_array(Array(m.names)).is_equal(["a", "b", "c"])
 	assert_float(m.get_weight("b", 0, 0)).is_equal(0.25)
 	assert_float(m.get_weight("c", 0, 0)).is_equal(1.0)
@@ -324,56 +324,56 @@ func test_surface_layers_function_snapshot_and_merge() -> void:
 
 func test_layers_change_the_shape_hash_only_when_present() -> void:
 	var cs : CollisionShape3D = auto_free(_heightmap_cs())
-	var base := FlowHeightfieldSurface.from_heightmap_shape(cs.shape, cs.transform)
+	var base := LoomHeightfieldSurface.from_heightmap_shape(cs.shape, cs.transform)
 	var h := base.content_hash()
 	base.attach_layers(null)
 	assert_int(base.content_hash()).is_equal(h)
-	var with := FlowHeightfieldSurface.from_heightmap_shape(cs.shape, cs.transform)
-	with.attach_layers(FlowSurfaceLayers.from_function(PackedStringArray(["a"]), func(_n, _x, _z): return 1.0, Vector2.ZERO, Vector2.ONE, 2, 2))
+	var with := LoomHeightfieldSurface.from_heightmap_shape(cs.shape, cs.transform)
+	with.attach_layers(LoomSurfaceLayers.from_function(PackedStringArray(["a"]), func(_n, _x, _z): return 1.0, Vector2.ZERO, Vector2.ONE, 2, 2))
 	assert_int(with.content_hash()).is_not_equal(h)
 	# Composites expose the surface operand's layers.
-	var comp := FlowCompositeShape.new(FlowSpatial.Op.Intersection, FlowBoxVolume.from_aabb(AABB(Vector3(-50, -50, -50), Vector3(100, 100, 100))), with)
+	var comp := LoomCompositeShape.new(LoomSpatial.Op.Intersection, LoomBoxVolume.from_aabb(AABB(Vector3(-50, -50, -50), Vector3(100, 100, 100))), with)
 	assert_object(comp.get_layers()).is_same(with.get_layers())
-	assert_object(FlowCompositeShape.new(FlowSpatial.Op.Difference, with, FlowSphereVolume.at(Vector3.ZERO, 1.0)).get_layers()).is_same(with.get_layers())
+	assert_object(LoomCompositeShape.new(LoomSpatial.Op.Difference, with, LoomSphereVolume.at(Vector3.ZERO, 1.0)).get_layers()).is_same(with.get_layers())
 
 # --- detection ------------------------------------------------------------------------------------
 
 func test_detect_single_terrain_explicit_path_and_errors() -> void:
-	var none := FlowTerrainAdapter.detect(_owner)
+	var none := LoomTerrainAdapter.detect(_owner)
 	assert_object(none.adapter).is_null()
 	assert_str(none.error).contains("no terrain node found")
 	var t3d := _add(Fakes.terrain3d())
-	var one := FlowTerrainAdapter.detect(_owner)
-	assert_object(one.adapter).is_instanceof(FlowTerrain3DAdapter)
+	var one := LoomTerrainAdapter.detect(_owner)
+	assert_object(one.adapter).is_instanceof(LoomTerrain3DAdapter)
 	assert_object(one.node).is_same(t3d)
 	var ht := _add(Fakes.hterrain(9))
-	var two := FlowTerrainAdapter.detect(_owner)
+	var two := LoomTerrainAdapter.detect(_owner)
 	assert_object(two.adapter).is_null()
 	assert_str(two.error).contains("ambiguous")
 	assert_str(two.error).contains(String(t3d.get_path()))
 	assert_str(two.error).contains(String(ht.get_path()))
 	# The explicit path wins over ambiguity.
-	var explicit := FlowTerrainAdapter.detect(_owner, NodePath("HTerrain"))
-	assert_object(explicit.adapter).is_instanceof(FlowHTerrainAdapter)
+	var explicit := LoomTerrainAdapter.detect(_owner, NodePath("HTerrain"))
+	assert_object(explicit.adapter).is_instanceof(LoomHTerrainAdapter)
 	# A group narrows auto-detection.
 	ht.add_to_group("wp6_terrain")
-	var grouped := FlowTerrainAdapter.detect(_owner, NodePath(), "wp6_terrain")
-	assert_object(grouped.adapter).is_instanceof(FlowHTerrainAdapter)
+	var grouped := LoomTerrainAdapter.detect(_owner, NodePath(), "wp6_terrain")
+	assert_object(grouped.adapter).is_instanceof(LoomHTerrainAdapter)
 	# Explicit path errors.
-	assert_str(FlowTerrainAdapter.detect(_owner, NodePath("Missing")).error).contains("does not resolve")
+	assert_str(LoomTerrainAdapter.detect(_owner, NodePath("Missing")).error).contains("does not resolve")
 	var plain := Node3D.new()
 	plain.name = "Plain"
 	_add(plain)
-	assert_str(FlowTerrainAdapter.detect(_owner, NodePath("Plain")).error).contains("is not a terrain")
+	assert_str(LoomTerrainAdapter.detect(_owner, NodePath("Plain")).error).contains("is not a terrain")
 	# Built-in sources are accepted by path, not auto-detected.
 	var cs := _heightmap_cs()
 	cs.name = "Ground"
 	_add(cs)
-	assert_object(FlowTerrainAdapter.detect(_owner, NodePath("Ground")).adapter).is_instanceof(FlowHeightMapShapeTerrainAdapter)
-	assert_str(FlowTerrainAdapter.detect(_owner, NodePath(), "missing_group").error).contains("no terrain node found in group")
+	assert_object(LoomTerrainAdapter.detect(_owner, NodePath("Ground")).adapter).is_instanceof(LoomHeightMapShapeTerrainAdapter)
+	assert_str(LoomTerrainAdapter.detect(_owner, NodePath(), "missing_group").error).contains("no terrain node found in group")
 
 func test_generated_nodes_are_not_detected() -> void:
 	var t := Fakes.terrain3d()
 	t.set_meta("flow_owner", {"component": 1, "node": "x"})
 	_add(t)
-	assert_str(FlowTerrainAdapter.detect(_owner).error).contains("no terrain node found")
+	assert_str(LoomTerrainAdapter.detect(_owner).error).contains("no terrain node found")

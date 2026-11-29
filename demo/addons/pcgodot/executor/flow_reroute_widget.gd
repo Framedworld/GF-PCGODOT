@@ -1,6 +1,6 @@
 @tool
-class_name FlowRerouteWidget
-extends FlowNodeWidget
+class_name LoomRerouteWidget
+extends LoomNodeWidget
 
 ## Widget of the reroute node: draws its output port as a plain dot.
 ## GraphNode._draw_port replaces the default port drawing for every port of a

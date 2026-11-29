@@ -1,12 +1,12 @@
 # compare_op_test.gd
 class_name CompareOpNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const CompareNode = preload("res://addons/pcgodot/nodes/compare_op.gd")
 const CompareSettings = preload("res://addons/pcgodot/nodes/compare_op_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 var E = CompareSettings.eOperation
 
 func _settings(op: int, a: String, b: String) -> Object:
@@ -93,7 +93,7 @@ func test_b_from_second_input() -> void:
 	assert_array(_bools(H.exec(CompareNode, _settings(E.Greater, "v", "limit"), [a, b]))).is_equal([false, true])
 
 func test_transform_equality_only() -> void:
-	var c = FlowDataScript.Data.newContainerOfType(D.Transform)
+	var c = LoomDataScript.Data.newContainerOfType(D.Transform)
 	c.append(Transform3D.IDENTITY)
 	var d = H.data({"t": [c, D.Transform]})
 	assert_array(_bools(H.exec(CompareNode, _settings(E.Equal, "t", "t"), [d]))).is_equal([true])

@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 func _init():
 	meta_node = {
@@ -12,16 +12,16 @@ func _init():
 		"category" : "Spatial",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = get_input(0)
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = get_input(0)
 	if in_data == null or in_data.size() == 0:
-		var empty = FlowData.Data.new()
+		var empty = LoomData.Data.new()
 		empty.addCommonStreams(0)
 		set_output(0, empty)
 		return
 		
-	var spos = in_data.getContainerChecked(FlowData.AttrPosition, FlowData.DataType.Vector)
-	var ssizes = in_data.getContainerChecked(FlowData.AttrSize, FlowData.DataType.Vector)
+	var spos = in_data.getContainerChecked(LoomData.AttrPosition, LoomData.DataType.Vector)
+	var ssizes = in_data.getContainerChecked(LoomData.AttrSize, LoomData.DataType.Vector)
 	if spos == null:
 		setError("Input points do not have a position stream")
 		return
@@ -36,7 +36,7 @@ func execute( ctx : FlowData.EvaluationContext ):
 		# Size stream may be a length-1 broadcast (or absent/short) — don't index in lockstep
 		var size := Vector3.ZERO
 		if ssizes_count > 0:
-			var size_idx = FlowData.bcast_idx(ssizes_count, i)
+			var size_idx = LoomData.bcast_idx(ssizes_count, i)
 			if size_idx < ssizes_count:
 				size = ssizes[size_idx]
 		var p_min = pos - size * 0.5
@@ -52,26 +52,26 @@ func execute( ctx : FlowData.EvaluationContext ):
 	var center = (min_pos + max_pos) * 0.5
 	var combined_size = max_pos - min_pos
 	
-	var out_data = FlowData.Data.new()
+	var out_data = LoomData.Data.new()
 	out_data.addCommonStreams(1)
 	
-	var out_pos = out_data.cloneStream(FlowData.AttrPosition)
-	var out_rot = out_data.cloneStream(FlowData.AttrRotation)
-	var out_size = out_data.cloneStream(FlowData.AttrSize)
+	var out_pos = out_data.cloneStream(LoomData.AttrPosition)
+	var out_rot = out_data.cloneStream(LoomData.AttrRotation)
+	var out_size = out_data.cloneStream(LoomData.AttrSize)
 	
 	out_pos[0] = center
 	out_rot[0] = Vector3.ZERO
 	out_size[0] = combined_size
 	
-	out_data.registerStream(FlowData.AttrPosition, out_pos, FlowData.DataType.Vector)
-	out_data.registerStream(FlowData.AttrRotation, out_rot, FlowData.DataType.Vector)
-	out_data.registerStream(FlowData.AttrSize, out_size, FlowData.DataType.Vector)
+	out_data.registerStream(LoomData.AttrPosition, out_pos, LoomData.DataType.Vector)
+	out_data.registerStream(LoomData.AttrRotation, out_rot, LoomData.DataType.Vector)
+	out_data.registerStream(LoomData.AttrSize, out_size, LoomData.DataType.Vector)
 	
 	for stream_name in in_data.streams:
-		if stream_name in [FlowData.AttrPosition, FlowData.AttrRotation, FlowData.AttrSize]:
+		if stream_name in [LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrSize]:
 			continue
 		var stream = in_data.streams[stream_name]
-		var new_container = FlowData.Data.newContainerOfType(stream.data_type)
+		var new_container = LoomData.Data.newContainerOfType(stream.data_type)
 		new_container.resize(1)
 		if stream.container.size() > 0:
 			new_container[0] = stream.container[0]

@@ -1,16 +1,16 @@
 # discard_points_on_irregular_surface_test.gd
 class_name DiscardPointsOnIrregularSurfaceTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/discard_points_on_irregular_surface.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/discard_points_on_irregular_surface_settings.gd")
 
-const VEC := FlowDataScript.DataType.Vector
+const VEC := LoomDataScript.DataType.Vector
 
 ## size x size grid with spacing 1 and a 3x3 footprint (size stream = 3),
 ## heights from `height_fn(x, z)`.
-func _grid(count : int, height_fn : Callable) -> FlowData.Data:
+func _grid(count : int, height_fn : Callable) -> LoomData.Data:
 	var pts := []
 	for x in range(count):
 		for z in range(count):
@@ -134,7 +134,7 @@ func test_min_footprint_extent() -> void:
 	s.min_footprint_extent = 2.5
 	assert_bool(_has_point(_split(d, s)[1], Vector3(1, 0, 0))).is_true()
 
-func _noisy_cloud(count : int) -> FlowData.Data:
+func _noisy_cloud(count : int) -> LoomData.Data:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
 	var pts := []
@@ -176,7 +176,7 @@ func test_empty_missing_position_and_missing_input() -> void:
 	var h = _split(H.points([]), _settings())
 	assert_int(h[0].size()).is_equal(0)
 	assert_int(h[1].size()).is_equal(0)
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	d.registerStream("density", PackedFloat32Array([1, 1]))
 	assert_str(_exec(d, _settings()).err).contains("position")
 	assert_str(_exec(null, _settings()).err).contains("not connected")

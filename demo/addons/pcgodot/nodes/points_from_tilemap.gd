@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PointsFromTileMapSettings = preload("res://addons/pcgodot/nodes/points_from_tilemap_settings.gd")
 
@@ -44,7 +44,7 @@ func _tile_world_position(layer, cell : Vector2i) -> Vector3:
 	var world_pos : Vector2 = layer.to_global(local_pos) * settings.position_scale
 	return Vector3(world_pos.x, settings.height, world_pos.y)
 
-func computeSceneFingerprint(_ctx : FlowData.EvaluationContext) -> Variant:
+func computeSceneFingerprint(_ctx : LoomData.EvaluationContext) -> Variant:
 	var root = _ctx.owner if (_ctx and _ctx.owner) else editor_edited_scene_root()
 	if root == null:
 		return hashSceneNodesForFingerprint(_ctx, [])
@@ -58,17 +58,17 @@ func computeSceneFingerprint(_ctx : FlowData.EvaluationContext) -> Variant:
 			extra.append(layer.get_cell_alternative_tile(cell))
 	return hashSceneNodesForFingerprint(_ctx, layers, extra)
 
-func execute(_ctx : FlowData.EvaluationContext):
+func execute(_ctx : LoomData.EvaluationContext):
 	# Owner-less runtime evaluation: report it, still emit an empty output.
 	reportMissingOwner(_ctx)
 	var root = _ctx.owner if (_ctx and _ctx.owner) else editor_edited_scene_root()
 	if root == null:
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 
 	var layers = _collect_tilemaps(root)
 	if layers.is_empty():
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 
 	var positions := PackedVector3Array()
@@ -99,24 +99,24 @@ func execute(_ctx : FlowData.EvaluationContext):
 			if settings.include_layer_ref:
 				layer_refs.append(layer)
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(positions.size())
-	var op = out.getVector3Container(FlowData.AttrPosition)
-	var orot = out.getVector3Container(FlowData.AttrRotation)
-	var osize = out.getVector3Container(FlowData.AttrSize)
+	var op = out.getVector3Container(LoomData.AttrPosition)
+	var orot = out.getVector3Container(LoomData.AttrRotation)
+	var osize = out.getVector3Container(LoomData.AttrSize)
 	for i in range(positions.size()):
 		op[i] = positions[i]
 		orot[i] = rotations[i]
 		osize[i] = sizes[i]
 
 	if settings.out_cell_attribute.strip_edges() != "":
-		out.registerStream(settings.out_cell_attribute, cells, FlowData.DataType.Vector)
+		out.registerStream(settings.out_cell_attribute, cells, LoomData.DataType.Vector)
 	if settings.include_tile_ids:
 		if settings.out_source_id_attribute.strip_edges() != "":
-			out.registerStream(settings.out_source_id_attribute, source_ids, FlowData.DataType.Int)
+			out.registerStream(settings.out_source_id_attribute, source_ids, LoomData.DataType.Int)
 		if settings.out_alternative_id_attribute.strip_edges() != "":
-			out.registerStream(settings.out_alternative_id_attribute, alt_ids, FlowData.DataType.Int)
+			out.registerStream(settings.out_alternative_id_attribute, alt_ids, LoomData.DataType.Int)
 	if settings.include_layer_ref and settings.out_layer_attribute.strip_edges() != "":
-		out.registerStream(settings.out_layer_attribute, layer_refs, FlowData.DataType.NodePath)
+		out.registerStream(settings.out_layer_attribute, layer_refs, LoomData.DataType.NodePath)
 
 	set_output(0, out)

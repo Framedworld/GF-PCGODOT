@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const GetVariableNodeSettings = preload("res://addons/pcgodot/nodes/get_variable_settings.gd")
 
@@ -11,7 +11,7 @@ func _init():
 		"title" : "Get Variable",
 		"settings" : GetVariableNodeSettings,
 		"ins" : [],
-		"outs" : [{ "label" : "", "data_type" : FlowData.DataType.Invalid }],
+		"outs" : [{ "label" : "", "data_type" : LoomData.DataType.Invalid }],
 		"tooltip" : "Reads data from a named graph variable declared by a Set Variable node.",
 		"hide_inputs" : true,
 		"category" : "Metadata",
@@ -68,7 +68,7 @@ func refreshVariableChoices() -> void:
 			selected_idx = item_idx
 		item_idx += 1
 	if item_idx == 0:
-		variable_option.add_item(FlowI18n.t("No variables set"), 0)
+		variable_option.add_item(LoomI18n.t("No variables set"), 0)
 		variable_option.selected = 0
 		variable_option.disabled = true
 	else:
@@ -83,9 +83,9 @@ func widget_refresh(widget):
 	widget.title = getTitle()
 
 func _place_variable_option_on_connector_row(widget) -> void:
-	var row : FlowPortRow
+	var row : LoomPortRow
 	for child in widget.get_children():
-		row = child as FlowPortRow
+		row = child as LoomPortRow
 		if row != null:
 			break
 	if row == null:
@@ -120,15 +120,15 @@ func _on_variable_option_selected(index: int) -> void:
 		if editor.has_method("refreshVariableNodes"):
 			editor.refreshVariableNodes()
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	var variable_name := _variable_name()
 	if variable_name.is_empty():
 		setError("No variable selected")
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 	var data = ctx.variables.get(variable_name, null)
 	if data == null:
 		setError("Variable '%s' is not set" % variable_name)
-		set_output(0, FlowData.Data.new())
+		set_output(0, LoomData.Data.new())
 		return
 	set_output(0, data)

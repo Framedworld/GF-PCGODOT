@@ -1,6 +1,6 @@
 # evaluate_graph_nesting_test.gd
 # Output collection (by name and via out_params), nested subgraphs, loops with
-# a feedback parameter and the recursion guard of FlowNodeIO.evaluate_graph.
+# a feedback parameter and the recursion guard of LoomNodeIO.evaluate_graph.
 class_name EvaluateGraphNestingTest extends GdUnitTestSuite
 
 const TestGraph = preload("res://tests/evaluator/support/test_graph.gd")
@@ -14,8 +14,8 @@ func before_test() -> void:
 func after_test() -> void:
 	TestGraph.unregister_probes()
 
-func _eval(graph: FlowGraphResource, inputs: Dictionary = {}) -> Dictionary:
-	return FlowNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
+func _eval(graph: LoomGraphResource, inputs: Dictionary = {}) -> Dictionary:
+	return LoomNodeIO.evaluate_graph(graph, inputs, TestGraph.make_ctx(), {}, 0)
 
 func _entries(node_name: String) -> Array:
 	return Probe.exec_log.filter(func(e): return e.name == node_name)
@@ -37,7 +37,7 @@ func test_named_output_node_is_collected_by_its_name() -> void:
 func test_output_template_with_name_suffix_is_collected() -> void:
 	# "output_<name>" templates (editor-registered per out_param) resolve to output.gd.
 	var graph = TestGraph.new() \
-		.out_param("density", FlowData.DataType.Float) \
+		.out_param("density", LoomData.DataType.Float) \
 		.node("p", "test_probe") \
 		.node("out", "output_density", {"name": "density"}) \
 		.link("p", 0, "out", 0) \
@@ -97,10 +97,10 @@ func test_named_output_not_in_out_params_falls_back_to_port_mapping() -> void:
 
 # --- nested subgraphs ------------------------------------------------------
 
-func _inner_passthrough_graph() -> FlowGraphResource:
+func _inner_passthrough_graph() -> LoomGraphResource:
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.String) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.String}) \
+		.in_param("item", LoomData.DataType.String) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.String}) \
 		.node("inner_probe", "test_probe") \
 		.node("inner_out", "output", {"name": "result"}) \
 		.link("in_item", 0, "inner_probe", 0) \
@@ -148,8 +148,8 @@ func test_subgraph_outputs_follow_out_params_order() -> void:
 func test_two_level_nesting_tracks_depth_and_collects_outputs() -> void:
 	var inner = _inner_passthrough_graph()
 	var middle = TestGraph.new() \
-		.in_param("item", FlowData.DataType.String) \
-		.node("mid_in", "input_item", {"name": "item", "data_type": FlowData.DataType.String}) \
+		.in_param("item", LoomData.DataType.String) \
+		.node("mid_in", "input_item", {"name": "item", "data_type": LoomData.DataType.String}) \
 		.node("mid_probe", "test_probe") \
 		.node("mid_sub", "subgraph", {"graph": inner}) \
 		.node("mid_out", "output", {"name": "result"}) \
@@ -195,9 +195,9 @@ func test_evaluate_graph_refuses_depth_above_20() -> void:
 	var graph = TestGraph.new() \
 		.node("p", "test_probe_final") \
 		.build()
-	assert_dict(FlowNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 21)).is_empty()
+	assert_dict(LoomNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 21)).is_empty()
 	assert_array(Probe.executed_names()).is_empty()
-	FlowNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 20)
+	LoomNodeIO.evaluate_graph(graph, {}, TestGraph.make_ctx(), {}, 20)
 	assert_array(Probe.executed_names()).is_equal(["p"])
 
 
@@ -205,19 +205,19 @@ func test_begin_evaluation_returns_null_above_depth_20() -> void:
 	var graph = TestGraph.new() \
 		.node("p", "test_probe_final") \
 		.build()
-	assert_object(FlowNodeIO.begin_evaluation(graph, {}, TestGraph.make_ctx(), {}, 21)).is_null()
+	assert_object(LoomNodeIO.begin_evaluation(graph, {}, TestGraph.make_ctx(), {}, 21)).is_null()
 
 
 # --- loops -------------------------------------------------------------------
 
-func _loop_body_with_feedback() -> FlowGraphResource:
+func _loop_body_with_feedback() -> LoomGraphResource:
 	# item: the current element; acc: the feedback value from the previous
 	# iteration. result = item, acc_out = merge(acc, item).
 	return TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.in_param("acc", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
-		.node("in_acc", "input_acc", {"name": "acc", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.in_param("acc", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
+		.node("in_acc", "input_acc", {"name": "acc", "data_type": LoomData.DataType.Vector}) \
 		.node("grow", "merge") \
 		.node("out_result", "output", {"name": "result"}) \
 		.node("out_acc", "output", {"name": "acc"}) \
@@ -231,10 +231,10 @@ func _loop_body_with_feedback() -> FlowGraphResource:
 func test_loop_with_feedback_param_accumulates_across_iterations() -> void:
 	var body = _loop_body_with_feedback()
 	var graph = TestGraph.new() \
-		.in_param("pts", FlowData.DataType.Vector) \
-		.in_param("seed_acc", FlowData.DataType.Vector) \
-		.node("in_pts", "input_pts", {"name": "pts", "data_type": FlowData.DataType.Vector}) \
-		.node("in_seed", "input_seed_acc", {"name": "seed_acc", "data_type": FlowData.DataType.Vector}) \
+		.in_param("pts", LoomData.DataType.Vector) \
+		.in_param("seed_acc", LoomData.DataType.Vector) \
+		.node("in_pts", "input_pts", {"name": "pts", "data_type": LoomData.DataType.Vector}) \
+		.node("in_seed", "input_seed_acc", {"name": "seed_acc", "data_type": LoomData.DataType.Vector}) \
 		.node("loop", "loop", {"graph": body, "item_input_name": "item", "output_attribute_name": "result", "feedback_param_name": "acc"}) \
 		.node("out_items", "output", {"name": "items"}) \
 		.node("out_acc", "output", {"name": "acc_final"}) \
@@ -256,16 +256,16 @@ func test_loop_with_feedback_param_accumulates_across_iterations() -> void:
 
 func test_loop_body_runs_once_per_element_at_depth_one() -> void:
 	var body = TestGraph.new() \
-		.in_param("item", FlowData.DataType.Vector) \
-		.node("in_item", "input_item", {"name": "item", "data_type": FlowData.DataType.Vector}) \
+		.in_param("item", LoomData.DataType.Vector) \
+		.node("in_item", "input_item", {"name": "item", "data_type": LoomData.DataType.Vector}) \
 		.node("body_probe", "test_probe_final") \
 		.node("out", "output", {"name": "result"}) \
 		.link("in_item", 0, "body_probe", 0) \
 		.link("in_item", 0, "out", 0) \
 		.build()
 	var graph = TestGraph.new() \
-		.in_param("pts", FlowData.DataType.Vector) \
-		.node("in_pts", "input_pts", {"name": "pts", "data_type": FlowData.DataType.Vector}) \
+		.in_param("pts", LoomData.DataType.Vector) \
+		.node("in_pts", "input_pts", {"name": "pts", "data_type": LoomData.DataType.Vector}) \
 		.node("loop", "loop", {"graph": body, "item_input_name": "item", "output_attribute_name": "result"}) \
 		.node("out", "output", {"name": "looped"}) \
 		.link("in_pts", 0, "loop", 0) \

@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 ## Get Loop Key: the key of the enclosing Loop iteration. In Points mode that
 ## is the point index, in Entries mode the entry index (or the entry's
@@ -26,7 +26,7 @@ func _init():
 		"tooltip" : "Writes the enclosing Loop iteration's key: the point, entry or chunk index, or the partition value. Written to every incoming point, or as a one-value Data when In is not connected.",
 	}
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	var out_name = settings.out_name.strip_edges()
 	if out_name == "":
 		setError("Output name can't be empty")
@@ -37,16 +37,16 @@ func execute(ctx : FlowData.EvaluationContext):
 		value = params[ITERATION_KEY_PARAM]
 	elif not is_ownerless_preview(ctx):
 		setError(GetLoopIndexNode.NOT_IN_LOOP_ERROR % ITERATION_KEY_PARAM)
-	var data_type := FlowData.Data._inferValueType(value)
+	var data_type := LoomData.Data._inferValueType(value)
 	# An Int64 partition key arrives as a plain int and a Double as a float:
 	# inferring from the Variant would store them as Int and Float.
 	if params.has(ITERATION_KEY_TYPE_PARAM):
 		var declared : int = int(params[ITERATION_KEY_TYPE_PARAM])
-		if declared == FlowData.DataType.Int64 and typeof(value) == TYPE_INT:
-			data_type = FlowData.DataType.Int64
-		elif declared == FlowData.DataType.Double and typeof(value) == TYPE_FLOAT:
-			data_type = FlowData.DataType.Double
-	if data_type == FlowData.DataType.Invalid:
+		if declared == LoomData.DataType.Int64 and typeof(value) == TYPE_INT:
+			data_type = LoomData.DataType.Int64
+		elif declared == LoomData.DataType.Double and typeof(value) == TYPE_FLOAT:
+			data_type = LoomData.DataType.Double
+	if data_type == LoomData.DataType.Invalid:
 		setError("Loop key of type %s cannot be stored in an attribute" % type_string(typeof(value)))
 		return
 	var out_data = GetLoopIndexNode.write_loop_value(get_optional_input(0), out_name, value, data_type)

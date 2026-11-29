@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const NavigationRegionSamplerSettings = preload("res://addons/pcgodot/nodes/navigation_region_sampler_settings.gd")
 
@@ -15,7 +15,7 @@ func _init():
 		"tooltip" : "Samples Godot NavigationRegion3D meshes into points.\nPolygons mode emits one point per navmesh polygon (with area and surface normal); Vertices mode emits one point per vertex (the polygon-index attribute then holds the vertex index).",
 	}
 
-func _scene_root(ctx : FlowData.EvaluationContext) -> Node:
+func _scene_root(ctx : LoomData.EvaluationContext) -> Node:
 	if Engine.is_editor_hint():
 		return editor_edited_scene_root()
 	if ctx.owner and ctx.owner.get_tree():
@@ -62,7 +62,7 @@ func _polygon_area(points : PackedVector3Array) -> float:
 		area += ((points[i] - origin).cross(points[i + 1] - origin)).length() * 0.5
 	return area
 
-func computeSceneFingerprint(ctx : FlowData.EvaluationContext) -> Variant:
+func computeSceneFingerprint(ctx : LoomData.EvaluationContext) -> Variant:
 	var regions = filterOutGeneratedNodes(_collect_regions(_scene_root(ctx)))
 	var extra := []
 	for region in regions:
@@ -75,7 +75,7 @@ func computeSceneFingerprint(ctx : FlowData.EvaluationContext) -> Variant:
 			extra.append(0)
 	return hashSceneNodesForFingerprint(ctx, regions, extra)
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	# Owner-less runtime evaluation: report it, still emit the empty schema.
 	reportMissingOwner(ctx)
 	var regions := _collect_regions(_scene_root(ctx))
@@ -127,11 +127,11 @@ func execute(ctx : FlowData.EvaluationContext):
 				polygon_indices.append(i)
 				areas.append(0.0)
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(positions.size())
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var orot := out.getVector3Container(FlowData.AttrRotation)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var orot := out.getVector3Container(LoomData.AttrRotation)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	for i in range(positions.size()):
 		op[i] = positions[i]
 		orot[i] = rotations[i]
@@ -140,18 +140,18 @@ func execute(ctx : FlowData.EvaluationContext):
 	var densities := PackedFloat32Array()
 	densities.resize(positions.size())
 	densities.fill(1.0)
-	out.registerStream(FlowData.AttrDensity, densities, FlowData.DataType.Float)
+	out.registerStream(LoomData.AttrDensity, densities, LoomData.DataType.Float)
 	var seeds := PackedInt32Array()
 	seeds.resize(positions.size())
 	for i in range(positions.size()):
-		seeds[i] = FlowData.point_seed(positions[i], effective_seed())
-	out.registerStream(FlowData.AttrSeed, seeds, FlowData.DataType.Int)
+		seeds[i] = LoomData.point_seed(positions[i], effective_seed())
+	out.registerStream(LoomData.AttrSeed, seeds, LoomData.DataType.Int)
 	if settings.sample_mode == NavigationRegionSamplerSettings.eSampleMode.Polygons and normals.size() == positions.size():
-		out.registerStream(FlowData.AttrNormal, normals, FlowData.DataType.Vector)
+		out.registerStream(LoomData.AttrNormal, normals, LoomData.DataType.Vector)
 	if settings.out_region_attribute.strip_edges() != "":
-		out.registerStream(settings.out_region_attribute, region_refs, FlowData.DataType.NodePath)
+		out.registerStream(settings.out_region_attribute, region_refs, LoomData.DataType.NodePath)
 	if settings.out_polygon_index_attribute.strip_edges() != "":
-		out.registerStream(settings.out_polygon_index_attribute, polygon_indices, FlowData.DataType.Int)
+		out.registerStream(settings.out_polygon_index_attribute, polygon_indices, LoomData.DataType.Int)
 	if settings.out_area_attribute.strip_edges() != "":
-		out.registerStream(settings.out_area_attribute, areas, FlowData.DataType.Float)
+		out.registerStream(settings.out_area_attribute, areas, LoomData.DataType.Float)
 	set_output(0, out)

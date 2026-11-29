@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const BooleanNodeSettings = preload("res://addons/pcgodot/nodes/boolean_settings.gd")
 
@@ -18,11 +18,11 @@ func getTitle() -> String:
 	var op_idx = clampi(settings.operation, 0, BooleanNodeSettings.eOperation.keys().size() - 1)
 	return "Boolean (%s)" % BooleanNodeSettings.eOperation.keys()[op_idx]
 
-func _is_editor_missing_input_context(ctx : FlowData.EvaluationContext) -> bool:
+func _is_editor_missing_input_context(ctx : LoomData.EvaluationContext) -> bool:
 	return is_ownerless_preview(ctx)
 
 func _emit_empty_output() -> void:
-	set_output(0, FlowData.Data.new())
+	set_output(0, LoomData.Data.new())
 
 func _to_bool(value) -> bool:
 	match typeof(value):
@@ -86,12 +86,12 @@ func _apply_binary(op : BooleanNodeSettings.eOperation, a : bool, b : bool) -> b
 			return a == b
 	return false
 
-func execute(ctx : FlowData.EvaluationContext):
+func execute(ctx : LoomData.EvaluationContext):
 	if not settings.out_name:
 		setError("Output name can't be empty")
 		return
 
-	var in_dataA : FlowData.Data = require_input(0, ctx, "Input A")
+	var in_dataA : LoomData.Data = require_input(0, ctx, "Input A")
 	if in_dataA == null:
 		return
 	var sA = in_dataA.findStream(settings.in_nameA)
@@ -124,7 +124,7 @@ func execute(ctx : FlowData.EvaluationContext):
 			b_values.fill(1 if settings.constant_b else 0)
 		else:
 			var source_b = null
-			var in_dataB : FlowData.Data = get_optional_input(1)
+			var in_dataB : LoomData.Data = get_optional_input(1)
 			if in_dataB:
 				source_b = in_dataB.findStream(settings.in_nameB)
 			if source_b == null:
@@ -169,8 +169,8 @@ func execute(ctx : FlowData.EvaluationContext):
 			out_bool = _apply_binary(op, av, bv)
 		out_values[i] = 1 if out_bool else 0
 
-	var out_data : FlowData.Data = in_dataA.duplicate()
-	var err = out_data.registerStream(settings.out_name, out_values, FlowData.DataType.Bool)
+	var out_data : LoomData.Data = in_dataA.duplicate()
+	var err = out_data.registerStream(settings.out_name, out_values, LoomData.DataType.Bool)
 	if err:
 		setError(err)
 		return

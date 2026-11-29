@@ -1,7 +1,7 @@
 # load_alembic_file_test.gd
 class_name LoadAlembicFileTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const LoadAlembicFileNode = preload("res://addons/pcgodot/nodes/load_alembic_file.gd")
 const LoadAlembicFileSettings = preload("res://addons/pcgodot/nodes/points_from_imported_scene_settings.gd")
 
@@ -13,15 +13,15 @@ func _run(settings) -> LoadAlembicFileNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = []
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null

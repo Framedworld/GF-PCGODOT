@@ -1,12 +1,12 @@
 # add_attribute_test.gd
 class_name AddAttributeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const AddAttributeNode = preload("res://addons/pcgodot/nodes/add_attribute.gd")
 const AddAttributeSettings = preload("res://addons/pcgodot/nodes/add_attribute_settings.gd")
 
-func _make_data(stream_name: String, values, dtype: int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.registerStream(stream_name, values, dtype)
 	return d
 
@@ -15,15 +15,15 @@ func _run(inputs: Array, settings) -> AddAttributeNode:
 	node.name = "test_add_attribute"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
@@ -32,7 +32,7 @@ func _output(node) -> FlowData.Data:
 func test_add_float_attribute_no_input() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "density"
-	s.data_type = FlowDataScript.DataType.Float
+	s.data_type = LoomDataScript.DataType.Float
 	s.cte_float = 3.14
 	s.domain = AddAttributeSettings.eDomain.PerPoint
 	var node = _run([null], s)
@@ -47,10 +47,10 @@ func test_add_float_attribute_no_input() -> void:
 func test_add_float_attribute_with_input() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "weight"
-	s.data_type = FlowDataScript.DataType.Float
+	s.data_type = LoomDataScript.DataType.Float
 	s.cte_float = 0.5
 	s.domain = AddAttributeSettings.eDomain.PerPoint
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -64,10 +64,10 @@ func test_add_float_attribute_with_input() -> void:
 func test_add_int_attribute() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "my_int"
-	s.data_type = FlowDataScript.DataType.Int
+	s.data_type = LoomDataScript.DataType.Int
 	s.cte_int = 42
 	s.domain = AddAttributeSettings.eDomain.PerPoint
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -81,10 +81,10 @@ func test_add_int_attribute() -> void:
 func test_add_vector_attribute() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "my_vec"
-	s.data_type = FlowDataScript.DataType.Vector
+	s.data_type = LoomDataScript.DataType.Vector
 	s.cte_vector = Vector3(1.0, 2.0, 3.0)
 	s.domain = AddAttributeSettings.eDomain.PerPoint
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -97,10 +97,10 @@ func test_add_vector_attribute() -> void:
 func test_add_color_attribute() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "tint"
-	s.data_type = FlowDataScript.DataType.Color
+	s.data_type = LoomDataScript.DataType.Color
 	s.cte_color = Color(1.0, 0.0, 0.5, 1.0)
 	s.domain = AddAttributeSettings.eDomain.PerPoint
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(5,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(5,0,0)]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -113,10 +113,10 @@ func test_add_color_attribute() -> void:
 func test_add_bool_attribute() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "active"
-	s.data_type = FlowDataScript.DataType.Bool
+	s.data_type = LoomDataScript.DataType.Bool
 	s.cte_bool = true
 	s.domain = AddAttributeSettings.eDomain.PerPoint
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -129,15 +129,15 @@ func test_add_bool_attribute() -> void:
 func test_per_data_domain_creates_single_entry() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "meta_val"
-	s.data_type = FlowDataScript.DataType.Float
+	s.data_type = LoomDataScript.DataType.Float
 	s.cte_float = 99.0
 	s.domain = AddAttributeSettings.eDomain.PerData
-	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), FlowDataScript.DataType.Vector)
+	var in_data = _make_data("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3(2,0,0)]), LoomDataScript.DataType.Vector)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_not_null()
-	var target_name = FlowDataScript.DataAttrPrefix + "meta_val"
+	var target_name = LoomDataScript.DataAttrPrefix + "meta_val"
 	var stream = out.findStream(target_name)
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(1)
@@ -146,7 +146,7 @@ func test_per_data_domain_creates_single_entry() -> void:
 func test_empty_attribute_name_produces_error() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = ""
-	s.data_type = FlowDataScript.DataType.Float
+	s.data_type = LoomDataScript.DataType.Float
 	s.cte_float = 1.0
 	s.domain = AddAttributeSettings.eDomain.PerPoint
 	var node = _run([null], s)
@@ -155,12 +155,12 @@ func test_empty_attribute_name_produces_error() -> void:
 func test_input_streams_are_preserved() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "extra"
-	s.data_type = FlowDataScript.DataType.Int
+	s.data_type = LoomDataScript.DataType.Int
 	s.cte_int = 7
 	s.domain = AddAttributeSettings.eDomain.PerPoint
-	var in_data := FlowDataScript.Data.new()
-	in_data.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), FlowDataScript.DataType.Vector)
-	in_data.registerStream("density", PackedFloat32Array([0.1, 0.9]), FlowDataScript.DataType.Float)
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream("position", PackedVector3Array([Vector3.ZERO, Vector3.ONE]), LoomDataScript.DataType.Vector)
+	in_data.registerStream("density", PackedFloat32Array([0.1, 0.9]), LoomDataScript.DataType.Float)
 	var node = _run([in_data], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -178,7 +178,7 @@ func test_input_streams_are_preserved() -> void:
 func test_no_input_yields_single_row_schema_data() -> void:
 	var s = AddAttributeSettings.new()
 	s.name = "biome"
-	s.data_type = FlowDataScript.DataType.String
+	s.data_type = LoomDataScript.DataType.String
 	s.cte_string = "swamp"
 	s.domain = AddAttributeSettings.eDomain.PerPoint
 	var first = _run([null], s)
@@ -191,7 +191,7 @@ func test_no_input_yields_single_row_schema_data() -> void:
 	# Chaining keeps it a single row with one more column.
 	var s2 = AddAttributeSettings.new()
 	s2.name = "tier"
-	s2.data_type = FlowDataScript.DataType.Int
+	s2.data_type = LoomDataScript.DataType.Int
 	s2.cte_int = 3
 	s2.domain = AddAttributeSettings.eDomain.PerPoint
 	var second = _run([row], s2)
@@ -205,11 +205,11 @@ func test_empty_input_stays_empty_not_schema_row() -> void:
 	# input keeps zero points.
 	var s = AddAttributeSettings.new()
 	s.name = "tier"
-	s.data_type = FlowDataScript.DataType.Int
+	s.data_type = LoomDataScript.DataType.Int
 	s.cte_int = 3
 	s.domain = AddAttributeSettings.eDomain.PerPoint
-	var empty := FlowDataScript.Data.new()
-	empty.registerStream(FlowData.AttrPosition, PackedVector3Array(), FlowDataScript.DataType.Vector)
+	var empty := LoomDataScript.Data.new()
+	empty.registerStream(LoomData.AttrPosition, PackedVector3Array(), LoomDataScript.DataType.Vector)
 	var node = _run([empty], s)
 	var out = _output(node)
 	assert_int(out.size()).is_equal(0)

@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const PointToAttributeSetNodeSettings = preload("res://addons/pcgodot/nodes/point_to_attribute_set_settings.gd")
 
@@ -16,22 +16,22 @@ func _init():
 
 func _clone_stream_container(stream : Dictionary):
 	match stream.data_type:
-		FlowData.DataType.Bool:
+		LoomData.DataType.Bool:
 			return PackedByteArray(stream.container)
-		FlowData.DataType.Int:
+		LoomData.DataType.Int:
 			return PackedInt32Array(stream.container)
-		FlowData.DataType.Float:
+		LoomData.DataType.Float:
 			return PackedFloat32Array(stream.container)
-		FlowData.DataType.Vector:
+		LoomData.DataType.Vector:
 			return PackedVector3Array(stream.container)
-		FlowData.DataType.Color:
+		LoomData.DataType.Color:
 			return PackedColorArray(stream.container)
-		FlowData.DataType.String:
+		LoomData.DataType.String:
 			return PackedStringArray(stream.container)
 		_:
 			return stream.container.duplicate()
 
-func _copy_stream_if_present(out_data : FlowData.Data, source_name : StringName, target_name : String) -> String:
+func _copy_stream_if_present(out_data : LoomData.Data, source_name : StringName, target_name : String) -> String:
 	if target_name.strip_edges() == "":
 		return ""
 	if not out_data.hasStream(source_name):
@@ -44,8 +44,8 @@ func _copy_stream_if_present(out_data : FlowData.Data, source_name : StringName,
 	var err = out_data.registerStream(target_name, container, source_stream.data_type)
 	return "" if err == null else str(err)
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx)
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx)
 	if in_data == null:
 		return
 
@@ -55,21 +55,21 @@ func execute(_ctx : FlowData.EvaluationContext):
 		return
 
 	if settings.preserve_transforms_as_attributes:
-		var err = _copy_stream_if_present(out_data, FlowData.AttrPosition, settings.out_position_attribute_name)
+		var err = _copy_stream_if_present(out_data, LoomData.AttrPosition, settings.out_position_attribute_name)
 		if err:
 			setError(err)
 			return
-		err = _copy_stream_if_present(out_data, FlowData.AttrRotation, settings.out_rotation_attribute_name)
+		err = _copy_stream_if_present(out_data, LoomData.AttrRotation, settings.out_rotation_attribute_name)
 		if err:
 			setError(err)
 			return
-		err = _copy_stream_if_present(out_data, FlowData.AttrSize, settings.out_size_attribute_name)
+		err = _copy_stream_if_present(out_data, LoomData.AttrSize, settings.out_size_attribute_name)
 		if err:
 			setError(err)
 			return
 
-	out_data.delStream(FlowData.AttrPosition)
-	out_data.delStream(FlowData.AttrRotation)
-	out_data.delStream(FlowData.AttrSize)
+	out_data.delStream(LoomData.AttrPosition)
+	out_data.delStream(LoomData.AttrRotation)
+	out_data.delStream(LoomData.AttrSize)
 
 	set_output(0, out_data)

@@ -1,6 +1,6 @@
 @tool
 class_name SurfaceSamplerNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Surface Sampler")
 ## The number of points to sample across the surface area.

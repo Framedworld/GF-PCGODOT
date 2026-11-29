@@ -1,6 +1,6 @@
 @tool
 class_name NormalToDensityNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Normal To Density")
 

@@ -1,7 +1,7 @@
 # physics_shape_sweep_test.gd
 class_name PhysicsShapeSweepTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const PhysicsShapeSweepNode = preload("res://addons/pcgodot/nodes/physics_shape_sweep.gd")
 const PhysicsShapeSweepSettings = preload("res://addons/pcgodot/nodes/physics_shape_sweep_settings.gd")
 
@@ -29,7 +29,7 @@ func _default_settings() -> PhysicsShapeSweepSettings:
 # The floor is a 20x1x20 box with its top face at y = 0.5.
 # Caller must free the returned node; owner_node is freed inside.
 func _run_against_floor(in_data, settings) -> PhysicsShapeSweepNode:
-	var owner_node = FlowGraphNode3D.new()
+	var owner_node = LoomGraphNode3D.new()
 	add_child(owner_node)
 
 	var floor_body = StaticBody3D.new()
@@ -48,7 +48,7 @@ func _run_against_floor(in_data, settings) -> PhysicsShapeSweepNode:
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = [in_data]
-	var ctx = FlowDataScript.EvaluationContext.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
 	ctx.owner = owner_node
 	node.preExecute(ctx)
 	node.execute(ctx)
@@ -56,29 +56,29 @@ func _run_against_floor(in_data, settings) -> PhysicsShapeSweepNode:
 	owner_node.free()
 	return node
 
-# Run without any scene tree (owner is a detached FlowGraphNode3D).
+# Run without any scene tree (owner is a detached LoomGraphNode3D).
 func _run_no_scene(inputs: Array, settings) -> PhysicsShapeSweepNode:
 	var node = PhysicsShapeSweepNode.new()
 	node.name = "test_node"
 	node.settings = settings
 	node.inputs = inputs
-	var ctx = FlowDataScript.EvaluationContext.new()
-	var dummy = FlowGraphNode3D.new()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _output(node) -> FlowData.Data:
+func _output(node) -> LoomData.Data:
 	if node.generated_bulks.is_empty(): return null
 	var bulk = node.generated_bulks[0]
 	if bulk.is_empty(): return null
 	return bulk[0]
 
-func _make_positions(pts: PackedVector3Array) -> FlowData.Data:
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", pts, FlowDataScript.DataType.Vector)
+func _make_positions(pts: PackedVector3Array) -> LoomData.Data:
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", pts, LoomDataScript.DataType.Vector)
 	return d
 
 # ---------------------------------------------------------------------------
@@ -100,8 +100,8 @@ func test_no_scene_root_sets_error() -> void:
 func test_missing_position_stream_sets_error() -> void:
 	# Input data has no "position" stream -> execute must set an error.
 	var s = _default_settings()
-	var d = FlowDataScript.Data.new()
-	d.registerStream("color", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("color", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_not_empty()
 
@@ -128,9 +128,9 @@ func test_wrong_type_direction_attribute_sets_error() -> void:
 	var s = _default_settings()
 	s.direction_mode = PhysicsShapeSweepSettings.eDirectionMode.FromAttribute
 	s.direction_attribute = "dir"
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("dir", PackedFloat32Array([1.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("dir", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_not_empty()
 
@@ -138,9 +138,9 @@ func test_distance_attribute_wrong_type_sets_error() -> void:
 	# distance_attribute must be Float or Int; String is not -> error.
 	var s = _default_settings()
 	s.distance_attribute = "dist_str"
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("dist_str", PackedStringArray(["bad"]), FlowDataScript.DataType.String)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("dist_str", PackedStringArray(["bad"]), LoomDataScript.DataType.String)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_not_empty()
 
@@ -159,8 +159,8 @@ func test_distance_attribute_missing_sets_error() -> void:
 func test_empty_input_passes_through() -> void:
 	# size() == 0 -> node should duplicate and set output without error.
 	var s = _default_settings()
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array(), FlowDataScript.DataType.Vector)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array(), LoomDataScript.DataType.Vector)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -262,9 +262,9 @@ func test_from_attribute_direction_hits_floor() -> void:
 	var s = _default_settings()
 	s.direction_mode = PhysicsShapeSweepSettings.eDirectionMode.FromAttribute
 	s.direction_attribute = "dir"
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("dir", PackedVector3Array([Vector3.DOWN]), FlowDataScript.DataType.Vector)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("dir", PackedVector3Array([Vector3.DOWN]), LoomDataScript.DataType.Vector)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -281,13 +281,13 @@ func test_from_attribute_direction_broadcast_single_value() -> void:
 	s.direction_mode = PhysicsShapeSweepSettings.eDirectionMode.FromAttribute
 	s.direction_attribute = "dir"
 	s.out_hit_attribute = "sweep_hit"
-	var d = FlowDataScript.Data.new()
+	var d = LoomDataScript.Data.new()
 	d.registerStream("position", PackedVector3Array([
 		Vector3(0, 5, 0),
 		Vector3(1, 5, 0),
-	]), FlowDataScript.DataType.Vector)
+	]), LoomDataScript.DataType.Vector)
 	# Single direction value -> broadcasts to both points.
-	d.registerStream("dir", PackedVector3Array([Vector3.DOWN]), FlowDataScript.DataType.Vector)
+	d.registerStream("dir", PackedVector3Array([Vector3.DOWN]), LoomDataScript.DataType.Vector)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -308,9 +308,9 @@ func test_distance_attribute_float_accepted() -> void:
 	# distance_attribute with a Float stream should be accepted (no error).
 	var s = _default_settings()
 	s.distance_attribute = "dist"
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("dist", PackedFloat32Array([20.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("dist", PackedFloat32Array([20.0]), LoomDataScript.DataType.Float)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -320,9 +320,9 @@ func test_distance_attribute_zero_no_hit() -> void:
 	# Distance = 0 means no motion -> sweep should not hit anything.
 	var s = _default_settings()
 	s.distance_attribute = "dist"
-	var d = FlowDataScript.Data.new()
-	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), FlowDataScript.DataType.Vector)
-	d.registerStream("dist", PackedFloat32Array([0.0]), FlowDataScript.DataType.Float)
+	var d = LoomDataScript.Data.new()
+	d.registerStream("position", PackedVector3Array([Vector3(0, 5, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("dist", PackedFloat32Array([0.0]), LoomDataScript.DataType.Float)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)

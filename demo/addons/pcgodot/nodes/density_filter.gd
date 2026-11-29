@@ -16,22 +16,22 @@ func _init():
 		"tooltip" : "Keeps points whose density falls inside [lower_bound, upper_bound] on 'In Filter',\nthe rest on 'Outside Filter'. Points without a density stream count as density 1.0.",
 	}
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input(0, ctx, "Input 'In'")
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		# Editor preview: require_input emitted an empty Data on port 0 — mirror it on port 1.
 		if num_generated_bulks > 0 and generated_bulks[num_generated_bulks - 1].size() == 1:
-			set_output(1, FlowData.Data.new())
+			set_output(1, LoomData.Data.new())
 		return
 
 	# Missing density stream = every point has density 1.0 (UE parity).
-	var work : FlowData.Data = in_data
-	if in_data.size() > 0 and in_data.findStream(FlowData.AttrDensity) == null:
+	var work : LoomData.Data = in_data
+	if in_data.size() > 0 and in_data.findStream(LoomData.AttrDensity) == null:
 		work = in_data.duplicate()
 		var densities := PackedFloat32Array()
 		densities.resize(work.size())
 		densities.fill(1.0)
-		work.registerStream(FlowData.AttrDensity, densities, FlowData.DataType.Float)
+		work.registerStream(LoomData.AttrDensity, densities, LoomData.DataType.Float)
 	inputs[0] = work
 
 	var bulks_before := num_generated_bulks

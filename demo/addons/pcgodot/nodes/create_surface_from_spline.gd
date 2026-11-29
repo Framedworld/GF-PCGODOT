@@ -1,5 +1,5 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
 const CreateSurfaceFromSplineSettings = preload("res://addons/pcgodot/nodes/create_surface_from_spline_settings.gd")
 
@@ -7,7 +7,7 @@ func _init():
 	meta_node = {
 		"title" : "Create Surface From Spline",
 		"settings" : CreateSurfaceFromSplineSettings,
-		"ins" : [{ "label" : "Splines", "data_type" : FlowData.DataType.NodePath }],
+		"ins" : [{ "label" : "Splines", "data_type" : LoomData.DataType.NodePath }],
 		"outs" : [{ "label" : "Surfaces" }],
 		"tooltip" : "Creates one bounds-style surface point from each Path3D polygon/spline.\nOutput is an axis-aligned bounding-box point (rotation is always zero).\nShape mode outputs real surface data (a polygon surface per spline) instead.\nAccepts a Path3D 'node' stream or spline data (Get Spline Data).",
 		"category" : "Spatial",
@@ -58,35 +58,35 @@ func _bounds(points : PackedVector3Array) -> AABB:
 ## with @data area / perimeter attributes named like the Points mode streams.
 func _emit_shapes(surfaces : Array, areas : PackedFloat32Array, perimeters : PackedFloat32Array) -> void:
 	if surfaces.is_empty():
-		var empty := FlowData.Data.new()
-		empty.kind = FlowData.Kind.Surface
+		var empty := LoomData.Data.new()
+		empty.kind = LoomData.Kind.Surface
 		set_output(0, empty)
 		return
 	var area_attr : String = settings.out_area_attribute.strip_edges()
 	var perimeter_attr : String = settings.out_perimeter_attribute.strip_edges()
 	if settings.merge_shapes:
-		var merged := FlowData.Data.from_shape(FlowCompositeShape.union_of(surfaces))
+		var merged := LoomData.Data.from_shape(LoomCompositeShape.union_of(surfaces))
 		if area_attr != "":
 			var total := 0.0
 			for a in areas:
 				total += a
-			merged.set_data_attr(area_attr, total, FlowData.DataType.Float)
+			merged.set_data_attr(area_attr, total, LoomData.DataType.Float)
 		set_output(0, merged)
 		return
 	for i in range(surfaces.size()):
-		var d := FlowData.Data.from_shape(surfaces[i])
+		var d := LoomData.Data.from_shape(surfaces[i])
 		if area_attr != "":
-			d.set_data_attr(area_attr, areas[i], FlowData.DataType.Float)
+			d.set_data_attr(area_attr, areas[i], LoomData.DataType.Float)
 		if perimeter_attr != "":
-			d.set_data_attr(perimeter_attr, perimeters[i], FlowData.DataType.Float)
+			d.set_data_attr(perimeter_attr, perimeters[i], LoomData.DataType.Float)
 		set_output(0, d)
 
 ## World outlines (tessellated, as Points mode computes them) of spline spatial
-## data: a FlowSplineShape or a union of them. null after setError.
-func _shape_outlines(shape : FlowSpatial):
+## data: a LoomSplineShape or a union of them. null after setError.
+func _shape_outlines(shape : LoomSpatial):
 	var outlines : Array = []
 	for leaf in shape.union_leaves():
-		if not (leaf is FlowSplineShape):
+		if not (leaf is LoomSplineShape):
 			setError("Create Surface From Spline needs spline data; input shape is %s" % shape.get_type_name())
 			return null
 		var pts : PackedVector3Array = leaf.curve.tessellate(2, 5)
@@ -114,14 +114,14 @@ func _execute_outlines(outlines : Array) -> void:
 		areas.append(_area(world_points))
 		perimeters.append(_perimeter(world_points))
 		if shape_mode:
-			surfaces.append(FlowPolygonSurface.from_world_points(world_points, settings.plane))
+			surfaces.append(LoomPolygonSurface.from_world_points(world_points, settings.plane))
 	if shape_mode:
 		_emit_shapes(surfaces, areas, perimeters)
 		return
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(positions.size())
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	var legacy : bool = settings.legacy_scale_from_extent
 	for i in range(positions.size()):
 		op[i] = positions[i]
@@ -129,13 +129,13 @@ func _execute_outlines(outlines : Array) -> void:
 	if not legacy:
 		out.setSymmetricBounds(sizes)
 	if settings.out_area_attribute.strip_edges() != "":
-		out.registerStream(settings.out_area_attribute, areas, FlowData.DataType.Float)
+		out.registerStream(settings.out_area_attribute, areas, LoomData.DataType.Float)
 	if settings.out_perimeter_attribute.strip_edges() != "":
-		out.registerStream(settings.out_perimeter_attribute, perimeters, FlowData.DataType.Float)
+		out.registerStream(settings.out_perimeter_attribute, perimeters, LoomData.DataType.Float)
 	set_output(0, out)
 
-func execute(_ctx : FlowData.EvaluationContext):
-	var in_data : FlowData.Data = require_input(0, _ctx, "Splines input")
+func execute(_ctx : LoomData.EvaluationContext):
+	var in_data : LoomData.Data = require_input(0, _ctx, "Splines input")
 	if in_data == null:
 		return
 	if in_data.shape != null:
@@ -144,7 +144,7 @@ func execute(_ctx : FlowData.EvaluationContext):
 			_execute_outlines(outlines)
 		return
 	var stream = in_data.findStream(settings.spline_stream_attribute)
-	if stream == null or stream.data_type != FlowData.DataType.NodePath:
+	if stream == null or stream.data_type != LoomData.DataType.NodePath:
 		setError("Input must provide a Path3D node stream named '%s'" % settings.spline_stream_attribute)
 		return
 	if settings.output_mode == CreateSurfaceFromSplineSettings.eOutputMode.Shape:
@@ -197,11 +197,11 @@ func execute(_ctx : FlowData.EvaluationContext):
 	if skipped > 0:
 		push_warning("Create Surface From Spline: %d entries were skipped (null, curve-less or empty Path3D)" % skipped)
 
-	var out := FlowData.Data.new()
+	var out := LoomData.Data.new()
 	out.addCommonStreams(positions.size())
-	var op := out.getVector3Container(FlowData.AttrPosition)
-	var orot := out.getVector3Container(FlowData.AttrRotation)
-	var osize := out.getVector3Container(FlowData.AttrSize)
+	var op := out.getVector3Container(LoomData.AttrPosition)
+	var orot := out.getVector3Container(LoomData.AttrRotation)
+	var osize := out.getVector3Container(LoomData.AttrSize)
 	# UE parity: unit scale; the surface AABB extent is recorded as bounds. The
 	# opt-in legacy bridge keeps size = extent (old size-as-scale) when requested.
 	var legacy : bool = settings.legacy_scale_from_extent
@@ -212,9 +212,9 @@ func execute(_ctx : FlowData.EvaluationContext):
 	if not legacy:
 		out.setSymmetricBounds(sizes)
 	if settings.out_area_attribute.strip_edges() != "":
-		out.registerStream(settings.out_area_attribute, areas, FlowData.DataType.Float)
+		out.registerStream(settings.out_area_attribute, areas, LoomData.DataType.Float)
 	if settings.out_perimeter_attribute.strip_edges() != "":
-		out.registerStream(settings.out_perimeter_attribute, perimeters, FlowData.DataType.Float)
+		out.registerStream(settings.out_perimeter_attribute, perimeters, LoomData.DataType.Float)
 	if settings.include_spline_ref and settings.out_spline_attribute.strip_edges() != "":
-		out.registerStream(settings.out_spline_attribute, refs, FlowData.DataType.NodePath)
+		out.registerStream(settings.out_spline_attribute, refs, LoomData.DataType.NodePath)
 	set_output(0, out)

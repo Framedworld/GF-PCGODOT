@@ -1,15 +1,15 @@
 # attribute_string_op_test.gd
 class_name AttributeStringOpNodeTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const H = preload("res://tests/attributes/support/node_harness.gd")
 const StringNode = preload("res://addons/pcgodot/nodes/attribute_string_op.gd")
 const StringSettings = preload("res://addons/pcgodot/nodes/attribute_string_op_settings.gd")
 
-var D = FlowDataScript.DataType
+var D = LoomDataScript.DataType
 var E = StringSettings.eOperation
 
-func _data() -> FlowData.Data:
+func _data() -> LoomData.Data:
 	return H.data({
 		"name": [PackedStringArray(["Oak_Tree", "pine tree", "Rock"]), D.String],
 		"suffix": [PackedStringArray(["_a", "_b", "_c"]), D.String],

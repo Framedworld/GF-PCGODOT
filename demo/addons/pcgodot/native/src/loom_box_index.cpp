@@ -1,5 +1,5 @@
 // Copyright 2026 Framedworld. Licensed under the Apache License, Version 2.0.
-#include "pcg_box_index.h"
+#include "loom_box_index.h"
 
 #include <godot_cpp/core/class_db.hpp>
 
@@ -8,26 +8,26 @@
 
 using namespace godot;
 
-void PcgBoxIndex::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("clear"), &PcgBoxIndex::clear);
-	ClassDB::bind_method(D_METHOD("size"), &PcgBoxIndex::size);
-	ClassDB::bind_method(D_METHOD("insert", "centers", "sizes"), &PcgBoxIndex::insert);
-	ClassDB::bind_method(D_METHOD("query", "centers", "sizes", "return_hit"), &PcgBoxIndex::query);
-	ClassDB::bind_method(D_METHOD("greedy_insert", "centers", "sizes", "return_rejected"), &PcgBoxIndex::greedy_insert);
+void LoomBoxIndex::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("clear"), &LoomBoxIndex::clear);
+	ClassDB::bind_method(D_METHOD("size"), &LoomBoxIndex::size);
+	ClassDB::bind_method(D_METHOD("insert", "centers", "sizes"), &LoomBoxIndex::insert);
+	ClassDB::bind_method(D_METHOD("query", "centers", "sizes", "return_hit"), &LoomBoxIndex::query);
+	ClassDB::bind_method(D_METHOD("greedy_insert", "centers", "sizes", "return_rejected"), &LoomBoxIndex::greedy_insert);
 }
 
-void PcgBoxIndex::clear() {
+void LoomBoxIndex::clear() {
 	boxes.clear();
 	wide.clear();
 	cells.clear();
 	cell_size = 0;
 }
 
-int PcgBoxIndex::size() const {
+int LoomBoxIndex::size() const {
 	return static_cast<int>(boxes.size());
 }
 
-PcgBoxIndex::Box PcgBoxIndex::make_box(const Vector3 &p_center, const Vector3 &p_size) {
+LoomBoxIndex::Box LoomBoxIndex::make_box(const Vector3 &p_center, const Vector3 &p_size) {
 	const real_t half = static_cast<real_t>(0.5);
 	Box box;
 	for (int a = 0; a < 3; ++a) {
@@ -39,7 +39,7 @@ PcgBoxIndex::Box PcgBoxIndex::make_box(const Vector3 &p_center, const Vector3 &p
 
 // Separated only when one box starts strictly after the other ends on some
 // axis, so boxes sharing a face, an edge or a corner are touching.
-bool PcgBoxIndex::touching(const Box &p_a, const Box &p_b) {
+bool LoomBoxIndex::touching(const Box &p_a, const Box &p_b) {
 	for (int a = 0; a < 3; ++a) {
 		if (p_a.lo[a] > p_b.hi[a] || p_b.lo[a] > p_a.hi[a]) {
 			return false;
@@ -48,7 +48,7 @@ bool PcgBoxIndex::touching(const Box &p_a, const Box &p_b) {
 	return true;
 }
 
-uint64_t PcgBoxIndex::cell_key(int64_t p_x, int64_t p_y, int64_t p_z) {
+uint64_t LoomBoxIndex::cell_key(int64_t p_x, int64_t p_y, int64_t p_z) {
 	uint64_t h = static_cast<uint64_t>(p_x) * 0x9E3779B97F4A7C15ull;
 	h ^= static_cast<uint64_t>(p_y) * 0xC2B2AE3D27D4EB4Full + (h << 6) + (h >> 2);
 	h ^= static_cast<uint64_t>(p_z) * 0x165667B19E3779F9ull + (h << 6) + (h >> 2);
@@ -56,7 +56,7 @@ uint64_t PcgBoxIndex::cell_key(int64_t p_x, int64_t p_y, int64_t p_z) {
 }
 
 // The grid cell is the average largest side of the first boxes stored.
-void PcgBoxIndex::choose_cell_size(const Vector3 *p_sizes, int64_t p_count) {
+void LoomBoxIndex::choose_cell_size(const Vector3 *p_sizes, int64_t p_count) {
 	double total = 0;
 	int64_t used = 0;
 	for (int64_t i = 0; i < p_count; ++i) {
@@ -70,7 +70,7 @@ void PcgBoxIndex::choose_cell_size(const Vector3 *p_sizes, int64_t p_count) {
 	cell_size = static_cast<real_t>(std::min(std::max(average, 1e-4), 1e12));
 }
 
-PcgBoxIndex::CellRange PcgBoxIndex::cell_range(const Box &p_box, int64_t p_limit) const {
+LoomBoxIndex::CellRange LoomBoxIndex::cell_range(const Box &p_box, int64_t p_limit) const {
 	CellRange range;
 	if (!(cell_size > 0)) {
 		return range;
@@ -99,7 +99,7 @@ PcgBoxIndex::CellRange PcgBoxIndex::cell_range(const Box &p_box, int64_t p_limit
 	return range;
 }
 
-void PcgBoxIndex::store(const Box &p_box) {
+void LoomBoxIndex::store(const Box &p_box) {
 	const int32_t id = static_cast<int32_t>(boxes.size());
 	boxes.push_back(p_box);
 	const CellRange range = cell_range(p_box, MAX_CELLS_PER_STORED_BOX);
@@ -119,7 +119,7 @@ void PcgBoxIndex::store(const Box &p_box) {
 // Calls p_visit(id) for stored boxes touching p_box, possibly more than once
 // per box. The visitor returns false to stop early.
 template <typename Visitor>
-void PcgBoxIndex::visit_touching(const Box &p_box, Visitor &&p_visit) const {
+void LoomBoxIndex::visit_touching(const Box &p_box, Visitor &&p_visit) const {
 	const CellRange range = cell_range(p_box, MAX_CELLS_PER_QUERY);
 	if (!range.usable) {
 		for (int32_t id = 0; id < static_cast<int32_t>(boxes.size()); ++id) {
@@ -151,7 +151,7 @@ void PcgBoxIndex::visit_touching(const Box &p_box, Visitor &&p_visit) const {
 	}
 }
 
-bool PcgBoxIndex::insert(const PackedVector3Array &p_centers, const PackedVector3Array &p_sizes) {
+bool LoomBoxIndex::insert(const PackedVector3Array &p_centers, const PackedVector3Array &p_sizes) {
 	if (p_centers.size() != p_sizes.size()) {
 		return false;
 	}
@@ -170,7 +170,7 @@ bool PcgBoxIndex::insert(const PackedVector3Array &p_centers, const PackedVector
 
 // Indices of the stored boxes that at least one of the given boxes touches
 // (p_return_hit) or that none of them touches (!p_return_hit), ascending.
-PackedInt32Array PcgBoxIndex::query(const PackedVector3Array &p_centers, const PackedVector3Array &p_sizes, bool p_return_hit) const {
+PackedInt32Array LoomBoxIndex::query(const PackedVector3Array &p_centers, const PackedVector3Array &p_sizes, bool p_return_hit) const {
 	std::vector<uint8_t> hit(boxes.size(), 0);
 	if (p_centers.size() == p_sizes.size()) {
 		const int64_t count = p_centers.size();
@@ -196,7 +196,7 @@ PackedInt32Array PcgBoxIndex::query(const PackedVector3Array &p_centers, const P
 // otherwise it is stored and later boxes are tested against it too. Returns
 // the positions (in the given arrays) of the rejected boxes, or of the stored
 // ones when p_return_rejected is false.
-PackedInt32Array PcgBoxIndex::greedy_insert(const PackedVector3Array &p_centers, const PackedVector3Array &p_sizes, bool p_return_rejected) {
+PackedInt32Array LoomBoxIndex::greedy_insert(const PackedVector3Array &p_centers, const PackedVector3Array &p_sizes, bool p_return_rejected) {
 	const int64_t count = p_centers.size();
 	std::vector<uint8_t> rejected(static_cast<size_t>(count), 0);
 	if (p_centers.size() == p_sizes.size()) {

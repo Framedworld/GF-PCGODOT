@@ -1,5 +1,5 @@
 # data_filter_fast_path_test.gd
-# Pins FlowData.Data.filter after the WP13-P1 performance change (common
+# Pins LoomData.Data.filter after the WP13-P1 performance change (common
 # streams inserted directly instead of through registerStream) to its
 # definition: filteredStream + registerStream for every stream, then
 # copy_meta_from. Ordinary and malformed inputs (broadcast streams, selector-like
@@ -7,9 +7,9 @@
 # gather) must give byte-identical Data and the same logged messages.
 class_name DataFilterFastPathTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 
-const T := FlowDataScript.DataType
+const T := LoomDataScript.DataType
 
 class CaptureLogger extends Logger:
 	var messages : Array = []
@@ -20,15 +20,15 @@ class CaptureLogger extends Logger:
 		pass
 
 ## The definition of Data.filter (the implementation before the change).
-static func _reference_filter(data : FlowData.Data, indices : PackedInt32Array) -> FlowData.Data:
-	var new_data := FlowDataScript.Data.new()
+static func _reference_filter(data : LoomData.Data, indices : PackedInt32Array) -> LoomData.Data:
+	var new_data := LoomDataScript.Data.new()
 	for old_stream in data.streams.values():
 		var new_container = data.filteredStream(old_stream, indices)
 		new_data.registerStream(old_stream.name, new_container, old_stream.data_type)
 	new_data.copy_meta_from(data)
 	return new_data
 
-static func _bytes(data : FlowData.Data) -> PackedByteArray:
+static func _bytes(data : LoomData.Data) -> PackedByteArray:
 	var out := PackedByteArray()
 	for key in data.streams:
 		var stream : Dictionary = data.streams[key]
@@ -45,7 +45,7 @@ func _clear_gdunit_script_errors() -> void:
 	if exec_ctx != null and exec_ctx.error_monitor != null:
 		exec_ctx.error_monitor.clear_logs()
 
-func _assert_same(data : FlowData.Data, indices : PackedInt32Array, label : String) -> void:
+func _assert_same(data : LoomData.Data, indices : PackedInt32Array, label : String) -> void:
 	var logger := CaptureLogger.new()
 	OS.add_logger(logger)
 	var expected := _reference_filter(data, indices)
@@ -58,8 +58,8 @@ func _assert_same(data : FlowData.Data, indices : PackedInt32Array, label : Stri
 	assert_array(actual_log).override_failure_message("%s: log differs" % label).is_equal(expected_log)
 	assert_bool(_bytes(actual) == _bytes(expected)).override_failure_message("%s: data differs" % label).is_true()
 
-static func _points(n : int) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+static func _points(n : int) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.addCommonStreams(n)
 	var pos := d.getVector3Container("position")
 	var dens := PackedFloat32Array()
@@ -72,11 +72,11 @@ static func _points(n : int) -> FlowData.Data:
 	d.registerStream("id", ids, T.Int)
 	return d
 
-static func _every_type(n : int) -> FlowData.Data:
+static func _every_type(n : int) -> LoomData.Data:
 	var d := _points(n)
 	var b := PackedByteArray(); var s := PackedStringArray(); var c := PackedColorArray()
 	var q := PackedVector4Array(); var v2 := PackedVector2Array(); var i64 := PackedInt64Array()
-	var f64 := PackedFloat64Array(); var res : Array[Resource] = []; var tr = FlowDataScript.Data.newContainerOfType(T.Transform)
+	var f64 := PackedFloat64Array(); var res : Array[Resource] = []; var tr = LoomDataScript.Data.newContainerOfType(T.Transform)
 	for i in range(n):
 		b.append(i % 2); s.append("s%d" % i); c.append(Color(i, 0, 1)); q.append(Vector4(0, 0, 0, 1))
 		v2.append(Vector2(i, -i)); i64.append(i * 5000000000); f64.append(i * 0.1)
@@ -101,13 +101,13 @@ func test_ordinary_data_matches_the_definition() -> void:
 	_assert_same(d, _idx(range(10)), "identity")
 	_assert_same(_every_type(1), _idx([0]), "one point")
 	_assert_same(_every_type(0), _idx([]), "no points")
-	_assert_same(FlowDataScript.Data.new(), _idx([]), "no streams")
+	_assert_same(LoomDataScript.Data.new(), _idx([]), "no streams")
 
 func test_broadcast_streams_match_the_definition() -> void:
 	var d := _points(6)
 	d.registerStream("one", PackedFloat32Array([3.0]), T.Float)
 	_assert_same(d, _idx([1, 2, 5]), "broadcast kept")
-	var first_broadcast := FlowDataScript.Data.new()
+	var first_broadcast := LoomDataScript.Data.new()
 	first_broadcast.registerStream("k", PackedFloat32Array([1.0]), T.Float)
 	first_broadcast.registerStream("v", PackedFloat32Array([1.0, 2.0, 3.0]), T.Float)
 	_assert_same(first_broadcast, _idx([0]), "first stream of length 1")
@@ -129,11 +129,11 @@ func test_malformed_streams_match_the_definition() -> void:
 	_assert_same(d, _idx([4, 3]), "malformed, out of range for short")
 
 func test_length_mismatch_against_the_first_stream_matches_the_definition() -> void:
-	var d := FlowDataScript.Data.new()
+	var d := LoomDataScript.Data.new()
 	d.streams["first"] = { "container": PackedFloat32Array([1, 2]), "name": "first", "data_type": T.Float }
 	d.streams["second"] = { "container": PackedFloat32Array([1, 2, 3, 4]), "name": "second", "data_type": T.Float }
 	_assert_same(d, _idx([0, 1]), "first shorter")
-	var failing := FlowDataScript.Data.new()
+	var failing := LoomDataScript.Data.new()
 	failing.streams["gone"] = { "container": PackedFloat32Array([1, 2, 3]), "name": "gone", "data_type": 55 }
 	failing.streams["one"] = { "container": PackedFloat32Array([7]), "name": "one", "data_type": T.Float }
 	failing.streams["three"] = { "container": PackedFloat32Array([1, 2, 3]), "name": "three", "data_type": T.Float }

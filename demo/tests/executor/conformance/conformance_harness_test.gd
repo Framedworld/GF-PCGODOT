@@ -5,7 +5,7 @@
 # passes, and the static scan finds and classifies hazards.
 class_name ConformanceHarnessTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const Fixtures = preload("res://tests/executor/conformance/conformance_fixtures.gd")
 const Harness = preload("res://tests/executor/conformance/conformance_harness.gd")
 const StaticScan = preload("res://tests/executor/conformance/conformance_static_scan.gd")
@@ -24,7 +24,7 @@ func after_test() -> void:
 	if _fake != null:
 		_fake.behavior = "good"
 		_fake.counter = 0
-	FlowOutputCache.clear()
+	LoomOutputCache.clear()
 
 
 func _check_fake(behavior : String) -> Dictionary:
@@ -48,17 +48,17 @@ func test_fixtures_are_deterministic_and_fresh() -> void:
 func test_point_fixture_carries_canonical_streams_and_every_type() -> void:
 	var d := Fixtures.build("points")
 	assert_int(d.size()).is_equal(Fixtures.POINT_COUNT)
-	for canonical in FlowData.CANONICAL_ATTRIBUTE_TYPES:
-		if canonical == FlowData.AttrRotationQuat:
+	for canonical in LoomData.CANONICAL_ATTRIBUTE_TYPES:
+		if canonical == LoomData.AttrRotationQuat:
 			continue
-		assert_bool(d.hasStreamOfType(canonical, FlowData.CANONICAL_ATTRIBUTE_TYPES[canonical])).override_failure_message(String(canonical)).is_true()
+		assert_bool(d.hasStreamOfType(canonical, LoomData.CANONICAL_ATTRIBUTE_TYPES[canonical])).override_failure_message(String(canonical)).is_true()
 	var types := {}
 	for stream in d.streams.values():
 		types[int(stream.data_type)] = true
-	for data_type in [ FlowData.DataType.Bool, FlowData.DataType.Int, FlowData.DataType.Float, FlowData.DataType.Vector,
-			FlowData.DataType.String, FlowData.DataType.Resource, FlowData.DataType.Color, FlowData.DataType.Quaternion,
-			FlowData.DataType.Vector2, FlowData.DataType.Vector4, FlowData.DataType.Transform, FlowData.DataType.Int64,
-			FlowData.DataType.Double ]:
+	for data_type in [ LoomData.DataType.Bool, LoomData.DataType.Int, LoomData.DataType.Float, LoomData.DataType.Vector,
+			LoomData.DataType.String, LoomData.DataType.Resource, LoomData.DataType.Color, LoomData.DataType.Quaternion,
+			LoomData.DataType.Vector2, LoomData.DataType.Vector4, LoomData.DataType.Transform, LoomData.DataType.Int64,
+			LoomData.DataType.Double ]:
 		assert_bool(types.has(data_type)).override_failure_message("missing DataType %d" % data_type).is_true()
 	assert_int(Fixtures.build("single").size()).is_equal(1)
 	assert_int(Fixtures.build("empty_schema").size()).is_equal(0)
@@ -72,14 +72,14 @@ func test_shape_fixtures_cover_every_spatial_kind() -> void:
 		assert_bool(d.has_shape()).override_failure_message(id).is_true()
 		assert_int(d.size()).override_failure_message(id).is_equal(0)
 		kinds[int(d.kind)] = true
-	for kind in [ FlowData.Kind.Spline, FlowData.Kind.Surface, FlowData.Kind.Volume ]:
+	for kind in [ LoomData.Kind.Spline, LoomData.Kind.Surface, LoomData.Kind.Volume ]:
 		assert_bool(kinds.has(int(kind))).override_failure_message("kind %d" % kind).is_true()
 
 
 func test_meta_fixtures() -> void:
 	assert_int(Fixtures.build("tagged").tags.size()).is_equal(2)
 	assert_bool(Fixtures.build("data_attrs").data_attrs.has("df_attr")).is_true()
-	assert_int(int(Fixtures.build("attr_set").kind)).is_equal(FlowData.Kind.AttrSet)
+	assert_int(int(Fixtures.build("attr_set").kind)).is_equal(LoomData.Kind.AttrSet)
 	assert_bool(Fixtures.build("attr_set").hasStream("position")).is_false()
 
 
@@ -152,14 +152,14 @@ func test_skip_rows_are_reported_with_their_reason() -> void:
 
 
 func test_digest_ignores_identity_of_equal_unsaved_resources() -> void:
-	var a := FlowDataScript.Data.new()
-	var b := FlowDataScript.Data.new()
+	var a := LoomDataScript.Data.new()
+	var b := LoomDataScript.Data.new()
 	var curve_a := Curve.new()
 	curve_a.add_point(Vector2(0, 1))
 	var curve_b := Curve.new()
 	curve_b.add_point(Vector2(0, 1))
-	a.registerStream("curve", [ curve_a ], FlowData.DataType.Resource)
-	b.registerStream("curve", [ curve_b ], FlowData.DataType.Resource)
+	a.registerStream("curve", [ curve_a ], LoomData.DataType.Resource)
+	b.registerStream("curve", [ curve_b ], LoomData.DataType.Resource)
 	assert_int(Harness.data_digest(a)).is_equal(Harness.data_digest(b))
 	curve_b.add_point(Vector2(1, 0))
 	assert_int(Harness.data_digest(a)).is_not_equal(Harness.data_digest(b))

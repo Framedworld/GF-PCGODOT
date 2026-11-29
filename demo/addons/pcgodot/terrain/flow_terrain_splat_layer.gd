@@ -1,11 +1,11 @@
 @tool
-class_name FlowTerrainSplatLayer
+class_name LoomTerrainSplatLayer
 extends Resource
 
 ## One paint layer read from a splat image channel, for the terrain adapters
 ## (get_surface_data `terrain_splat_layers`). The image covers the terrain's
 ## footprint; lookups follow the Sample Terrain Layers convention (see
-## FlowSurfaceLayers): nearest-lower texel, clamped.
+## LoomSurfaceLayers): nearest-lower texel, clamped.
 
 enum eChannel {
 	## Red channel.
@@ -52,8 +52,8 @@ func get_layer_image() -> Image:
 		return texture.get_image()
 	return null
 
-static func make( name : String, layer_image : Image, layer_channel : int = 0 ) -> FlowTerrainSplatLayer:
-	var l := FlowTerrainSplatLayer.new()
+static func make( name : String, layer_image : Image, layer_channel : int = 0 ) -> LoomTerrainSplatLayer:
+	var l := LoomTerrainSplatLayer.new()
 	l.layer_name = name
 	l.image = layer_image
 	l.channel = layer_channel

@@ -1,7 +1,7 @@
 @tool
-extends FlowNodeBase
+extends LoomNodeBase
 
-# UE PCG parity: Cull Points Outside Actor Bounds. Inside FlowWorld3D
+# UE PCG parity: Cull Points Outside Actor Bounds. Inside LoomWorld3D
 # hierarchical generation, keeps the points whose position lies inside the
 # current cell's execution bounds (EvaluationContext.bounds), half-open on X and
 # Z (min <= p < max) so a point on an edge shared by two cells is kept by
@@ -25,39 +25,39 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Cull Points Outside Actor Bounds", "Cull Outside Cell", "Cull Points Outside Cell Bounds"],
 		"category" : "Filter",
-		"tooltip" : "Keeps the points inside the current generation cell (half-open bounds, FlowWorld3D).\nPasses everything through outside hierarchical generation.",
+		"tooltip" : "Keeps the points inside the current generation cell (half-open bounds, LoomWorld3D).\nPasses everything through outside hierarchical generation.",
 	}
 
 ## Indices of the points of `data` kept by `bounds` (see the header).
-static func kept_indices( data : FlowData.Data, bounds : AABB, use_point_bounds : bool ) -> PackedInt32Array:
+static func kept_indices( data : LoomData.Data, bounds : AABB, use_point_bounds : bool ) -> PackedInt32Array:
 	var keep := PackedInt32Array()
-	var positions := data.getVector3Container( FlowData.AttrPosition )
+	var positions := data.getVector3Container( LoomData.AttrPosition )
 	var n := positions.size()
 	if use_point_bounds:
 		var local := data.getEffectiveBounds()
 		var mins : PackedVector3Array = local.min
 		var maxs : PackedVector3Array = local.max
 		for i in range( n ):
-			if FlowWorldGrid.overlaps( bounds, positions[i] + mins[i], positions[i] + maxs[i] ):
+			if LoomWorldGrid.overlaps( bounds, positions[i] + mins[i], positions[i] + maxs[i] ):
 				keep.append( i )
 	else:
 		for i in range( n ):
-			if FlowWorldGrid.owns( bounds, positions[i] ):
+			if LoomWorldGrid.owns( bounds, positions[i] ):
 				keep.append( i )
 	return keep
 
-func execute( ctx : FlowData.EvaluationContext ):
-	var in_data : FlowData.Data = require_input( 0, ctx, "Input 'In'" )
+func execute( ctx : LoomData.EvaluationContext ):
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
 	if ctx == null or not ctx.has_bounds:
 		set_output( 0, in_data )
 		return
-	var positions := in_data.getVector3Container( FlowData.AttrPosition )
+	var positions := in_data.getVector3Container( LoomData.AttrPosition )
 	if positions.is_empty() or positions.size() != in_data.size():
 		set_output( 0, in_data )
 		return
-	var bounds := FlowWorldGrid.grow( ctx.bounds, float( getSettingValue( ctx, "margin", 0.0 ) ) )
+	var bounds := LoomWorldGrid.grow( ctx.bounds, float( getSettingValue( ctx, "margin", 0.0 ) ) )
 	var keep := kept_indices( in_data, bounds, bool( getSettingValue( ctx, "use_point_bounds", false ) ) )
 	if keep.size() == in_data.size():
 		set_output( 0, in_data )

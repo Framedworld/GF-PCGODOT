@@ -3,7 +3,7 @@
 # spatial data, before the WP6 overlap_mode). Loaded lazily (this folder is .gdignore-d) by
 # tests/spatial/overlap_mode_test.gd to prove overlap_mode = PointCenter reproduces the WP2
 # points-versus-shape output exactly. Never edit; never register as a template.
-extends FlowNodeBase
+extends LoomNodeBase
 
 const DifferenceNodeSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
 const BoundsOverlap = preload("res://addons/pcgodot/bounds_overlap_util.gd")
@@ -23,14 +23,14 @@ func getTitle() -> String:
 	var op_idx = clampi(settings.operation, 0, DifferenceNodeSettings.eOperation.keys().size() - 1)
 	return "Difference (%s)" % DifferenceNodeSettings.eOperation.keys()[op_idx]
 
-func _is_editor_missing_input_context(ctx : FlowData.EvaluationContext) -> bool:
+func _is_editor_missing_input_context(ctx : LoomData.EvaluationContext) -> bool:
 	return is_ownerless_preview(ctx)
 
 func _emit_empty_output() -> void:
-	set_output(0, FlowData.Data.new())
+	set_output(0, LoomData.Data.new())
 
-func _safe_sizes(data : FlowData.Data, expected_size : int, input_label : String) -> Dictionary:
-	var in_sizes = data.getVector3Container(FlowData.AttrSize)
+func _safe_sizes(data : LoomData.Data, expected_size : int, input_label : String) -> Dictionary:
+	var in_sizes = data.getVector3Container(LoomData.AttrSize)
 	var out_sizes := PackedVector3Array()
 
 	if in_sizes.size() == expected_size:
@@ -44,7 +44,7 @@ func _safe_sizes(data : FlowData.Data, expected_size : int, input_label : String
 	else:
 		return {
 			"ok": false,
-			"error": "Input %s has invalid %s size (%d, expected %d or 1)" % [input_label, FlowData.AttrSize, in_sizes.size(), expected_size],
+			"error": "Input %s has invalid %s size (%d, expected %d or 1)" % [input_label, LoomData.AttrSize, in_sizes.size(), expected_size],
 			"sizes": PackedVector3Array()
 		}
 
@@ -67,9 +67,9 @@ func _safe_sizes(data : FlowData.Data, expected_size : int, input_label : String
 # Build broadphase (center, half_extent) from effective bounds so the RTree
 # uses the same AABB as the narrowphase. Falls back to _safe_sizes when no
 # per-point bounds_min/bounds_max streams are present.
-func _broadphase_params(data : FlowData.Data, positions : PackedVector3Array) -> Dictionary:
+func _broadphase_params(data : LoomData.Data, positions : PackedVector3Array) -> Dictionary:
 	var n := positions.size()
-	var has_bounds := data.hasStream(FlowData.AttrBoundsMin) and data.hasStream(FlowData.AttrBoundsMax)
+	var has_bounds := data.hasStream(LoomData.AttrBoundsMin) and data.hasStream(LoomData.AttrBoundsMax)
 	if not has_bounds:
 		var sr := _safe_sizes(data, n, "")
 		if not sr.ok:
@@ -108,7 +108,7 @@ func _sanitize_indices(indices, max_size : int) -> PackedInt32Array:
 	out.sort()
 	return out
 
-func _append_data(out_data : FlowData.Data, in_data : FlowData.Data, offset : int) -> int:
+func _append_data(out_data : LoomData.Data, in_data : LoomData.Data, offset : int) -> int:
 	var in_size = in_data.size()
 	if in_size == 0:
 		return offset
@@ -116,7 +116,7 @@ func _append_data(out_data : FlowData.Data, in_data : FlowData.Data, offset : in
 	for stream_name in in_data.streams:
 		var stream : Dictionary = in_data.streams[stream_name]
 		if not out_data.hasStream(stream_name):
-			var container = FlowData.Data.newContainerOfType(stream.data_type)
+			var container = LoomData.Data.newContainerOfType(stream.data_type)
 			if container == null:
 				setError("Failed to allocate stream '%s'" % stream_name)
 				return -1
@@ -144,8 +144,8 @@ func _append_data(out_data : FlowData.Data, in_data : FlowData.Data, offset : in
 
 	return offset
 
-func _merge_data_sets(data_sets : Array) -> FlowData.Data:
-	var out_data := FlowData.Data.new()
+func _merge_data_sets(data_sets : Array) -> LoomData.Data:
+	var out_data := LoomData.Data.new()
 	var offset = 0
 	for data in data_sets:
 		if data == null:
@@ -161,7 +161,7 @@ func _resolve_union_overlap_source() -> int:
 		return DifferenceNodeSettings.eOverlapSource.FromA if settings.keep_a_on_union_overlap else DifferenceNodeSettings.eOverlapSource.FromB
 	return mode
 
-func _build_overlap_output(mode : int, in_dataA : FlowData.Data, in_dataB : FlowData.Data, a_overlap : PackedInt32Array, b_overlap : PackedInt32Array) -> FlowData.Data:
+func _build_overlap_output(mode : int, in_dataA : LoomData.Data, in_dataB : LoomData.Data, a_overlap : PackedInt32Array, b_overlap : PackedInt32Array) -> LoomData.Data:
 	match mode:
 		DifferenceNodeSettings.eOverlapSource.FromA:
 			return in_dataA.filter(a_overlap)
@@ -175,19 +175,19 @@ func _build_overlap_output(mode : int, in_dataA : FlowData.Data, in_dataB : Flow
 		_:
 			return in_dataA.filter(a_overlap)
 
-func execute(ctx : FlowData.EvaluationContext):
-	var in_dataA : FlowData.Data = get_input(0)
-	var in_dataB : FlowData.Data = get_input(1)
+func execute(ctx : LoomData.EvaluationContext):
+	var in_dataA : LoomData.Data = get_input(0)
+	var in_dataB : LoomData.Data = get_input(1)
 
 	if in_dataA == null:
 		if _is_editor_missing_input_context(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input A not found")
 		return
 	if in_dataB == null:
 		if _is_editor_missing_input_context(ctx):
-			set_output(0, FlowData.Data.new())
+			set_output(0, LoomData.Data.new())
 			return
 		setError("Input B not found")
 		return
@@ -219,10 +219,10 @@ func execute(ctx : FlowData.EvaluationContext):
 				_emit_empty_output()
 		return
 
-	var posA = in_dataA.getVector3Container(FlowData.AttrPosition)
-	var posB = in_dataB.getVector3Container(FlowData.AttrPosition)
+	var posA = in_dataA.getVector3Container(LoomData.AttrPosition)
+	var posB = in_dataB.getVector3Container(LoomData.AttrPosition)
 	if posA.size() != in_dataA.size() or posB.size() != in_dataB.size():
-		setError("Inputs A/B must provide %s with one entry per point" % FlowData.AttrPosition)
+		setError("Inputs A/B must provide %s with one entry per point" % LoomData.AttrPosition)
 		return
 	for i in range(posA.size()):
 		if not posA[i].is_finite():
@@ -245,8 +245,8 @@ func execute(ctx : FlowData.EvaluationContext):
 		setError(bp_b.error)
 		return
 
-	var tA = FlowAccel.box_index()
-	var tB = FlowAccel.box_index()
+	var tA = LoomAccel.box_index()
+	var tB = LoomAccel.box_index()
 	tA.insert(bp_a.centers, bp_a.half_extents)
 	tB.insert(bp_b.centers, bp_b.half_extents)
 
@@ -302,8 +302,8 @@ func execute(ctx : FlowData.EvaluationContext):
 # a narrowphase against the cutter boxes, computes a per-point overlap factor
 # (shaped by the kept point's steepness), and folds it into the `density` stream.
 # Culling is intentionally left to a downstream density_filter.
-func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Array, cutter_data : FlowData.Data, cutter_pos : PackedVector3Array, keep_overlap : PackedInt32Array, density_function : int) -> FlowData.Data:
-	var out_data : FlowData.Data = keep_data.duplicate()
+func _attenuate_difference(keep_data : LoomData.Data, keep_pos : PackedVector3Array, cutter_data : LoomData.Data, cutter_pos : PackedVector3Array, keep_overlap : PackedInt32Array, density_function : int) -> LoomData.Data:
+	var out_data : LoomData.Data = keep_data.duplicate()
 	var n := out_data.size()
 	if n == 0:
 		return out_data
@@ -321,7 +321,7 @@ func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Ar
 
 	# Ensure a density stream exists (missing density = 1.0, UE parity).
 	var densities : PackedFloat32Array
-	var dsrc = out_data.getContainerChecked(FlowData.AttrDensity, FlowData.DataType.Float)
+	var dsrc = out_data.getContainerChecked(LoomData.AttrDensity, LoomData.DataType.Float)
 	if dsrc != null and dsrc.size() == n:
 		densities = PackedFloat32Array(dsrc)
 	else:
@@ -355,7 +355,7 @@ func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Ar
 		var factor : float = BoundsOverlap.shape_factor(best_ratio, steepness[idx])
 		densities[idx] = BoundsOverlap.fold_density(densities[idx], factor, density_function, fn_min, fn_mul, fn_sub)
 
-	var err = out_data.registerStream(FlowData.AttrDensity, densities, FlowData.DataType.Float)
+	var err = out_data.registerStream(LoomData.AttrDensity, densities, LoomData.DataType.Float)
 	if err:
 		setError(err)
 		return out_data
@@ -363,8 +363,8 @@ func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Ar
 
 # --- Spatial data (WP2) -------------------------------------------------------------
 #
-# Shape with shape: a FlowCompositeShape (nothing is sampled here). The density
-# function picks how densities combine (see FlowSpatial.combine_density).
+# Shape with shape: a LoomCompositeShape (nothing is sampled here). The density
+# function picks how densities combine (see LoomSpatial.combine_density).
 #   A_Minus_B -> Difference(A, B)       B_Minus_A -> Difference(B, A)
 #   Intersection -> Intersection(A, B)  Union -> Union(A, B)
 #   SymmetricDifference -> Union(Difference(A, B), Difference(B, A))
@@ -375,7 +375,7 @@ func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Ar
 #   Minimum / Multiply / Subtract: every point is kept and its density becomes
 #           combine_density(op, fn, density, s); cull downstream with density_filter.
 # When the kept side of a difference is a shape and the cutter is points, the
-# points become a FlowPointsVolume (their bounds boxes) and the result is a
+# points become a LoomPointsVolume (their bounds boxes) and the result is a
 # composite. SymmetricDifference of points and a shape returns the points minus
 # the shape (the shape-only part cannot be represented as points without
 # sampling; use two Difference nodes for it).
@@ -383,23 +383,23 @@ func _attenuate_difference(keep_data : FlowData.Data, keep_pos : PackedVector3Ar
 func _density_function() -> int:
 	return settings.density_function if "density_function" in settings else DifferenceNodeSettings.eDensityFunction.Binary
 
-func _as_shape(data : FlowData.Data) -> FlowSpatial:
+func _as_shape(data : LoomData.Data) -> LoomSpatial:
 	if data.shape != null:
 		return data.shape
-	if data.size() > 0 and data.hasStream(FlowData.AttrPosition):
-		return FlowPointsVolume.from_data(data)
+	if data.size() > 0 and data.hasStream(LoomData.AttrPosition):
+		return LoomPointsVolume.from_data(data)
 	return null
 
-func _shape_output(shape : FlowSpatial, meta_src : FlowData.Data) -> FlowData.Data:
-	var out := FlowData.Data.from_shape(shape)
+func _shape_output(shape : LoomSpatial, meta_src : LoomData.Data) -> LoomData.Data:
+	var out := LoomData.Data.from_shape(shape)
 	out.tags = meta_src.tags.duplicate()
 	out.data_attrs = meta_src.data_attrs.duplicate(true)
 	return out
 
-func _execute_spatial(in_dataA : FlowData.Data, in_dataB : FlowData.Data, op : int) -> void:
+func _execute_spatial(in_dataA : LoomData.Data, in_dataB : LoomData.Data, op : int) -> void:
 	var fn := _density_function()
-	var a_shape : FlowSpatial = in_dataA.shape
-	var b_shape : FlowSpatial = in_dataB.shape
+	var a_shape : LoomSpatial = in_dataA.shape
+	var b_shape : LoomSpatial = in_dataB.shape
 	match op:
 		DifferenceNodeSettings.eOperation.A_Minus_B:
 			_spatial_difference(in_dataA, in_dataB, fn)
@@ -407,61 +407,61 @@ func _execute_spatial(in_dataA : FlowData.Data, in_dataB : FlowData.Data, op : i
 			_spatial_difference(in_dataB, in_dataA, fn)
 		DifferenceNodeSettings.eOperation.Intersection:
 			if a_shape != null and b_shape != null:
-				set_output(0, _shape_output(FlowCompositeShape.new(FlowSpatial.Op.Intersection, a_shape, b_shape, fn), in_dataA))
+				set_output(0, _shape_output(LoomCompositeShape.new(LoomSpatial.Op.Intersection, a_shape, b_shape, fn), in_dataA))
 			elif a_shape != null:
-				set_output(0, points_vs_shape(in_dataB, a_shape, FlowSpatial.Op.Intersection, fn))
+				set_output(0, points_vs_shape(in_dataB, a_shape, LoomSpatial.Op.Intersection, fn))
 			else:
-				set_output(0, points_vs_shape(in_dataA, b_shape, FlowSpatial.Op.Intersection, fn))
+				set_output(0, points_vs_shape(in_dataA, b_shape, LoomSpatial.Op.Intersection, fn))
 		DifferenceNodeSettings.eOperation.Union:
 			if a_shape != null and b_shape != null:
-				set_output(0, _shape_output(FlowCompositeShape.new(FlowSpatial.Op.Union, a_shape, b_shape, fn), in_dataA))
+				set_output(0, _shape_output(LoomCompositeShape.new(LoomSpatial.Op.Union, a_shape, b_shape, fn), in_dataA))
 			elif a_shape != null:
-				set_output(0, points_vs_shape(in_dataB, a_shape, FlowSpatial.Op.Union, fn))
+				set_output(0, points_vs_shape(in_dataB, a_shape, LoomSpatial.Op.Union, fn))
 			else:
-				set_output(0, points_vs_shape(in_dataA, b_shape, FlowSpatial.Op.Union, fn))
+				set_output(0, points_vs_shape(in_dataA, b_shape, LoomSpatial.Op.Union, fn))
 		DifferenceNodeSettings.eOperation.SymmetricDifference:
 			if a_shape != null and b_shape != null:
-				var ab := FlowCompositeShape.new(FlowSpatial.Op.Difference, a_shape, b_shape, fn)
-				var ba := FlowCompositeShape.new(FlowSpatial.Op.Difference, b_shape, a_shape, fn)
-				set_output(0, _shape_output(FlowCompositeShape.new(FlowSpatial.Op.Union, ab, ba, fn), in_dataA))
+				var ab := LoomCompositeShape.new(LoomSpatial.Op.Difference, a_shape, b_shape, fn)
+				var ba := LoomCompositeShape.new(LoomSpatial.Op.Difference, b_shape, a_shape, fn)
+				set_output(0, _shape_output(LoomCompositeShape.new(LoomSpatial.Op.Union, ab, ba, fn), in_dataA))
 			elif a_shape != null:
-				set_output(0, points_vs_shape(in_dataB, a_shape, FlowSpatial.Op.Difference, fn))
+				set_output(0, points_vs_shape(in_dataB, a_shape, LoomSpatial.Op.Difference, fn))
 			else:
-				set_output(0, points_vs_shape(in_dataA, b_shape, FlowSpatial.Op.Difference, fn))
+				set_output(0, points_vs_shape(in_dataA, b_shape, LoomSpatial.Op.Difference, fn))
 
 ## keep minus cut, where at least one side carries a shape.
-func _spatial_difference(keep : FlowData.Data, cut : FlowData.Data, fn : int) -> void:
+func _spatial_difference(keep : LoomData.Data, cut : LoomData.Data, fn : int) -> void:
 	if keep.shape == null:
-		set_output(0, points_vs_shape(keep, cut.shape, FlowSpatial.Op.Difference, fn))
+		set_output(0, points_vs_shape(keep, cut.shape, LoomSpatial.Op.Difference, fn))
 		return
 	var cutter := _as_shape(cut)
 	if cutter == null:
 		# Nothing to cut away: the kept shape passes through.
 		set_output(0, keep.duplicate())
 		return
-	set_output(0, _shape_output(FlowCompositeShape.new(FlowSpatial.Op.Difference, keep.shape, cutter, fn), keep))
+	set_output(0, _shape_output(LoomCompositeShape.new(LoomSpatial.Op.Difference, keep.shape, cutter, fn), keep))
 
 ## Points of `points` combined with `shape` by `op` (see the table above).
 ## Returns a new Data (the input is never modified); metadata comes from `points`.
-static func points_vs_shape(points : FlowData.Data, shape : FlowSpatial, op : int, fn : int) -> FlowData.Data:
+static func points_vs_shape(points : LoomData.Data, shape : LoomSpatial, op : int, fn : int) -> LoomData.Data:
 	var n := points.size()
-	var positions := points.getVector3Container(FlowData.AttrPosition)
+	var positions := points.getVector3Container(LoomData.AttrPosition)
 	if n == 0 or positions.size() != n:
 		return points.duplicate()
 	var dens := PackedFloat32Array()
 	dens.resize(n)
-	var dsrc = points.getContainerChecked(FlowData.AttrDensity, FlowData.DataType.Float)
+	var dsrc = points.getContainerChecked(LoomData.AttrDensity, LoomData.DataType.Float)
 	for i in range(n):
-		dens[i] = dsrc[FlowData.bcast_idx(dsrc.size(), i)] if dsrc != null and dsrc.size() > 0 else 1.0
-	if fn == FlowSpatial.DENSITY_BINARY and op != FlowSpatial.Op.Union:
+		dens[i] = dsrc[LoomData.bcast_idx(dsrc.size(), i)] if dsrc != null and dsrc.size() > 0 else 1.0
+	if fn == LoomSpatial.DENSITY_BINARY and op != LoomSpatial.Op.Union:
 		var keep := PackedInt32Array()
 		for i in range(n):
 			var inside := shape.sample_density(positions[i]) > 0.0
-			if inside == (op == FlowSpatial.Op.Intersection):
+			if inside == (op == LoomSpatial.Op.Intersection):
 				keep.append(i)
 		return points.filter(keep)
 	var out := points.duplicate()
 	for i in range(n):
-		dens[i] = FlowSpatial.combine_density(op, fn, dens[i], shape.sample_density(positions[i]))
-	out.registerStream(FlowData.AttrDensity, dens, FlowData.DataType.Float)
+		dens[i] = LoomSpatial.combine_density(op, fn, dens[i], shape.sample_density(positions[i]))
+	out.registerStream(LoomData.AttrDensity, dens, LoomData.DataType.Float)
 	return out

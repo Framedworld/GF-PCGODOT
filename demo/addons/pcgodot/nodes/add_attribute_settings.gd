@@ -1,6 +1,6 @@
 @tool
 class_name AddAttributeNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Add Attribute")
 
@@ -20,7 +20,7 @@ enum eDomain {
 ## Determines whether the attribute is created as a per-point stream or a single per-data value.
 @export var domain : eDomain = eDomain.PerPoint
 ## Data type used when creating streams/attributes or interpreting values.
-@export var data_type : FlowData.DataType = FlowData.DataType.Float:
+@export var data_type : LoomData.DataType = LoomData.DataType.Float:
 	set(new_value):
 		data_type = new_value
 		notify_property_list_changed()
@@ -57,7 +57,7 @@ func _init():
 	resource_name = "Add Attribute"
 
 func exposeParam( name : String ):
-	var name_lc = FlowData.DataType.keys()[ data_type ].to_lower()
+	var name_lc = LoomData.DataType.keys()[ data_type ].to_lower()
 	if name.begins_with( "cte_" ):
 		return name == "cte_" + name_lc
 	return true

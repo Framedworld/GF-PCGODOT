@@ -7,15 +7,15 @@
 # parents of the content its component recorded for it.
 class_name R4StaleParentContentTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const S = preload("res://tests/spawn/spawn_test_support.gd")
 
-var _owner : FlowGraphNode3D
+var _owner : LoomGraphNode3D
 var _a : Node3D
 var _b : Node3D
 
 func before_test() -> void:
-	_owner = auto_free(FlowGraphNode3D.new())
+	_owner = auto_free(LoomGraphNode3D.new())
 	_owner.name = "StaleOwner"
 	_owner.generate_on_ready = false
 	add_child(_owner)
@@ -26,9 +26,9 @@ func before_test() -> void:
 	_b.name = "B"
 	_owner.add_child(_b)
 
-func _points_with_parents(parents : Array) -> FlowData.Data:
+func _points_with_parents(parents : Array) -> LoomData.Data:
 	var d := S.points(parents.size())
-	d.registerStream("parent", Array(parents, TYPE_OBJECT, "Node", null), FlowData.DataType.NodePath)
+	d.registerStream("parent", Array(parents, TYPE_OBJECT, "Node", null), LoomData.DataType.NodePath)
 	return d
 
 func _scene() -> PackedScene:
@@ -39,7 +39,7 @@ func _scene() -> PackedScene:
 	root.free()
 	return packed
 
-func _node(template : String, reuse : bool) -> FlowNodeBase:
+func _node(template : String, reuse : bool) -> LoomNodeBase:
 	var s = load("res://addons/pcgodot/nodes/%s_settings.gd" % template).new()
 	match template:
 		"spawn_nodes":

@@ -1,6 +1,6 @@
 @tool
 class_name DuplicatePointNodeSettings
-extends NodeSettings
+extends LoomNodeSettings
 
 @export_group("Duplicate Point")
 

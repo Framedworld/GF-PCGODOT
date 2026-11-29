@@ -1,14 +1,14 @@
 # filter_data_by_tag_test.gd
 class_name FilterDataByTagTest extends GdUnitTestSuite
 
-const FlowDataScript = preload("res://addons/pcgodot/flow_data.gd")
+const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const FilterDataByTagNode = preload("res://addons/pcgodot/nodes/filter_data_by_tag.gd")
 const FilterDataByTagSettings = preload("res://addons/pcgodot/nodes/filter_data_by_tag_settings.gd")
 
-func _make_data(tags: PackedStringArray = PackedStringArray()) -> FlowData.Data:
-	var d := FlowDataScript.Data.new()
+func _make_data(tags: PackedStringArray = PackedStringArray()) -> LoomData.Data:
+	var d := LoomDataScript.Data.new()
 	d.tags = tags
-	d.registerStream("position", PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)]), FlowDataScript.DataType.Vector)
+	d.registerStream("position", PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)]), LoomDataScript.DataType.Vector)
 	return d
 
 func _make_settings(tags_csv: String) -> FilterDataByTagNodeSettings:
@@ -23,15 +23,15 @@ func _run(input, settings: FilterDataByTagNodeSettings) -> FilterDataByTagNode:
 	node.inputs = []
 	node.inputs.resize(1)
 	node.inputs[0] = input
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
 	return node
 
-func _inside(node: FilterDataByTagNode) -> FlowData.Data:
+func _inside(node: FilterDataByTagNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -39,7 +39,7 @@ func _inside(node: FilterDataByTagNode) -> FlowData.Data:
 		return null
 	return bulk[0]
 
-func _outside(node: FilterDataByTagNode) -> FlowData.Data:
+func _outside(node: FilterDataByTagNode) -> LoomData.Data:
 	if node.generated_bulks.is_empty():
 		return null
 	var bulk = node.generated_bulks[0]
@@ -105,8 +105,8 @@ func test_input_not_connected_sets_error() -> void:
 	node.name = "filter_data_by_tag_test_node"
 	node.settings = _make_settings("grass")
 	node.inputs = []
-	var ctx := FlowDataScript.EvaluationContext.new()
-	var dummy := FlowGraphNode3D.new()
+	var ctx := LoomDataScript.EvaluationContext.new()
+	var dummy := LoomGraphNode3D.new()
 	ctx.owner = dummy
 	node.preExecute(ctx)
 	node.execute(ctx)

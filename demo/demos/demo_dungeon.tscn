@@ -32,7 +32,7 @@ dof_blur_far_transition = 12.0
 
 [node name="DemoDungeon" type="Node3D" unique_id=1662876187]
 
-[node name="FlowGraphNode3D" type="Node3D" parent="." unique_id=1208426153]
+[node name="LoomGraphNode3D" type="Node3D" parent="." unique_id=1208426153]
 script = ExtResource("1_gm5rt")
 graph = ExtResource("2_555ba")
 refresh_inputs = Callable()
