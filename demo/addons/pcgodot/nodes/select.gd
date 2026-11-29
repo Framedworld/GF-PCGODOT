@@ -1,5 +1,10 @@
 @tool
 extends LoomNodeBase
+## Forwards one of its two inputs, A or B. The choice comes from a setting or
+## from the first value of an attribute, and holds for the whole evaluation.
+
+## Texts that count as "true" when the driving attribute is not a number.
+const _TRUE_WORDS : PackedStringArray = [ "true", "1", "yes" ]
 
 func _init():
 	meta_node = {
@@ -9,27 +14,31 @@ func _init():
 		"category" : "ControlFlow",
 		"ins" : [{ "label": "In A" }, { "label": "In B" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Selects one of two inputs to be forwarded to a single output based on a Boolean attribute or value.\nThe selection is constant per evaluation: in attribute mode only element [0] of the attribute is read\n(from input A if available, else B) — there is no per-point selection.",
+		"tooltip" : "Passes input A or input B on to the output, chosen by a Boolean setting or attribute.\nThe choice is made once per evaluation, not per point: in attribute mode only the first value of the attribute is used,\nread from input A when it is connected and from input B otherwise.",
 	}
 
-func execute( ctx : LoomData.EvaluationContext ):
-	var in_dataA : LoomData.Data = get_optional_input(0)
-	var in_dataB : LoomData.Data = get_optional_input(1)
+func execute( _ctx : LoomData.EvaluationContext ):
+	var candidates : Array = [ get_optional_input( 0 ), get_optional_input( 1 ) ]
+	var chosen : LoomData.Data = candidates[ 1 if _wants_b( candidates ) else 0 ]
+	# An unconnected choice still produces an output, just an empty one.
+	set_output( 0, chosen if chosen != null else LoomData.Data.new() )
 
-	var select_b : bool = settings.select_b
-	if settings.use_attribute and settings.attribute_name != "":
-		var data_source = in_dataA if in_dataA else in_dataB
-		if data_source:
-			var stream = data_source.findStream(settings.attribute_name)
-			if stream and stream.container.size() > 0:
-				var val = stream.container[0]
-				if val is bool or val is int or val is float:
-					select_b = bool(val)
-				else:
-					var sval := str(val).strip_edges().to_lower()
-					select_b = sval == "true" or sval == "1" or sval == "yes"
+## True when B is to be forwarded. The attribute, when enabled and readable,
+## overrides the `select_b` setting.
+func _wants_b( candidates : Array ) -> bool:
+	if not settings.use_attribute or settings.attribute_name == "":
+		return settings.select_b
 
-	var selected_data = in_dataB if select_b else in_dataA
-	if selected_data == null:
-		selected_data = LoomData.Data.new()
-	set_output(0, selected_data)
+	# Only one input is consulted: A when present, otherwise B.
+	var provider : LoomData.Data = candidates[ 0 ] if candidates[ 0 ] else candidates[ 1 ]
+	if not provider:
+		return settings.select_b
+	var column = provider.findStream( settings.attribute_name )
+	if not column or column.container.size() == 0:
+		return settings.select_b
+
+	var head = column.container[ 0 ]
+	match typeof( head ):
+		TYPE_BOOL, TYPE_INT, TYPE_FLOAT:
+			return bool( head )
+	return _TRUE_WORDS.has( str( head ).strip_edges().to_lower() )

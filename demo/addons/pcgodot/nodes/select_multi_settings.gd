@@ -1,14 +1,15 @@
 @tool
 class_name SelectMultiNodeSettings
 extends LoomNodeSettings
+## Settings of the Select (Multi) node, which forwards one of four inputs.
 
 @export_group("Select Multi")
 
-## Static integer index option to select.
+## Number of the input to forward, 0 to 3.
 @export var index: int = 0
-## If enabled, chooses index value from point attribute stream.
+## Take the input number from an attribute instead of from `index`.
 @export var use_attribute: bool = false
-## The attribute stream name to retrieve indices from.
+## Attribute whose first value is the input number. Used only with `use_attribute`.
 @export var attribute_name: String = ""
 
 func _init():

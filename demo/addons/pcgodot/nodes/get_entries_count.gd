@@ -1,5 +1,7 @@
 @tool
 extends "res://addons/pcgodot/nodes/size.gd"
+## The Size node offered as 'Get Entries Count': outputs how many entries
+## (rows) the input has, as one Int.
 
 func _init():
 	meta_node = {
@@ -9,10 +11,12 @@ func _init():
 		"outs" : [{ "label" : "Count", "data_type" : LoomData.DataType.Int }],
 		"aliases" : ["Entries Count"],
 		"category" : "Utility",
-		"tooltip" : "Returns the number of entries in the input data (same behavior as Get Data Count / Get Points Count).",
+		"tooltip" : "Outputs how many entries the input data has. Get Data Count and Get Points Count give the same result.",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):
-	if require_input(0, ctx, "Input 'In'") == null:
+	# The counting is inherited; this check only makes a missing input be
+	# reported with the label of the 'In' port.
+	if require_input( 0, ctx, "Input 'In'" ) == null:
 		return
-	super.execute(ctx)
+	super.execute( ctx )

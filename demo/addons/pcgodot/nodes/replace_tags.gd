@@ -1,5 +1,7 @@
 @tool
 extends "res://addons/pcgodot/nodes/tags_mutate.gd"
+## Discards the tags of the incoming Data and gives it the list from the
+## settings instead.
 
 func _init():
 	meta_node = {
@@ -9,15 +11,12 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Replace Tags"],
 		"category" : "Metadata",
-		"tooltip" : "Replaces all LoomData tags with the provided set.\nThe 'operation' setting is ignored — this node always replaces.",
+		"tooltip" : "Throws away the tags of the data and sets the listed tags instead.\nThis node always replaces, whatever the 'operation' setting says.",
 	}
 
-func execute(ctx : LoomData.EvaluationContext):
-	# Always Replace — implemented here instead of forcing settings.operation,
-	# so execute() never mutates the shared/saved settings resource.
-	var in_data : LoomData.Data = require_input(0, ctx)
-	if in_data == null:
-		return
-	var out_data = in_data.duplicate()
-	out_data.tags = _parse_tags()
-	set_output(0, out_data)
+## Always replaces: the 'operation' setting is neither read nor forced to
+## Replace, because the settings resource may be shared with other nodes or saved.
+func execute( ctx : LoomData.EvaluationContext ):
+	var source : LoomData.Data = require_input( 0, ctx )
+	if source != null:
+		_emit_tagged( source, _requested_tags() )

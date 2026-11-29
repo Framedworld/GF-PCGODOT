@@ -1,10 +1,11 @@
 @tool
 class_name FilterDataByTagNodeSettings
 extends LoomNodeSettings
+## Settings of the Filter Data By Tag node.
 
 @export_group("Filter Data By Tag")
 
-## A comma-separated list of tags to filter the data containers by. Preserves containers matching any of the specified tags.
+## Tags to look for, separated by commas. A data that has at least one of them goes to 'Inside'.
 @export var tags: String = ""
 
 func _init():

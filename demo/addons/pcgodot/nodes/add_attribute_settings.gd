@@ -1,63 +1,67 @@
 @tool
 class_name AddAttributeNodeSettings
 extends LoomNodeSettings
+## Settings of the Add Attribute node: the attribute's name, where it lives,
+## its type, and one constant per supported type (only the constant of the
+## selected type is shown and used).
 
 @export_group("Add Attribute")
 
-## Attribute domain (UE @Data / @Points parity).
-## PerPoint: creates a per-point stream (broadcast-filled, historical behavior).
-## PerData: writes a single per-data attribute into Data.data_attrs, addressable
-## downstream via the "@data.<name>" selector.
+## Where the new attribute is stored. Mirrors the @Points / @Data domains of
+## Unreal's PCG.
 enum eDomain {
-	## Creates a per-point stream of values matching the input point count.
+	## One value per point: a stream as long as the input, filled with the constant.
 	PerPoint,
-	## Writes a single per-data metadata value under the Data container's `data_attrs`.
+	## One value for the whole Data, kept in its `data_attrs` and read
+	## downstream with the "@data.<name>" selector.
 	PerData,
 }
 
-## Human-readable name/key used by this node when creating or selecting entries.
+## Name of the attribute to create.
 @export var name : String = "new_attr"
-## Determines whether the attribute is created as a per-point stream or a single per-data value.
+## Whether the attribute is a per-point stream or a single value of the Data.
 @export var domain : eDomain = eDomain.PerPoint
-## Data type used when creating streams/attributes or interpreting values.
+## Type of the attribute. It also decides which of the constants below is used.
 @export var data_type : LoomData.DataType = LoomData.DataType.Float:
 	set(new_value):
 		data_type = new_value
+		# The inspector shows a different constant for each type.
 		notify_property_list_changed()
 
-## Constant bool value used when the selected math/expression mode requires it.
+## Value written when the type is Bool.
 @export var cte_bool: bool = false
-## Constant int value used when the selected math/expression mode requires it.
+## Value written when the type is Int.
 @export var cte_int : int = 0
-## Constant floatl value used when the selected math/expression mode requires it.
+## Value written when the type is Float.
 @export var cte_float : float = 0.0
-## Constant vector value used when the selected math/expression mode requires it.
+## Value written when the type is Vector.
 @export var cte_vector : Vector3 = Vector3.ZERO
-## Constant color value used when the selected math/expression mode requires it.
+## Value written when the type is Color.
 @export var cte_color : Color = Color.WHITE
-## Constant resource value used when the selected math/expression mode requires it.
+## Value written when the type is Resource.
 @export var cte_resource : Resource
-## Constant string value used when the selected math/expression mode requires it.
+## Value written when the type is String.
 @export var cte_string : String = ""
-## Constant quaternion value (Quaternion data type).
+## Value written when the type is Quaternion.
 @export var cte_quaternion : Quaternion = Quaternion.IDENTITY
-## Constant Vector2 value (Vector2 data type).
+## Value written when the type is Vector2.
 @export var cte_vector2 : Vector2 = Vector2.ZERO
-## Constant Vector4 value (Vector4 data type).
+## Value written when the type is Vector4.
 @export var cte_vector4 : Vector4 = Vector4.ZERO
-## Constant transform value (Transform data type).
+## Value written when the type is Transform.
 @export var cte_transform : Transform3D = Transform3D.IDENTITY
-## Constant 64-bit integer value (Int64 data type).
+## Value written when the type is Int64.
 @export var cte_int64 : int = 0
-## Constant 64-bit float value (Double data type).
+## Value written when the type is Double.
 @export var cte_double : float = 0.0
 
 func _init():
 	super._init()
 	resource_name = "Add Attribute"
 
-func exposeParam( name : String ):
-	var name_lc = LoomData.DataType.keys()[ data_type ].to_lower()
-	if name.begins_with( "cte_" ):
-		return name == "cte_" + name_lc
-	return true
+## Hides every constant except the one that belongs to the selected type.
+func exposeParam( param_name : String ):
+	var type_label : String = LoomData.DataType.keys()[ data_type ]
+	if not param_name.begins_with( "cte_" ):
+		return true
+	return param_name == "cte_" + type_label.to_lower()

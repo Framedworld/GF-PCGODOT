@@ -1,12 +1,13 @@
 @tool
 class_name SortNodeSettings
 extends LoomNodeSettings
+## Settings of the Sort node.
 
 @export_group("Sort")
 
-## The attribute stream name to sort the points by.
+## Stream whose values give the order of the points (Float, Int or String).
 @export var sort_by : String
-## If enabled, sorts points in descending order. If disabled, sorts in ascending order.
+## Off: smallest value first. On: largest value first.
 @export var sort_descending : bool = false
 
 func _init():

@@ -1,33 +1,35 @@
 @tool
 class_name ComposeVectorNodeSettings
 extends LoomNodeSettings
+## Settings of the Compose Vector node, which builds a vector attribute out of
+## one scalar attribute per component.
 
 @export_group("Compose Vector")
-## The attribute stream name to read the Vector's X component from.
+## Attribute that supplies the X component. Empty uses `default_value.x`.
 @export var x_attribute: String = ""
-## The attribute stream name to read the Vector's Y component from.
+## Attribute that supplies the Y component. Empty uses `default_value.y`.
 @export var y_attribute: String = ""
-## The attribute stream name to read the Vector's Z component from.
+## Attribute that supplies the Z component. Empty uses `default_value.z`.
 @export var z_attribute: String = ""
-## The fallback Vector3 value to use for components whose attributes are missing or unspecified.
+## Components used where no attribute is given for X, Y or Z.
 @export var default_value: Vector3 = Vector3.ONE
-## The name of the output Vector3 attribute stream to write to.
+## Attribute that receives the composed vector.
 @export var out_attribute: String = "size"
 
 enum eOutputType {
-	## Vector3 (historical behaviour).
+	## Three components (X, Y, Z). This is what the node always produced before the other types existed.
 	Vector,
-	## Vector2 from X and Y.
+	## Two components (X, Y).
 	Vector2,
-	## Vector4 from X, Y, Z and W.
+	## Four components (X, Y, Z, W).
 	Vector4,
 }
 
-## Output type: Vector (3 components, the default), Vector2 (x, y) or Vector4 (x, y, z, w).
+## Type of the composed attribute: Vector (the default), Vector2 or Vector4.
 @export var output_type : eOutputType = eOutputType.Vector
-## The attribute stream name to read the W component from (Vector4 output only).
+## Attribute that supplies the W component. Only for a Vector4 output.
 @export var w_attribute: String = ""
-## The fallback W component (Vector4 output only).
+## W component used where no W attribute is given. Only for a Vector4 output.
 @export var default_w: float = 0.0
 
 func _init():

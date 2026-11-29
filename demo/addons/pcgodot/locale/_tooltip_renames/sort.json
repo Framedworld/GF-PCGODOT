@@ -1,0 +1,4 @@
+{
+ "old": "Reorders the points based on the values of stream (Float, Int or String).",
+ "new": "Reorders the points by the values of one stream, which must be Float, Int or String."
+}

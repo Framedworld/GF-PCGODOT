@@ -1,5 +1,8 @@
 @tool
 extends LoomNodeBase
+## Edits the tag list of the incoming Data: adds tags, removes tags or swaps the
+## whole list, as chosen in the settings. Add Tags, Delete Tags and Replace Tags
+## extend this script and reuse its helpers with a fixed operation.
 
 const TagsMutateSettings = preload("res://addons/pcgodot/nodes/tags_mutate_settings.gd")
 
@@ -10,56 +13,75 @@ func _init():
 		"settings" : TagsMutateSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Adds, removes, or replaces LoomData tags.",
+		"tooltip" : "Changes the tags of the data: adds tags, removes tags, or replaces the whole tag list.",
 	}
 
-func _parse_tags() -> PackedStringArray:
-	var out := PackedStringArray()
-	var seen := {}
-	for part in settings.tags_csv.split(","):
-		var t = part.strip_edges()
-		if t == "":
-			continue
-		var key = t if settings.case_sensitive else t.to_lower()
-		if seen.has(key):
-			continue
-		seen[key] = true
-		out.append(t)
-	return out
-
-func _has_tag(tags : PackedStringArray, query : String) -> bool:
-	for t in tags:
-		if settings.case_sensitive:
-			if t == query:
-				return true
-		else:
-			if t.to_lower() == query.to_lower():
-				return true
-	return false
-
-func execute(_ctx : LoomData.EvaluationContext):
-	var in_data : LoomData.Data = get_input(0)
-	if in_data == null:
-		setError("Input not found")
+func execute( _ctx : LoomData.EvaluationContext ):
+	var source : LoomData.Data = get_input( 0 )
+	if source == null:
+		setError( "Input not found" )
 		return
 
-	var tags_to_apply = _parse_tags()
-	var out_data = in_data.duplicate()
-	var curr = out_data.tags.duplicate()
-
+	var requested : PackedStringArray = _requested_tags()
+	var result : PackedStringArray
 	match settings.operation:
 		TagsMutateSettings.eOperation.Add:
-			for t in tags_to_apply:
-				if not _has_tag(curr, t):
-					curr.append(t)
+			result = _union_of( source.tags, requested )
 		TagsMutateSettings.eOperation.Remove:
-			var filtered := PackedStringArray()
-			for t in curr:
-				if not _has_tag(tags_to_apply, t):
-					filtered.append(t)
-			curr = filtered
+			result = _difference_of( source.tags, requested )
 		TagsMutateSettings.eOperation.Replace:
-			curr = tags_to_apply
+			result = requested
+		_:
+			result = source.tags.duplicate()
+	_emit_tagged( source, result )
 
-	out_data.tags = curr
-	set_output(0, out_data)
+## The form under which two tags are compared: the tag itself, or its lower-case
+## version when the settings ask for case-insensitive matching.
+func _compare_key( tag : String ) -> String:
+	return tag if settings.case_sensitive else tag.to_lower()
+
+## The tags typed in the settings, trimmed, without blanks and without repeats
+## (the first spelling of a repeated tag is the one kept).
+func _requested_tags() -> PackedStringArray:
+	var listed := PackedStringArray()
+	var known := {}
+	for piece in settings.tags_csv.split( "," ):
+		var tag : String = piece.strip_edges()
+		if tag.is_empty():
+			continue
+		var key := _compare_key( tag )
+		if not known.has( key ):
+			known[ key ] = true
+			listed.append( tag )
+	return listed
+
+## `current` followed by the tags of `extra` it does not hold yet.
+func _union_of( current : PackedStringArray, extra : PackedStringArray ) -> PackedStringArray:
+	var combined : PackedStringArray = current.duplicate()
+	var known := {}
+	for tag in current:
+		known[ _compare_key( tag ) ] = true
+	for tag in extra:
+		var key := _compare_key( tag )
+		if not known.has( key ):
+			known[ key ] = true
+			combined.append( tag )
+	return combined
+
+## The tags of `current` that are not listed in `unwanted`, in their order.
+func _difference_of( current : PackedStringArray, unwanted : PackedStringArray ) -> PackedStringArray:
+	var banned := {}
+	for tag in unwanted:
+		banned[ _compare_key( tag ) ] = true
+	var survivors := PackedStringArray()
+	for tag in current:
+		if not banned.has( _compare_key( tag ) ):
+			survivors.append( tag )
+	return survivors
+
+## Outputs a copy of `source` carrying `tags`. The input is never modified:
+## other nodes may be reading the same Data.
+func _emit_tagged( source : LoomData.Data, tags : PackedStringArray ) -> void:
+	var copy : LoomData.Data = source.duplicate()
+	copy.tags = tags
+	set_output( 0, copy )

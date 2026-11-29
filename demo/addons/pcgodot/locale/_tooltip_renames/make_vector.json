@@ -1,0 +1,4 @@
+{
+ "old": "Creates a single Vector value from 3 immediate float values",
+ "new": "Outputs one Vector value made of the three float values X, Y and Z."
+}

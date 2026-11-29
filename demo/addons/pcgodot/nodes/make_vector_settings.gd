@@ -1,19 +1,21 @@
 @tool
 class_name MakeVectorNodeSettings
 extends LoomNodeSettings
+## Settings of the Make Vector node: the three components (each can also be
+## fed through a port of the node) and the name of the output stream.
 
 @export_group("Make Vector")
 
-## X component used when composing or overriding vector values.
+## X component of the vector.
 @export var x : float
-## Y component used when composing or overriding vector values.
+## Y component of the vector.
 @export var y : float
-## Z component used when composing or overriding vector values.
+## Z component of the vector.
 @export var z : float
 
-# This is a signal to stop presenting the rest of the output as inputs of the box
+# Marker read by the node: the properties declared after it get no input port.
 var HiddenFromThisPoint := true
-## The output attribute stream name in which to write the composed vector.
+## Name of the stream that holds the vector in the output.
 @export var out_name : String = "Vector"
 
 func _init():

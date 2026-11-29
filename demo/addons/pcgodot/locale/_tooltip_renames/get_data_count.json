@@ -1,0 +1,4 @@
+{
+ "old": "Returns the number of entries in the input data.\nNote: UE's Data Count counts data items in a collection; here every input is a single data, so this returns its entry/point count (same as Get Entries Count / Get Points Count).",
+ "new": "Outputs how many entries the input data has.\nNote: in Unreal, Data Count is the number of data items in a collection. Here an input is always a single data, so the result is its number of entries (points), the same as Get Entries Count and Get Points Count."
+}

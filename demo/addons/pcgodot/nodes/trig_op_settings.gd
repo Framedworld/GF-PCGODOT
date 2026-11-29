@@ -1,61 +1,73 @@
 @tool
 extends LoomNodeSettings
+## Settings of the Trig Op node: the function, operand A and, for Atan2 only,
+## operand B (an attribute or a constant).
 
 @export_group("Trig Op")
 
 enum eOperation {
-	## sin(A), A in radians.
+	## Sine of A. A is an angle in radians.
 	Sin,
-	## cos(A), A in radians.
+	## Cosine of A. A is an angle in radians.
 	Cos,
-	## tan(A), A in radians.
+	## Tangent of A. A is an angle in radians.
 	Tan,
-	## asin(A) in radians (A clamped to [-1, 1]).
+	## Arc sine of A, in radians. A is first clamped to [-1, 1].
 	Asin,
-	## acos(A) in radians (A clamped to [-1, 1]).
+	## Arc cosine of A, in radians. A is first clamped to [-1, 1].
 	Acos,
-	## atan(A) in radians.
+	## Arc tangent of A, in radians.
 	Atan,
-	## atan2(A, B) in radians: A is y, B is x.
+	## Angle of the point (x = B, y = A), in radians: atan2(A, B).
 	Atan2,
-	## A degrees to radians.
+	## Converts A from degrees to radians.
 	DegToRad,
-	## A radians to degrees.
+	## Converts A from radians to degrees.
 	RadToDeg,
 }
 
+## The function to apply.
 @export var operation : eOperation = eOperation.Sin:
 	set(value):
 		if operation != value:
 			operation = value
+			# Only Atan2 has an operand B, so the visible properties change.
 			notify_property_list_changed()
-## Operand A: a numeric attribute (Bool, Int, Int64, Float, Double) or a Vector2/Vector/Vector4 (per component).
+## Attribute used as operand A: a number (Bool, Int, Int64, Float, Double), or a Vector2, Vector or Vector4 handled component by component.
 @export var in_nameA : String = "@last"
-## Operand B for Atan2 (x): an attribute read from In B when connected (and holding it), else from In A.
+## Attribute used as operand B, the x of Atan2. Looked up on In B when it is connected and has the attribute, otherwise on In A.
 @export var in_nameB : String = "@last"
-## Use constant_b instead of the In B attribute.
+## On: operand B is `constant_b`. Off: operand B is the `in_nameB` attribute.
 @export var use_constant_b : bool = false:
 	set(value):
 		if use_constant_b != value:
 			use_constant_b = value
+			# Swaps which of in_nameB and constant_b is shown.
 			notify_property_list_changed()
+## Operand B when `use_constant_b` is on.
 @export var constant_b : float = 1.0
-## Attribute written with the result ("@Source" writes back to A).
+## Attribute that receives the result. "@Source" overwrites operand A.
 @export var out_name : String = "trig"
 
 func _init():
 	super._init()
 	resource_name = "Trig Op"
 
-func exposeParam( name : String ) -> bool:
-	match name:
-		"in_nameB":
-			return operation == eOperation.Atan2 and not use_constant_b
+## Shows the operand B properties only for Atan2, and of those only the ones
+## that apply to the attribute / constant choice.
+func exposeParam( param_name : String ) -> bool:
+	var takes_b : bool = operation == eOperation.Atan2
+	match param_name:
 		"use_constant_b":
-			return operation == eOperation.Atan2
+			return takes_b
 		"constant_b":
-			return operation == eOperation.Atan2 and use_constant_b
+			return takes_b and use_constant_b
+		"in_nameB":
+			return takes_b and not use_constant_b
 	return true
 
 func _get_attribute_selector_props() -> Array[Dictionary]:
-	return [ { "prop": "in_nameA", "port": 0 }, { "prop": "in_nameB", "port": 0 } ]
+	var selectors : Array[Dictionary] = []
+	for property in [ "in_nameA", "in_nameB" ]:
+		selectors.append( { "prop": property, "port": 0 } )
+	return selectors

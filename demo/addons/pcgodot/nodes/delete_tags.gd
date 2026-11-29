@@ -1,5 +1,7 @@
 @tool
 extends "res://addons/pcgodot/nodes/tags_mutate.gd"
+## Strips the tags listed in the settings from the incoming Data and leaves its
+## other tags alone.
 
 func _init():
 	meta_node = {
@@ -7,24 +9,14 @@ func _init():
 		"settings" : TagsMutateSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Removes one or more tags from LoomData.",
+		"tooltip" : "Removes the listed tags from the data. Its other tags are kept.",
 		"aliases" : ["Delete Tags", "Remove Tags"],
 		"category" : "Metadata",
 	}
 
-# Forces the Remove operation without mutating the shared settings resource
-# (writing settings.operation at execute time persisted to disk when the
-# settings resource was saved/shared).
-func execute(ctx : LoomData.EvaluationContext):
-	var in_data : LoomData.Data = require_input(0, ctx)
-	if in_data == null:
-		return
-
-	var tags_to_apply = _parse_tags()
-	var out_data = in_data.duplicate()
-	var filtered := PackedStringArray()
-	for t in out_data.tags:
-		if not _has_tag(tags_to_apply, t):
-			filtered.append(t)
-	out_data.tags = filtered
-	set_output(0, out_data)
+## Always removes: the 'operation' setting is neither read nor forced to
+## Remove, because the settings resource may be shared with other nodes or saved.
+func execute( ctx : LoomData.EvaluationContext ):
+	var source : LoomData.Data = require_input( 0, ctx )
+	if source != null:
+		_emit_tagged( source, _difference_of( source.tags, _requested_tags() ) )

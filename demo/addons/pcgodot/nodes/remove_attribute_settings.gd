@@ -1,12 +1,13 @@
 @tool
 class_name RemoveAttributeNodeSettings
 extends LoomNodeSettings
+## Settings of the Remove Attributes node.
 
 @export_group("Remove Attribute")
 
-## Array of attribute names to target for deletion.
+## Stream names the node acts on. Each must be the exact name of a stream.
 @export var names : Array[String] = []
-## If enabled, keeps targeted attributes and deletes all others instead.
+## Off: the listed streams are deleted. On: the listed streams are the only ones kept.
 @export var keep_selected_attributes : bool = false
 
 func _init():

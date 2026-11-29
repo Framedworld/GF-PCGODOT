@@ -1,22 +1,24 @@
 @tool
 extends LoomNodeSettings
+## Settings shared by the Tags node and by Add Tags, Delete Tags and Replace
+## Tags (those three ignore `operation`).
 
 @export_group("Tags")
 
 enum eOperation {
-	## Adds the specified tags to the point data.
+	## Append the listed tags to the ones the data already has.
 	Add,
-	## Removes the specified tags from the point data.
+	## Take the listed tags away from the data.
 	Remove,
-	## Replaces the existing tags with the specified tags.
+	## Drop the tags of the data and use the listed ones instead.
 	Replace,
 }
 
-## Tag operation to perform.
+## What the Tags node does with the listed tags.
 @export var operation : eOperation = eOperation.Add
-## Comma-separated list of tags to mutate.
+## The tags, separated by commas. Spaces around a tag are ignored.
 @export var tags_csv : String = ""
-## If enabled, tags matching will be case-sensitive.
+## When on, "Tree" and "tree" are different tags. When off, letter case is ignored.
 @export var case_sensitive : bool = false
 
 func _init():
