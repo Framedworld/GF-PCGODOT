@@ -918,17 +918,17 @@
 	"Creates a single spline (Path3D) that runs through the input points in their order.": "根据所有输入点生成一条样条。",
 	"Always shows its input in the debug view. Use it when the data should be drawn with particular debug options set on this node.": "强制显示调试节点。用于调试选项需要特定值的情况。",
 	"Removes the listed tags from the data. Its other tags are kept.": "从 LoomData 移除一个或多个标签。",
-	"Adds an attribute holding the distance from each point\nto the nearest point of the Target set.\nSet Max Distance to get the value as a fraction of that distance.": "创建一个新属性，其值为每个点到第二个点集中任意点的最小距离。\n该值可以按可选的最大距离归一化。",
-	"Sends the data to 'Inside' when it has the named attribute and to 'Outside' when it does not.": "根据数据是否拥有指定元数据属性进行分离。",
 	"Same as Size, under its Unreal name. Outputs the number of points as a stream holding one integer.": "Size 的 UE 命名别名。将点总数作为单个整型流输出。",
 	"Creates points arranged as a regular grid.\nNeighbouring points are one step apart on each axis.": "按网格空间分布生成一组点，\n点间距由 step 决定。",
 	"Computes a math operation on one attribute, or between two attributes, for every point. The result goes to a new attribute or replaces an existing one.\nAttribute names may address a single component, such as position.X, for reading and for writing.": "在两个流之间应用数学运算，并将结果存入新流或覆盖另一个流。\n可以读写类似 position.X 的子流。",
-	"Joins the data of every connection plugged into the input into one output, one after the other.\nThe output has every stream found in any input: if A brings s1 and s2 and B brings s1 and s3, the result has s1, s2 and s3.\nPoints coming from an input that lacks a stream get that stream's default value.": "将所有输入连接的全部流合并到单个输出中。\n如果输入 A 提供流 s1 和 s2，输入 B 提供流 s1 和 s3，\n输出将包含 s1、s2 和 s3；输入未定义值的位置会使用默认值。",
 	"Scatters points over the surface of the input meshes. Same node as Sample Mesh under another name.": "在网格表面采样点。Sample Mesh 的别名。",
 	"Fills an attribute with noise sampled at each point.": "输出包含噪声值的属性。",
 	"Splits the points into groups, one for each distinct value of an attribute.": "根据某个属性的不同值对数据进行分区。",
 	"Boolean subtraction: removes the points of A that overlap a point of B.\nThe operation setting can turn it into an intersection, which keeps only the points of A that overlap a point of B.": "应用“减去”布尔逻辑：移除 A 中与 B 中点重叠的点。\n同一节点也可以改为只返回 A 与 B 相交的点。",
 	"Changes the tags of the data: adds tags, removes tags, or replaces the whole tag list.": "添加、移除或替换 LoomData 标签。",
 	"Gives every point a random offset, rotation and scale within the configured ranges.": "对每个点应用随机平移、旋转和缩放。",
-	"Same node as Transform, listed under a Godot-style name for point data.": "面向 Godot 点数据的 Transform 别名。"
+	"Same node as Transform, listed under a Godot-style name for point data.": "面向 Godot 点数据的 Transform 别名。",
+	"Adds an attribute holding the distance from each point\nto the nearest point of the Target set.\nSet Max Distance to get the value as a fraction of that distance, capped at 1.": "创建一个新属性，其值为每个点到第二个点集中任意点的最小距离。\n该值可以按可选的最大距离归一化。",
+	"Sends the data to 'Inside' when it has the named attribute and to 'Outside' when it does not.\nThe name can be a stream, a per-data attribute (name or @data.name) or a component such as position.x.": "根据数据是否拥有指定元数据属性进行分离。",
+	"Joins the data of every connection plugged into the input into one output, one after the other.\nThe output has every stream found in any input: if A brings s1 and s2 and B brings s1 and s3, the result has s1, s2 and s3.\nPoints coming from an input that lacks a stream get that stream's default value.\nThe output carries the tags of all inputs; when two inputs have the same per-data attribute, the first one is kept.": "将所有输入连接的全部流合并到单个输出中。\n如果输入 A 提供流 s1 和 s2，输入 B 提供流 s1 和 s3，\n输出将包含 s1、s2 和 s3；输入未定义值的位置会使用默认值。"
 }

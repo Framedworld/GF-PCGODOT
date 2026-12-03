@@ -1,4 +1,0 @@
-{
- "old": "Joins the data of every connection plugged into the input into one output, one after the other.\nThe output has every stream found in any input: if A brings s1 and s2 and B brings s1 and s3, the result has s1, s2 and s3.\nPoints coming from an input that lacks a stream get that stream's default value.",
- "new": "Joins the data of every connection plugged into the input into one output, one after the other.\nThe output has every stream found in any input: if A brings s1 and s2 and B brings s1 and s3, the result has s1, s2 and s3.\nPoints coming from an input that lacks a stream get that stream's default value.\nThe output carries the tags of all inputs; when two inputs have the same per-data attribute, the first one is kept."
-}
