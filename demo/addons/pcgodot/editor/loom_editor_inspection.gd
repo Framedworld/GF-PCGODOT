@@ -240,11 +240,6 @@ func on_element_selected(element: Node) -> void:
 	_e.update_status_bar()
 
 
-func on_element_deselected(element: Node) -> void:
-	if _e.inspected_node == element:
-		_e.inspected_node = null
-
-
 ## The graph's parameters (the Inputs button): the resource in the inspector,
 ## nothing selected on the canvas.
 func show_graph_parameters() -> void:

@@ -1323,19 +1323,15 @@ func _register_graph_dynamic_node_types() -> void:
 
 
 func _ready():
-
+	_configure_canvas()
+	# The dock only runs inside the editor; tests instantiate it headless and
+	# drive it directly.
 	if not Engine.is_editor_hint():
 		return
-
 	_load_editor_settings()
-
-	ui_scale = 1.0
-	var dpi = DisplayServer.screen_get_dpi()
-	if dpi > 150:
-		ui_scale *= 2.0
-
+	# Node widgets are laid out at twice the size on high-DPI screens.
+	ui_scale = 2.0 if DisplayServer.screen_get_dpi() > 150 else 1.0
 	data_inspector.set_flow_editor(self)
-
 	scanAvailableNodes()
 	_chrome_refs = LoomEditorChrome.Refs.new()
 	_chrome_refs.host = self
@@ -1346,36 +1342,65 @@ func _ready():
 	_chrome_refs.expand_graph_button = expand_graph_button
 	LoomEditorChrome.setup(_chrome_refs)
 	_sync_minimap_button()
-	if not has_meta(EDITOR_DYNAMIC_UI_META):
+	if has_meta(EDITOR_DYNAMIC_UI_META):
+		_refresh_dynamic_editor_ui()
+	else:
 		_create_dynamic_editor_ui()
 		set_meta(EDITOR_DYNAMIC_UI_META, true)
-	else:
-		_refresh_dynamic_editor_ui()
-	if toolbar_hbox:
-		var auto_regen_checkbox := toolbar_hbox.get_node_or_null("AutoRegen") as CheckBox
-		if auto_regen_checkbox:
-			auto_regen_checkbox.button_pressed = auto_regen
-		var color_nodes_checkbox := toolbar_hbox.get_node_or_null("CheckColorNodes") as CheckBox
-		if color_nodes_checkbox:
-			color_nodes_checkbox.button_pressed = color_nodes
-	if not gedit.begin_node_move.is_connected(_on_graph_edit_begin_node_move):
-		gedit.begin_node_move.connect(_on_graph_edit_begin_node_move)
-	if not gedit.end_node_move.is_connected(_on_graph_edit_end_node_move):
-		gedit.end_node_move.connect(_on_graph_edit_end_node_move)
+	_sync_hidden_toggle(&"AutoRegen", auto_regen)
+	_sync_hidden_toggle(&"CheckColorNodes", color_nodes)
+	_connect_once(gedit.begin_node_move, _on_graph_edit_begin_node_move)
+	_connect_once(gedit.end_node_move, _on_graph_edit_end_node_move)
 	_connect_native_inspector()
-	call_deferred("_finish_editor_ready")
+	_finish_editor_ready.call_deferred()
+
+
+## The canvas look and the GraphEdit signals this dock handles (wired here, not
+## in the scene file, so the list lives next to the handlers).
+func _configure_canvas() -> void:
+	gedit.add_theme_color_override(&"activity", Color(1, 0.2, 0.2))
+	gedit.connection_lines_thickness = 2.0
+	gedit.minimap_enabled = false
+	gedit.show_zoom_buttons = false
+	gedit.show_grid_buttons = false
+	_connect_once(gedit.connection_request, _on_graph_edit_connection_request)
+	_connect_once(gedit.disconnection_request, _on_graph_edit_disconnection_request)
+	_connect_once(gedit.connection_to_empty, _on_graph_edit_connection_to_empty)
+	_connect_once(gedit.connection_from_empty, _on_graph_edit_connection_from_empty)
+	_connect_once(gedit.copy_nodes_request, _on_graph_edit_copy_nodes_request)
+	_connect_once(gedit.cut_nodes_request, _on_graph_edit_cut_nodes_request)
+	_connect_once(gedit.paste_nodes_request, _on_graph_edit_paste_nodes_request)
+	_connect_once(gedit.duplicate_nodes_request, _on_graph_edit_duplicate_nodes_request)
+	_connect_once(gedit.delete_nodes_request, _on_graph_edit_delete_nodes_request)
+	_connect_once(gedit.gui_input, _on_graph_edit_gui_input)
+	_connect_once(gedit.node_selected, _on_graph_edit_node_selected)
+	_connect_once(gedit.popup_request, _on_graph_edit_popup_request)
+
+
+static func _connect_once(event: Signal, handler: Callable) -> void:
+	if not event.is_connected(handler):
+		event.connect(handler)
+
+
+## The hidden AutoRegen / CheckColorNodes boxes mirror their settings.
+func _sync_hidden_toggle(box_name: StringName, pressed: bool) -> void:
+	if toolbar_hbox == null:
+		return
+	var box := toolbar_hbox.get_node_or_null(NodePath(box_name)) as CheckBox
+	if box:
+		box.button_pressed = pressed
 
 func _exit_tree() -> void:
-	if Engine.is_editor_hint():
-		_disconnect_native_inspector()
-		LoomEditorChrome.clear_initialized(self)
-		if has_meta(EDITOR_DYNAMIC_UI_META):
-			remove_meta(EDITOR_DYNAMIC_UI_META)
+	if not Engine.is_editor_hint():
+		return
+	_disconnect_native_inspector()
+	LoomEditorChrome.clear_initialized(self)
+	if has_meta(EDITOR_DYNAMIC_UI_META):
+		remove_meta(EDITOR_DYNAMIC_UI_META)
 
 func _finish_editor_ready() -> void:
 	if not is_inside_tree():
 		return
-	#_ensure_inspector()
 	_apply_bottom_dock_layout()
 	LoomEditorChrome.apply_translations(_chrome_refs)
 	_sync_tab_bar_from_open_tabs()
@@ -1384,23 +1409,18 @@ func _finish_editor_ready() -> void:
 	LoomEditorChrome.apply_translations(_chrome_refs)
 	update_status_bar()
 
+## Fills the bottom panel (the dock's own anchors are reset when it is docked).
 func _apply_bottom_dock_layout() -> void:
 	if not Engine.is_editor_hint():
 		return
-	var editor_scale := EditorInterface.get_editor_scale()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layout_mode = 1
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var vbox := $VBoxContainer
-	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var main_split := $VBoxContainer/VSplitContainer as HSplitContainer
-	if main_split:
-		main_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		main_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		main_split.split_offset = int(200 * editor_scale)
+	var column := $VBoxContainer as Control
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
 func _on_button_expand_graph_pressed() -> void:
@@ -1480,8 +1500,6 @@ func _inspect_graph_element(node: Node) -> void:
 func _on_native_inspector_property_edited(prop_name: String) -> void:
 	_inspection.on_property_edited(prop_name)
 
-func _on_graph_edit_node_deselected(node: Node) -> void:
-	_inspection.on_element_deselected(node)
 
 func _ensure_search_add_node_popup() -> void:
 	_menus.ensure_add_node_popup()
