@@ -296,7 +296,6 @@
 	"Extracts exposed edge and corner points from filled grid cells.": "从已填充网格单元中提取外露边和角点。",
 	"Connects ordered points with orthogonal grid-cell paths on the XZ plane.": "在 XZ 平面上，用正交网格单元路径连接有序点。",
 	"Creates one point per grid cell inside input bounds, or inside configured bounds when no input is connected.": "在输入边界内为每个网格单元创建一个点；没有连接输入时使用配置边界。",
-	"Exposes an input of the Flow Graph Node into the Graph": "将 Flow Graph Node 的输入暴露到图中。",
 	"Returns points in A that overlap points in B (Intersection alias).": "返回 A 中与 B 中点重叠的点（交集别名）。",
 	"UE naming alias for loading Alembic/imported scene resources as mesh points.": "用于将 Alembic/导入场景资源加载为网格点的 UE 命名别名。",
 	"Loads CSV/TSV-style rows as attribute-set data with typed columns.": "将 CSV/TSV 风格的行加载为带类型列的属性集数据。",
@@ -345,7 +344,6 @@
 	"Dynamically instantiates a raw Godot class or custom script node on each point.\nProperties can be transferred from point attributes to node properties.": "在每个点上动态实例化原生 Godot 类或自定义脚本节点。\n可将点属性传递到节点属性。",
 	"Similar to spawn meshes but a full scene is instantiated on each node.\nA set of properties can be transfered from the nodes to each instanced scene.": "类似生成网格，但会在每个节点上实例化完整场景。\n可以将一组属性从节点传递到每个实例化场景。",
 	"Converts Path3D splines into segment-center points with start/end metadata.": "将 Path3D 样条转换为带起点/终点元数据的线段中心点。",
-	"Evaluates a nested graph inside this node": "在该节点内部计算一个嵌套图。",
 	"Samples points randomly inside the bounds of the input points.": "在输入点的边界内随机采样点。",
 	"Routes the input to one of multiple outputs based on an index attribute or value.": "根据索引属性或值，将输入路由到多个输出之一。",
 	"Samples a texture using UV or position-derived coordinates and writes sampled attributes.": "使用 UV 或由位置派生的坐标采样纹理，并写入采样属性。",
@@ -930,5 +928,7 @@
 	"Same node as Transform, listed under a Godot-style name for point data.": "面向 Godot 点数据的 Transform 别名。",
 	"Adds an attribute holding the distance from each point\nto the nearest point of the Target set.\nSet Max Distance to get the value as a fraction of that distance, capped at 1.": "创建一个新属性，其值为每个点到第二个点集中任意点的最小距离。\n该值可以按可选的最大距离归一化。",
 	"Sends the data to 'Inside' when it has the named attribute and to 'Outside' when it does not.\nThe name can be a stream, a per-data attribute (name or @data.name) or a component such as position.x.": "根据数据是否拥有指定元数据属性进行分离。",
-	"Joins the data of every connection plugged into the input into one output, one after the other.\nThe output has every stream found in any input: if A brings s1 and s2 and B brings s1 and s3, the result has s1, s2 and s3.\nPoints coming from an input that lacks a stream get that stream's default value.\nThe output carries the tags of all inputs; when two inputs have the same per-data attribute, the first one is kept.": "将所有输入连接的全部流合并到单个输出中。\n如果输入 A 提供流 s1 和 s2，输入 B 提供流 s1 和 s3，\n输出将包含 s1、s2 和 s3；输入未定义值的位置会使用默认值。"
+	"Joins the data of every connection plugged into the input into one output, one after the other.\nThe output has every stream found in any input: if A brings s1 and s2 and B brings s1 and s3, the result has s1, s2 and s3.\nPoints coming from an input that lacks a stream get that stream's default value.\nThe output carries the tags of all inputs; when two inputs have the same per-data attribute, the first one is kept.": "将所有输入连接的全部流合并到单个输出中。\n如果输入 A 提供流 s1 和 s2，输入 B 提供流 s1 和 s3，\n输出将包含 s1、s2 和 s3；输入未定义值的位置会使用默认值。",
+	"Makes a parameter of the graph available inside it: the value its owner node (or the calling graph) supplies, or the parameter's default.": "将 Flow Graph Node 的输入暴露到图中。",
+	"Runs another graph as one node: its parameters become the inputs, its outputs the outputs.": "在该节点内部计算一个嵌套图。"
 }

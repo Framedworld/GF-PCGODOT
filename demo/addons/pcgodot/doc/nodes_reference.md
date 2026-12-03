@@ -180,7 +180,7 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Get Points Count** | [get_points_count.gd](../nodes/get_points_count.gd) | Same as Size, under its Unreal name. Outputs the number of points as a stream holding one integer. |
 | **Get Variable** | [get_variable.gd](../nodes/get_variable.gd) | Reads data from a named graph variable declared by a Set Variable node. |
 | **Grid Size** | [grid_size.gd](../nodes/grid_size.gd) | Hierarchical generation marker: the nodes downstream run once per cell of this power-of-two size when a LoomWorld3D generates the graph (the smallest size wins under several markers). Data passes through unchanged; outside LoomWorld3D it has no effect. |
-| **Input** | [input.gd](../nodes/input.gd) | Exposes an input of the Flow Graph Node into the Graph |
+| **Input** | [input.gd](../nodes/input.gd) | Makes a parameter of the graph available inside it: the value its owner node (or the calling graph) supplies, or the parameter's default. |
 | **Loop** | [loop.gd](../nodes/loop.gd) | Runs a graph once per iteration of Stream: per point (default), per data entry, per attribute partition or per chunk of points; merged or one output entry per iteration, with an optional feedback parameter and a graph chosen per iteration (`graph_attribute`). |
 | **Make Bounds** | [make_bounds.gd](../nodes/make_bounds.gd) | Creates one point that stands for a box: its position is the centre and its size is the box size. |
 | **Make Vector** | [make_vector.gd](../nodes/make_vector.gd) | Outputs one Vector value made of the three float values X, Y and Z. |
@@ -213,7 +213,7 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Snap to Grid** | [snap_to_grid.gd](../nodes/snap_to_grid.gd) | Rounds the position, rotation or size of each point to the nearest grid step. |
 | **Sort** | [sort.gd](../nodes/sort.gd) | Reorders the points by the values of one stream, which must be Float, Int or String. |
 | **Spawn Nodes** | [spawn_nodes.gd](../nodes/spawn_nodes.gd) | Dynamically instantiates a raw Godot class or custom script node on each point. Properties can be transferred from point attributes to node properties. `property_overrides` maps point attributes to (nested) property paths of the node. Optional `spawn_parent_attribute` and instance pooling (`reuse_instances`). |
-| **Subgraph** | [subgraph.gd](../nodes/subgraph.gd) | Evaluates a nested graph inside this node; with `graph_attribute`, the graph named by an attribute of its extra Graph pin, per input entry. |
+| **Subgraph** | [subgraph.gd](../nodes/subgraph.gd) | Runs another graph as one node: its parameters become the inputs, its outputs the outputs. |
 | **Surface Sampler** | [surface_sampler.gd](../nodes/surface_sampler.gd) | Samples points randomly inside the bounds of the input points, or on surface data (Get Surface Data, composites) with points per square meter, looseness, point extents, density and an optional Bounding Shape input; on terrain surfaces it writes one `layer_<name>` weight per paint layer. |
 | **Switch** | [switch.gd](../nodes/switch.gd) | Routes the input to one of multiple outputs based on an index attribute or value. |
 | **Tags** | [tags_mutate.gd](../nodes/tags_mutate.gd) | Changes the tags of the data: adds tags, removes tags, or replaces the whole tag list. |
