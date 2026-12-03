@@ -67,7 +67,7 @@ func setup(p_node_types: Dictionary, p_inputs: Array, p_outputs: Array, p_has_se
 
 		if p_req_in != LoomData.DataType.Invalid or p_req_out != LoomData.DataType.Invalid:
 			var has_compatible_port = false
-			var ports = meta.ins if p_req_in != LoomData.DataType.Invalid else meta.outs
+			var ports = meta.get("ins", []) if p_req_in != LoomData.DataType.Invalid else meta.get("outs", [])
 			var required_type = p_req_in if p_req_in != LoomData.DataType.Invalid else p_req_out
 			for port in ports:
 				if port.get("data_type", 0) == required_type:
@@ -124,6 +124,9 @@ func setup(p_node_types: Dictionary, p_inputs: Array, p_outputs: Array, p_has_se
 func _clear_submenus() -> void:
 	for submenu in _submenus.values():
 		if submenu is PopupMenu and is_instance_valid(submenu):
+			# Out of the tree right away, so the rebuilt menu can reuse the name.
+			if submenu.get_parent() == self:
+				remove_child(submenu)
 			submenu.queue_free()
 	_submenus.clear()
 
