@@ -1,4 +1,0 @@
-{
- "old": "Selects one of two inputs to be forwarded to a single output based on a Boolean attribute or value.\nThe selection is constant per evaluation: in attribute mode only element [0] of the attribute is read\n(from input A if available, else B) — there is no per-point selection.",
- "new": "Passes input A or input B on to the output, chosen by a Boolean setting or attribute.\nThe choice is made once per evaluation, not per point: in attribute mode only the first value of the attribute is used,\nread from input A when it is connected and from input B otherwise."
-}

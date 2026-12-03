@@ -1,1 +1,0 @@
-{"new":"Links each point to the next one with a right-angled path of grid cells on the XZ plane.\nThe path never steps along Y: every cell of a segment stays at the Y of the segment's first cell.","old":"Connects ordered points with orthogonal grid-cell paths on the XZ plane.\nY is not walked: each segment keeps its start cell's Y for the whole path."}

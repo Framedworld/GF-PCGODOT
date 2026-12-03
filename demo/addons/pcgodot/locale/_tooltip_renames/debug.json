@@ -1,4 +1,0 @@
-{
-	"new": "Always shows its input in the debug view. Use it when the data should be drawn with particular debug options set on this node.",
-	"old": "Forces the visualization of the debug node. Used when some specific values are required in the debug options."
-}

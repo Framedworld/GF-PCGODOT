@@ -1,1 +1,0 @@
-{"new":"Adds an attribute holding the distance from each point\nto the nearest point of the Target set.\nSet Max Distance to get the value as a fraction of that distance.","old":"Creates a new attribute where the value is\nthe minimum distance from each point to any of the points in the second set.\nThe value can be normalized to an optional Max Distance"}

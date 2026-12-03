@@ -1,4 +1,0 @@
-{
-	"new": "Computes a math operation on one attribute, or between two attributes, for every point. The result goes to a new attribute or replaces an existing one.\nAttribute names may address a single component, such as position.X, for reading and for writing.",
-	"old": "Applies a math operation between two streams, storing the result in a new stream or overriding another.\nYou can read and write substreams like position.X"
-}

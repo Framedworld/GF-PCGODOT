@@ -1,4 +1,0 @@
-{
- "old": "Remove streams from the input connection.\nNames are matched exactly. Keep mode deletes everything except the listed names — including position/rotation/size if they are not listed.",
- "new": "Deletes the listed streams from the input data. A name must match a stream name exactly.\nIn keep mode the list is what survives: every other stream is deleted, and that includes position, rotation and size when they are not listed."
-}

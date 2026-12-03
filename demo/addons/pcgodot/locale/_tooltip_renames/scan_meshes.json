@@ -1,4 +1,0 @@
-{
- "old": "Collects MeshInstance3D nodes from the scene and outputs a 'node' stream plus a 'mesh' Resource stream.\nFilter by group and/or a boolean metadata flag. Recursive scan can be disabled to inspect only direct children of the scene root.",
- "new": "Finds the MeshInstance3D nodes of the scene. The output has a 'node' stream and a 'mesh' stream holding each node's Mesh resource.\nA group name and/or a metadata key whose value must be true narrow the search. Turn 'recursive' off to look only at the direct children of the scene root."
-}

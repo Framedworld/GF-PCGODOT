@@ -1,4 +1,0 @@
-{
- "old": "Separates data based on whether they have a specified metadata attribute.",
- "new": "Sends the data to 'Inside' when it has the named attribute and to 'Outside' when it does not."
-}

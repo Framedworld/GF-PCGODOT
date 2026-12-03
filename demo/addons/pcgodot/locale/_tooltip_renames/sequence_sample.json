@@ -1,4 +1,0 @@
-{
- "old": "Samples 'count' input values from the input, starting at Start and using a 'Step' as gap.\nCount <= 0 means all points.\nA negative Start counts from the end; a negative Step walks backwards.",
- "new": "Picks every 'Step'-th element of the input, beginning at 'Start', until 'Count' elements are taken or the input ends.\nA Count of zero or less takes as many as fit.\nNegative Start is measured from the last element; negative Step moves towards the first one."
-}

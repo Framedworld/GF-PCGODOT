@@ -1,4 +1,0 @@
-{
- "old": "Replaces all LoomData tags with the provided set.\nThe 'operation' setting is ignored — this node always replaces.",
- "new": "Throws away the tags of the data and sets the listed tags instead.\nThis node always replaces, whatever the 'operation' setting says."
-}

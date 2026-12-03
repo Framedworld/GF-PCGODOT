@@ -19,18 +19,18 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | Node | Script File | Description |
 | --- | --- | --- |
 | **Apply On Actor** | [apply_on_actor.gd](../nodes/apply_on_actor.gd) | Applies point attributes and optional transforms onto existing scene nodes. `property_overrides` maps point attributes to (nested) property paths of each target. |
-| **Assets** | [assets.gd](../nodes/assets.gd) | Generates a list of assets. Useful in combination with the Match And Set node, this node generates a list of meshes with some attribute/tag and weight assigned. |
+| **Assets** | [assets.gd](../nodes/assets.gd) | Outputs a table of assets: one row per entry of the list and one attribute per exported property (a mesh, a tag, a weight...). Typically feeds the Match And Set node, which picks an entry for each point. |
 | **Create Target Node** | [create_target_node.gd](../nodes/create_target_node.gd) | Creates (or reuses) a named Node3D container with groups and an owner policy and outputs a reference to it (`@data.target` by default). Spawners parent their content under it through `spawn_parent_attribute`. Unreal's Create Target Actor. |
-| **Spawn Meshes** | [spawn_meshes.gd](../nodes/spawn_meshes.gd) | Spawns a Mesh Instance on each point, applying the translation, rotation and scale. The instanced mesh can be specified by point if a stream contains the mesh resource to be spawned. The generates meshes are MultiMeshInstance3D. `mesh_entries` (LoomMeshSpawnEntry descriptors) add per-entry weight, material override, shadows, visibility range, render layers, GI mode, per-instance custom data and collision, picked by weight, attribute index, attribute name or cycling. Optional `spawn_parent_attribute` and instance pooling (`reuse_instances`). |
-| **Spawn Scenes** | [spawn_scenes.gd](../nodes/spawn_scenes.gd) | Similar to spawn meshes but a full scene is instantiated on each node. A set of properties can be transfered from the nodes to each instanced scene. `property_overrides` maps point attributes to (nested) property paths of the instance (`light_energy`, `position:x`, `Child/Light:light_energy`, `%Unique:prop`), with type coercion. Optional `spawn_parent_attribute` and instance pooling (`reuse_instances`). |
+| **Spawn Meshes** | [spawn_meshes.gd](../nodes/spawn_meshes.gd) | Places a mesh on every point, using the point's position, rotation and scale. |
+| **Spawn Scenes** | [spawn_scenes.gd](../nodes/spawn_scenes.gd) | Instantiates a whole scene on every point, where Spawn Meshes would draw a mesh. |
 | **Spawn Spline Mesh** | [spawn_spline_mesh.gd](../nodes/spawn_spline_mesh.gd) | Deforms a mesh along each segment of the input splines (Path3D nodes or spline data). One MeshInstance3D per segment, with a bent ArrayMesh cached per mesh and segment. Forward axis, tangent and up handling, scale along/across, per-segment mesh entries. Accepts composite spline data (Get Spline Data, Merged): every spline part is spawned whole, in merge order. |
 
 ## 📂 Attributes
 
 | Node | Script File | Description |
 | --- | --- | --- |
-| **Add Attribute** | [add_attribute.gd](../nodes/add_attribute.gd) | Add a new constant stream to the input set If the input is not given a single entry with the constant value is created (intentional schema-row idiom: chained Add Attribute nodes build a one-row attribute set). |
-| **Add Tags** | [add_tags.gd](../nodes/add_tags.gd) | Adds one or more tags to LoomData. |
+| **Add Attribute** | [add_attribute.gd](../nodes/add_attribute.gd) | Adds an attribute with a constant value to the input data. |
+| **Add Tags** | [add_tags.gd](../nodes/add_tags.gd) | Adds the listed tags to the data. Tags it already has are not repeated. |
 | **Attribute Cast** | [attribute_cast.gd](../nodes/attribute_cast.gd) | Converts an attribute to another type (Bool, Int, Int64, Float, Double, Vector2, Vector, Vector4, Color, Quaternion, Transform, String) with explicit truncation, wrap and padding rules. |
 | **Attribute Filter Range** | [attribute_filter_range.gd](../nodes/attribute_filter_range.gd) | Splits points by whether an attribute value falls inside a numeric range. |
 | **Attribute Noise** | [attribute_noise.gd](../nodes/attribute_noise.gd) | Combines a random value in [noise_min, noise_max] with the target attribute per point (Set / Minimum / Maximum / Add / Multiply). Targets `density` by default (Density Noise). |
@@ -44,7 +44,7 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Compare Op** | [compare_op.gd](../nodes/compare_op.gd) | Compares two attributes or an attribute and a constant (== != > >= < <=) into a Bool attribute; numbers, strings, vectors, transforms. |
 | **Copy Attribute** | [copy_attribute.gd](../nodes/copy_attribute.gd) | Copies one or all attributes from a Source input onto a Target input by index, match attribute or nearest point, keeping types. |
 | **Data Table Row To Attribute Set** | [data_table_row_to_attribute_set.gd](../nodes/data_table_row_to_attribute_set.gd) | Extracts one or more table rows into an attribute-set stream. |
-| **Delete Tags** | [delete_tags.gd](../nodes/delete_tags.gd) | Removes one or more tags from LoomData. |
+| **Delete Tags** | [delete_tags.gd](../nodes/delete_tags.gd) | Removes the listed tags from the data. Its other tags are kept. |
 | **Get Attribute From Point Index** | [get_attribute_from_point_index.gd](../nodes/get_attribute_from_point_index.gd) | Reads one point's attribute (negative index counts from the end) into a one-row attribute set, the single point, and a per-data attribute on the input. |
 | **Get Property From Object Path** | [get_property_from_object_path.gd](../nodes/get_property_from_object_path.gd) | Reads properties of named scene nodes or resources (Scan Nodes property syntax) into an attribute set, one row per object. |
 | **Load Data Table** | [load_data_table.gd](../nodes/load_data_table.gd) | Loads CSV/TSV-style rows as attribute-set data with typed columns. |
@@ -52,10 +52,10 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Make Transform Attribute** | [make_transform_attribute.gd](../nodes/make_transform_attribute.gd) | Builds a Transform attribute from translation, rotation and scale attributes or constants. |
 | **Merge Attributes** | [merge_attributes.gd](../nodes/merge_attributes.gd) | Merges every data on its input into one attribute set, appending entries (with numeric type promotion) or joining columns by index. |
 | **Mutate Seed** | [mutate_seed.gd](../nodes/mutate_seed.gd) | Generates deterministic per-point seed values from existing seeds, index, and optional position. |
-| **Point Filter Range** | [point_filter_range.gd](../nodes/point_filter_range.gd) | Point-focused alias of Attribute Filter Range (defaults to position.X). |
+| **Point Filter Range** | [point_filter_range.gd](../nodes/point_filter_range.gd) | Attribute Filter Range set up for points: it filters on position.X unless told otherwise. |
 | **Point To Attribute Set** | [point_to_attribute_set.gd](../nodes/point_to_attribute_set.gd) | Converts point data to attribute-set style data, optionally removing point transform streams. |
-| **Remove Attributes** | [remove_attribute.gd](../nodes/remove_attribute.gd) | Remove streams from the input connection. |
-| **Replace Tags** | [replace_tags.gd](../nodes/replace_tags.gd) | Replaces all LoomData tags with the provided set. |
+| **Remove Attributes** | [remove_attribute.gd](../nodes/remove_attribute.gd) | Deletes the listed streams from the input data. A name must match a stream name exactly. |
+| **Replace Tags** | [replace_tags.gd](../nodes/replace_tags.gd) | Throws away the tags of the data and sets the listed tags instead. |
 | **Transform Op** | [transform_op.gd](../nodes/transform_op.gd) | Compose, invert, lerp and apply Transform attributes, transform vectors, or move points by a transform. |
 | **Trig Op** | [trig_op.gd](../nodes/trig_op.gd) | Sin, Cos, Tan, their inverses, Atan2 and degree/radian conversion on numeric or vector attributes. |
 | **Vector Op** | [vector_op.gd](../nodes/vector_op.gd) | Dot, cross, normalize, length, distance, reflect, project, lerp, rotate, angle and component min/max on Vector2/Vector/Vector4 attributes. |
@@ -71,12 +71,12 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Dungeon Room Candidates** | [dungeon_room_candidates.gd](../nodes/dungeon_room_candidates.gd) | Generates a random set of room candidates snapped to grid, with priority, ID, and bounds. |
 | **Dungeon Walls and Doors** | [dungeon_walls_and_doors.gd](../nodes/dungeon_walls_and_doors.gd) | Analyzes the FloorPoints set to output walls, doors, torches, and pillars. |
 | **Grammar Expand** | [grammar_expand.gd](../nodes/grammar_expand.gd) | Expands a grammar string against a module table into per-module points fitted onto each input span, ready for Match And Set or Spawn Meshes. |
-| **Grid** | [grid.gd](../nodes/grid.gd) | Generates a set of points in a grid spatial distribution, where the separation is step |
-| **Grid Boundary** | [grid_boundary.gd](../nodes/grid_boundary.gd) | Extracts exposed edge and corner points from filled grid cells. |
-| **Grid Connect Points** | [grid_connect_points.gd](../nodes/grid_connect_points.gd) | Connects ordered points with orthogonal grid-cell paths on the XZ plane. |
-| **Grid Fill Bounds** | [grid_fill_bounds.gd](../nodes/grid_fill_bounds.gd) | Creates one point per grid cell inside input bounds, or inside configured bounds when no input is connected. World Anchored places the cells on world multiples of cell_size instead of centring them on each box (partition-invariant). |
-| **Noise** | [noise.gd](../nodes/noise.gd) | Outputs an attribute with Noise values |
-| **Relax** | [relax.gd](../nodes/relax.gd) | Relax distance between points |
+| **Grid** | [grid.gd](../nodes/grid.gd) | Creates points arranged as a regular grid. Neighbouring points are one step apart on each axis. |
+| **Grid Boundary** | [grid_boundary.gd](../nodes/grid_boundary.gd) | Outputs a point for every open side and every outline corner of the filled grid cells. |
+| **Grid Connect Points** | [grid_connect_points.gd](../nodes/grid_connect_points.gd) | Links each point to the next one with a right-angled path of grid cells on the XZ plane. |
+| **Grid Fill Bounds** | [grid_fill_bounds.gd](../nodes/grid_fill_bounds.gd) | Emits a point for each grid cell that fits in the input bounds. With no input connected, the bounds from the settings are filled instead. |
+| **Noise** | [noise.gd](../nodes/noise.gd) | Fills an attribute with noise sampled at each point. |
+| **Relax** | [relax.gd](../nodes/relax.gd) | Moves points away from each other to even out their spacing. |
 | **Self Pruning** | [self_pruning.gd](../nodes/self_pruning.gd) | Rejects points that overlap previous points, or removes duplicate grid-cell points. |
 | **Volume Sampler** | [volume_sampler.gd](../nodes/volume_sampler.gd) | Samples points inside incoming point volumes (Volume Sampler alias), or on a voxel grid of `voxel_size` inside volume data (Get Volume Data, composites, splines). |
 
@@ -85,10 +85,10 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | Node | Script File | Description |
 | --- | --- | --- |
 | **Boolean** | [boolean.gd](../nodes/boolean.gd) | Applies boolean logic between streams and writes the result as a bool stream. |
-| **Expression** | [expression.gd](../nodes/expression.gd) | Evaluates an expression and stores the result in the output stream |
-| **Math** | [math_op.gd](../nodes/math_op.gd) | Applies a math operation between two streams, storing the result in a new stream or overriding another. You can read and write substreams like position.X |
-| **Reduce** | [reduce.gd](../nodes/reduce.gd) | Computes the min/max/avg values of the specified stream Limited to streams of type float, vector3 or ints. |
-| **Remap** | [remap.gd](../nodes/remap.gd) | Remaps the input values using a curve |
+| **Expression** | [expression.gd](../nodes/expression.gd) | Computes an expression for every point and writes the result to the output attribute. |
+| **Math** | [math_op.gd](../nodes/math_op.gd) | Computes a math operation on one attribute, or between two attributes, for every point. The result goes to a new attribute or replaces an existing one. Attribute names may address a single component, such as position.X, for reading and for writing. |
+| **Reduce** | [reduce.gd](../nodes/reduce.gd) | Summarises an attribute as its minimum, maximum and average. |
+| **Remap** | [remap.gd](../nodes/remap.gd) | Reshapes an attribute's values with a curve. |
 
 ## 📂 Meshes
 
@@ -97,9 +97,9 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Load Alembic File** | [load_alembic_file.gd](../nodes/load_alembic_file.gd) | UE naming alias for loading Alembic/imported scene resources as mesh points. |
 | **Point From Mesh** | [point_from_mesh.gd](../nodes/point_from_mesh.gd) | Creates one point per mesh node, using mesh bounds for size and node transform for position/rotation. |
 | **Points From Imported Scene** | [points_from_imported_scene.gd](../nodes/points_from_imported_scene.gd) | Loads imported scene/mesh resources and emits one point per mesh instance or mesh asset, placed by each mesh's transform accumulated from the scene root. |
-| **Sample Mesh** | [sample_mesh.gd](../nodes/sample_mesh.gd) | Samples points on mesh surfaces: random area-weighted, one per vertex, or one per triangle center. Writes density, seed and normal streams. |
+| **Sample Mesh** | [sample_mesh.gd](../nodes/sample_mesh.gd) | Creates points on the surface of meshes: scattered at random in proportion to triangle area, one on each vertex, or one in the middle of each triangle. The points get density, seed and normal streams. |
 | **Sample Terrain Layers** | [sample_terrain_layers.gd](../nodes/sample_terrain_layers.gd) | Writes one weight stream per paint layer (0..1) at each point: from user-assigned mask textures (world-XZ or UV, the default) or from a terrain adapter (Terrain3D control map, HTerrain splat maps, splat images). |
-| **Scan Meshes** | [scan_meshes.gd](../nodes/scan_meshes.gd) | Collects MeshInstance3D nodes from the scene and outputs a `node` stream plus a `mesh` Resource stream. Filter by group and/or a boolean metadata flag. |
+| **Scan Meshes** | [scan_meshes.gd](../nodes/scan_meshes.gd) | Finds the MeshInstance3D nodes of the scene. The output has a 'node' stream and a 'mesh' stream holding each node's Mesh resource. |
 | **Texture Sampler** | [texture_sampler.gd](../nodes/texture_sampler.gd) | Samples a texture using UV or position-derived coordinates and writes sampled attributes. |
 
 ## 📂 Spatial
@@ -124,7 +124,7 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Reset Point Center** | [reset_point_center.gd](../nodes/reset_point_center.gd) | Moves each point's pivot to a normalized location inside its bounds without moving the bounds box. |
 | **Rotator Op** | [rotator_op.gd](../nodes/rotator_op.gd) | Combine, Invert, Lerp or RotateAroundAxis on the Euler `rotation` or the `rotation_quat` stream. |
 | **Split Points** | [split_points.gd](../nodes/split_points.gd) | Splits every point in two along a bounds axis at a ratio (Before Split / After Split), keeping the transform or recentering each half. |
-| **Substract** | [substract.gd](../nodes/substract.gd) | Applies the boolean logic |
+| **Substract** | [substract.gd](../nodes/substract.gd) | Boolean subtraction: removes the points of A that overlap a point of B. |
 | **To Point** | [to_point.gd](../nodes/to_point.gd) | Converts spatial data (spline, surface, volume, composite) to points with its default sampling; point data passes through. |
 | **Union** | [union.gd](../nodes/union.gd) | Union alias. Merges all incoming point sets. With spatial data, shape with shape gives a union composite, and points with a shape fold the density (same `overlap_mode` as Difference). |
 
@@ -134,14 +134,14 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | --- | --- | --- |
 | **Clip Paths** | [clip_paths.gd](../nodes/clip_paths.gd) | UE naming alias for clipping point sets by Path3D polygons. |
 | **Clip Points By Polygon** | [clip_points_by_polygon.gd](../nodes/clip_points_by_polygon.gd) | Filters points against one or more Path3D or point-list polygons. |
-| **Create Spline** | [create_spline.gd](../nodes/create_spline.gd) | Generates a spline from all the input points. |
+| **Create Spline** | [create_spline.gd](../nodes/create_spline.gd) | Creates a single spline (Path3D) that runs through the input points in their order. |
 | **Create Surface From Polygon** | [create_surface_from_polygon.gd](../nodes/create_surface_from_polygon.gd) | Creates bounds-style surface points from ordered polygon point streams, or (Shape mode) polygon surface shapes. |
 | **Create Surface From Spline** | [create_surface_from_spline.gd](../nodes/create_surface_from_spline.gd) | Creates one bounds-style surface point from each Path3D polygon/spline (or spline data), or (Shape mode) a polygon surface shape per spline. |
-| **Distance** | [distance.gd](../nodes/distance.gd) | Creates a new attribute where the value is the minimum distance from each point to any of the points in the second set. The value can be normalized to an optional Max Distance |
+| **Distance** | [distance.gd](../nodes/distance.gd) | Adds an attribute holding the distance from each point to the nearest point of the Target set. Set Max Distance to get the value as a fraction of that distance. |
 | **Get Spline Data** | [get_spline_data.gd](../nodes/get_spline_data.gd) | Collects Path3D nodes as spline data (a copied curve and transform per Data, or one merged union). |
 | **Polygon Operation** | [polygon_operation.gd](../nodes/polygon_operation.gd) | UE naming alias for polygon clipping/filter operations. |
-| **Sample Spline** | [sample_spline.gd](../nodes/sample_spline.gd) | Samples points along Path3D curves or spline data (uniform, random, segment centres), or fills the closed XZ polygon of the curve (grid, random, Poisson). |
-| **Scan Splines** | [scan_splines.gd](../nodes/scan_splines.gd) | Collects Path3D nodes from the scene and outputs a `node` stream plus a `curve` Resource stream. Filter by group and/or a boolean metadata flag. |
+| **Sample Spline** | [sample_spline.gd](../nodes/sample_spline.gd) | Places points on Path3D curves or spline data, evenly spaced or at random. With 'fill curve' on, |
+| **Scan Splines** | [scan_splines.gd](../nodes/scan_splines.gd) | Finds the Path3D nodes of the scene. The output has a 'node' stream and a 'curve' stream holding each node's Curve3D resource. |
 | **Split Splines** | [split_splines.gd](../nodes/split_splines.gd) | Converts Path3D splines into segment-center points with start/end metadata. |
 | **Subdivide Segment** | [subdivide_segment.gd](../nodes/subdivide_segment.gd) | Slices spline or two-point spans into sized sub-segments, one oriented point per sub-segment with length, segment_index, t_start and t_end. |
 
@@ -160,7 +160,7 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Copy Points** | [copy_points.gd](../nodes/copy_points.gd) | Godot-facing alias of Copy for point data. |
 | **Cull Points Outside Bounds** | [cull_points_outside_bounds.gd](../nodes/cull_points_outside_bounds.gd) | Keeps the points inside the current LoomWorld3D cell (half-open on X and Z, optional point-bounds overlap and margin); pass-through outside world generation (Cull Points Outside Actor Bounds). |
 | **Curve Remap Density** | [curve_remap_density.gd](../nodes/curve_remap_density.gd) | Remaps the density of each point in the point data to another density value according to the provided curve. |
-| **Debug** | [debug.gd](../nodes/debug.gd) | Forces the visualization of the debug node. Used when some specific values are required in the debug options. |
+| **Debug** | [debug.gd](../nodes/debug.gd) | Always shows its input in the debug view. Use it when the data should be drawn with particular debug options set on this node. |
 | **Decompose Vector** | [decompose_vector.gd](../nodes/decompose_vector.gd) | Decomposes a Vector3 attribute into three float attributes. Vector2, Vector4, Quaternion and Color inputs also work (the fourth component goes to `w_attribute`). |
 | **Density Filter** | [density_filter.gd](../nodes/density_filter.gd) | Keeps points whose density is inside [lower_bound, upper_bound] on In Filter and the rest on Outside Filter. A missing density counts as 1.0. |
 | **Density Remap** | [density_remap.gd](../nodes/density_remap.gd) | Applies a linear transform to the point densities. |
@@ -168,56 +168,56 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Distance to Density** | [distance_to_density.gd](../nodes/distance_to_density.gd) | Sets the point density according to the distance of each point from a reference point. |
 | **Duplicate Point** | [duplicate_point.gd](../nodes/duplicate_point.gd) | For each point, duplicate the point and move it along an axis defined by the Direction/Offset, and apply a transform on the new point. |
 | **Filter** | [filter.gd](../nodes/filter.gd) | Filter inputs based on some condition. This node returns splits the input stream in two substreams. |
-| **Filter Data By Attribute** | [filter_data_by_attribute.gd](../nodes/filter_data_by_attribute.gd) | Separates data based on whether they have a specified metadata attribute. |
+| **Filter Data By Attribute** | [filter_data_by_attribute.gd](../nodes/filter_data_by_attribute.gd) | Sends the data to 'Inside' when it has the named attribute and to 'Outside' when it does not. |
 | **Filter Data By Index** | [filter_data_by_index.gd](../nodes/filter_data_by_index.gd) | Routes whole data entries, or the points of each entry, by index lists and ranges (In Filter / Outside Filter). |
-| **Filter Data By Tag** | [filter_data_by_tag.gd](../nodes/filter_data_by_tag.gd) | Separates data according to their tags. You can specify a comma-separated list of Tags to filter by. |
+| **Filter Data By Tag** | [filter_data_by_tag.gd](../nodes/filter_data_by_tag.gd) | Sends the data to 'Inside' or 'Outside' depending on its tags. Give the tags to look for as a comma-separated list. |
 | **Filter Data By Type** | [filter_data_by_type.gd](../nodes/filter_data_by_type.gd) | Separates data by type: point data, spline, surface, volume, any spatial data, or attribute set. Data carrying a spatial shape is classified by that shape. |
 | **Gather** | [gather.gd](../nodes/gather.gd) | Forwards every data wired into In unchanged and in order on one pin (no concatenation); the Dependency Only pin only orders execution. |
-| **Get Data Count** | [get_data_count.gd](../nodes/get_data_count.gd) | Returns the number of entries in the input data. |
-| **Get Entries Count** | [get_entries_count.gd](../nodes/get_entries_count.gd) | Returns the number of entries in the input data. |
+| **Get Data Count** | [get_data_count.gd](../nodes/get_data_count.gd) | Outputs how many entries the input data has. |
+| **Get Entries Count** | [get_entries_count.gd](../nodes/get_entries_count.gd) | Outputs how many entries the input data has. Get Data Count and Get Points Count give the same result. |
 | **Get Loop Index** | [get_loop_index.gd](../nodes/get_loop_index.gd) | Source Points (default): a sequential index per incoming point. Source Loop Iteration: the enclosing Loop's iteration index, in every iteration mode. |
 | **Get Loop Key** | [get_loop_key.gd](../nodes/get_loop_key.gd) | Writes the enclosing Loop iteration's key (point, entry or chunk index, the entry's key attribute, or the partition value) to every incoming point, or as a one-value Data. |
-| **Get Points Count** | [get_points_count.gd](../nodes/get_points_count.gd) | UE naming alias of Size. Outputs total points as a single integer stream. |
+| **Get Points Count** | [get_points_count.gd](../nodes/get_points_count.gd) | Same as Size, under its Unreal name. Outputs the number of points as a stream holding one integer. |
 | **Get Variable** | [get_variable.gd](../nodes/get_variable.gd) | Reads data from a named graph variable declared by a Set Variable node. |
 | **Grid Size** | [grid_size.gd](../nodes/grid_size.gd) | Hierarchical generation marker: the nodes downstream run once per cell of this power-of-two size when a LoomWorld3D generates the graph (the smallest size wins under several markers). Data passes through unchanged; outside LoomWorld3D it has no effect. |
 | **Input** | [input.gd](../nodes/input.gd) | Exposes an input of the Flow Graph Node into the Graph |
 | **Loop** | [loop.gd](../nodes/loop.gd) | Runs a graph once per iteration of Stream: per point (default), per data entry, per attribute partition or per chunk of points; merged or one output entry per iteration, with an optional feedback parameter and a graph chosen per iteration (`graph_attribute`). |
-| **Make Bounds** | [make_bounds.gd](../nodes/make_bounds.gd) | Generates a single bounding point at center with size, or (Shape mode) a box volume shape. |
-| **Make Vector** | [make_vector.gd](../nodes/make_vector.gd) | Creates a single Vector value from 3 inmediate float values |
-| **Match And Set** | [match_and_set.gd](../nodes/match_and_set.gd) | Copies attributes into input data set based on a match_attr. **Numeric keys:** values are matched by their string form first; when a value has no exact match and both it and a key are numeric (int/float, or a string that parses as one), they are compared as floats with `is_equal_approx`, so a JSON-loaded `3.0` matches key `"3"` and an int `3` matches `"3.0"`. |
-| **Merge** | [merge.gd](../nodes/merge.gd) | Merges and combines all streams of all input connections in a single output If input A provides streams s1 and s2, and input B streams s1 and s3 the output will have streams s1,s2 and s3 and the default values will be used where the input does not define a value. |
+| **Make Bounds** | [make_bounds.gd](../nodes/make_bounds.gd) | Creates one point that stands for a box: its position is the centre and its size is the box size. |
+| **Make Vector** | [make_vector.gd](../nodes/make_vector.gd) | Outputs one Vector value made of the three float values X, Y and Z. |
+| **Match And Set** | [match_and_set.gd](../nodes/match_and_set.gd) | For every point of In, picks one entry of the Attributes input and copies all of its attributes onto the point. |
+| **Merge** | [merge.gd](../nodes/merge.gd) | Joins the data of every connection plugged into the input into one output, one after the other. The output has every stream found in any input: if A brings s1 and s2 and B brings s1 and s3, the result has s1, s2 and s3. Points coming from an input that lacks a stream get that stream's default value. |
 | **Merge Points** | [merge_points.gd](../nodes/merge_points.gd) | Godot-facing alias of Merge for point data. |
-| **Mesh Sampler** | [mesh_sampler.gd](../nodes/mesh_sampler.gd) | Samples points on a mesh surface. Alias of Sample Mesh. |
+| **Mesh Sampler** | [mesh_sampler.gd](../nodes/mesh_sampler.gd) | Scatters points over the surface of the input meshes. Same node as Sample Mesh under another name. |
 | **Normal To Density** | [normal_to_density.gd](../nodes/normal_to_density.gd) | density = clamp(dot(normal, normal_to_compare) + offset, 0, 1) ^ strength, combined with the existing density. Uses the `normal` stream, else the rotation's up vector. |
 | **Output** | [output.gd](../nodes/output.gd) | Exposes an output parameter of the Subgraph |
-| **Partition** | [partition.gd](../nodes/partition.gd) | Partition data based on the different values an attribute. |
+| **Partition** | [partition.gd](../nodes/partition.gd) | Splits the points into groups, one for each distinct value of an attribute. |
 | **Point From Player** | [point_from_player_pawn.gd](../nodes/point_from_player_pawn.gd) | Emits one point from a Godot player/source Node3D. Resolves by explicit path, group, class/name, then optional camera fallback. |
-| **Point Offsets** | [point_offsets.gd](../nodes/point_offsets.gd) | Creates child points around each input point using local or world offsets. Useful for sockets, tabletop dressing, seating layouts, and repeated prop clusters. Writes `parent_index`, `offset_index` and `offset_label` columns by default; clear an attribute name to skip that column. |
+| **Point Offsets** | [point_offsets.gd](../nodes/point_offsets.gd) | Places a set of child points around every input point, at offsets given in the anchor's local space or in world space. Handy for sockets, table dressing, seating plans and repeated groups of props. |
 | **Points From GridMap** | [points_from_gridmap.gd](../nodes/points_from_gridmap.gd) | Generates one point per used GridMap cell (Godot-specific 3D tile extraction). |
 | **Points From Scene** | [points_from_scene.gd](../nodes/points_from_scene.gd) | Generates one point per scene node and optionally imports metadata and selected properties. |
 | **Points From TileMap** | [points_from_tilemap.gd](../nodes/points_from_tilemap.gd) | Generates one point per used TileMapLayer cell (Godot-specific world extraction). |
-| **Print String** | [print_string.gd](../nodes/print_string.gd) | Prints a message that outputs a prefixed message optionally to the log. |
-| **Random Color** | [random_color.gd](../nodes/random_color.gd) | Generates random colors for each point. |
+| **Print String** | [print_string.gd](../nodes/print_string.gd) | Logging pass-through. Prints the values of the chosen attribute to the output log, or the number of points when no attribute is chosen, with the message in front. The input is passed on unchanged. |
+| **Random Color** | [random_color.gd](../nodes/random_color.gd) | Assigns a random color to every point, picked from the palette or from the hue, saturation and value ranges. |
 | **Reroute** | [reroute.gd](../nodes/reroute.gd) | Reroute dot (double-click a wire): passes data through unchanged. |
 | **Runtime Quality Branch** | [runtime_quality_branch.gd](../nodes/runtime_quality_branch.gd) | Routes the input to the pin of the current quality level (runtime parameter `quality`, else the `flow_nodes/quality_level` project setting) or to Default. |
 | **Runtime Quality Select** | [runtime_quality_select.gd](../nodes/runtime_quality_select.gd) | Forwards the input of the current quality level, or the Default input. |
-| **Sample Points** | [sample_points.gd](../nodes/sample_points.gd) | Subdivides each input point into a subgrid of regular points with the specified sampling distance. Enable `inherit_attributes` (default off) to copy every other attribute of each input point onto the samples generated from it (broadcast streams stay broadcast; generated streams such as position, rotation, size, bounds, density and seed are never overridden). |
-| **Sanity Check Point Data** | [sanity_check.gd](../nodes/sanity_check.gd) | Validates that the input data point(s) have a value in the given range. |
-| **Scan Nodes** | [scan_nodes.gd](../nodes/scan_nodes.gd) | Generate points from existing non-flowgraph nodes in the scene Can filter by class name, group. Metadata values can optionally be imported You can also import properties of the nodes, even with a subpath property like mesh:text if the nodes are a MeshInstance3D with meshes of type TextMesh. |
-| **Select** | [select.gd](../nodes/select.gd) | Selects one of two inputs to be forwarded to a single output based on a Boolean attribute or value. |
-| **Select (Multi)** | [select_multi.gd](../nodes/select_multi.gd) | Selects one of multiple inputs to be forwarded to a single output based on an index attribute or value. |
-| **Select Points** | [select_points.gd](../nodes/select_points.gd) | Filter inputs by the ratio. So when ratio = 0.2, only 20% of the input points will appear in the output (picked randomly). |
-| **Sequence Sample** | [sequence_sample.gd](../nodes/sequence_sample.gd) | Samples |
+| **Sample Points** | [sample_points.gd](../nodes/sample_points.gd) | Fills the volume of each input point with new points. |
+| **Sanity Check Point Data** | [sanity_check.gd](../nodes/sanity_check.gd) | Reports an error when any point's value of the chosen attribute lies outside the given range. |
+| **Scan Nodes** | [scan_nodes.gd](../nodes/scan_nodes.gd) | Makes one point for each scene node that was not generated by a flow graph. |
+| **Select** | [select.gd](../nodes/select.gd) | Passes input A or input B on to the output, chosen by a Boolean setting or attribute. |
+| **Select (Multi)** | [select_multi.gd](../nodes/select_multi.gd) | Passes one of up to 4 inputs on to the output, chosen by an index setting or attribute. |
+| **Select Points** | [select_points.gd](../nodes/select_points.gd) | Keeps a random share of the input points, set by the ratio. |
+| **Sequence Sample** | [sequence_sample.gd](../nodes/sequence_sample.gd) | Picks every 'Step'-th element of the input, beginning at 'Start', until 'Count' elements are taken or the input ends. |
 | **Set Variable** | [set_variable.gd](../nodes/set_variable.gd) | Stores the input data in a named graph variable and passes it through unchanged. |
-| **Size** | [size.gd](../nodes/size.gd) | Returns the current size of the input sequence |
-| **Snap to Grid** | [snap_to_grid.gd](../nodes/snap_to_grid.gd) | Snaps point positions, rotations, or scale sizes to grid values. |
-| **Sort** | [sort.gd](../nodes/sort.gd) | Reorders the points based on the values of stream |
+| **Size** | [size.gd](../nodes/size.gd) | Outputs how many points the input holds, as an Int attribute with one entry. |
+| **Snap to Grid** | [snap_to_grid.gd](../nodes/snap_to_grid.gd) | Rounds the position, rotation or size of each point to the nearest grid step. |
+| **Sort** | [sort.gd](../nodes/sort.gd) | Reorders the points by the values of one stream, which must be Float, Int or String. |
 | **Spawn Nodes** | [spawn_nodes.gd](../nodes/spawn_nodes.gd) | Dynamically instantiates a raw Godot class or custom script node on each point. Properties can be transferred from point attributes to node properties. `property_overrides` maps point attributes to (nested) property paths of the node. Optional `spawn_parent_attribute` and instance pooling (`reuse_instances`). |
 | **Subgraph** | [subgraph.gd](../nodes/subgraph.gd) | Evaluates a nested graph inside this node; with `graph_attribute`, the graph named by an attribute of its extra Graph pin, per input entry. |
 | **Surface Sampler** | [surface_sampler.gd](../nodes/surface_sampler.gd) | Samples points randomly inside the bounds of the input points, or on surface data (Get Surface Data, composites) with points per square meter, looseness, point extents, density and an optional Bounding Shape input; on terrain surfaces it writes one `layer_<name>` weight per paint layer. |
 | **Switch** | [switch.gd](../nodes/switch.gd) | Routes the input to one of multiple outputs based on an index attribute or value. |
-| **Tags** | [tags_mutate.gd](../nodes/tags_mutate.gd) | Adds, removes, or replaces LoomData tags. |
-| **Transform** | [transform.gd](../nodes/transform.gd) | Applies the random translation/rotation/scale to each point |
-| **Transform Points** | [transform_points.gd](../nodes/transform_points.gd) | Godot-facing alias of Transform for point data. |
+| **Tags** | [tags_mutate.gd](../nodes/tags_mutate.gd) | Changes the tags of the data: adds tags, removes tags, or replaces the whole tag list. |
+| **Transform** | [transform.gd](../nodes/transform.gd) | Gives every point a random offset, rotation and scale within the configured ranges. |
+| **Transform Points** | [transform_points.gd](../nodes/transform_points.gd) | Same node as Transform, listed under a Godot-style name for point data. |
 | **Weighted Point Sampler** | [weighted_point_sampler.gd](../nodes/weighted_point_sampler.gd) | Picks N points proportionally to a weight attribute, with or without replacement, per-point seeded. |
 

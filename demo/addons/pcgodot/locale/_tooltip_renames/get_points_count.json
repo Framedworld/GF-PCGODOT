@@ -1,4 +1,0 @@
-{
- "old": "UE naming alias of Size. Outputs total points as a single integer stream.",
- "new": "Same as Size, under its Unreal name. Outputs the number of points as a stream holding one integer."
-}

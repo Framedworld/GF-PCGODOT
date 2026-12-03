@@ -1,4 +1,0 @@
-{
- "old": "Adds one or more tags to LoomData.",
- "new": "Adds the listed tags to the data. Tags it already has are not repeated."
-}

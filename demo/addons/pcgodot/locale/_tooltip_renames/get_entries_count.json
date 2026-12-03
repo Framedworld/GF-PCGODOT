@@ -1,4 +1,0 @@
-{
- "old": "Returns the number of entries in the input data (same behavior as Get Data Count / Get Points Count).",
- "new": "Outputs how many entries the input data has. Get Data Count and Get Points Count give the same result."
-}

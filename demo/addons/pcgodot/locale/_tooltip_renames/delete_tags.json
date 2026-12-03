@@ -1,4 +1,0 @@
-{
- "old": "Removes one or more tags from LoomData.",
- "new": "Removes the listed tags from the data. Its other tags are kept."
-}

@@ -1,4 +1,0 @@
-{
-	"new": "Reports an error when any point's value of the chosen attribute lies outside the given range.\nThe attribute must be numeric (Int, Float or Bool).\nLeave the attribute name empty to turn the check off and pass the data straight through.",
-	"old": "Validates that the input data point(s) have a value in the given range.\nOnly numeric (Int/Float/Bool) attributes can be checked.\nAn empty attribute name disables the check (pure pass-through)."
-}

@@ -1,4 +1,0 @@
-{
-	"new": "Outputs a table of assets: one row per entry of the list and one attribute per exported property (a mesh, a tag, a weight...).\nTypically feeds the Match And Set node, which picks an entry for each point.",
-	"old": "Generates a list of assets.\nUseful in combination with the Match And Set node, this node generates a list of meshes with some attribute/tag and weight assigned."
-}
