@@ -47,8 +47,9 @@ func padded(rect: Rect2) -> Rect2:
 
 
 ## C: a comment frame around the selected nodes (which get attached to it), or
-## a default-size one centred on the mouse when nothing is selected.
+## a default-size one centred on the mouse when nothing is selected. One undo step.
 func add_comment() -> GraphFrame:
+	var before := _e.get_graph_snapshot()
 	var wrapped := _e.getSelectedNodes()
 	var area: Rect2
 	if wrapped.is_empty():
@@ -68,6 +69,8 @@ func add_comment() -> GraphFrame:
 	for node in wrapped:
 		move_node_to(node.name, frame.name)
 	fit_to_nodes(frame)
+	_e.queueSave()
+	_e.record_undo_action("Add Comment", before)
 	return frame
 
 
@@ -128,16 +131,22 @@ func fit_to_nodes(frame: GraphFrame) -> void:
 	frame.size = area.size
 
 
-## The frame context menu's "Add / Remove Selected Nodes".
+## The frame context menu's "Add / Remove Selected Nodes", each one undo step
+## when it changed something.
 func on_menu(menu_id: int, frame: GraphFrame) -> void:
 	if frame == null:
 		return
+	var before := _e.get_graph_snapshot()
 	if menu_id == LoomEditor.IDM_FRAME_ADD_SELECTED_NODES:
 		var added := attach_selection(frame)
 		_e.update_status_bar(LoomI18n.t("Added %d nodes to comment") % added if added > 0 else LoomI18n.t("No nodes added to comment"))
+		if added > 0:
+			_e.record_undo_action("Add Nodes to Comment", before)
 	elif menu_id == LoomEditor.IDM_FRAME_REMOVE_SELECTED_NODES:
 		var removed := detach_selection(frame)
 		_e.update_status_bar(LoomI18n.t("Removed %d nodes from comment") % removed if removed > 0 else LoomI18n.t("No nodes removed from comment"))
+		if removed > 0:
+			_e.record_undo_action("Remove Nodes from Comment", before)
 
 
 # --- attachments ------------------------------------------------------------------

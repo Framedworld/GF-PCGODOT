@@ -329,10 +329,12 @@ func restore_added(description: Dictionary, wires: Array, selection: Array, coun
 		if not _e._wires.is_drawn(wire):
 			_e.connect_nodes(wire.from_node, wire.from_port, wire.to_node, wire.to_port)
 	node.visible = true
+	# Queue the save before the selection: selecting runs the click-time repair,
+	# which trusts the resource unless a save is pending.
+	_e.queueSave()
 	_e._restore_graph_selection(selection)
 	_e._set_new_name_counter(counter)
 	_e._sync_graph_parameters_for_node_template(node.node_template)
-	_e.queueSave()
 	if not wires.is_empty():
 		_e.markAllNodesAsDirty()
 		_e.queueRegen()
@@ -351,9 +353,11 @@ func remove_added(node_name: StringName, selection: Array, counter: int, had_wir
 			_e.current_analyzed_node = null
 		var removed: Array[GraphNode] = [node]
 		_e.deleteNodes(removed)
+	# Before the selection, which would otherwise restore the node from the
+	# resource (see restore_added).
+	_e.queueSave()
 	_e._restore_graph_selection(selection)
 	_e._set_new_name_counter(counter)
-	_e.queueSave()
 	if had_wires:
 		_e.markAllNodesAsDirty()
 		_e.queueRegen()
