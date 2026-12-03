@@ -1,16 +1,20 @@
 @tool
 class_name ExpressionNodeSettings
 extends LoomNodeSettings
+## Settings of the Expression node.
 
 @export_group("Expression")
 
-## The mathematical/logical expression string to evaluate per point. Example: 'x + 2 * position.y'.
+## Expression evaluated for every point, in Godot Expression syntax, for
+## example 'density * 2.0 + position.y'.
 @export var expression : String
-## The name of the attribute stream to write the expression evaluation result to.
+## Attribute that receives the result.
 @export var out_name : String = "expr"
-## If enabled, exposes point attribute streams as array variables in the expression evaluator, allowing aggregate functions.
+## When on, an attribute name stands for the whole array instead of the current
+## point's value, so other points can be read: position[Index - 1].
 @export var expose_arrays : bool = false
-## Optional key-value parameters exposed as static constants/arguments in the expression context.
+## Extra named values the expression can use. Each one also shows up as an
+## input port of the node.
 @export var args : Dictionary = {}
 
 func _init():

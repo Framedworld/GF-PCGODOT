@@ -1,64 +1,61 @@
 @tool
 extends LoomNodeBase
+## Writes one colour per point into a Color stream. Colours come either from a
+## fixed palette or from random hue / saturation / value ranges.
 
 const RandomColorNodeSettings = preload("res://addons/pcgodot/nodes/random_color_settings.gd")
 
 func _init():
 	meta_node = {
-		"title" : "Random Color",
-		"settings" : RandomColorNodeSettings,
-		"ins" : [{ "label" : "In" }],
-		"outs" : [{ "label" : "Out" }],
-		"category" : "Metadata",
-		"tooltip" : "Generates random colors for each point.\nWhen the input carries a per-point 'seed' stream, colors are derived from it and stay stable per point.",
+		"title": "Random Color",
+		"category": "Metadata",
+		"settings": RandomColorNodeSettings,
+		"ins": [ { "label": "In" } ],
+		"outs": [ { "label": "Out" } ],
+		"tooltip": "Assigns a random color to every point, picked from the palette or from the hue, saturation and value ranges.\nIf the input has a per-point 'seed' stream, each point's color is derived from its own seed, so it does not change when other points are added or removed.",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input(0, ctx)
-	if not in_data:
+	var source : LoomData.Data = require_input( 0, ctx )
+	if not source:
 		return
-	var out_data : LoomData.Data = in_data.duplicate()
-	var in_size = in_data.size()
 
-	var rng = RandomNumberGenerator.new()
-	rng.seed = effective_seed()
+	var result : LoomData.Data = source.duplicate()
+	var point_count : int = source.size()
+	var node_seed : int = effective_seed()
 
-	# Per-point seed consumption (UE $Seed parity): when the input carries an
-	# AttrSeed Int stream, each point's randomness comes from its own seed so
-	# colors stay stable when points are added/removed upstream.
-	var point_seeds = in_data.getContainerChecked(LoomData.AttrSeed, LoomData.DataType.Int)
-	if point_seeds != null and point_seeds.size() == 0:
-		point_seeds = null
+	var generator := RandomNumberGenerator.new()
+	generator.seed = node_seed
 
-	var colors = PackedColorArray()
-	colors.resize(in_size)
+	# With a usable seed stream every point reseeds the generator, which makes
+	# its colour independent of how many points come before it.
+	var seeds = source.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
+	var seed_count : int = seeds.size() if seeds != null else 0
 
-	var use_palette = settings.use_palette
-	var palette = settings.palette
-	var palette_size = palette.size()
+	var swatches : Array[Color] = settings.palette
+	var from_palette : bool = settings.use_palette and swatches.size() > 0
+	var last_swatch : int = swatches.size() - 1
 
-	var h_min = settings.hue_min
-	var h_max = settings.hue_max
-	var s_min = settings.sat_min
-	var s_max = settings.sat_max
-	var v_min = settings.val_min
-	var v_max = settings.val_max
-
-	for i in range(in_size):
-		if point_seeds != null:
-			rng.seed = int(point_seeds[LoomData.bcast_idx(point_seeds.size(), i)]) ^ effective_seed()
-		if use_palette and palette_size > 0:
-			var idx = rng.randi_range(0, palette_size - 1)
-			colors[i] = palette[idx]
+	var picked := PackedColorArray()
+	picked.resize( point_count )
+	for point in point_count:
+		if seed_count > 0:
+			generator.seed = int( seeds[ LoomData.bcast_idx( seed_count, point ) ] ) ^ node_seed
+		if from_palette:
+			picked[point] = swatches[ generator.randi_range( 0, last_swatch ) ]
 		else:
-			var h = rng.randf_range(h_min, h_max)
-			var s = rng.randf_range(s_min, s_max)
-			var v = rng.randf_range(v_min, v_max)
-			colors[i] = Color.from_hsv(h, s, v, 1.0)
+			picked[point] = _random_hsv( generator )
 
-	var err = out_data.registerStream(settings.out_name, colors)
-	if err:
-		setError(err)
+	var failure = result.registerStream( settings.out_name, picked )
+	if failure:
+		setError( failure )
 		return
-		
-	set_output(0, out_data)
+	set_output( 0, result )
+
+## Draws hue, then saturation, then value: the draw order is part of the
+## node's output for a given seed.
+func _random_hsv( generator : RandomNumberGenerator ) -> Color:
+	var hue : float = generator.randf_range( settings.hue_min, settings.hue_max )
+	var saturation : float = generator.randf_range( settings.sat_min, settings.sat_max )
+	var brightness : float = generator.randf_range( settings.val_min, settings.val_max )
+	return Color.from_hsv( hue, saturation, brightness, 1.0 )

@@ -1,0 +1,4 @@
+{
+	"new": "Assigns a random color to every point, picked from the palette or from the hue, saturation and value ranges.\nIf the input has a per-point 'seed' stream, each point's color is derived from its own seed, so it does not change when other points are added or removed.",
+	"old": "Generates random colors for each point.\nWhen the input carries a per-point 'seed' stream, colors are derived from it and stay stable per point."
+}

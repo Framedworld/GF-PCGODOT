@@ -1,65 +1,75 @@
 @tool
 class_name SpawnMeshesNodeSettings
 extends LoomNodeSettings
+## Settings of the Spawn Meshes node.
 
 @export_group("Spawn Meshes")
 
-## Mesh resource to spawn at point positions.
+## Mesh drawn on every point when nothing below picks another one.
 @export var mesh : Mesh = preload( "res://addons/pcgodot/resources/unit_cube.tres" )
-## Input attribute name specifying custom meshes per point.
+## Resource attribute holding the mesh of each point. Points without a mesh
+## there fall back to the variants or to `mesh`.
 @export var mesh_attribute : String
-## Array of variant Mesh resources.
+## Meshes to alternate between. Without a selector or randomizing, points take
+## them in turn.
 @export var mesh_variants : Array[Mesh] = []
-## Selection weights assigned to variant meshes.
+## Relative weight of each variant, in the same order. Missing weights count 1.
 @export var mesh_variant_weights : Array[float] = []
-## Custom mesh variant index selector attribute name.
+## Attribute choosing the variant of each point: an Int is the variant index,
+## a Float in 0..1 a position along the weights.
 @export var mesh_selector_attribute : String = ""
-## If enabled, picks variants randomly per point using stable seeds.
+## Pick the variant of each point at random, by weight. The pick is stable for
+## a given seed.
 @export var randomize_mesh_variants : bool = false
-## Color attribute stream name to assign as mesh vertex colors.
+## Color attribute applied as per-instance color.
 @export var color_attribute : String = "color"
-## If enabled, writes point color values directly to mesh vertex data.
+## Use color_attribute, when the input has it, to tint the instances.
 @export var use_vertex_colors : bool = true
-## Scene tree path under which spawned meshes are grouped.
+## Node path, relative to the owner, of the node the instances are added to.
+## Empty: the owner itself.
 @export var spawn_parent_path : String = ""
-## If enabled, deletes previously spawned mesh instances before evaluation.
+## Remove what this node spawned in the previous generation before spawning.
 @export var clear_previous_instances : bool = true
 
 @export_subgroup("Mesh Entries")
-## Mesh spawn descriptors (Unreal's Static Mesh Spawner entries): mesh, weight,
-## material, shadows, visibility range, layers, GI, custom data and collision.
-## When non-empty they are the mesh source and mesh, mesh_attribute and
-## mesh_variants are ignored; when empty the node behaves exactly as before.
+## Mesh entries, the counterpart of Unreal's Static Mesh Spawner entries: each
+## has its own mesh, weight, material, shadow mode, visibility range, layers,
+## GI mode, custom data and collision. As soon as the list has an entry it
+## replaces mesh, mesh_attribute and mesh_variants as the source of meshes.
 @export var mesh_entries : Array[LoomMeshSpawnEntry] = []
-## How each point picks its entry: weighted random (per-point seed), entry index
-## from an attribute, entry name from an attribute, or cycling by point index.
+## How a point chooses its entry: at random by weight (stable per point), by an
+## index attribute, by a name attribute, or in turn by point index.
 @export var entry_selection : LoomSpawnUtil.eEntrySelection = LoomSpawnUtil.eEntrySelection.Weighted
-## Attribute read by the Attribute Index / Attribute Name selections.
+## The attribute the Attribute Index and Attribute Name selections read.
 @export var entry_attribute : String = ""
 
 @export_subgroup("Placement")
-## Attribute holding the spawn parent per point (or per data, e.g. "@data.target"
-## from Create Target Node): a Node3D reference, or a NodePath/String relative to
-## the owner. Empty: spawn_parent_path is used.
+## Attribute giving the parent node per point, or one for the whole data (for
+## example "@data.target" written by Create Target Node). Its value is a Node3D
+## or a node path relative to the owner. Empty: spawn_parent_path decides.
 @export var spawn_parent_attribute : String = ""
-## Reuse this node's MultiMeshInstance3Ds from the previous generation (same
-## component, same mesh, material and render settings) instead of freeing and
-## recreating them. Needs clear_previous_instances. Off by default.
+## Keep the MultiMeshInstance3D nodes of the previous generation and refill
+## them when the mesh, material and render settings still match, instead of
+## freeing and recreating them. Only with clear_previous_instances.
 @export var reuse_instances : bool = false
 
 func _init():
 	super._init()
 	resource_name = "Spawn Meshes Settings"
 
+## Hides the options that have no effect with the current choices.
 func exposeParam(name : String) -> bool:
-	if name == "mesh_variant_weights":
-		return mesh_variants.size() > 0
-	if name == "mesh_selector_attribute":
-		return mesh_variants.size() > 0 and not randomize_mesh_variants
-	if name == "entry_selection":
-		return mesh_entries.size() > 0
-	if name == "entry_attribute":
-		return mesh_entries.size() > 0 and ( entry_selection == LoomSpawnUtil.eEntrySelection.AttributeIndex or entry_selection == LoomSpawnUtil.eEntrySelection.AttributeName )
+	var has_variants : bool = not mesh_variants.is_empty()
+	var has_entries : bool = not mesh_entries.is_empty()
+	match name:
+		"mesh_variant_weights":
+			return has_variants
+		"mesh_selector_attribute":
+			return has_variants and not randomize_mesh_variants
+		"entry_selection":
+			return has_entries
+		"entry_attribute":
+			return has_entries and entry_selection in [ LoomSpawnUtil.eEntrySelection.AttributeIndex, LoomSpawnUtil.eEntrySelection.AttributeName ]
 	return true
 
 func _get_attribute_selector_props() -> Array[Dictionary]:

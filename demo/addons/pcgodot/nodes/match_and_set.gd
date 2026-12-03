@@ -1,221 +1,255 @@
 @tool
 extends LoomNodeBase
+## Gives every input point the attributes of one row of a table (the
+## "Attributes" input). The row is chosen at random, optionally among the rows
+## whose match attribute equals the point's, and optionally weighted.
+
+## Row index meaning "no row for this point": the point keeps default values.
+const _NO_ROW := -1
 
 func _init():
 	meta_node = {
-		"title" : "Match And Set",
-		"settings" : MatchAndSetNodeSettings,
-		"ins" : [{ "label" : "In" }, { "label" : "Attributes" }],
-		"outs" : [{ "label" : "Out" }],
-		"aliases" : ["Match And Set Attributes"],
-		"category" : "Metadata",
-		"tooltip" : "Copies attributes into input data set based on a match_attr." +
-					"\nThe match_attr is used to pick an asset where the match attribute is the sample in the In and Attributes stream." + 
-					"\nThe weight_attr controls if some assets should be picked more frequently than others." + 
-					"\nIf none are set, a random point from the Attributes entry is picked and assigned to each In point" +
-					"\nNumeric keys: when a value has no exact (string) match and both it and a key are numeric" +
-					"\n(int/float, or a string that parses as one), they match as floats (3 == 3.0 == \"3\")."
+		"title": "Match And Set",
+		"aliases": [ "Match And Set Attributes" ],
+		"category": "Metadata",
+		"settings": MatchAndSetNodeSettings,
+		"ins": [ { "label": "In" }, { "label": "Attributes" } ],
+		"outs": [ { "label": "Out" } ],
+		"tooltip": "For every point of In, picks one entry of the Attributes input and copies all of its attributes onto the point."
+			+ "\nWith match_attr set, a point only picks among the entries whose match_attr value equals its own."
+			+ "\nWith weight_attr set, entries with a larger weight are picked more often."
+			+ "\nWith neither set, every point gets a uniformly random entry."
+			+ "\nNumbers match by value when the text differs: an int, a float or a string that reads as a number are compared as floats, so 3, 3.0 and \"3\" are the same key.",
 	}
 
-## Returns `value` as a float when it is numeric (int/float, or a String that
-## parses as an int/float), else null. Bools are not treated as numbers.
+func execute( ctx : LoomData.EvaluationContext ):
+	var points : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
+	if points == null:
+		return
+	var table : LoomData.Data = require_input( 1, ctx, "Input 'Attributes'" )
+	if table == null:
+		return
+
+	if points.size() == 0:
+		# Nothing to pick for, and the match / weight names cannot be checked
+		# without points. Later nodes still expect the table's columns, so the
+		# empty result declares them.
+		var hollow : LoomData.Data = points.duplicate()
+		_add_table_columns( hollow, table )
+		set_output( 0, hollow )
+		return
+
+	var seed_entry = points.streams.get( LoomData.AttrSeed, null )
+	var draw := {
+		"seeds": seed_entry.container if seed_entry != null else null,
+		"positions": null,
+		"node_seed": effective_seed(),
+		"legacy": bool( getSettingValue( ctx, "legacy_global_rng" ) ),
+		"scratch": RandomNumberGenerator.new(),
+	}
+	if draw.seeds == null and not draw.legacy:
+		draw.positions = points.getContainerChecked( LoomData.AttrPosition, LoomData.DataType.Vector )
+
+	var groups = null
+	var point_keys = null
+	var match_name : String = getSettingValue( ctx, "match_attr" )
+	if match_name:
+		var table_keys = table.findStream( match_name )
+		if table_keys == null:
+			setError( "Can't find attribute %s in Attributes input" % match_name )
+			return
+		var own_keys = points.findStream( match_name )
+		if own_keys == null:
+			setError( "Can't find attribute %s in In input" % match_name )
+			return
+		point_keys = own_keys.container
+		groups = _group_rows_by_key( table_keys.container )
+
+	var row_weights = null
+	var weight_name : String = getSettingValue( ctx, "weight_attr" )
+	if weight_name:
+		var weight_column = table.findStream( weight_name )
+		if weight_column == null:
+			setError( "Can't find weight attribute %s in Attributes input" % weight_name )
+			return
+		row_weights = weight_column.container
+
+	var result : LoomData.Data = points.duplicate()
+	var columns : Array = _add_table_columns( result, table )
+	var point_count : int = result.size()
+
+	var chosen : PackedInt32Array
+	if groups != null:
+		chosen = _choose_matching_rows( point_count, point_keys, groups, row_weights, draw )
+	else:
+		chosen = _choose_any_rows( point_count, table.size(), row_weights, draw )
+
+	for column in columns:
+		var from = column[0]
+		var into = column[1]
+		for point in point_count:
+			var row : int = chosen[point]
+			if row != _NO_ROW:
+				into[point] = from[row]
+	set_output( 0, result )
+
+## Declares every stream of `table` on `target` and returns, per stream,
+## [ table container, new container on target ].
+func _add_table_columns( target : LoomData.Data, table : LoomData.Data ) -> Array:
+	var columns := []
+	for column in table.streams.values():
+		var fresh = target.addStream( column.name, column.data_type )
+		columns.append( [ column.container, fresh ] )
+	return columns
+
+# --- Random source -----------------------------------------------------------
+
+## The generator point `point` draws from. A seed stream gives each point its
+## own sequence (points past its end share the node generator). Without one the
+## seed is derived from the position, or from the index when there is none;
+## the legacy switch draws everything from the node generator in point order.
+func _generator_for( point : int, draw : Dictionary ) -> RandomNumberGenerator:
+	var seeds = draw.seeds
+	if seeds == null and draw.legacy:
+		return rng
+	if seeds != null and point >= seeds.size():
+		return rng
+	var scratch : RandomNumberGenerator = draw.scratch
+	if seeds != null:
+		scratch.seed = ( int( seeds[point] ) ^ int( draw.node_seed ) ) & 0x7fffffff
+	else:
+		scratch.seed = LoomData.resolve_seed( null, draw.positions, point, draw.node_seed )
+	return scratch
+
+## One weighted draw: the first slot whose running total reaches the drawn
+## value, or _NO_ROW when rounding lets the value slip past the last slot.
+static func _weighted_slot( generator : RandomNumberGenerator, slot_weights : PackedFloat64Array, total : float ) -> int:
+	var target : float = generator.randf() * total
+	var running : float = 0.0
+	for slot in slot_weights.size():
+		running += slot_weights[slot]
+		if target <= running:
+			return slot
+	return _NO_ROW
+
+## Weights of `rows` (every row when `rows` is null) with negatives clamped to
+## zero. Returns [ weights, sum ].
+static func _clamped_weights( row_weights, rows, row_count : int ) -> Array:
+	var weights := PackedFloat64Array()
+	var total : float = 0.0
+	for slot in row_count:
+		var weight : float = float( row_weights[ rows[slot] if rows != null else slot ] )
+		if weight < 0.0:
+			weight = 0.0
+		weights.append( weight )
+		total += weight
+	return [ weights, total ]
+
+# --- Choosing without a match attribute --------------------------------------
+
+func _choose_any_rows( point_count : int, row_count : int, row_weights, draw : Dictionary ) -> PackedInt32Array:
+	var chosen := PackedInt32Array()
+	chosen.resize( point_count )
+	chosen.fill( _NO_ROW )
+	if row_count <= 0:
+		return chosen
+
+	var weights := PackedFloat64Array()
+	var total : float = 0.0
+	if row_weights != null:
+		var summed : Array = _clamped_weights( row_weights, null, row_count )
+		weights = summed[0]
+		total = summed[1]
+	var weighted : bool = row_weights != null and total > 0.0
+
+	for point in point_count:
+		var generator := _generator_for( point, draw )
+		var row : int = _NO_ROW
+		if weighted:
+			row = _weighted_slot( generator, weights, total )
+		# Also the fallback of a weighted draw that found no slot.
+		if row == _NO_ROW:
+			row = generator.randi_range( 0, row_count - 1 )
+		chosen[point] = row
+	return chosen
+
+# --- Choosing among rows with the same key -----------------------------------
+
+## Builds { "by_text": key text -> group, "numeric": [ [ number, group ] ... ] }.
+## A group lists the table rows sharing one key, in table order; "numeric"
+## holds the groups whose key reads as a number, in first-seen order.
+static func _group_rows_by_key( keys ) -> Dictionary:
+	var by_text := {}
+	var numeric := []
+	for row in keys.size():
+		var key = keys[row]
+		var text := str( key )
+		var group = by_text.get( text )
+		if group == null:
+			group = { "rows": PackedInt32Array(), "weights": null, "total": 0.0 }
+			by_text[text] = group
+			var number = _as_number( key )
+			if number != null:
+				numeric.append( [ number, group ] )
+		group.rows.append( row )
+	return { "by_text": by_text, "numeric": numeric }
+
+## `value` as a float when it is an int, a float or text that parses as one;
+## null otherwise. Bools do not count as numbers.
 static func _as_number( value ):
-	match typeof( value ):
-		TYPE_INT, TYPE_FLOAT:
-			return float( value )
-		TYPE_STRING, TYPE_STRING_NAME:
-			var text := String( value ).strip_edges()
-			if text.is_valid_int() or text.is_valid_float():
-				return float( text )
+	if value is int or value is float:
+		return float( value )
+	if value is String or value is StringName:
+		var trimmed := String( value ).strip_edges()
+		if trimmed.is_valid_int() or trimmed.is_valid_float():
+			return float( trimmed )
 	return null
 
-## Numeric fallback for a value with no exact string key: returns the first
-## LUT key (in first-seen order) that is numerically equal (is_equal_approx),
-## or null when the value is not numeric or nothing matches. Memoized per value.
-static func _numeric_lut_key( value, numeric_keys : Array, memo : Dictionary ):
-	var value_str := str( value )
-	if memo.has( value_str ):
-		return memo[ value_str ]
-	var resolved = null
-	var number = _as_number( value )
-	if number != null:
-		for entry in numeric_keys:
-			if is_equal_approx( entry[0], number ):
-				resolved = entry[1]
-				break
-	memo[ value_str ] = resolved
-	return resolved
+## The group a point's key selects: the one with the same text, else the first
+## numeric group equal in value. Null when the key selects nothing.
+static func _find_group( key, groups : Dictionary ):
+	var exact = groups.by_text.get( str( key ) )
+	if exact != null:
+		return exact
+	if groups.numeric.is_empty():
+		return null
+	var number = _as_number( key )
+	if number == null:
+		return null
+	for candidate in groups.numeric:
+		if is_equal_approx( candidate[0], number ):
+			return candidate[1]
+	return null
 
-## RNG for point `idx`. With a seed stream: (point seed ^ node seed), as
-## before. Without one: LoomData.resolve_seed (position hash, then index),
-## unless `legacy_global_rng` asks for the node-global rng in draw order.
-func _point_rng( idx : int, seed_container, positions, node_seed : int, legacy_global_rng : bool, point_rng : RandomNumberGenerator ) -> RandomNumberGenerator:
-	if seed_container != null:
-		if idx < seed_container.size():
-			point_rng.seed = (int(seed_container[idx]) ^ node_seed) & 0x7fffffff
-			return point_rng
-		return rng
-	if legacy_global_rng:
-		return rng
-	point_rng.seed = LoomData.resolve_seed( null, positions, idx, node_seed )
-	return point_rng
+func _choose_matching_rows( point_count : int, point_keys, groups : Dictionary, row_weights, draw : Dictionary ) -> PackedInt32Array:
+	var chosen := PackedInt32Array()
+	chosen.resize( point_count )
+	chosen.fill( _NO_ROW )
+	# Key text -> group or null, so each distinct key is resolved once.
+	var resolved := {}
 
-func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
-	if in_data == null:
-		return
-	var attrs_data : LoomData.Data = require_input(1, ctx, "Input 'Attributes'")
-	if attrs_data == null:
-		return
+	for point in point_count:
+		var generator := _generator_for( point, draw )
+		var key = point_keys[point]
+		var text := str( key )
+		if not resolved.has( text ):
+			resolved[text] = _find_group( key, groups )
+		var group = resolved[text]
+		if group == null:
+			continue
 
-	# Empty In (e.g. a filter that kept nothing): there is nothing to match, but
-	# downstream nodes still name the Attributes table's columns, so emit the
-	# empty set carrying every table stream (typed, zero-length) and skip the
-	# match/weight validation, which needs points to be meaningful.
-	if in_data.size() == 0:
-		var empty_out : LoomData.Data = in_data.duplicate()
-		for attr_stream in attrs_data.streams.values():
-			empty_out.addStream( attr_stream.name, attr_stream.data_type )
-		set_output( 0, empty_out )
-		return
-
-	# Per-point seed consumption (UE $Seed parity): when the input carries an
-	# AttrSeed stream, each point's random pick derives from point_seed ^ node
-	# seed. When it is absent, each point's seed comes from
-	# LoomData.resolve_seed (position hash, then index), like the other
-	# stochastic nodes. `legacy_global_rng` restores the old behaviour: points
-	# without a seed stream draw from the node-global rng in index order.
-	var seed_stream = in_data.streams.get(LoomData.AttrSeed, null)
-	var seed_container = seed_stream.container if seed_stream != null else null
-	var node_seed : int = effective_seed()
-	var point_rng := RandomNumberGenerator.new()
-	var legacy_global_rng : bool = getSettingValue( ctx, "legacy_global_rng" )
-	var positions = null
-	if seed_container == null and not legacy_global_rng:
-		positions = in_data.getContainerChecked( LoomData.AttrPosition, LoomData.DataType.Vector )
-
-	var using_lut := false
-	var lut := {}
-	var numeric_keys := []	# [ float, lut key ] for every numeric LUT key
-	var numeric_memo := {}
-	var input_lut_container
-	var match_attr : String = getSettingValue( ctx, "match_attr" )
-	if match_attr:
-		var match_stream = attrs_data.findStream( match_attr )
-		if match_stream == null:
-			setError( "Can't find attribute %s in Attributes input" % match_attr )
-			return
-		var input_lut_stream = in_data.findStream( match_attr )
-		if input_lut_stream == null:
-			setError( "Can't find attribute %s in In input" % match_attr )
-			return
-		input_lut_container = input_lut_stream.container
-		var attr_index := 0
-		for value in match_stream.container:
-			var value_str := str(value)
-			if not value_str in lut:
-				var empty_int_array: Array[int] = []
-				lut[ value_str ] = empty_int_array
-				var number = _as_number( value )
-				if number != null:
-					numeric_keys.append( [ number, value_str ] )
-			lut[ value_str ].append( attr_index )
-			attr_index += 1
-		using_lut = true
-	
-	var weight_attr : String = getSettingValue( ctx, "weight_attr" )
-	var weight_stream = null
-	if weight_attr:
-		weight_stream = attrs_data.findStream( weight_attr )
-		if weight_stream == null:
-			setError( "Can't find weight attribute %s in Attributes input" % weight_attr )
-			return
-
-	# Create the new streams
-	var out_data : LoomData.Data = in_data.duplicate()
-	var in_containers = []
-	var out_containers = []
-	for attr_stream in attrs_data.streams.values():
-		var new_container = out_data.addStream( attr_stream.name, attr_stream.data_type )
-		# print( "new_container: ", attr_stream, " Sz:", new_container.size())
-		in_containers.append( attr_stream.container )
-		out_containers.append( new_container )
-		
-	var num_new_streams := out_containers.size()
-	if using_lut:
-		for idx in range( out_data.size() ):
-			var prng : RandomNumberGenerator = _point_rng( idx, seed_container, positions, node_seed, legacy_global_rng, point_rng )
-			var in_lut_value : String = str(input_lut_container[ idx ])
-			if not lut.has( in_lut_value ) and not numeric_keys.is_empty():
-				var numeric_key = _numeric_lut_key( input_lut_container[ idx ], numeric_keys, numeric_memo )
-				if numeric_key != null:
-					in_lut_value = numeric_key
-			if lut.has( in_lut_value ):
-				var candidate_indices : Array[int] = lut[in_lut_value]
-				var num_choices := candidate_indices.size()
-				var choice_index := 0
-				if weight_stream != null:
-					var weights : Array[float] = []
-					var total_weight : float = 0.0
-					for c_idx in candidate_indices:
-						var w : float = float(weight_stream.container[c_idx])
-						if w < 0.0:
-							w = 0.0
-						weights.append(w)
-						total_weight += w
-
-					if total_weight > 0.0:
-						var r := prng.randf() * total_weight
-						var accumulated := 0.0
-						for i in range(num_choices):
-							accumulated += weights[i]
-							if r <= accumulated:
-								choice_index = i
-								break
-					else:
-						choice_index = prng.randi_range( 0, num_choices - 1 )
-				else:
-					choice_index = prng.randi_range( 0, num_choices - 1 )
-
-				var attr_idx := candidate_indices[ choice_index ]
-				#print( "OutPoint: %d Using attr index %d" % [ idx, attr_idx ])
-				for j in range(num_new_streams):
-					out_containers[ j ][ idx ] = in_containers[ j ][ attr_idx ]
-			# Points whose match value has no LUT entry keep their default
-			# (zero-filled) values for every copied stream.
-
-	else:
-		var num_choices = attrs_data.size()
-		if num_choices > 0 && num_new_streams > 0:
-			var weights : Array[float] = []
-			var total_weight : float = 0.0
-			var has_weights := weight_stream != null
-			
-			if has_weights:
-				for idx in range(num_choices):
-					var w : float = float(weight_stream.container[idx])
-					if w < 0.0:
-						w = 0.0
-					weights.append(w)
-					total_weight += w
-			
-			for idx in range( out_data.size() ):
-				var prng : RandomNumberGenerator = _point_rng( idx, seed_container, positions, node_seed, legacy_global_rng, point_rng )
-				var attr_idx : int = -1
-				if has_weights && total_weight > 0.0:
-					var r := prng.randf() * total_weight
-					var accumulated := 0.0
-					for i in range(num_choices):
-						accumulated += weights[i]
-						if r <= accumulated:
-							attr_idx = i
-							break
-					if attr_idx == -1:
-						attr_idx = prng.randi_range( 0, num_choices - 1 )
-				else:
-					attr_idx = prng.randi_range( 0, num_choices - 1 )
-				# print( "Copy all attr of in_attr[%d] into out_data[%d]" % [attr_idx, idx])
-				for j in range(num_new_streams):
-					out_containers[ j ][ idx ] = in_containers[ j ][ attr_idx ]
-			
-	set_output( 0, out_data )
+		var rows : PackedInt32Array = group.rows
+		var slot : int = _NO_ROW
+		if row_weights != null:
+			if group.weights == null:
+				var summed : Array = _clamped_weights( row_weights, rows, rows.size() )
+				group.weights = summed[0]
+				group.total = summed[1]
+			if group.total > 0.0:
+				# Unlike the unmatched mode, a draw that finds no slot settles
+				# on the first row without drawing again.
+				slot = maxi( _weighted_slot( generator, group.weights, group.total ), 0 )
+		if slot == _NO_ROW:
+			slot = generator.randi_range( 0, rows.size() - 1 )
+		chosen[point] = rows[slot]
+	return chosen

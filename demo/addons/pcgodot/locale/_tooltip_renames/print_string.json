@@ -1,0 +1,4 @@
+{
+	"new": "Logging pass-through. Prints the values of the chosen attribute to the output log, or the number of points when no attribute is chosen, with the message in front. The input is passed on unchanged.",
+	"old": "Debug pass-through: prints the contents of the chosen attribute (or the point count when no attribute is set) to the output log, prefixed with the message, then forwards the input unchanged."
+}
