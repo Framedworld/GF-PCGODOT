@@ -321,6 +321,8 @@ func rebind_script( script : Script ) -> void:
 func _on_element_error_changed( message : String ) -> void:
 	if message:
 		editor_state_changed.emit()
+	if node_template != "reroute" and message.is_empty() == _styled_with_error:
+		update_node_style()
 	queue_redraw()
 
 func _on_element_redraw_requested() -> void:
@@ -507,15 +509,27 @@ func _clear_graph_node_stylebox_overrides():
 	remove_theme_stylebox_override("titlebar")
 	remove_theme_stylebox_override("titlebar_selected")
 
-func _make_tinted_graph_node_stylebox(style_name: String, bg_color: Color):
-	if not has_theme_stylebox(style_name):
-		return null
+## Header colour of this node: its own colour when it has one (set_variable, get_variable), else, with node
+## colouring on, the project colour of its category or the category's colour, else a neutral header.
+func _pick_header_color() -> Color:
+	if _element != null and _element.has_method("_get_custom_node_color"):
+		var own = _element.call("_get_custom_node_color")
+		if own is Color:
+			return LoomStyle.header_color_from(own)
+	var editor = getEditor()
+	var colored : bool = editor != null and "color_nodes" in editor and editor.color_nodes
+	if not colored or _element == null:
+		return LoomStyle.NEUTRAL_HEADER
+	var project_color = _element._get_meta_node_color()
+	if project_color is Color:
+		return LoomStyle.header_color_from(project_color)
+	var meta := getMeta()
+	if meta.has("hue"):
+		return LoomStyle.header_color_from(Color.from_hsv(_element._get_category_hue(), 0.7, 0.5))
+	return LoomStyle.category_color(str(meta.get("category", "")), _element._get_category_hue())
 
-	var style = get_theme_stylebox(style_name).duplicate()
-	if style is StyleBoxFlat:
-		style.bg_color = bg_color
-		return style
-	return null
+var _header_color := LoomStyle.NEUTRAL_HEADER
+var _styled_with_error := false
 
 func update_node_style():
 	if node_template == "reroute":
@@ -533,59 +547,24 @@ func update_node_style():
 		return
 
 	_clear_graph_node_stylebox_overrides()
+	_header_color = _pick_header_color()
+	_styled_with_error = not err.is_empty()
+	LoomStyle.style_node(self, _header_color, _styled_with_error)
 
-	var cat_hue : float = _element._get_category_hue() if _element else 0.0
-
-	var is_colored = false
-	var editor = getEditor()
-	if editor and "color_nodes" in editor and editor.color_nodes:
-		is_colored = true
-
-	var custom_node_color = null
-	if _element != null and _element.has_method("_get_custom_node_color"):
-		custom_node_color = _element.call("_get_custom_node_color")
-
-	var meta_color = _element._get_meta_node_color() if _element else null
-
-	if custom_node_color is Color:
-		var color : Color = custom_node_color
-		var sb_title = _make_tinted_graph_node_stylebox("titlebar", color.darkened(0.62))
-		if sb_title:
-			add_theme_stylebox_override("titlebar", sb_title)
-
-		var sb_title_selected = _make_tinted_graph_node_stylebox("titlebar_selected", color.darkened(0.48))
-		if sb_title_selected:
-			add_theme_stylebox_override("titlebar_selected", sb_title_selected)
-	elif is_colored and meta_color is Color:
-		# Project category colour from meta_node.color, tinted like custom colours.
-		var sb_title = _make_tinted_graph_node_stylebox("titlebar", meta_color.darkened(0.62))
-		if sb_title:
-			add_theme_stylebox_override("titlebar", sb_title)
-
-		var sb_title_selected = _make_tinted_graph_node_stylebox("titlebar_selected", meta_color.darkened(0.48))
-		if sb_title_selected:
-			add_theme_stylebox_override("titlebar_selected", sb_title_selected)
-	elif is_colored:
-		var sb_title = _make_tinted_graph_node_stylebox("titlebar", Color.from_hsv(cat_hue, 0.35, 0.24, 1.0))
-		if sb_title:
-			add_theme_stylebox_override("titlebar", sb_title)
-
-		var sb_title_selected = _make_tinted_graph_node_stylebox("titlebar_selected", Color.from_hsv(cat_hue, 0.4, 0.30, 1.0))
-		if sb_title_selected:
-			add_theme_stylebox_override("titlebar_selected", sb_title_selected)
-
-	# Title text color overrides
-	add_theme_color_override("title_color", Color("cdd0dc")) # Figma title color
-	add_theme_color_override("title_selected_color", Color("ffffff"))
-
-	var title_font = null
-	if has_theme_font("bold", "EditorFonts"):
-		title_font = get_theme_font("bold", "EditorFonts")
-	elif has_theme_font("main", "EditorFonts"):
-		title_font = get_theme_font("main", "EditorFonts")
-	if title_font:
-		add_theme_font_override("title_font", title_font)
-	add_theme_font_size_override("title_font_size", 12)
+	# The title is a Label in the title bar; style it directly (GraphNode's title_font does not reach it).
+	# Looked up by name: this script also runs in games, where the editor classes do not exist.
+	var editor_interface = Engine.get_singleton(&"EditorInterface") if Engine.is_editor_hint() and Engine.has_singleton(&"EditorInterface") else null
+	var editor_theme : Theme = editor_interface.get_editor_theme() if editor_interface != null else null
+	var bold : Font = editor_theme.get_font("bold", "EditorFonts") if editor_theme != null and editor_theme.has_font("bold", "EditorFonts") else null
+	var ink := LoomStyle.ink_on(_header_color)
+	for part in get_titlebar_hbox().get_children():
+		var label := part as Label
+		if label == null:
+			continue
+		if bold != null:
+			label.add_theme_font_override("font", bold)
+		label.add_theme_font_size_override("font_size", 15)
+		label.add_theme_color_override("font_color", ink)
 
 	custom_minimum_size.x = 210
 	add_theme_constant_override("separation", 4)
@@ -697,6 +676,9 @@ func _on_draw() -> void:
 	if not settings:
 		return
 
+	if node_template != "reroute":
+		LoomStyle.draw_node_shading(self, _header_color)
+
 	if err:
 		var sz = 16 * ui_scale
 		draw_string( ThemeDB.fallback_font, Vector2(0,size.y + sz), err, HORIZONTAL_ALIGNMENT_LEFT, -1, sz )
@@ -731,16 +713,41 @@ func _on_draw() -> void:
 			time_color = Color(1.0, 0.6, 0.2, 0.9)  # Warm orange
 		elif exec_time_usec >= 1000:  # 1-10ms
 			time_text = "%.1f ms" % (exec_time_usec / 1000.0)
-			time_color = Color(1, 1, 1, 0.4)
+			time_color = Color(LoomStyle.MUTED, 0.75)
 		else:
 			time_text = "%d µs" % exec_time_usec
-			time_color = Color(1, 1, 1, 0.25)
+			time_color = Color(LoomStyle.MUTED, 0.5)
 		var tw = time_font.get_string_size(time_text, HORIZONTAL_ALIGNMENT_LEFT, -1, time_font_size).x
-		var tx = size.x - tw - 8 * ui_scale
-		var ty = 12.0 * ui_scale
+		# Bottom-right corner of the body, clear of the header text.
+		var tx = size.x - tw - 10 * ui_scale
+		var ty = size.y - 6.0 * ui_scale
 		draw_string(time_font, Vector2(tx, ty), time_text, HORIZONTAL_ALIGNMENT_LEFT, -1, time_font_size, time_color)
 
 # --- Ports ----------------------------------------------------------------------------------
+
+## Draws every port as a ring, filled once a wire is attached (LoomRerouteWidget draws its own).
+func _draw_port(slot_index: int, port_position: Vector2i, left: bool, color: Color) -> void:
+	LoomStyle.draw_port(self, Vector2(port_position), color, _wired_slots(left).has(slot_index))
+
+## Slot indices of this node with a wire attached on the left (inputs) or right (outputs) side.
+func _wired_slots(left: bool) -> Dictionary:
+	var frame := Engine.get_process_frames()
+	if frame != _wired_frame:
+		_wired_frame = frame
+		_wired_in = {}
+		_wired_out = {}
+		var graph := get_parent() as GraphEdit
+		if graph != null:
+			for connection in graph.get_connection_list_from_node(name):
+				if StringName(connection.to_node) == name:
+					_wired_in[get_input_port_slot(int(connection.to_port))] = true
+				if StringName(connection.from_node) == name:
+					_wired_out[get_output_port_slot(int(connection.from_port))] = true
+	return _wired_in if left else _wired_out
+
+var _wired_frame := -1
+var _wired_in := {}
+var _wired_out := {}
 
 ## (Re)builds the port rows from the element's metadata and exposed parameters,
 ## keeping existing wires on parameter ports, then calls the element's
@@ -821,10 +828,10 @@ func initFromScript():
 		var lbl_out := ctrl.out_label
 
 		# Figma label typography & color overrides
-		lbl_in.add_theme_color_override("font_color", Color("8b90a8"))
+		LoomStyle.style_port_label(lbl_in)
 		lbl_in.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
-		lbl_out.add_theme_color_override("font_color", Color("8b90a8"))
+		LoomStyle.style_port_label(lbl_out)
 		lbl_out.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 		# Is there an input active

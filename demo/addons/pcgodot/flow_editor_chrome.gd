@@ -76,35 +76,24 @@ static func setup(refs: Refs) -> void:
 	apply_translations(refs)
 	refs.host.set_meta(INITIALIZED_META, true)
 
+## The toolbar sits in its own strip above the canvas, so it never covers nodes; the canvas's built-in menu
+## stays hidden.
 static func _attach_toolbar_to_graph_menu(refs: Refs) -> void:
 	if _is_editing_host_scene(refs):
 		return
-	if refs.graph_edit == null:
+	if refs.graph_edit != null:
+		refs.graph_edit.show_menu = false
+	var strip := refs.host.get_node_or_null("VBoxContainer/ScrollContainer") as ScrollContainer
+	if strip == null:
 		return
-	var graph_menu_hbox := refs.graph_edit.get_menu_hbox()
-	if graph_menu_hbox == null:
-		return
-	var graph_menu_panel := graph_menu_hbox.get_parent() as PanelContainer
-	if graph_menu_panel == null:
-		return
-	var editor_scale := EditorInterface.get_editor_scale() if Engine.is_editor_hint() else 1.0
-	refs.graph_edit.show_menu = true
-	graph_menu_hbox.visible = false
-	graph_menu_panel.visible = true
-	graph_menu_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	graph_menu_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, int(10 * editor_scale))
-	if refs.toolbar_hbox.get_parent() != graph_menu_panel:
+	if refs.toolbar_hbox.get_parent() != strip:
 		if refs.toolbar_hbox.get_parent() != null:
 			refs.toolbar_hbox.get_parent().remove_child(refs.toolbar_hbox)
-		graph_menu_panel.add_child(refs.toolbar_hbox)
+		strip.add_child(refs.toolbar_hbox)
+	strip.visible = true
 	refs.toolbar_hbox.visible = true
 	refs.toolbar_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	refs.toolbar_hbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var old_toolbar_container := refs.host.get_node_or_null("VBoxContainer/ScrollContainer") as ScrollContainer
-	if old_toolbar_container:
-		old_toolbar_container.visible = false
-		old_toolbar_container.custom_minimum_size = Vector2.ZERO
-		old_toolbar_container.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 
 static func connect_signals(refs: Refs) -> void:
@@ -166,7 +155,28 @@ static func apply_styles(refs: Refs) -> void:
 		return
 	var toolbar_container := vbox.get_node_or_null("ScrollContainer") as ScrollContainer
 	if toolbar_container:
-		toolbar_container.visible = editing_host_scene
+		toolbar_container.visible = true
+	if not editing_host_scene:
+		var editor_scale := EditorInterface.get_editor_scale() if Engine.is_editor_hint() else 1.0
+		for strip_name in ["TabBarPanel", "StatusPanel", "ScrollContainer"]:
+			var strip := vbox.get_node_or_null(strip_name) as Control
+			if strip:
+				strip.add_theme_stylebox_override("panel", LoomStyle.strip(editor_scale))
+		refs.toolbar_hbox.add_theme_constant_override("separation", int(4 * editor_scale))
+		var status := refs.host.find_child("LoomStatusLabel", true, false) as Label
+		if status:
+			status.add_theme_color_override("font_color", LoomStyle.MUTED)
+		for child in refs.toolbar_hbox.get_children():
+			var button := child as Button
+			if button == null:
+				continue
+			if button.icon != null and button.text.is_empty():
+				button.custom_minimum_size = Vector2(30, 28) * editor_scale
+				button.expand_icon = false
+			if button.name == "ButtonRegenerate":
+				LoomStyle.style_primary_button(button)
+			elif not (button is CheckBox):
+				LoomStyle.style_toolbar_button(button)
 
 static func apply_translations(refs: Refs) -> void:
 	if not refs.is_valid():
@@ -205,25 +215,7 @@ static func _get_control(refs: Refs, node_name: String) -> Control:
 
 
 static func _style_toolbar_button(btn: Button) -> void:
-	var sb_normal := StyleBoxFlat.new()
-	sb_normal.bg_color = Color(1.0, 1.0, 1.0, 0.05)
-	sb_normal.set_border_width_all(1)
-	sb_normal.border_color = Color(1.0, 1.0, 1.0, 0.1)
-	sb_normal.set_corner_radius_all(3)
-	sb_normal.content_margin_left = 10
-	sb_normal.content_margin_right = 10
-	sb_normal.content_margin_top = 4
-	sb_normal.content_margin_bottom = 4
-	btn.add_theme_stylebox_override("normal", sb_normal)
-	var sb_hover := sb_normal.duplicate()
-	sb_hover.bg_color = Color(1.0, 1.0, 1.0, 0.09)
-	btn.add_theme_stylebox_override("hover", sb_hover)
-	var sb_pressed := sb_normal.duplicate()
-	sb_pressed.bg_color = Color(1.0, 1.0, 1.0, 0.02)
-	btn.add_theme_stylebox_override("pressed", sb_pressed)
-	btn.add_theme_color_override("font_color", Color("cdd0dc"))
-	btn.add_theme_color_override("font_hover_color", Color.WHITE)
-	btn.add_theme_color_override("font_pressed_color", Color("a1a1aa"))
+	LoomStyle.style_toolbar_button(btn)
 
 
 static func _style_toolbar_icon_button(btn: Button, icon_name: String, graph_edit: GraphEdit = null) -> void:
@@ -276,45 +268,6 @@ static func _style_expand_graph_button(btn: Button) -> void:
 
 
 static func _style_regenerate_button(btn: Button) -> void:
-	var sb_normal := StyleBoxFlat.new()
-	sb_normal.bg_color = Color("1b1e28")
-	sb_normal.set_border_width_all(1)
-	sb_normal.border_color = Color("22d3ee")
-	sb_normal.set_corner_radius_all(3)
-	sb_normal.content_margin_left = 10
-	sb_normal.content_margin_right = 10
-	sb_normal.content_margin_top = 4
-	sb_normal.content_margin_bottom = 4
-	btn.add_theme_stylebox_override("normal", sb_normal)
-	var sb_hover := sb_normal.duplicate()
-	sb_hover.bg_color = Color("252836")
-	btn.add_theme_stylebox_override("hover", sb_hover)
-	var sb_pressed := sb_normal.duplicate()
-	sb_pressed.bg_color = Color("111318")
-	btn.add_theme_stylebox_override("pressed", sb_pressed)
-	btn.add_theme_color_override("font_color", Color("22d3ee"))
-	btn.add_theme_color_override("font_hover_color", Color("22d3ee"))
-	btn.add_theme_color_override("font_pressed_color", Color("22d3ee"))
+	LoomStyle.style_primary_button(btn)
 
 
-static func _style_graph_menu_toolbar(refs: Refs) -> void:
-	if refs.graph_edit == null:
-		return
-	var graph_menu_hbox := refs.graph_edit.get_menu_hbox()
-	if graph_menu_hbox == null:
-		return
-	var graph_menu_panel := graph_menu_hbox.get_parent() as PanelContainer
-	if graph_menu_panel == null:
-		return
-	var editor_scale := EditorInterface.get_editor_scale() if Engine.is_editor_hint() else 1.0
-	var toolbar_panel_style := StyleBoxFlat.new()
-	toolbar_panel_style.bg_color = Color(0.055, 0.06, 0.075, 0.82)
-	toolbar_panel_style.set_border_width_all(1)
-	toolbar_panel_style.border_color = Color(1.0, 1.0, 1.0, 0.08)
-	toolbar_panel_style.set_corner_radius_all(int(4 * editor_scale))
-	toolbar_panel_style.content_margin_left = 8 * editor_scale
-	toolbar_panel_style.content_margin_right = 8 * editor_scale
-	toolbar_panel_style.content_margin_top = 6 * editor_scale
-	toolbar_panel_style.content_margin_bottom = 6 * editor_scale
-	graph_menu_panel.add_theme_stylebox_override("panel", toolbar_panel_style)
-	refs.toolbar_hbox.add_theme_constant_override("separation", int(4 * editor_scale))

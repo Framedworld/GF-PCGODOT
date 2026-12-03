@@ -9,6 +9,7 @@ resources); [doc/nodes_reference.md](doc/nodes_reference.md) lists them all and
 | Directory / file | Role |
 |---|---|
 | `node.gd` (`LoomNodeBase`) | Runtime element, a `RefCounted`. Every node script extends it. Fresh elements are created for every run; never `free()` one. The optional UI hooks (`widget_init`, `widget_ready`, `widget_gui_input`, `widget_exit_tree`, `widget_refresh`, `widget_draw`, `widget_script`) are documented at the top of the file. |
+| `loom_style.gd` (`LoomStyle`) | The graph editor's look in one place: canvas and grid, node cards and category header colours, ring ports, comment frames and panel chrome. Change colours or shapes here, not in the widgets. |
 | `executor/flow_node_widget.gd` (`LoomNodeWidget`) | The editor's `GraphNode` for one element: ports, theming, tooltips, error text, debug draw, exec-time badge. It forwards the members the editor uses (`settings`, `deps`, `dirty`, `generated_bulks`, ...) to its element. |
 | `executor/flow_compiled_graph.gd` (`LoomCompiledGraph`) | `for_graph(graph)` parses a `LoomGraphResource` once and keeps the result on the graph (`_flow_compiled`) until `graph.data` or the node registry changes. |
 | `executor/flow_executor.gd` (`LoomExecutor`) | The only executor: `SYNCHRONOUS`, `TIME_SLICED` (`step(budget_ms)`) and `THREADED` modes, plus the `node_filter` and `preseeded` hooks. `LoomNodeIO.evaluate_graph`, `begin_evaluation` and `evaluate_graph_snapshot` wrap it; the editor dock runs single nodes through `LoomExecutor.execute_element`. |
