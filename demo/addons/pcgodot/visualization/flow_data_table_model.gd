@@ -151,10 +151,13 @@ func raw_value( col : int, row : int ):
 ## show as an unsigned zero (a zero rotation is often -0.0); the data keeps its
 ## value.
 static func fmt_real( v : float, digits : int = 3 ) -> String:
-	var text : String = ( "%1." + str( digits ) + "f" ) % v
-	if text.begins_with( "-" ) and text.substr( 1 ).replace( "0", "" ).replace( ".", "" ).is_empty():
+	var pattern : String = REAL_FORMATS[digits] if digits >= 0 and digits < REAL_FORMATS.size() else "%." + str( digits ) + "f"
+	var text : String = pattern % v
+	if v <= 0.0 and text.begins_with( "-" ) and text.substr( 1 ).replace( "0", "" ).replace( ".", "" ).is_empty():
 		return text.substr( 1 )
 	return text
+
+const REAL_FORMATS : PackedStringArray = [ "%.0f", "%.1f", "%.2f", "%.3f", "%.4f", "%.5f", "%.6f" ]
 
 ## Text of the cell at column `col`, data row `row`.
 func cell_text( col : int, row : int ) -> String:
@@ -283,21 +286,11 @@ func row_matches( row : int, filter_lower : String ) -> bool:
 
 ## Rows that match the filter, in data order.
 func filtered_rows( filter_text : String ) -> Array[int]:
-	var out : Array[int] = []
-	var filter_lower := filter_text.to_lower()
-	for r in range( row_count ):
-		if row_matches( r, filter_lower ):
-			out.append( r )
-	return out
+	return LoomTableQuery.new( self, filter_text ).run()
 
 ## `rows` reordered by column `col` (stable; empty cells last).
 func sorted_rows( rows : Array[int], col : int, ascending : bool ) -> Array[int]:
-	var keys := {}
-	for r in rows:
-		keys[r] = sort_value( col, r )
-	var out : Array[int] = rows.duplicate()
-	out.sort_custom( func( a, b ): return sort_less( keys[a], keys[b], ascending, a, b ) )
-	return out
+	return LoomTableQuery.new( self, "", col, ascending, rows ).run()
 
 ## Order of two sort keys: nulls last whatever the direction, numbers
 ## numerically, numeric strings numerically, anything else as text; ties by
@@ -318,6 +311,106 @@ static func sort_less( va, vb, asc : bool, row_a : int, row_b : int ) -> bool:
 	if va == vb:
 		return row_a < row_b
 	return ( va < vb ) if asc else ( va > vb )
+
+# --- Bulk paths for LoomTableQuery ------------------------------------------------
+# The same texts and keys as cell_text() / sort_value(), produced by one loop per
+# column over the packed container instead of one generic call per cell.
+
+const _NUMERIC_TEXT_CHARS := "0123456789-.infa"
+# Largest integer magnitude a single-precision float holds exactly.
+const _EXACT_FLOAT32_INT := 16777216
+
+## Whether column `col` shows numbers formatted from a packed container (its
+## text then only uses digits, '-', '.', "inf" and "nan").
+func is_numeric_column( col : int ) -> bool:
+	if is_shape_summary or col < 0 or col >= columns.size():
+		return false
+	var c := columns[col]
+	var kind := typeof( c.container )
+	if c.component >= 0:
+		return _component_container_matches( c.data_type, kind )
+	match c.data_type:
+		LoomData.DataType.Int, LoomData.DataType.Int64, LoomData.DataType.Float, LoomData.DataType.Double:
+			return kind in [ TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY ]
+	return false
+
+static func _component_container_matches( data_type : int, kind : int ) -> bool:
+	match data_type:
+		LoomData.DataType.Vector:
+			return kind == TYPE_PACKED_VECTOR3_ARRAY
+		LoomData.DataType.Vector2:
+			return kind == TYPE_PACKED_VECTOR2_ARRAY
+		LoomData.DataType.Vector4, LoomData.DataType.Quaternion:
+			return kind == TYPE_PACKED_VECTOR4_ARRAY
+		LoomData.DataType.Color:
+			return kind == TYPE_PACKED_COLOR_ARRAY
+	return false
+
+## Sets hits[r - from] to 1 for every row r in [from, to) whose text in column
+## `col` contains `needle` (lowercase, not empty). Rows already hit are skipped.
+func mark_matches( col : int, needle : String, from : int, to : int, hits : PackedByteArray ) -> void:
+	if not is_numeric_column( col ):
+		for r in range( from, to ):
+			if hits[r - from] == 0 and needle in cell_text( col, r ).to_lower():
+				hits[r - from] = 1
+		return
+	for ch in needle:
+		if not ch in _NUMERIC_TEXT_CHARS:
+			return
+	var c := columns[col]
+	var values = c.container
+	var count : int = values.size()
+	var end := mini( to, count )
+	var k := c.component
+	if k >= 0:
+		for r in range( from, end ):
+			if hits[r - from] == 0 and needle in fmt_real( float( values[r][k] ) ):
+				hits[r - from] = 1
+	elif c.data_type == LoomData.DataType.Int or c.data_type == LoomData.DataType.Int64:
+		for r in range( from, end ):
+			if hits[r - from] == 0 and needle in ( "%d" % int( values[r] ) ):
+				hits[r - from] = 1
+	else:
+		var digits := 6 if c.data_type == LoomData.DataType.Double else 3
+		for r in range( from, end ):
+			if hits[r - from] == 0 and needle in fmt_real( float( values[r] ), digits ):
+				hits[r - from] = 1
+	# A broadcast stream shows its one value on every later row.
+	if count == 1 and to > maxi( from, 1 ) and needle in cell_text( col, 0 ):
+		for r in range( maxi( from, 1 ), to ):
+			hits[r - from] = 1
+
+## Appends Vector2(sign * key, row) for rows[from..to) of a numeric column to
+## `packed`, and the rows without a value to `empty_rows`. Returns false when a
+## key or row number would not survive the Vector2's single precision (the
+## caller then sorts generically).
+func pack_sort_keys( col : int, rows : Array[int], from : int, to : int, sign : float, packed : PackedVector2Array, empty_rows : Array[int] ) -> bool:
+	var c := columns[col]
+	var values = c.container
+	var count : int = values.size()
+	var k := c.component
+	var as_int := c.data_type == LoomData.DataType.Int or c.data_type == LoomData.DataType.Int64
+	for i in range( from, to ):
+		var r := rows[i]
+		var at := r if r < count else ( 0 if count == 1 else -1 )
+		if at < 0 or r < 0:
+			empty_rows.append( r )
+			continue
+		var key : float
+		if k >= 0:
+			key = float( values[at][k] )
+		elif as_int:
+			var whole := int( values[at] )
+			if absi( whole ) > _EXACT_FLOAT32_INT:
+				return false
+			key = float( whole )
+		else:
+			key = float( values[at] )
+		var entry := Vector2( sign * key, r )
+		if entry.x != sign * key or r > _EXACT_FLOAT32_INT:
+			return false
+		packed.append( entry )
+	return true
 
 # --- Shape summary -----------------------------------------------------------------
 
