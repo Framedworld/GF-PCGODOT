@@ -206,12 +206,6 @@ func setError( new_err : String ):
 	if _widget != null and ( changed or new_err ):
 		error_changed.emit( new_err )
 
-## The one seed formula of the runtime API (docs/RUNTIME_API_P0.md §2):
-## hash([graph_seed, node_seed]) & 0x7fffffff. With graph_seed == 0 the node
-## seed is returned unchanged, so graphs run without a seed keep their
-## historical output bit for bit. preExecute (per node) and loop (per
-## iteration, with the iteration index as node_seed) both use it; hosts that
-## cross-check seeds should call it rather than copy the formula.
 # Editor access without naming editor-only classes. Exported builds do not have
 # EditorInterface at all, and a script that merely names it fails to PARSE there
 # (even inside an `if Engine.is_editor_hint()` block), so runtime-reachable
@@ -236,6 +230,12 @@ static func editor_mark_scene_unsaved() -> void:
 	if ei != null:
 		ei.call( "mark_scene_as_unsaved" )
 
+## The one seed formula of the runtime API (docs/RUNTIME_API_P0.md §2):
+## hash([graph_seed, node_seed]) & 0x7fffffff. With graph_seed == 0 the node
+## seed is returned unchanged, so graphs run without a seed keep their
+## historical output bit for bit. preExecute (per node) and loop (per
+## iteration, with the iteration index as node_seed) both use it; hosts that
+## cross-check seeds should call it rather than copy the formula.
 static func derive_seed( in_graph_seed : int, node_seed : int ) -> int:
 	if in_graph_seed == 0:
 		return node_seed
@@ -320,6 +320,9 @@ func flowOwnerMeta( ctx ) -> Dictionary:
 ## tags its content through this. Also records it in the evaluation's spawn
 ## session (see SPAWN_SESSION_META).
 func tagFlowContent( node : Node, ctx ) -> void:
+	# A spawner whose instantiate() failed must not take the whole node down.
+	if node == null or not is_instance_valid( node ):
+		return
 	node.set_meta( "flow_owner", _flowOwnerMetaValue( ctx ) )
 	var comp = _flowComponentObject( ctx )
 	if comp != null:
@@ -418,17 +421,19 @@ func isOwnFlowContent( meta, ctx, content : Node = null ) -> bool:
 ## Nodes are detached immediately, so the fresh spawn keeps its names, and freed
 ## at the end of the frame.
 func removeOwnFlowContent( parent : Node, ctx, filter : Callable = Callable() ) -> void:
+	# A parent freed between two generations has no content left to clear.
+	if parent == null or not is_instance_valid( parent ):
+		return
+	var narrowed := filter.is_valid()
 	var doomed : Array[Node] = []
-	for child in parent.get_children():
-		if not child.has_meta( "flow_owner" ):
+	for candidate in parent.get_children():
+		if not candidate.has_meta( "flow_owner" ) or isSpawnedThisSession( candidate, ctx ):
 			continue
-		if isSpawnedThisSession( child, ctx ):
+		if not isOwnFlowContent( candidate.get_meta( "flow_owner" ), ctx, candidate ):
 			continue
-		if not isOwnFlowContent( child.get_meta( "flow_owner" ), ctx, child ):
+		if narrowed and not filter.call( candidate ):
 			continue
-		if filter.is_valid() and not filter.call( child ):
-			continue
-		doomed.append( child )
+		doomed.append( candidate )
 	for node in doomed:
 		parent.remove_child( node )
 		node.queue_free()
@@ -543,18 +548,25 @@ func _localized_node_text(text: String) -> String:
 		return text
 	return LoomI18n.tn(text)
 
+## Fisher-Yates shuffle of `arr` in place, driven by this node's `rng` (one
+## randi_range draw per element but the first, from the last index down).
 func shuffleArray(arr: Array) -> void:
-	for i in range(arr.size() - 1, 0, -1):
-		var j = rng.randi_range(0, i)
-		var temp = arr[i]
-		arr[i] = arr[j]
-		arr[j] = temp
+	var last := arr.size() - 1
+	while last > 0:
+		var pick := rng.randi_range(0, last)
+		if pick != last:
+			var moved = arr[last]
+			arr[last] = arr[pick]
+			arr[pick] = moved
+		last -= 1
 
+## Label shown for a settings property: every "_"-separated word capitalised
+## and joined with spaces ("point_count" -> "Point Count").
 static func editorDisplayName(property_name: String) -> String:
-	var parts = property_name.split("_")
-	for i in parts.size():
-		parts[i] = parts[i].capitalize()
-	return " ".join(parts)
+	var words := PackedStringArray()
+	for word in property_name.split("_"):
+		words.append(word.capitalize())
+	return " ".join(words)
 
 # --- Type mappings (ports, graph parameters, runtime values) -------------------
 # Every LoomData.DataType value has a port colour. The GDScript-type mappings
@@ -590,88 +602,69 @@ const FLOW_DEFAULT_PORT_COLOR := Color("22d3ee")
 static func getColorForFlowDataType( data_type : LoomData.DataType ) -> Color:
 	return FLOW_DATA_TYPE_COLORS.get( data_type, FLOW_DEFAULT_PORT_COLOR )
 
-static func getGdScriptTypeForFlowDataType( data_type : LoomData.DataType ) -> int:
-	match( data_type ):
-		LoomData.DataType.Bool:
-			return TYPE_BOOL
-		LoomData.DataType.Int, LoomData.DataType.Int64:
-			return TYPE_INT
-		LoomData.DataType.Float, LoomData.DataType.Double:
-			return TYPE_FLOAT
-		LoomData.DataType.String:
-			return TYPE_STRING
-		LoomData.DataType.Vector:
-			return TYPE_VECTOR3
-		LoomData.DataType.Color:
-			return TYPE_COLOR
-		LoomData.DataType.Quaternion:
-			return TYPE_QUATERNION
-		LoomData.DataType.Vector2:
-			return TYPE_VECTOR2
-		LoomData.DataType.Vector4:
-			return TYPE_VECTOR4
-		LoomData.DataType.Transform:
-			return TYPE_TRANSFORM3D
-	return TYPE_NIL
+## Variant type that holds one value of each data type. Types without a
+## Variant type of their own (Resource, NodeMesh, NodePath) are absent.
+const _LOOM_VARIANT_TYPE_OF_DATA_TYPE := {
+	LoomData.DataType.Bool: TYPE_BOOL,
+	LoomData.DataType.Int: TYPE_INT,
+	LoomData.DataType.Int64: TYPE_INT,
+	LoomData.DataType.Float: TYPE_FLOAT,
+	LoomData.DataType.Double: TYPE_FLOAT,
+	LoomData.DataType.String: TYPE_STRING,
+	LoomData.DataType.Vector: TYPE_VECTOR3,
+	LoomData.DataType.Color: TYPE_COLOR,
+	LoomData.DataType.Quaternion: TYPE_QUATERNION,
+	LoomData.DataType.Vector2: TYPE_VECTOR2,
+	LoomData.DataType.Vector4: TYPE_VECTOR4,
+	LoomData.DataType.Transform: TYPE_TRANSFORM3D,
+}
 
+## The reverse table. TYPE_INT and TYPE_FLOAT name the 32-bit types: a raw int
+## or float carries no width.
+const _LOOM_DATA_TYPE_OF_VARIANT_TYPE := {
+	TYPE_BOOL: LoomData.DataType.Bool,
+	TYPE_INT: LoomData.DataType.Int,
+	TYPE_FLOAT: LoomData.DataType.Float,
+	TYPE_STRING: LoomData.DataType.String,
+	TYPE_VECTOR3: LoomData.DataType.Vector,
+	TYPE_COLOR: LoomData.DataType.Color,
+	TYPE_QUATERNION: LoomData.DataType.Quaternion,
+	TYPE_VECTOR2: LoomData.DataType.Vector2,
+	TYPE_VECTOR4: LoomData.DataType.Vector4,
+	TYPE_TRANSFORM3D: LoomData.DataType.Transform,
+}
+
+## Variant types the mapping knew before the extended attribute types.
+const _LOOM_LEGACY_VARIANT_TYPES := [ TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_VECTOR3, TYPE_COLOR ]
+
+## Variant type (TYPE_*) of one value of `data_type`, TYPE_NIL when it has none.
+static func getGdScriptTypeForFlowDataType( data_type : LoomData.DataType ) -> int:
+	return _LOOM_VARIANT_TYPE_OF_DATA_TYPE.get( data_type, TYPE_NIL )
+
+## Data type stored for values of Variant type `gd_type`, Invalid when none.
 static func getFlowDataTypeFromGdScriptType( gd_type : int  ) -> LoomData.DataType:
-	match( gd_type ):
-		TYPE_BOOL:
-			return LoomData.DataType.Bool
-		TYPE_INT:
-			return LoomData.DataType.Int
-		TYPE_FLOAT:
-			return LoomData.DataType.Float
-		TYPE_STRING:
-			return LoomData.DataType.String
-		TYPE_VECTOR3:
-			return LoomData.DataType.Vector
-		TYPE_COLOR:
-			return LoomData.DataType.Color
-		TYPE_QUATERNION:
-			return LoomData.DataType.Quaternion
-		TYPE_VECTOR2:
-			return LoomData.DataType.Vector2
-		TYPE_VECTOR4:
-			return LoomData.DataType.Vector4
-		TYPE_TRANSFORM3D:
-			return LoomData.DataType.Transform
-	return LoomData.DataType.Invalid
+	return _LOOM_DATA_TYPE_OF_VARIANT_TYPE.get( gd_type, LoomData.DataType.Invalid )
 
 ## Data type of a runtime value: the GDScript-type mapping, plus Vector2i
 ## (stored as Vector2) and Resources. An int is Int and a float is Float; use
 ## valueMatchesFlowDataType() to accept them for Int64 / Double.
 static func getFlowDataTypeFromObject( obj  ) -> LoomData.DataType:
-	var data_type = getFlowDataTypeFromGdScriptType( typeof(obj) )
-	if data_type != LoomData.DataType.Invalid:
-		return data_type
-	if typeof( obj ) == TYPE_VECTOR2I:
+	var variant_type := typeof( obj )
+	if _LOOM_DATA_TYPE_OF_VARIANT_TYPE.has( variant_type ):
+		return _LOOM_DATA_TYPE_OF_VARIANT_TYPE[ variant_type ]
+	if variant_type == TYPE_VECTOR2I:
 		return LoomData.DataType.Vector2
-	if obj is Resource:
-		return LoomData.DataType.Resource
-	return data_type
+	return LoomData.DataType.Resource if obj is Resource else LoomData.DataType.Invalid
 
 ## The mapping getFlowDataTypeFromObject() had before the extended attribute
 ## types. scan_nodes and get_property_from_object_path import scene metas and
 ## properties with it, so values of type Vector2, Vector4, Quaternion or
 ## Transform3D are still skipped there and their output does not change.
 static func getLegacyFlowDataTypeFromObject( obj ) -> LoomData.DataType:
-	match typeof( obj ):
-		TYPE_BOOL:
-			return LoomData.DataType.Bool
-		TYPE_INT:
-			return LoomData.DataType.Int
-		TYPE_FLOAT:
-			return LoomData.DataType.Float
-		TYPE_STRING:
-			return LoomData.DataType.String
-		TYPE_VECTOR3:
-			return LoomData.DataType.Vector
-		TYPE_COLOR:
-			return LoomData.DataType.Color
-	if obj is Resource:
-		return LoomData.DataType.Resource
-	return LoomData.DataType.Invalid
+	var variant_type := typeof( obj )
+	if _LOOM_LEGACY_VARIANT_TYPES.has( variant_type ):
+		return _LOOM_DATA_TYPE_OF_VARIANT_TYPE[ variant_type ]
+	return LoomData.DataType.Resource if obj is Resource else LoomData.DataType.Invalid
 
 ## True when a raw runtime value can feed a value of `data_type` as is: its
 ## own type (getFlowDataTypeFromObject), an int for Int64, a float for Double,
@@ -691,158 +684,173 @@ static func valueMatchesFlowDataType( value, data_type : LoomData.DataType ) -> 
 			return own == LoomData.DataType.Vector4
 	return false
 
+## Hook: return false to keep the settings property described by `prop` (see
+## getExposedParams for its keys) from becoming a parameter port.
 func exposedAsInputNode( prop ):
-	if prop.name == "graph":
-		return false
-	return true
+	return prop.name != "graph"
 
+## Entries of the settings' property list that end the node's own section.
+const _LOOM_OWN_SETTINGS_END_MARKERS := [ "node_settings.gd", "HiddenFromThisPoint" ]
+const _LOOM_STORED_AND_EDITABLE := PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR
+
+## The settings properties offered as parameter ports: the stored, editable
+## properties declared from the category named after the node's title up to the
+## common LoomNodeSettings block (or a "HiddenFromThisPoint" group), minus the
+## ones exposedAsInputNode() rejects. Each entry is a Dictionary with `name`,
+## `label`, `type` (TYPE_*), `data_type`, `is_parameter` and `port` (-1 until
+## the widget assigns one). Empty with `hide_inputs` meta or without settings.
 func getExposedParams():
 	var meta := getMeta()
-	if meta.get( "hide_inputs", false ):
+	if meta.get( "hide_inputs", false ) or settings == null:
 		return []
 	var trace = meta.get( "trace", false )
-	var my_title : String = meta.title
-	var props = settings.get_property_list()
-	var inside_my_vars := false
-	var params = []
-	for prop in props:
+	var own_section := str( meta.get( "title", "" ) )
+	var in_own_section := false
+	var exposed := []
+	for entry in settings.get_property_list():
+		var prop_name : String = entry.name
 		if trace:
-			print( "Input.", prop.name)
-		if prop.name == "node_settings.gd":
+			print( "Input.", prop_name )
+		if prop_name in _LOOM_OWN_SETTINGS_END_MARKERS:
 			break
-		if prop.name == "HiddenFromThisPoint":
-			break
-		if prop.name == my_title:
-			inside_my_vars = true
-		if !(prop.usage & PROPERTY_USAGE_STORAGE) || !(prop.usage & PROPERTY_USAGE_EDITOR):
+		if prop_name == own_section:
+			in_own_section = true
+		if not in_own_section or ( entry.usage & _LOOM_STORED_AND_EDITABLE ) != _LOOM_STORED_AND_EDITABLE:
 			continue
-		if !inside_my_vars:
-			continue
-
-		var data = {
-			"name" : prop.name,
-			"label" : editorDisplayName( prop.name ),
-			"type" : prop.type,
-			"data_type" : getFlowDataTypeFromGdScriptType( prop.type ),
+		var descriptor := {
+			"name" : prop_name,
+			"label" : editorDisplayName( prop_name ),
+			"type" : entry.type,
+			"data_type" : getFlowDataTypeFromGdScriptType( entry.type ),
 			"is_parameter" : true,
 			"port" : -1,
 		}
+		if exposedAsInputNode( descriptor ):
+			exposed.append( descriptor )
+	return exposed
 
-		if not exposedAsInputNode( data ):
-			continue
-
-		params.append( data )
-	return params
-
-# This returns the current value of the input configuration taking into account potencial connections and overrides of the inputs
+## Current value of setting `in_name` for this bulk: the first element of the
+## single stream wired into the setting's parameter port when there is one,
+## else the value stored in the settings, else `default_value`. A wired value
+## of another Variant type than the stored one is used as is, with a warning.
+## Wired Data with no stream, several streams or an empty stream is ignored.
 func getSettingValue( ctx : LoomData.EvaluationContext, in_name : String, default_value = null):
-	var meta = getMeta()
-	var trace = meta.get( "trace", false )
-
-	var value = settings.get( in_name )
-	if value == null:
-		value = default_value
+	var trace = getMeta().get( "trace", false )
+	var stored = settings.get( in_name ) if settings != null else null
+	if stored == null:
+		stored = default_value
 	if trace:
-		print( "Searching the current value of input %s in %d inputs at node %s. ByName:%s vs %s.   Meta:%s" % [ in_name, inputs.size(), name, args_ports_by_name, inputs, meta ] )
-	if args_ports_by_name.has( in_name ):
-		var port = args_ports_by_name[ in_name ].port
-		if port >= 0 and port < inputs.size():
-			var input = inputs[ port ] as LoomData.Data
-			if input:
-				var in_streams = input.streams
-				if trace:
-					print( "Got the input for %s : %s" % [ in_name, in_streams.keys() ] )
-				if in_streams and in_streams.size() == 1:
-					var stream = in_streams.values()[0]
-					var num_elems = stream.container.size()
-					if num_elems == 0:
-						# Empty container: nothing to read, fall back to the
-						# settings/default value
-						if trace:
-							print( "  -> Input %s has an empty container, keeping %s" % [ in_name, value ])
-					else:
-						# One element is the normal parameter case; with more
-						# than one element we keep reading the first (broadcast)
-						var new_value = stream.container[0]
-						if trace:
-							print( "  -> Using %s = %s" % [ in_name, new_value ])
-						if typeof( new_value ) != typeof( value ):
-							push_warning( "  Type of %s (%d) does not match the expected type (%d)" % [ in_name, typeof(new_value), typeof(value) ])
+		print( "Searching the current value of input %s in %d inputs at node %s. ByName:%s vs %s.   Meta:%s" % [ in_name, inputs.size(), name, args_ports_by_name, inputs, getMeta() ] )
+	var wired_stream = _loom_wired_setting_stream( in_name, trace )
+	if wired_stream == null:
+		return stored
+	if wired_stream.container.size() == 0:
+		if trace:
+			print( "  -> Input %s has an empty container, keeping %s" % [ in_name, stored ])
+		return stored
+	# Parameters carry one element; a longer stream broadcasts its first.
+	var wired = wired_stream.container[0]
+	if trace:
+		print( "  -> Using %s = %s" % [ in_name, wired ] )
+	if typeof( wired ) != typeof( stored ):
+		push_warning( "  Type of %s (%d) does not match the expected type (%d)" % [ in_name, typeof(wired), typeof(stored) ])
+	return wired
 
-						return new_value
-	return value
+## The stream feeding the parameter port of setting `in_name`, or null when the
+## setting has no port, nothing usable is wired to it, or the wired Data does
+## not hold exactly one stream.
+func _loom_wired_setting_stream( in_name : String, trace ):
+	var port_info = args_ports_by_name.get( in_name )
+	if port_info == null:
+		return null
+	var port : int = port_info.port
+	if port < 0 or port >= inputs.size():
+		return null
+	var wired = inputs[ port ]
+	if not ( wired is LoomData.Data ):
+		return null
+	var streams = wired.streams
+	if trace:
+		print( "Got the input for %s : %s" % [ in_name, streams.keys() ] )
+	if not ( streams is Dictionary ) or streams.size() != 1:
+		return null
+	for only_stream in streams.values():
+		return only_stream
+	return null
 
-## Types whose fill value newStream() writes through LoomData.Data.writeValue
-## (the historical types keep their plain fill()).
-const _NEW_STREAM_TYPED_FILL := [
+## Data types whose values newStream() stores as they come, by plain element
+## assignment / fill().
+const _LOOM_NEW_STREAM_PLAIN_TYPES := [
+	LoomData.DataType.Bool, LoomData.DataType.Int, LoomData.DataType.Float,
+	LoomData.DataType.Vector, LoomData.DataType.Color, LoomData.DataType.String,
+	LoomData.DataType.Resource,
+]
+## Data types a generator callback fills through LoomData.Data.writeValue, which
+## converts (Quaternion to its Vector4 storage, Vector2i to Vector2, Basis to
+## Transform3D) and reports values the container cannot hold.
+const _LOOM_NEW_STREAM_CONVERTED_TYPES := [
+	LoomData.DataType.Quaternion, LoomData.DataType.Vector2, LoomData.DataType.Vector4,
+	LoomData.DataType.Transform, LoomData.DataType.Int64, LoomData.DataType.Double,
+	LoomData.DataType.NodeMesh, LoomData.DataType.NodePath,
+]
+## Of those, the ones whose constant fill value is converted the same way (the
+## others keep their plain fill()).
+const _LOOM_NEW_STREAM_CONVERTED_FILL := [
 	LoomData.DataType.Quaternion, LoomData.DataType.Vector2, LoomData.DataType.Vector4,
 	LoomData.DataType.Transform,
 ]
 
+## Builds a stream Dictionary (`data_type`, `container`, `name`) of `size`
+## elements. `init_value` is either the value every element gets or a Callable
+## taking the element index and returning its value. Returns null, after an
+## error, for a data type that has no container.
 func newStream( size : int, new_name : String, init_value, data_type : LoomData.DataType ):
-	var new_container = LoomData.Data.newContainerOfType( data_type )
-	new_container.resize( size )
-	if typeof(init_value) == TYPE_CALLABLE:
-		var fn : Callable = init_value
-		match data_type:
-			LoomData.DataType.Bool:
-				var typed_container : PackedByteArray = new_container
-				for idx in size:
-					typed_container[idx] = fn.call(idx)
-			LoomData.DataType.Int:
-				var typed_container : PackedInt32Array = new_container
-				for idx in size:
-					typed_container[idx] = fn.call(idx)
-			LoomData.DataType.Float:
-				var typed_container : PackedFloat32Array = new_container
-				for idx in size:
-					typed_container[idx] = fn.call(idx)
-			LoomData.DataType.Vector:
-				var typed_container : PackedVector3Array = new_container
-				for idx in size:
-					typed_container[idx] = fn.call(idx)
-			LoomData.DataType.Color:
-				var typed_container : PackedColorArray = new_container
-				for idx in size:
-					typed_container[idx] = fn.call(idx)
-			LoomData.DataType.String:
-				var typed_container : PackedStringArray = new_container
-				for idx in size:
-					typed_container[idx] = fn.call(idx)
-			LoomData.DataType.Resource:
-				var typed_container : Array = new_container
-				for idx in size:
-					typed_container[idx] = fn.call(idx)
-			LoomData.DataType.Quaternion, LoomData.DataType.Vector2, LoomData.DataType.Vector4, LoomData.DataType.Transform, LoomData.DataType.Int64, LoomData.DataType.Double, LoomData.DataType.NodeMesh, LoomData.DataType.NodePath:
-				# Typed writer: converts Quaternion to its Vector4 storage,
-				# Vector2i to Vector2, Basis to Transform3D, and reports values
-				# the container cannot hold.
-				for idx in size:
-					LoomData.Data.writeValue( new_container, idx, fn.call(idx), data_type )
-			_:
-				push_error( "newStream(%d) type not supported" % [ data_type ])
-				return null
-	elif _NEW_STREAM_TYPED_FILL.has( data_type ):
-		# Same conversions for a fill value (a Quaternion fill into the
-		# PackedVector4Array storage, for instance).
-		if size > 0:
-			LoomData.Data.writeValue( new_container, 0, init_value, data_type )
-			new_container.fill( new_container[0] )
-	else:
-		new_container.fill( init_value )
+	var plain := _LOOM_NEW_STREAM_PLAIN_TYPES.has( data_type )
+	if not plain and not _LOOM_NEW_STREAM_CONVERTED_TYPES.has( data_type ):
+		push_error( "newStream(%d) type not supported" % [ data_type ])
+		return null
+	var storage = LoomData.Data.newContainerOfType( data_type )
+	storage.resize( size )
+	if init_value is Callable:
+		var generator : Callable = init_value
+		if data_type == LoomData.DataType.Bool:
+			# Bool streams are bytes, and a byte array takes no bool: store
+			# what a predicate returns as 0 / 1. Numbers go in unchanged.
+			for index in size:
+				var flag = generator.call( index )
+				storage[ index ] = int( flag ) if flag is bool else flag
+		elif plain:
+			for index in size:
+				storage[ index ] = generator.call( index )
+		else:
+			for index in size:
+				LoomData.Data.writeValue( storage, index, generator.call( index ), data_type )
+	elif not _LOOM_NEW_STREAM_CONVERTED_FILL.has( data_type ):
+		storage.fill( init_value )
+	elif size > 0:
+		LoomData.Data.writeValue( storage, 0, init_value, data_type )
+		storage.fill( storage[0] )
 	return {
 		"data_type" : data_type,
-		"container" : new_container,
+		"container" : storage,
 		"name" : new_name
 	}
 
+## newStream() for a Float stream.
 func newFloatStream( size : int, new_name : String, init_value ):
 	return newStream( size, new_name, init_value, LoomData.DataType.Float )
 
+## Topmost Node3D above `current` along an unbroken chain of Node3D parents
+## (`current` itself when its parent is not a Node3D); null for null.
 func getSceneRootNode3d( current : Node3D ) -> Node3D:
-	while current and current.get_parent_node_3d():
-		current = current.get_parent_node_3d()
-	return current
+	if not is_instance_valid( current ):
+		return current
+	var top := current
+	var above := top.get_parent_node_3d()
+	while above != null:
+		top = above
+		above = top.get_parent_node_3d()
+	return top
 
 # --- Scene fingerprints --------------------------------------------------
 # When the edited scene changes (any undo/redo history entry: moving a light,
@@ -970,52 +978,69 @@ func nestedGraphSceneFingerprint( graph_resource ) -> Variant:
 			return null
 	return SCENE_INDEPENDENT
 
+## Node3Ds of the scene this node may scan: the members of the group named by
+## the `group_name` setting when it is set, else the children of the owner's
+## topmost Node3D ancestor; narrowed to `filter_by_class_name` (an engine class
+## name, "" for any). Empty when the evaluation has no owner in a scene tree.
 func findNodesMatchingFilters( ctx : LoomData.EvaluationContext, filter_by_class_name : String ) -> Array[ Node3D ]:
+	var trace : bool = settings != null and settings.trace
+	var candidates := _loom_scan_candidates( ctx, getSettingValue( ctx, "group_name" ) )
+	if trace:
+		print( "all_nodes", candidates )
+	var matches : Array[ Node3D ] = []
+	for candidate in candidates:
+		var spatial := candidate as Node3D
+		if spatial == null:
+			continue
+		if filter_by_class_name and not spatial.is_class( filter_by_class_name ):
+			if trace:
+				print( "%s.%s discarted by class_name %s" % [ spatial.name, spatial.get_class(), filter_by_class_name ])
+			continue
+		matches.append( spatial )
+	return matches
 
-	var group_name = getSettingValue( ctx, "group_name" )
-
-	var all_nodes : Array[Node] = []
-	#var scene_root = ctx.owner.get_tree().root
+func _loom_scan_candidates( ctx : LoomData.EvaluationContext, group_name ) -> Array[Node]:
+	var none : Array[Node] = []
+	if ctx == null or ctx.owner == null or not is_instance_valid( ctx.owner ):
+		return none
+	var host : Node = ctx.owner
 	if group_name:
-		all_nodes = ctx.owner.get_tree().get_nodes_in_group( group_name )
-	elif ctx.owner:
-		var root = getSceneRootNode3d( ctx.owner )
-		all_nodes = root.get_children()
+		if not host.is_inside_tree():
+			return none
+		return host.get_tree().get_nodes_in_group( group_name )
+	return getSceneRootNode3d( host ).get_children()
 
-	if settings.trace:
-		print( "all_nodes", all_nodes )
+# --- Bulks: outputs written and inputs read during one evaluation ---------------
 
-	# Filter to only include nodes in the current scene
-	var scene_nodes : Array[ Node3D ] = []
-	for node in all_nodes:
-		var node3d := node as Node3D
-		if node3d:
-			if filter_by_class_name and not node3d.is_class( filter_by_class_name ):
-				if settings.trace:
-					print( "%s.%s discarted by class_name %s" % [ node3d.name, node3d.get_class(), filter_by_class_name ])
-				continue
-			scene_nodes.append(node3d)
-	return scene_nodes
-
-# --------------------------------------------------------------------------
+## Stores `data` as output `port_idx` of the bulk being generated. Writing
+## output 0 starts a new bulk, so a node sets output 0 first and the other
+## outputs of the same bulk after it.
 func set_output( port_idx : int, data : LoomData.Data ):
+	if port_idx < 0:
+		setError( "Output %d does not exist" % port_idx )
+		return
 	if port_idx == 0:
 		num_generated_bulks += 1
 		generated_bulks.append( [] )
-	var bulk : Array = generated_bulks[ num_generated_bulks - 1]
-	if port_idx >= bulk.size():
+	elif num_generated_bulks <= 0 or num_generated_bulks > generated_bulks.size():
+		setError( "Output %d set before output 0, which starts the bulk" % port_idx )
+		return
+	var bulk : Array = generated_bulks[ num_generated_bulks - 1 ]
+	if bulk.size() <= port_idx:
 		bulk.resize( port_idx + 1 )
-	#print( "Saving bulk %d, port %d with %s (%d entries)" % [ num_generated_bulks - 1, port_idx, data.streams.keys(), data.size() ] )
 	bulk[ port_idx ] = data
 
+## Input `idx` of the bulk being executed (null when the port is declared but
+## not connected). A port the node does not have is an error and returns [].
 func get_input( idx : int ):
-	if idx >= inputs.size():
+	if idx < 0 or idx >= inputs.size():
 		push_error( "Input.%d does not exists in node %s" % [ idx, name ])
 		return []
 	return inputs[ idx ]
 
+## Like get_input(), but a missing port quietly reads as null.
 func get_optional_input( idx : int ):
-	if idx >= inputs.size():
+	if idx < 0 or idx >= inputs.size():
 		return null
 	return inputs[ idx ]
 
@@ -1036,71 +1061,90 @@ func require_input( port : int, ctx, error_label := "Input" ) -> LoomData.Data:
 	setError( "%s not connected" % error_label )
 	return null
 
+## Input `port_idx` (a declared input port) as it was read for bulk `bulk_idx`
+## of this evaluation, or null when there is no such bulk or port.
 func get_bulk_input( bulk_idx : int, port_idx : int ):
-	if bulk_idx < input_bulks.size() && port_idx < getMeta().ins.size():
-		return input_bulks[ bulk_idx ][ port_idx ]
-	return null
+	if bulk_idx < 0 or bulk_idx >= input_bulks.size():
+		return null
+	if port_idx < 0 or port_idx >= _loom_declared_input_count():
+		return null
+	var row : Array = input_bulks[ bulk_idx ]
+	return row[ port_idx ] if port_idx < row.size() else null
 
+## Output `port_idx` of generated bulk `bulk_idx`. A bulk or output the node
+## did not generate is an error and reads as an empty Data.
 func get_bulk_output( bulk_idx : int, port_idx : int ):
-	if bulk_idx >= generated_bulks.size():
-		push_error( "Node %s has not generated bulk %d" % [ name, bulk_idx ])
-		return LoomData.Data.new()
-	if port_idx >= generated_bulks[ bulk_idx ].size():
-		push_error( "Node %s bulk %d has not generated output %d" % [ name, bulk_idx, port_idx ])
-		return LoomData.Data.new()
-	return generated_bulks[ bulk_idx ][ port_idx ]
+	var problem := ""
+	if bulk_idx < 0 or bulk_idx >= generated_bulks.size():
+		problem = "Node %s has not generated bulk %d" % [ name, bulk_idx ]
+	elif port_idx < 0 or port_idx >= generated_bulks[ bulk_idx ].size():
+		problem = "Node %s bulk %d has not generated output %d" % [ name, bulk_idx, port_idx ]
+	if problem.is_empty():
+		return generated_bulks[ bulk_idx ][ port_idx ]
+	push_error( problem )
+	return LoomData.Data.new()
 
 func execute( ctx ):
 	pass
 
-func _getInputForBulkInContext( ctx : LoomData.EvaluationContext, bulk_idx : int, port_idx : int ):
-	var bulk_counter = 0
-	#print( "_getInputForBulkInContext( %d, %d )" % [ bulk_idx, port_idx ] )
-	for conn in deps:
-		var to_port = conn.to_port
-		if to_port != port_idx:
+func _loom_declared_input_count() -> int:
+	var declared = getMeta().get( "ins" )
+	return declared.size() if declared is Array else 0
+
+## What feeds input `port_idx` for bulk `bulk_idx`: the bulks generated by the
+## nodes connected to that port are numbered in connection order, across
+## sources; null when the port has fewer bulks than that (or no connection).
+func _loom_upstream_bulk_output( ctx : LoomData.EvaluationContext, bulk_idx : int, port_idx : int ):
+	if bulk_idx < 0:
+		return null
+	var remaining := bulk_idx
+	for link in deps:
+		if link.to_port != port_idx:
 			continue
-		var src_node = ctx.gedit_nodes_by_name.get( conn.from_node )
-		if not src_node:
+		var source = ctx.gedit_nodes_by_name.get( link.from_node )
+		if not source:
 			continue
-		#print( "  Found.src_node is %s. Has generated %d bulks. So far we have explored %d bulks" % [ src_node, src_node.generated_bulks.size(), bulk_counter ] )
-		var from_port = conn.from_port
-		for input_bulk_idx in range( src_node.generated_bulks.size() ):
-			if bulk_counter == bulk_idx:
-				return src_node.get_bulk_output( input_bulk_idx, from_port )
-			bulk_counter += 1
+		var available : int = source.generated_bulks.size()
+		if remaining < available:
+			return source.get_bulk_output( remaining, link.from_port )
+		remaining -= available
 	return null
 
+## Fills `inputs` for bulk `bulk_idx` and records it in `input_bulks`: one entry
+## per declared input port, then the wired parameter ports at their own port
+## index. Parameter ports are not bulked: they always read bulk 0 of their source.
 func readAllInputsForBulk( ctx : LoomData.EvaluationContext, bulk_idx : int ):
-	inputs = []
-	var num_inputs : int = getMeta().ins.size()
-	for port_idx in range( num_inputs ):
-		inputs.append( _getInputForBulkInContext( ctx, bulk_idx, port_idx ))
+	var declared := _loom_declared_input_count()
+	var row := []
+	row.resize( declared )
+	for port in declared:
+		row[ port ] = _loom_upstream_bulk_output( ctx, bulk_idx, port )
+	for link in deps:
+		var port : int = link.to_port
+		if port < declared:
+			continue
+		if port >= row.size():
+			row.resize( port + 1 )
+		row[ port ] = _loom_upstream_bulk_output( ctx, 0, port )
+	inputs = row
+	input_bulks.append( row )
 
-	# Read the options inputs, assuming they only generate a single bulk
-	var option_idx = num_inputs
-	for conn in deps:
-		if conn.to_port >= num_inputs:
-			#print( "Checking conn %s" % conn )
-			var config_input = _getInputForBulkInContext( ctx, 0, conn.to_port )
-			#print( "  -> %s" % config_input.streams  )
-			if conn.to_port >= inputs.size():
-				inputs.resize( conn.to_port + 1 )
-			inputs[ conn.to_port ] = config_input
-			option_idx += 1
-	input_bulks.append( inputs )
-
-# Defines the behaviour of the node in it's disabled status
-# The default behaviour is to pass all inputs as outputs
+## What a disabled node does instead of run(): for every bulk, input 0 goes
+## through to output 0 unchanged. Override for another bypass behaviour.
 func executedDisabled( ctx : LoomData.EvaluationContext ):
-	for bulk_index in range( num_connected_bulks ):
-		readAllInputsForBulk( ctx, bulk_index )
-		if inputs.size() > 0:
+	var bulk_count := num_connected_bulks
+	for bulk in bulk_count:
+		readAllInputsForBulk( ctx, bulk )
+		if not inputs.is_empty():
 			set_output( 0, inputs[0] )
 
+## Runs the node: execute() once per connected bulk, with `inputs` holding
+## that bulk's inputs.
 func run( ctx : LoomData.EvaluationContext ):
-	for bulk_index in range( num_connected_bulks ):
-		readAllInputsForBulk( ctx, bulk_index )
-		if settings.trace:
-			print( "%s Inputs for bulk %d/%d are %s" % [ name, bulk_index, num_connected_bulks, inputs ])
+	var trace : bool = settings != null and settings.trace
+	var bulk_count := num_connected_bulks
+	for bulk in bulk_count:
+		readAllInputsForBulk( ctx, bulk )
+		if trace:
+			print( "%s Inputs for bulk %d/%d are %s" % [ name, bulk, bulk_count, inputs ])
 		execute( ctx )

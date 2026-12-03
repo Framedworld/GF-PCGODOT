@@ -2,7 +2,9 @@
 class_name LoomGraphParameter
 extends Resource
 
-# An graph input with has a type and a constant value
+## One input or output parameter of a graph: a name, a data type and, for
+## inputs, the default value used when the caller passes none. The default
+## lives in the `cte_*` property matching `data_type`; the others are ignored.
 
 @export var name : String = "arg_name"
 @export var data_type : LoomData.DataType = LoomData.DataType.Float:
@@ -11,7 +13,6 @@ extends Resource
 		emit_changed()
 		notify_property_list_changed()
 
-# Default value when type is a bool
 @export var cte_bool: bool = false
 @export var cte_int: int = 0
 @export var cte_float : float = 0.0
@@ -32,40 +33,29 @@ extends Resource
 ## Double precision real (GDScript floats are 64-bit; stored in a PackedFloat64Array).
 @export var cte_double : float = 0.0
 
+## The `cte_*` property that holds the default value of each data type.
+const _VALUE_PROPERTIES := {
+	LoomData.DataType.Bool: "cte_bool",
+	LoomData.DataType.Int: "cte_int",
+	LoomData.DataType.Float: "cte_float",
+	LoomData.DataType.Vector: "cte_vector",
+	LoomData.DataType.Resource: "cte_resource",
+	LoomData.DataType.String: "cte_string",
+	LoomData.DataType.Color: "cte_color",
+	LoomData.DataType.Quaternion: "cte_quaternion",
+	LoomData.DataType.Vector2: "cte_vector2",
+	LoomData.DataType.Vector4: "cte_vector4",
+	LoomData.DataType.Transform: "cte_transform",
+	LoomData.DataType.Int64: "cte_int64",
+	LoomData.DataType.Double: "cte_double",
+}
+
 ## Name of the property that holds the default value of `type`, or "" when the
 ## type has no constant (NodeMesh, NodePath, Invalid).
 static func value_property_name( type : int ) -> String:
-	match type:
-		LoomData.DataType.Bool:
-			return "cte_bool"
-		LoomData.DataType.Int:
-			return "cte_int"
-		LoomData.DataType.Float:
-			return "cte_float"
-		LoomData.DataType.Vector:
-			return "cte_vector"
-		LoomData.DataType.Resource:
-			return "cte_resource"
-		LoomData.DataType.String:
-			return "cte_string"
-		LoomData.DataType.Color:
-			return "cte_color"
-		LoomData.DataType.Quaternion:
-			return "cte_quaternion"
-		LoomData.DataType.Vector2:
-			return "cte_vector2"
-		LoomData.DataType.Vector4:
-			return "cte_vector4"
-		LoomData.DataType.Transform:
-			return "cte_transform"
-		LoomData.DataType.Int64:
-			return "cte_int64"
-		LoomData.DataType.Double:
-			return "cte_double"
-	return ""
+	return _VALUE_PROPERTIES.get( type, "" )
 
+## The default value for the current `data_type`; null when the type has none.
 func get_default_value():
 	var property := value_property_name( data_type )
-	if property.is_empty():
-		return null
-	return get( property )
+	return null if property.is_empty() else get( property )
