@@ -29,24 +29,25 @@ func execute(ctx : LoomData.EvaluationContext):
 		return
 	var kind : int = stream.data_type
 	if kind != LoomData.DataType.Float and kind != LoomData.DataType.Int and kind != LoomData.DataType.Vector:
-		setError("Input %s must have Float or Vector types" % [attribute])
+		setError("Input %s must be a Float, Int or Vector attribute" % [attribute])
+		return
+	# One value per point, or a single value that stands for all of them.
+	var held : int = stream.container.size()
+	var count : int = source.size()
+	if held != count and held != 1:
+		setError("Input stream %s must have %d values or 1 value (got %d)" % [attribute, count, held])
 		return
 
 	var summary := LoomData.Data.new()
-	var count : int = source.size()
 	if count > 0:
 		var stats : Array
 		match kind:
 			LoomData.DataType.Float:
-				stats = _float_stats(stream.container, count)
+				stats = _float_stats(stream.container, held)
 			LoomData.DataType.Int:
-				stats = _int_stats(stream.container, count)
+				stats = _int_stats(stream.container, held)
 			_:
-				stats = _vector_stats(stream.container, count)
-		# A stream with fewer values than there are points cannot be reduced:
-		# the helper stops at the missing value and nothing is emitted.
-		if stats.size() != 3:
-			return
+				stats = _vector_stats(stream.container, held)
 		# Dots would turn the output names into sub-stream selectors.
 		var stem : String = settings.out_prefix if settings.out_prefix else attribute.replace(".", "_")
 		_store(summary, stem + "_min", stats[0])

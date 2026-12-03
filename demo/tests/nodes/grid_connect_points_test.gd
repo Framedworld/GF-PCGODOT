@@ -93,8 +93,9 @@ func test_include_input_points_false() -> void:
 	assert_object(out).is_not_null()
 	var pos_stream = out.findStream(LoomData.AttrPosition)
 	var out_positions = pos_stream.container as PackedVector3Array
+	# Neither input cell is emitted, only the cells between them.
 	assert_bool(out_positions.has(Vector3(0, 0, 0))).is_false()
-	assert_bool(out_positions.has(Vector3(2, 0, 0))).is_true()
+	assert_bool(out_positions.has(Vector3(2, 0, 0))).is_false()
 	assert_bool(out_positions.has(Vector3(1, 0, 0))).is_true()
 
 func test_deduplicate_cells_false_produces_overlap() -> void:

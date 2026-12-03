@@ -47,20 +47,25 @@ func execute(ctx : LoomData.EvaluationContext):
 				setError("Input bounds must provide position for each point")
 			return
 		for box : int in box_count:
+			if cells.size() >= settings.max_points:
+				break
 			var extent : Vector3 = settings.bounds_size
 			if extents.size() == box_count:
 				extent = extents[box]
 			elif extents.size() == 1:
 				extent = extents[0]
 			_fill_box(centers[box], extent, cell, box, cells, owners, taken)
-			if cells.size() >= settings.max_points:
-				break
 	else:
 		_fill_box(settings.bounds_center, settings.bounds_size, cell, 0, cells, owners, taken)
 
 	var cell_count : int = cells.size()
 	var result := LoomData.Data.new()
 	if settings.copy_input_attributes and boxes != null and boxes.size() > 0:
+		for key in boxes.streams:
+			var held : int = boxes.streams[key].container.size()
+			if held != boxes.size() and held != 1:
+				setError("Input stream %s must have %d values or 1 value (got %d)" % [boxes.streams[key].name, boxes.size(), held])
+				return
 		result = _inherit_streams(boxes, owners)
 	else:
 		result.addCommonStreams(cell_count)
@@ -94,8 +99,8 @@ func execute(ctx : LoomData.EvaluationContext):
 	set_output(0, result)
 
 ## Adds the cells of one box to `cells` (and the box index to `owners`),
-## skipping grid cells already present in `taken`. Stops as soon as the point
-## budget is used up.
+## skipping grid cells already present in `taken`. Never goes past the point
+## budget.
 func _fill_box(center : Vector3, extent : Vector3, cell : Vector3, box : int,
 		cells : PackedVector3Array, owners : PackedInt32Array, taken : Dictionary) -> void:
 	var xs := _axis_samples(center.x, extent.x, cell.x)
@@ -108,13 +113,13 @@ func _fill_box(center : Vector3, extent : Vector3, cell : Vector3, box : int,
 		for y : float in ys:
 			for z : float in zs:
 				var slot := Vector3i(roundi(x / cell.x), roundi(y / cell.y), roundi(z / cell.z))
+				if cells.size() >= budget:
+					return
 				if taken.has(slot):
 					continue
 				taken[slot] = true
 				cells.push_back(Vector3(x, y, z))
 				owners.push_back(box)
-				if cells.size() >= budget:
-					return
 
 ## Cell centres along one axis of a box.
 func _axis_samples(center : float, extent : float, step : float) -> PackedFloat32Array:
@@ -137,18 +142,19 @@ func _axis_samples(center : float, extent : float, step : float) -> PackedFloat3
 		samples[i] = start + float(i) * step
 	return samples
 
-## New Data in which cell i carries the attribute values of box owners[i].
-## Tags are carried over as well.
+## New Data in which cell i carries the attribute values of box owners[i]; a
+## single-value stream applies to every box. Tags are carried over as well.
 func _inherit_streams(boxes : LoomData.Data, owners : PackedInt32Array) -> LoomData.Data:
 	var inherited := LoomData.Data.new()
 	var cell_count : int = owners.size()
 	for key in boxes.streams:
 		var stream : Dictionary = boxes.streams[key]
 		var from = stream.container
+		var from_size : int = from.size()
 		var column = LoomData.Data.newContainerOfType(stream.data_type)
 		column.resize(cell_count)
 		for i : int in cell_count:
-			column[i] = from[owners[i]]
+			column[i] = from[LoomData.bcast_idx(from_size, owners[i])]
 		inherited.registerStream(stream.name, column, stream.data_type)
 	inherited.tags = boxes.tags.duplicate()
 	return inherited

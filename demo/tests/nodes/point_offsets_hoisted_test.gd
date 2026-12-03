@@ -84,6 +84,10 @@ func test_degenerate_inputs_match_the_reference() -> void:
 	no_rot.registerStream("position", PackedVector3Array([Vector3.ONE]), T.Vector)
 	var empty_offsets = _settings(3, false)
 	empty_offsets.offsets = _vecs([])
-	for input in [one, bad, no_rot, LoomDataScript.Data.new()]:
+	for input in [one, no_rot, LoomDataScript.Data.new()]:
 		assert_array(R.exec_logged(NodeScript, _settings(3, false), [input])).is_equal(R.exec_logged(ReferenceScript, _settings(3, false), [input]))
+	# A stream of the wrong length made the reference fail with a script error;
+	# the node now reports it (see point_ops_quirk_fixes_test.gd).
+	var reported := H.exec(NodeScript, _settings(3, false), [bad])
+	assert_str(reported.err).is_equal("Anchors stream short must have 4 values or 1 value (got 2)")
 	assert_array(R.exec_logged(NodeScript, empty_offsets, [one])).is_equal(R.exec_logged(ReferenceScript, empty_offsets, [one]))
