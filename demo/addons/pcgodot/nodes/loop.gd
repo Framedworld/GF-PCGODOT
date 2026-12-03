@@ -80,38 +80,38 @@ func _connect_graph(graph: LoomGraphResource):
 func _on_graph_params_changed():
 	initFromScript()
 
+## Settings dictionary of the first Output node saved in `graph` whose port is
+## called `port_name`, or null when the graph has none.
+static func _saved_output_settings( graph : LoomGraphResource, port_name : String ) -> Variant:
+	if not graph.data or not graph.data.has("nodes"):
+		return null
+	for saved in graph.data["nodes"]:
+		if saved.get("template") != "output":
+			continue
+		var saved_settings = saved.get("settings", {})
+		if saved_settings.get("name", "out_val") == port_name:
+			return saved_settings
+	return null
+
 func getMeta() -> Dictionary:
-	var ins = [{ "label" : "Stream", "data_type" : LoomData.DataType.Invalid }]
-	var outs = [{ "label" : "Out", "data_type" : LoomData.DataType.Invalid }]
-	if settings and settings.graph:
-		for param in settings.graph.in_params:
+	var ins : Array = [{ "label" : "Stream", "data_type" : LoomData.DataType.Invalid }]
+	var result_port := { "label" : "Out", "data_type" : LoomData.DataType.Invalid }
+	var outs : Array = [result_port]
+	var body : LoomGraphResource = settings.graph if settings else null
+	if body:
+		# The item parameter is fed by the loop itself; the others become inputs.
+		for param in body.in_params:
 			if param and param.name != settings.item_input_name:
-				ins.append({
-					"label": param.name,
-					"data_type": param.data_type
-				})
-		if settings.graph.data and settings.graph.data.has("nodes"):
-			for n_data in settings.graph.data["nodes"]:
-				if n_data.get("template") == "output":
-					var node_settings = n_data.get("settings", {})
-					var out_name = node_settings.get("name", "out_val")
-					if out_name == settings.output_attribute_name:
-						var out_type = node_settings.get("data_type", LoomData.DataType.Float)
-						outs[0].data_type = out_type
-						outs[0].label = out_name
-						break
+				ins.append({ "label": param.name, "data_type": param.data_type })
+		var result_node = _saved_output_settings(body, settings.output_attribute_name)
+		if result_node != null:
+			result_port.label = result_node.get("name", "out_val")
+			result_port.data_type = result_node.get("data_type", LoomData.DataType.Float)
 		if settings.feedback_param_name != "":
-			var fb_type = LoomData.DataType.Invalid
-			if settings.graph.data and settings.graph.data.has("nodes"):
-				for n_data in settings.graph.data["nodes"]:
-					if n_data.get("template") == "output":
-						var node_settings = n_data.get("settings", {})
-						if node_settings.get("name", "out_val") == settings.feedback_param_name:
-							fb_type = node_settings.get("data_type", LoomData.DataType.Float)
-							break
+			var feedback_node = _saved_output_settings(body, settings.feedback_param_name)
 			outs.append({
 				"label": settings.feedback_param_name,
-				"data_type": fb_type
+				"data_type": feedback_node.get("data_type", LoomData.DataType.Float) if feedback_node != null else LoomData.DataType.Invalid
 			})
 	meta_node.ins = ins
 	meta_node.outs = outs
@@ -310,13 +310,9 @@ static func _data_attr_values( data : LoomData.Data ) -> Dictionary:
 func graph_problem( graph : LoomGraphResource ) -> String:
 	if not graph.findInParamByName(settings.item_input_name):
 		return "Loop graph does not have input parameter: %s" % settings.item_input_name
-	if graph.data and graph.data.has("nodes"):
-		for n_data in graph.data["nodes"]:
-			if n_data.get("template") == "output":
-				var node_settings = n_data.get("settings", {})
-				if node_settings.get("name", "out_val") == settings.output_attribute_name:
-					return ""
-	return "Loop graph does not have output node: %s" % settings.output_attribute_name
+	if _saved_output_settings(graph, settings.output_attribute_name) == null:
+		return "Loop graph does not have output node: %s" % settings.output_attribute_name
+	return ""
 
 # Graph of one iteration with graph_attribute set: { "graph", "error" }.
 # `memo` caches each resolved path and each validated graph for this run.
@@ -502,50 +498,58 @@ func execute( ctx : LoomData.EvaluationContext ):
 ## Merge output: the iteration results concatenated in iteration order. A
 ## stream missing from some results is padded with default values.
 static func merge_results( results : Array ) -> LoomData.Data:
-	var out_data := LoomData.Data.new()
-	var offset = 0
-	for res in results:
-		if res == null:
+	var merged := LoomData.Data.new()
+	var total : int = 0
+	for result in results:
+		if result == null:
 			continue
-		var res_size = res.size()
-		if res_size == 0:
+		var added : int = result.size()
+		if added == 0:
 			continue
+		for key in result.streams:
+			var incoming = result.streams[key]
+			if not merged.hasStream(key):
+				# First seen now: earlier iterations count as default values.
+				var fresh = LoomData.Data.newContainerOfType(incoming.data_type)
+				fresh.resize(total)
+				merged.registerStream(key, fresh, incoming.data_type)
+				if not merged.streams.has(key):
+					continue
+			_append_values(merged.streams[key], incoming, added, key)
+		total += added
+		# Streams this iteration did not write (or wrote too short) catch up.
+		for key in merged.streams:
+			var held = merged.streams[key].container
+			if held.size() < total:
+				held.resize(total)
+	return merged
 
-		for stream_name in res.streams:
-			var stream = res.streams[stream_name]
-			if not out_data.hasStream(stream_name):
-				var container = res.newContainerOfType(stream.data_type)
-				container.resize(offset)
-				out_data.registerStream(stream_name, container, stream.data_type)
-
-			var out_stream = out_data.streams[stream_name]
-			if stream.data_type != out_stream.data_type:
-				# Another iteration (e.g. another dynamic graph) wrote this
-				# attribute with another type: append_array would fail. Numbers
-				# convert to the first type; anything else is left at defaults.
-				if LoomAttributeOps.is_numeric_type(stream.data_type) and LoomAttributeOps.is_numeric_type(out_stream.data_type):
-					var start : int = out_stream.container.size()
-					out_stream.container.resize(start + res_size)
-					var count : int = stream.container.size()
-					for i in range(res_size):
-						if count > 0:
-							LoomData.Data.writeValue(out_stream.container, start + i, stream.container[LoomData.bcast_idx(count, i)], out_stream.data_type)
-				else:
-					push_warning("Loop merge: '%s' is %s in one iteration and %s in another; those values are left at their defaults" % [stream_name, LoomData.DataType.find_key(out_stream.data_type), LoomData.DataType.find_key(stream.data_type)])
-			elif stream.container.size() == 1 and res_size > 1:
-				# A broadcast (length-1) stream holds one value for every point.
-				for _i in range(res_size):
-					out_stream.container.append_array(stream.container)
-			else:
-				out_stream.container.append_array(stream.container)
-
-		offset += res_size
-
-		for stream_name in out_data.streams:
-			var stream = out_data.streams[stream_name]
-			if stream.container.size() < offset:
-				stream.container.resize(offset)
-	return out_data
+## Appends the `added` points of one iteration's stream `incoming` to the merged
+## stream `target`. A single value stands for every point. A numeric stream of
+## another numeric type is converted to the target's type; any other type clash
+## appends nothing (the caller pads those points with defaults).
+static func _append_values( target : Dictionary, incoming : Dictionary, added : int, key ) -> void:
+	var values = incoming.container
+	var held : int = values.size()
+	if incoming.data_type == target.data_type:
+		if held == 1 and added > 1:
+			var repeated = values.duplicate()
+			repeated.resize(added)
+			repeated.fill(values[0])
+			target.container.append_array(repeated)
+		else:
+			target.container.append_array(values)
+		return
+	if not (LoomAttributeOps.is_numeric_type(incoming.data_type) and LoomAttributeOps.is_numeric_type(target.data_type)):
+		push_warning("Loop merge: '%s' is %s in one iteration and %s in another; those values are left at their defaults" % [key, LoomData.DataType.find_key(target.data_type), LoomData.DataType.find_key(incoming.data_type)])
+		return
+	var first : int = target.container.size()
+	target.container.resize(first + added)
+	if held == 0:
+		return
+	var shared : bool = held == 1
+	for i in added:
+		LoomData.Data.writeValue(target.container, first + i, values[0 if shared else i], target.data_type)
 
 # Collection output: one bulk per iteration that ran, holding its result (an
 # empty Data when the iteration produced none) and, with feedback, the
@@ -565,11 +569,14 @@ func _emit_collection( results : Array, feedbacks : Array, feedback_data : LoomD
 			set_output(1, feedbacks[i])
 
 
+## Double-click opens the loop body graph in the editor.
 func widget_gui_input(widget, event: InputEvent) -> bool:
-	if event is InputEventMouseButton and event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
-		var editor = getEditor()
-		if editor and settings and settings.graph:
-			editor.setResourceToEdit(settings.graph, null)
-			widget.accept_event()
-			return true
-	return false
+	var click := event as InputEventMouseButton
+	if click == null or not click.double_click or click.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	var editor = getEditor()
+	if not (editor and settings and settings.graph):
+		return false
+	editor.setResourceToEdit(settings.graph, null)
+	widget.accept_event()
+	return true

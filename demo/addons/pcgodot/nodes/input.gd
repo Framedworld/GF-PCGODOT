@@ -1,6 +1,9 @@
 @tool
 extends LoomNodeBase
 
+## Graph input: puts the value of one graph parameter (or, as the "Inputs"
+## node, of every parameter) on its output port.
+
 func _init():
 	meta_node = {
 		"title" : "Input",
@@ -9,7 +12,7 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Input", "graph parameter"],
 		"category" : "Input",
-		"tooltip" : "Exposes an input of the Flow Graph Node into the Graph",
+		"tooltip" : "Makes a parameter of the graph available inside it: the value its owner node (or the calling graph) supplies, or the parameter's default.",
 		"auto_register" : true,
 		"hide_inputs" : true
 	}
@@ -124,72 +127,58 @@ func _has_in_param_named(res, uname: String) -> bool:
 func execute( ctx : LoomData.EvaluationContext ):
 	if not ctx.graph:
 		return
-		
+	var declared : Array = ctx.graph.in_params
 	if is_multi_port():
-		for i in range(ctx.graph.in_params.size()):
-			var param = ctx.graph.in_params[i]
+		# One output port per declared parameter, in declaration order.
+		for port in declared.size():
+			var param = declared[port]
 			if not param:
 				continue
-			var output := LoomData.Data.new()
-			var new_container = output.addStream( param.name, param.data_type )
-			if new_container == null:
-				setError( "Failed to create stream for input parameter '%s' (data_type %d)" % [param.name, param.data_type] )
-				continue
-			var fixture_data := _data_fixture_for_input(ctx, param.name, param.data_type)
-			if fixture_data != null:
-				set_output(i, fixture_data)
-				continue
-			var new_value = param.get_default_value()
-			if _owner_args(ctx).has( param.name ):
-				var ctx_value = _owner_args(ctx)[ param.name ]
-				if ctx_value is LoomData.Data:
-					var arg_data := _normalize_input_data(ctx_value, param.name, param.data_type)
-					if arg_data != null:
-						set_output(i, arg_data)
-						continue
-				elif LoomNodeBase.valueMatchesFlowDataType( ctx_value, param.data_type ):
-					new_value = ctx_value
-			var container = output.streams[ param.name ].container
-			container.resize( 1 )
-			LoomData.Data.writeValue( container, 0, new_value, param.data_type )
-			set_output( i, output )
-	else:
-		if ctx.graph.in_params.size() == 0:
-			setError( "Graph does not define any input")
-			return
-		
-		var input = ctx.graph.findInParamByName( settings.name )
-		if not input:
-			setError( "%s is not a valid input name of the flow graph" % settings.name)
-			return
-		
-		var output := LoomData.Data.new()
-		var new_container = output.addStream( settings.name, input.data_type )
-		if new_container == null:
-			setError( "Failed to create stream for input '%s' (data_type %d)" % [settings.name, input.data_type ])
-			return
+			var data := _data_for_param( ctx, param, param.name, "input parameter" )
+			if data != null:
+				set_output( port, data )
+		return
 
-		var fixture_data := _data_fixture_for_input(ctx, input.name, input.data_type)
-		if fixture_data != null:
-			set_output(0, fixture_data)
-			return
-			
-		var new_value = input.get_default_value()
-		if _owner_args(ctx).has( input.name ):
-			var ctx_value = _owner_args(ctx)[ input.name ]
-			if ctx_value is LoomData.Data:
-				var arg_data := _normalize_input_data(ctx_value, input.name, input.data_type)
-				if arg_data != null:
-					set_output(0, arg_data)
-					return
-			elif LoomNodeBase.valueMatchesFlowDataType( ctx_value, input.data_type ):
-				new_value = ctx_value
+	if declared.is_empty():
+		setError( "Graph does not define any input" )
+		return
+	var wanted = ctx.graph.findInParamByName( settings.name )
+	if not wanted:
+		setError( "%s is not a valid input name of the flow graph" % settings.name )
+		return
+	var single := _data_for_param( ctx, wanted, settings.name, "input" )
+	if single != null:
+		set_output( 0, single )
 
-		var container =	output.streams[ settings.name ].container
-		container.resize( 1 )
-		LoomData.Data.writeValue( container, 0, new_value, input.data_type )
-			
-		set_output( 0, output )
+## The Data a graph parameter puts on its port, or null after reporting that
+## its stream cannot be created (`role` names the parameter in that message).
+## In order of preference: the data recorded for it when the graph was opened
+## from a Subgraph or Loop node, a Data the owner passes for it, a plain value
+## of the right type the owner passes, the parameter's default value. Plain
+## values travel as a one-element stream called `stream_name`.
+func _data_for_param( ctx : LoomData.EvaluationContext, param, stream_name : String, role : String ) -> LoomData.Data:
+	var carrier := LoomData.Data.new()
+	var slot = carrier.addStream( stream_name, param.data_type )
+	if slot == null:
+		setError( "Failed to create stream for %s '%s' (data_type %d)" % [ role, stream_name, param.data_type ] )
+		return null
+	var recorded := _data_fixture_for_input( ctx, param.name, param.data_type )
+	if recorded != null:
+		return recorded
+
+	var value = param.get_default_value()
+	var supplied : Dictionary = _owner_args( ctx )
+	if supplied.has( param.name ):
+		var given = supplied[param.name]
+		if given is LoomData.Data:
+			var adapted := _normalize_input_data( given, param.name, param.data_type )
+			if adapted != null:
+				return adapted
+		elif LoomNodeBase.valueMatchesFlowDataType( given, param.data_type ):
+			value = given
+	slot.resize( 1 )
+	LoomData.Data.writeValue( slot, 0, value, param.data_type )
+	return carrier
 
 # Graph input values of the evaluation's host. ctx.owner may be null or a plain
 # Node3D without `args` (only LoomGraphNode3D carries them).
