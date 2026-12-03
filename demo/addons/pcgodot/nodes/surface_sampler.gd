@@ -1,6 +1,9 @@
 @tool
 extends LoomNodeBase
 
+## Scatters random points: inside the box of every input point (or of every
+## mesh in a 'node' stream), or directly on surface data.
+
 const SurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
 func _init():
@@ -95,106 +98,103 @@ func _apply_bounding( out_data : LoomData.Data, bounding : LoomSpatial ) -> Loom
 	return out_data.filter( keep )
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
+	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
 	if in_data == null:
 		return
+	var node_seed : int = derive_seed( graph_seed, int( getSettingValue( ctx, "random_seed", 12345 ) ) )
 	if in_data.shape != null:
-		_execute_shape(ctx, in_data, derive_seed(graph_seed, int(getSettingValue(ctx, "random_seed", 12345))))
+		_execute_shape( ctx, in_data, node_seed )
 		return
 	if in_data.size() == 0:
-		set_output(0, LoomData.Data.new())
+		set_output( 0, LoomData.Data.new() )
 		return
-		
-	# Sampling regions: either point transforms (position/rotation/size), or —
-	# UE parity for the Get Landscape Data -> Surface Sampler idiom — a 'node'
-	# stream of MeshInstance3Ds (from scan_meshes), whose world-space AABBs
-	# become the regions to sample.
-	var centers : PackedVector3Array = PackedVector3Array()
-	var sizes : PackedVector3Array = PackedVector3Array()
-	var eulers : PackedVector3Array = PackedVector3Array()
-	var in_trs = in_data.getTransformsStream()
-	if in_trs != null:
-		for i in range(in_trs.size()):
-			centers.append(in_trs.positions[i])
-			sizes.append(in_trs.sizes[i])
-			eulers.append(in_trs.eulers[i])
-	else:
-		var node_stream = in_data.findStream("node")
-		if node_stream == null:
-			setError("Input does not provide position/rotation/size streams or a 'node' mesh stream")
-			return
-		for obj in node_stream.container:
-			var mi := obj as MeshInstance3D
-			if mi == null or mi.mesh == null:
-				continue
-			var aabb : AABB = mi.mesh.get_aabb()
-			var gt : Transform3D = mi.global_transform
-			centers.append(gt * aabb.get_center())
-			sizes.append(aabb.size * gt.basis.get_scale())
-			eulers.append(LoomData.basisToEuler(gt.basis.orthonormalized()))
-		if centers.is_empty():
-			setError("'node' stream contains no MeshInstance3D with a mesh")
-			return
 
-	var seed_val = derive_seed(graph_seed, int(getSettingValue(ctx, "random_seed", 12345)))
-	var num_pts = getSettingValue(ctx, "num_points", 40)
-	var pt_size = getSettingValue(ctx, "point_size", Vector3.ONE)
+	var boxes := _sampling_boxes( in_data )
+	if boxes.is_empty():
+		return
+	# A negative count has nothing to scatter; treat it as zero instead of
+	# letting the container resizes fail.
+	var per_box : int = maxi( 0, int( getSettingValue( ctx, "num_points", 40 ) ) )
+	var extent : Vector3 = getSettingValue( ctx, "point_size", Vector3.ONE )
 
-	var rng = RandomNumberGenerator.new()
-	rng.seed = seed_val
-
-	var out_data := LoomData.Data.new()
-	out_data.addCommonStreams(0)
-
-	var spos := out_data.getVector3Container(LoomData.AttrPosition)
-	var srot := out_data.getVector3Container(LoomData.AttrRotation)
-	var ssize := out_data.getVector3Container(LoomData.AttrSize)
-
-	var total_samples = centers.size() * num_pts
-	spos.resize(total_samples)
-	srot.resize(total_samples)
-	ssize.resize(total_samples)
-
-	var idx = 0
-	for i in range(centers.size()):
-		var center = centers[i]
-		var size = sizes[i]
-		var rotation = eulers[i]
-		var basis = LoomData.eulerToBasis(rotation)
-		
-		var half_size = size * 0.5
-		
-		for j in range(num_pts):
-			# Generate local point in [-half_size, half_size]
-			var lx = rng.randf_range(-half_size.x, half_size.x)
-			var ly = rng.randf_range(-half_size.y, half_size.y)
-			var lz = rng.randf_range(-half_size.z, half_size.z)
-			var local_pt = Vector3(lx, ly, lz)
-			
-			# Transform to world space
-			spos[idx] = center + (basis * local_pt)
-			srot[idx] = rotation
-			ssize[idx] = pt_size
-			idx += 1
-
-	# Density + per-point seed streams (UE parity)
-	var sdensity := PackedFloat32Array()
-	sdensity.resize(total_samples)
-	sdensity.fill(1.0)
-	out_data.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
-	var sseed : PackedInt32Array
-	if spos.size() == total_samples:
-		sseed = LoomData.point_seed_stream(spos, seed_val)
-	else:
-		# Negative counts: keep the original resize (and its error).
-		sseed = PackedInt32Array()
-		sseed.resize(total_samples)
-		for i in range(total_samples):
-			sseed[i] = LoomData.point_seed(spos[i], seed_val)
-	out_data.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)
-
+	var out_data := _scatter_in_boxes( boxes, per_box, extent, node_seed )
 	var bounding := _bounding_shape()
 	if bounding != null:
-		out_data = _apply_bounding(out_data, bounding)
+		out_data = _apply_bounding( out_data, bounding )
+	set_output( 0, out_data )
 
-	set_output(0, out_data)
+## The oriented boxes to scatter in, as { centers, sizes, eulers } (three arrays
+## of equal length). Point inputs give one box per point. Without transform
+## streams a 'node' stream of MeshInstance3Ds is accepted instead (what Get
+## Landscape Data emits) and each mesh contributes its world-space bounds.
+## Returns an empty dictionary after reporting an error.
+func _sampling_boxes( in_data : LoomData.Data ) -> Dictionary:
+	var trs := in_data.getTransformsStream()
+	if trs != null:
+		return { "centers": trs.positions, "sizes": trs.sizes, "eulers": trs.eulers }
+
+	var mesh_nodes = in_data.findStream( "node" )
+	if mesh_nodes == null:
+		setError( "Input does not provide position/rotation/size streams or a 'node' mesh stream" )
+		return {}
+	var centers := PackedVector3Array()
+	var sizes := PackedVector3Array()
+	var eulers := PackedVector3Array()
+	for candidate in mesh_nodes.container:
+		var mesh_instance := candidate as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		var local_bounds : AABB = mesh_instance.mesh.get_aabb()
+		var xform : Transform3D = mesh_instance.global_transform
+		centers.append( xform * local_bounds.get_center() )
+		sizes.append( local_bounds.size * xform.basis.get_scale() )
+		eulers.append( LoomData.basisToEuler( xform.basis.orthonormalized() ) )
+	if centers.is_empty():
+		setError( "'node' stream contains no MeshInstance3D with a mesh" )
+		return {}
+	return { "centers": centers, "sizes": sizes, "eulers": eulers }
+
+## Draws `per_box` uniform points inside every box, from one generator seeded
+## with `node_seed` (three draws per point: x, then y, then z, box after box).
+## Each point takes its box's rotation, `extent` as size, full density and a
+## position-derived seed.
+func _scatter_in_boxes( boxes : Dictionary, per_box : int, extent : Vector3, node_seed : int ) -> LoomData.Data:
+	var centers : PackedVector3Array = boxes.centers
+	var sizes : PackedVector3Array = boxes.sizes
+	var eulers : PackedVector3Array = boxes.eulers
+	var total : int = centers.size() * per_box
+
+	var positions := PackedVector3Array()
+	positions.resize( total )
+	var rotations := PackedVector3Array()
+	rotations.resize( total )
+	var extents := PackedVector3Array()
+	extents.resize( total )
+	extents.fill( extent )
+	var densities := PackedFloat32Array()
+	densities.resize( total )
+	densities.fill( 1.0 )
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = node_seed
+	var write_at : int = 0
+	for box in centers.size():
+		var origin : Vector3 = centers[box]
+		var euler : Vector3 = eulers[box]
+		var orientation : Basis = LoomData.eulerToBasis( euler )
+		var reach : Vector3 = sizes[box] * 0.5
+		for _n in per_box:
+			var rx : float = rng.randf_range( -reach.x, reach.x )
+			var ry : float = rng.randf_range( -reach.y, reach.y )
+			var rz : float = rng.randf_range( -reach.z, reach.z )
+			positions[write_at] = origin + orientation * Vector3( rx, ry, rz )
+			rotations[write_at] = euler
+			write_at += 1
+
+	var out_data := LoomData.Data.new()
+	out_data.registerStream( LoomData.AttrPosition, positions, LoomData.DataType.Vector )
+	out_data.registerStream( LoomData.AttrRotation, rotations, LoomData.DataType.Vector )
+	out_data.registerStream( LoomData.AttrSize, extents, LoomData.DataType.Vector )
+	out_data.registerStream( LoomData.AttrDensity, densities, LoomData.DataType.Float )
+	out_data.registerStream( LoomData.AttrSeed, LoomData.point_seed_stream( positions, node_seed ), LoomData.DataType.Int )
+	return out_data
