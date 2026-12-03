@@ -345,10 +345,8 @@ func _on_settings_changed():
 # --- Scene tree lifecycle ------------------------------------------------------------
 
 func _ready():
-	ignore_invalid_connection_type = true
 	checkDrawDebug()
-	refreshInspectMark()
-	refreshDebugMark()
+	redrawUI()
 	update_node_style()
 	if _element != null and _element.has_method( "widget_ready" ):
 		_element.widget_ready( self )
@@ -358,37 +356,54 @@ func _exit_tree():
 		_element.widget_exit_tree( self )
 
 func _gui_input(event: InputEvent) -> void:
-	if _element != null and _element.has_method( "widget_gui_input" ):
-		if _element.widget_gui_input( self, event ):
-			return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			var editor = getEditor()
-			if editor and editor.has_method("prepare_graph_for_interaction"):
-				editor.prepare_graph_for_interaction()
-			elif editor and editor.has_method("repair_graph_integrity"):
-				editor.repair_graph_integrity()
-			var gedit = get_parent() as GraphEdit
-			if gedit:
-				var additive := Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_CTRL)
-				if additive:
-					selected = true
-				elif not selected:
-					for child in gedit.get_children():
-						if child is GraphNode and child != self:
-							child.selected = false
-					selected = true
-				# Already selected without modifier: keep multi-selection for group drag.
-			if node_template == "set_variable" or node_template == "get_variable":
-				if editor:
-					if node_template == "set_variable" and editor.has_method("flash_linked_get_variable_nodes"):
-						editor.flash_linked_get_variable_nodes(self)
-					elif node_template == "get_variable" and editor.has_method("flash_linked_set_variable_nodes"):
-						editor.flash_linked_set_variable_nodes(self)
-			if event.double_click:
-				if node_template == "subgraph" and settings and "graph" in settings and settings.graph:
-					if editor:
-						editor.setResourceToEdit(settings.graph, null)
+	if _element != null and _element.has_method( "widget_gui_input" ) and _element.widget_gui_input( self, event ):
+		return
+	var click := event as InputEventMouseButton
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT or not click.pressed:
+		return
+	var editor = getEditor()
+	if editor:
+		# Let the editor fix up a half-applied graph state before the click acts on it.
+		if editor.has_method( "prepare_graph_for_interaction" ):
+			editor.prepare_graph_for_interaction()
+		elif editor.has_method( "repair_graph_integrity" ):
+			editor.repair_graph_integrity()
+	_select_on_click( click )
+	if editor:
+		_flash_linked_variables( editor )
+		if click.double_click:
+			_open_subgraph( editor )
+
+# A click selects this node: added to the selection with Shift or Ctrl,
+# otherwise alone, except that clicking a node that is already selected keeps
+# the multi-selection so the whole group can be dragged.
+func _select_on_click( click : InputEventMouseButton ) -> void:
+	var graph := get_parent() as GraphEdit
+	if graph == null:
+		return
+	var additive := click.shift_pressed or click.ctrl_pressed or Input.is_key_pressed( KEY_SHIFT ) or Input.is_key_pressed( KEY_CTRL )
+	if not additive and not selected:
+		for other in graph.get_children():
+			var node := other as GraphNode
+			if node != null and node != self:
+				node.selected = false
+	selected = true
+
+# Clicking a variable node briefly highlights its counterparts.
+func _flash_linked_variables( editor ) -> void:
+	var flash := ""
+	if node_template == "set_variable":
+		flash = "flash_linked_get_variable_nodes"
+	elif node_template == "get_variable":
+		flash = "flash_linked_set_variable_nodes"
+	if flash != "" and editor.has_method( flash ):
+		editor.call( flash, self )
+
+# Double clicking a subgraph node opens its graph.
+func _open_subgraph( editor ) -> void:
+	if node_template != "subgraph" or settings == null or not ( "graph" in settings ) or settings.graph == null:
+		return
+	editor.setResourceToEdit( settings.graph, null )
 
 func getEditor():
 	var gedit = get_parent_control() as GraphEdit
@@ -397,13 +412,14 @@ func getEditor():
 
 # --- Debug draw and output summaries ----------------------------------------------------
 
+## Makes sure this widget has its LoomNodeDebugDraw child.
 func checkDrawDebug():
-	if not is_instance_valid(draw_debug) or draw_debug.get_parent() != self:
-		draw_debug = LoomNodeDebugDraw.new()
-		draw_debug.node = self
-		add_child(draw_debug)
-		# if the helper gets freed, clear our reference
-		draw_debug.tree_exited.connect(func(): draw_debug = null)
+	if is_instance_valid( draw_debug ) and draw_debug.get_parent() == self:
+		return
+	var helper := LoomNodeDebugDraw.new()
+	helper.node = self
+	add_child( helper )
+	draw_debug = helper
 
 func setupDrawDebug():
 	checkDrawDebug()
@@ -488,13 +504,12 @@ func refreshDebugMark():
 func refreshInspectMark():
 	redrawUI()
 
+## Brightens the node by `amount` while it runs (red tint when it has an error).
 func setActivity( amount : float ):
 	if settings == null or settings.disabled:
 		return
-	if not err:
-		modulate = Color.WHITE + Color( amount, amount, amount, 0.0 )
-	else:
-		modulate = Color(1.0, 0.5, 0.5)
+	var glow := 1.0 + amount
+	modulate = Color( 1.0, 0.5, 0.5 ) if err else Color( glow, glow, glow, 1.0 )
 
 func setExecTime(usec: int):
 	set_meta("exec_time_usec", usec)
@@ -530,6 +545,8 @@ func _pick_header_color() -> Color:
 
 var _header_color := LoomStyle.NEUTRAL_HEADER
 var _styled_with_error := false
+# What the last update_node_style() was computed from (see _restyle_if_needed()).
+var _applied_style_key : Array = []
 
 func update_node_style():
 	if node_template == "reroute":
@@ -552,10 +569,8 @@ func update_node_style():
 	LoomStyle.style_node(self, _header_color, _styled_with_error)
 
 	# The title is a Label in the title bar; style it directly (GraphNode's title_font does not reach it).
-	# Looked up by name: this script also runs in games, where the editor classes do not exist.
-	var editor_interface = Engine.get_singleton(&"EditorInterface") if Engine.is_editor_hint() and Engine.has_singleton(&"EditorInterface") else null
-	var editor_theme : Theme = editor_interface.get_editor_theme() if editor_interface != null else null
-	var bold : Font = editor_theme.get_font("bold", "EditorFonts") if editor_theme != null and editor_theme.has_font("bold", "EditorFonts") else null
+	var bold := _editor_bold_font()
+	_applied_style_key = [ node_template, _header_color, _styled_with_error, bold ]
 	var ink := LoomStyle.ink_on(_header_color)
 	for part in get_titlebar_hbox().get_children():
 		var label := part as Label
@@ -570,6 +585,24 @@ func update_node_style():
 	add_theme_constant_override("separation", 4)
 
 	self_modulate = Color.WHITE
+
+# The editor's bold font, or null (in games, or outside the editor).
+# Looked up by name: this script also runs in games, where the editor classes do not exist.
+static func _editor_bold_font() -> Font:
+	if not Engine.is_editor_hint() or not Engine.has_singleton(&"EditorInterface"):
+		return null
+	var editor_theme : Theme = Engine.get_singleton(&"EditorInterface").get_editor_theme()
+	if editor_theme == null or not editor_theme.has_font("bold", "EditorFonts"):
+		return null
+	return editor_theme.get_font("bold", "EditorFonts")
+
+# refresh_ui() runs after every settings edit; restyling builds new style
+# boxes and overrides, so it only happens when something the style depends on
+# changed. update_node_style() itself always restyles.
+func _restyle_if_needed() -> void:
+	var key := [ node_template, _pick_header_color() if node_template != "reroute" else LoomStyle.NEUTRAL_HEADER, not err.is_empty(), _editor_bold_font() ]
+	if node_template == "reroute" or key != _applied_style_key:
+		update_node_style()
 
 # --- Refresh ----------------------------------------------------------------------------
 
@@ -587,35 +620,34 @@ func refreshFromSettings():
 func refresh_ui():
 	if settings == null:
 		return
-	refreshDebugMark()
-	refreshInspectMark()
+	redrawUI()
 	refreshLocalizedText()
 	modulate = Color( 0.7, 0.7, 0.7, 0.5 ) if settings.disabled else Color.WHITE
-
-	update_node_style()
-
-	if draw_debug and ( not settings.debug_enabled or settings.disabled ):
+	_restyle_if_needed()
+	if is_instance_valid( draw_debug ) and ( not settings.debug_enabled or settings.disabled ):
 		draw_debug.cleanup_multimesh_direct()
 		draw_debug.cleanup_lines_direct()
-
-	if settings and "data_type" in settings and node_template != "add_attribute" and node_template != "attribute_random":
-		var meta := getMeta()
-		var outs = meta.get("outs", [])
-		for idx in range(outs.size()):
-			var out_data = outs[idx]
-			if out_data:
-				var data_type = out_data.get("data_type", LoomData.DataType.Invalid)
-				if data_type == LoomData.DataType.Invalid:
-					var color = LoomNodeBase.getColorForFlowDataType(settings.data_type)
-					if is_slot_enabled_right(idx):
-						set_slot_color_right(idx, color)
-						set_slot_type_right(idx, settings.data_type)
-
+	_color_untyped_outputs()
 	if _built_port_signature != null and port_signature() != _built_port_signature:
 		initFromScript()
-
 	if _element != null and _element.has_method( "widget_refresh" ):
 		_element.widget_refresh( self )
+
+## Whether outputs without a declared data type take the type of the node's
+## `data_type` setting. Attribute nodes have such a setting for the attribute
+## they write, not for the data they output.
+func _outputs_follow_data_type_setting() -> bool:
+	return settings != null and "data_type" in settings and node_template != "add_attribute" and node_template != "attribute_random"
+
+# Untyped outputs follow the data_type setting, which may have just changed.
+func _color_untyped_outputs() -> void:
+	if not _outputs_follow_data_type_setting():
+		return
+	var outs : Array = getMeta().get( "outs", [] )
+	for idx in range( outs.size() ):
+		if outs[idx] and outs[idx].get( "data_type", LoomData.DataType.Invalid ) == LoomData.DataType.Invalid and is_slot_enabled_right( idx ):
+			set_slot_color_right( idx, LoomNodeBase.getColorForFlowDataType( settings.data_type ) )
+			set_slot_type_right( idx, settings.data_type )
 
 ## What the port rows are built from: the element's flow inputs and outputs
 ## (label and data type) and its exposed parameter names. Two equal signatures
@@ -623,17 +655,21 @@ func refresh_ui():
 func port_signature() -> Array:
 	if _element == null or settings == null:
 		return []
-	var meta := getMeta()
+	return _signature_from( getMeta(), getExposedParams() )
+
+func _signature_from( meta : Dictionary, params : Array ) -> Array:
+	if _element == null or settings == null:
+		return []
 	var ins := []
-	for in_data in meta.get( "ins", [] ):
-		ins.append( [ str( in_data.get( "label", "" ) ), int( in_data.get( "data_type", LoomData.DataType.Invalid ) ), str( in_data.get( "name", "" ) ) ] if in_data is Dictionary else null )
+	for port in meta.get( "ins", [] ):
+		ins.append( [ str( port.get( "label", "" ) ), int( port.get( "data_type", LoomData.DataType.Invalid ) ), str( port.get( "name", "" ) ) ] if port is Dictionary else null )
 	var outs := []
-	for out_data in meta.get( "outs", [] ):
-		outs.append( [ str( out_data.get( "label", "" ) ), int( out_data.get( "data_type", LoomData.DataType.Invalid ) ) ] if out_data is Dictionary else null )
-	var params := []
-	for param in getExposedParams():
-		params.append( [ str( param.name ), int( param.get( "data_type", LoomData.DataType.Invalid ) ) ] )
-	return [ ins, outs, params, show_disconnected_inputs ]
+	for port in meta.get( "outs", [] ):
+		outs.append( [ str( port.get( "label", "" ) ), int( port.get( "data_type", LoomData.DataType.Invalid ) ) ] if port is Dictionary else null )
+	var param_keys := []
+	for param in params:
+		param_keys.append( [ str( param.name ), int( param.get( "data_type", LoomData.DataType.Invalid ) ) ] )
+	return [ ins, outs, param_keys, show_disconnected_inputs ]
 
 func refreshLocalizedText() -> void:
 	title = getLocalizedTitle()
@@ -669,59 +705,58 @@ func _localized_node_text(text: String) -> String:
 # --- Drawing -------------------------------------------------------------------------------
 
 func _on_draw() -> void:
-	if _element != null and _element.has_method( "widget_draw" ):
-		if _element.widget_draw( self ):
-			return
-
+	if _element != null and _element.has_method( "widget_draw" ) and _element.widget_draw( self ):
+		return
 	if not settings:
 		return
-
 	if node_template != "reroute":
-		LoomStyle.draw_node_shading(self, _header_color)
-
+		LoomStyle.draw_node_shading( self, _header_color )
 	if err:
-		var sz = 16 * ui_scale
-		draw_string( ThemeDB.fallback_font, Vector2(0,size.y + sz), err, HORIZONTAL_ALIGNMENT_LEFT, -1, sz )
+		# The error message hangs under the node.
+		var text_size : float = 16 * ui_scale
+		draw_string( ThemeDB.fallback_font, Vector2( 0, size.y + text_size ), err, HORIZONTAL_ALIGNMENT_LEFT, -1, int( text_size ) )
+	_draw_state_marks()
+	draw_style_box( _HANDLE_STYLE, Rect2( ( size.x - 22.0 * ui_scale ) / 2.0, size.y - 3.0 * ui_scale, 22.0 * ui_scale, 3.0 * ui_scale ) )
+	_draw_exec_badge()
 
+# Small bar centred on the bottom edge.
+static var _HANDLE_STYLE := _make_handle_style()
+
+static func _make_handle_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color( 1.0, 1.0, 1.0, 0.07 )
+	style.corner_radius_top_left = 2
+	style.corner_radius_top_right = 2
+	return style
+
+# Yellow dot on the top-left corner while the Data Inspector shows this node,
+# cyan dot on the top-right corner while its debug draw is on. Divided by
+# self_modulate so they keep their colour on a tinted node.
+func _draw_state_marks() -> void:
+	var radius : float = marker_radius * ui_scale
 	if settings.inspect_enabled:
-		var clr : Color = Color.YELLOW / self_modulate
-		draw_circle( Vector2(0,0), marker_radius * ui_scale, clr )
+		draw_circle( Vector2.ZERO, radius, Color.YELLOW / self_modulate )
 	if settings.debug_enabled:
-		var clr : Color = Color.CYAN / self_modulate
-		draw_circle( Vector2(size.x,0), marker_radius * ui_scale, clr )
+		draw_circle( Vector2( size.x, 0 ), radius, Color.CYAN / self_modulate )
 
-	# Draw bottom decoration handle (Figma node style)
-	var handle_w = 22.0 * ui_scale
-	var handle_h = 3.0 * ui_scale
-	var handle_x = (size.x - handle_w) / 2.0
-	var handle_y = size.y - handle_h
-	var handle_sb = StyleBoxFlat.new()
-	handle_sb.bg_color = Color(1.0, 1.0, 1.0, 0.07)
-	handle_sb.corner_radius_top_left = 2
-	handle_sb.corner_radius_top_right = 2
-	draw_style_box(handle_sb, Rect2(handle_x, handle_y, handle_w, handle_h))
-
-	# Draw execution time badge (top-right, near titlebar)
-	var exec_time_usec = get_meta("exec_time_usec", 0)
-	if exec_time_usec > 100:
-		var time_font = ThemeDB.fallback_font
-		var time_font_size := int(9 * ui_scale)
-		var time_text: String
-		var time_color: Color
-		if exec_time_usec >= 10000:  # > 10ms — warning
-			time_text = "%.1f ms" % (exec_time_usec / 1000.0)
-			time_color = Color(1.0, 0.6, 0.2, 0.9)  # Warm orange
-		elif exec_time_usec >= 1000:  # 1-10ms
-			time_text = "%.1f ms" % (exec_time_usec / 1000.0)
-			time_color = Color(LoomStyle.MUTED, 0.75)
-		else:
-			time_text = "%d µs" % exec_time_usec
-			time_color = Color(LoomStyle.MUTED, 0.5)
-		var tw = time_font.get_string_size(time_text, HORIZONTAL_ALIGNMENT_LEFT, -1, time_font_size).x
-		# Bottom-right corner of the body, clear of the header text.
-		var tx = size.x - tw - 10 * ui_scale
-		var ty = size.y - 6.0 * ui_scale
-		draw_string(time_font, Vector2(tx, ty), time_text, HORIZONTAL_ALIGNMENT_LEFT, -1, time_font_size, time_color)
+# Execution time of the last evaluation in the bottom-right corner of the
+# body: hidden up to 100 µs, faint in µs, muted in ms, orange from 10 ms.
+func _draw_exec_badge() -> void:
+	var usec : int = get_meta( "exec_time_usec", 0 )
+	if usec <= 100:
+		return
+	var text : String
+	var ink : Color
+	if usec < 1000:
+		text = "%d µs" % usec
+		ink = Color( LoomStyle.MUTED, 0.5 )
+	else:
+		text = "%.1f ms" % ( usec / 1000.0 )
+		ink = Color( 1.0, 0.6, 0.2, 0.9 ) if usec >= 10000 else Color( LoomStyle.MUTED, 0.75 )
+	var font := ThemeDB.fallback_font
+	var font_size := int( 9 * ui_scale )
+	var width := font.get_string_size( text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size ).x
+	draw_string( font, Vector2( size.x - width - 10 * ui_scale, size.y - 6.0 * ui_scale ), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink )
 
 # --- Ports ----------------------------------------------------------------------------------
 
@@ -752,179 +787,159 @@ var _wired_out := {}
 ## (Re)builds the port rows from the element's metadata and exposed parameters,
 ## keeping existing wires on parameter ports, then calls the element's
 ## widget_init hook.
+##
+## Rows hold the flow inputs, then the exposed parameters (all of them while
+## show_disconnected_inputs is on, else only those marked connected), on the
+## left, and the outputs on the right; row i is slot i. Links into an input are
+## matched by the input's name, so an input that moves to another slot keeps
+## its links. Without an editor (a widget being created) only the flow inputs
+## get rows.
 func initFromScript():
 	var meta := getMeta()
-	var trace = meta.get( "trace", false )
+	var trace : bool = meta.get( "trace", false )
+	var ins : Array = meta.get( "ins", [] )
+	var outs : Array = meta.get( "outs", [] )
+	var all_params : Array = getExposedParams()
+	var editor = getEditor()
 
-	var ins = meta.get( "ins", [] )
-	var outs = meta.get( "outs", [] )
-	var num_ins = ins.size()
-	var num_outs = outs.size()
-
-	var exposed_params = getExposedParams()
-	var has_exposed_params = exposed_params.size() > 0
-
-	# Access to my parent container editor
-	# We need to remember which nodes were connected as we might be expanded/contracting the list and want to
-	# maintain the same connected entries
-	var flow_editor = getEditor()
-	var connected_inputs_by_name = {}
-	if flow_editor:
-		for arg_name in args_ports_by_name:
-			var arg_port = args_ports_by_name[ arg_name ].port
-			var curr_connections = flow_editor.get_connected_sources( name, arg_port )
-			#print( "Checking if %s is connected at port %d -> %d conns" % [ arg_name, arg_port, curr_connections.size() ] )
-			if not curr_connections.is_empty():
-				connected_inputs_by_name[ arg_name ] = { "port" : arg_port, "conns" : curr_connections.duplicate() }
-				for old_conn in curr_connections:
-					var from_node = old_conn[0]
-					var from_port = old_conn[1]
-					flow_editor.disconnect_nodes( from_node, from_port, name, arg_port )
-
-		if not show_disconnected_inputs:
-			exposed_params = exposed_params.filter( func( data ):
-				return args_ports_by_name.has( data.name ) and args_ports_by_name[ data.name ].connected
-			)
-	else:
-		# When we just instantiate the node
-		exposed_params = []
-
+	var params : Array = _shown_params( all_params ) if editor else []
+	var linked := _take_links_of_moving_inputs( editor, ins + params ) if editor else {}
 	if trace:
-		print( "flow_editor: %s" % flow_editor)
-		print( "show_disconnected_inputs: %s" % show_disconnected_inputs)
-		print( "all_exposed_params: %s" % exposed_params.size())
-		print( "exposed_params: %s" % exposed_params.size())
-		print( "args_ports_by_name: %s" % args_ports_by_name)
+		print( "%s initFromScript: editor %s, show_disconnected_inputs %s, %d of %d parameters shown, ports by name %s" % [ name, editor, show_disconnected_inputs, params.size(), all_params.size(), args_ports_by_name ] )
+	if editor:
+		_drop_links_to_removed_ports( editor, ins.size(), outs.size() )
 
-	# Links to flow inputs or outputs that this build removes (a mode setting
-	# turned off an optional input, say) would otherwise stay attached to
-	# whatever port takes that index next. Parameter links were detached above
-	# and are reattached by name below.
-	if flow_editor:
-		_drop_links_to_removed_ports( flow_editor, num_ins, num_outs )
-
-	# Total inputs are flow in streams + exposed parameters of the node
-	var num_inputs = num_ins + exposed_params.size()
-	num_ports = max( num_inputs, num_outs )
-	num_in_ports = num_inputs
-	num_out_ports = num_outs
-
-	# Delete current children
-	clear_all_slots()
-	for child in get_children():
-		if child == draw_debug:
-			continue
-		child.queue_free()
-		remove_child( child )
-
-	var new_args_ports_by_name = {}
-	for idx in range( 0, num_ports ):
-		var ctrl := LoomPortRow.new()
-		add_child( ctrl )
-		# Figma: PORT_ROW = 26px height
-		ctrl.custom_minimum_size.y = 26
-
-		var lbl_in := ctrl.in_label
-		var lbl_out := ctrl.out_label
-
-		# Figma label typography & color overrides
-		LoomStyle.style_port_label(lbl_in)
-		lbl_in.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-		LoomStyle.style_port_label(lbl_out)
-		lbl_out.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-		# Is there an input active
-		if idx < num_inputs:
-			var in_data
-
-			# Decide if it's a flow input, or just a param input
-			if idx < num_ins:
-				in_data = ins[idx]
-			else:
-				in_data = exposed_params[ idx - num_ins ]
-			lbl_in.text = _localized_node_text(str(in_data.get("label", "")))
-
-			var in_name = in_data.get( "name", in_data.label )
-
-			set_slot_enabled_left( idx, true )
-
-			# Change color
-			var data_type = in_data.get( "data_type", LoomData.DataType.Invalid )
-			if data_type == LoomData.DataType.Invalid and in_data.has( "type"):
-				data_type = LoomNodeBase.getFlowDataTypeFromGdScriptType( in_data.type )
-			if data_type != LoomData.DataType.Invalid:
-				var color = LoomNodeBase.getColorForFlowDataType( data_type )
-				set_slot_color_left( idx, color )
-				set_slot_type_left( idx, data_type )
-
-			in_data.port = idx
-			ctrl.port_info = in_data
-
-			new_args_ports_by_name[ in_name ] = { "port" : idx, "connected" : connected_inputs_by_name.has( in_name ) }
-			if trace:
-				print( "%s : Assigning slot %d for input %s" % [ name, idx, in_name ])
-		else:
-			lbl_in.text = ""
-
-		if idx < num_outs:
-			var out_data = outs[idx]
-			if out_data:
-				lbl_out.text = _localized_node_text(str(out_data.get("label", "")))
-				set_slot_enabled_right( idx, true )
-
-				# Change color
-				var data_type = out_data.get( "data_type", LoomData.DataType.Invalid )
-				if data_type == LoomData.DataType.Invalid and out_data.has( "type"):
-					data_type = LoomNodeBase.getFlowDataTypeFromGdScriptType( out_data.type )
-				if data_type == LoomData.DataType.Invalid and settings and "data_type" in settings and node_template != "add_attribute" and node_template != "attribute_random":
-					data_type = settings.data_type
-				if data_type != LoomData.DataType.Invalid:
-					var color = LoomNodeBase.getColorForFlowDataType( data_type )
-					set_slot_color_right( idx, color )
-					set_slot_type_right( idx, data_type )
-
-		else:
-			lbl_out.text = ""
-	args_ports_by_name = new_args_ports_by_name
-
-	# Add a button to show/hide all props and maybe more options in the future
-	if has_exposed_params:
-		var ctrl := LoomPortOptions.new()
-		ctrl.set_expanded( show_disconnected_inputs )
-		ctrl.expanded_changed.connect( nodeOptionsChanged )
-		add_child( ctrl )
-
-	# Force a readjust of the node in the flow editor
+	num_in_ports = ins.size() + params.size()
+	num_out_ports = outs.size()
+	num_ports = maxi( num_in_ports, num_out_ports )
+	_remove_rows()
+	args_ports_by_name = _build_rows( ins + params, outs, linked, trace )
+	if not all_params.is_empty():
+		var options := LoomPortOptions.new()
+		options.set_expanded( show_disconnected_inputs )
+		options.expanded_changed.connect( nodeOptionsChanged )
+		add_child( options )
+	# Let the graph lay the node out again at its new size.
 	size = get_combined_minimum_size()
-
 	if trace:
-		for arg_name in args_ports_by_name.keys():
-			print( "  %s : %s" % [ arg_name, args_ports_by_name[ arg_name ] ] )
+		for input_name in args_ports_by_name:
+			print( "  %s : %s" % [ input_name, args_ports_by_name[ input_name ] ] )
 
-	if flow_editor:
-		# Reconnect nodes
-		for arg_name in connected_inputs_by_name.keys():
-			var old_data = connected_inputs_by_name[ arg_name ]
-			if not args_ports_by_name.has( arg_name ):
-				# The input is gone (a mode setting removed it): its links
-				# stay disconnected instead of landing on another port.
-				flow_editor.queueSave()
-				continue
-			var new_port = args_ports_by_name[ arg_name ].port
-			for old_conn in old_data.conns:
-				var from_node = old_conn[0]
-				var from_port = old_conn[1]
-				flow_editor.connect_nodes( from_node, from_port, name, new_port )
-			flow_editor.queueSave()
-		flow_editor.refreshSignalsInputArgs( self )
+	if editor:
+		_relink_moved_inputs( editor, linked )
+		editor.refreshSignalsInputArgs( self )
 
-	_built_port_signature = port_signature()
-	_built_num_flow_ins = num_ins
-	_built_num_outs = num_outs
-
+	_built_port_signature = _signature_from( meta, all_params )
+	_built_num_flow_ins = ins.size()
+	_built_num_outs = outs.size()
 	if _element != null and _element.has_method( "widget_init" ):
 		_element.widget_init( self )
+
+# The links into every named input, by input name ({ port, sources }). Links
+# of an input whose slot changes (or that goes away) are unplugged so the
+# rebuild can plug them into the input's new slot; links of an input that
+# keeps its slot stay as they are, in their order.
+func _take_links_of_moving_inputs( editor, new_inputs : Array ) -> Dictionary:
+	var new_slots := {}
+	for idx in range( new_inputs.size() ):
+		var port_info : Dictionary = new_inputs[ idx ]
+		new_slots[ port_info.get( "name", port_info.get( "label" ) ) ] = idx
+	var linked := {}
+	for input_name in args_ports_by_name:
+		var port : int = args_ports_by_name[ input_name ].port
+		# A copy: disconnecting edits the editor's own list of sources.
+		var sources : Array = editor.get_connected_sources( name, port ).duplicate()
+		if sources.is_empty():
+			continue
+		linked[ input_name ] = { "port": port, "sources": sources }
+		if new_slots.get( input_name, -1 ) != port:
+			for source in sources:
+				editor.disconnect_nodes( source[0], source[1], name, port )
+	return linked
+
+# The exposed parameters that get a row.
+func _shown_params( all_params : Array ) -> Array:
+	if show_disconnected_inputs:
+		return all_params
+	var shown := []
+	for param in all_params:
+		var known = args_ports_by_name.get( param.name )
+		if known != null and known.connected:
+			shown.append( param )
+	return shown
+
+# Plugs the links of inputs that moved into their new slot. Links of an input
+# that no longer exists (a mode setting removed it) stay unplugged. The node
+# is marked for re-evaluation whenever it had input links, and the graph for
+# saving.
+func _relink_moved_inputs( editor, linked : Dictionary ) -> void:
+	for input_name in linked:
+		var entry = args_ports_by_name.get( input_name )
+		if entry != null and entry.port != linked[ input_name ].port:
+			for source in linked[ input_name ].sources:
+				editor.connect_nodes( source[0], source[1], name, entry.port )
+		editor.queueSave()
+	if not linked.is_empty():
+		dirty = true
+
+# Frees every child but the debug draw helper (port rows, the options strip and
+# whatever widget_init hooks added) and clears the slots.
+func _remove_rows() -> void:
+	clear_all_slots()
+	for child in get_children():
+		if child != draw_debug:
+			remove_child( child )
+			child.queue_free()
+
+# One LoomPortRow per port; returns the new args_ports_by_name (input name ->
+# { port, connected }, connected meaning the input had links before).
+func _build_rows( inputs : Array, outs : Array, linked : Dictionary, trace : bool ) -> Dictionary:
+	var ports_by_name := {}
+	for idx in range( num_ports ):
+		var row := LoomPortRow.new()
+		add_child( row )
+		row.custom_minimum_size.y = PORT_ROW_HEIGHT
+		for label in [ row.in_label, row.out_label ]:
+			LoomStyle.style_port_label( label )
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.in_label.text = ""
+		row.out_label.text = ""
+		if idx < inputs.size():
+			var port_info : Dictionary = inputs[ idx ]
+			var input_name = port_info.get( "name", port_info.get( "label" ) )
+			row.in_label.text = _localized_node_text( str( port_info.get( "label", "" ) ) )
+			set_slot_enabled_left( idx, true )
+			var in_type := _port_data_type( port_info, false )
+			if in_type != LoomData.DataType.Invalid:
+				set_slot_color_left( idx, LoomNodeBase.getColorForFlowDataType( in_type ) )
+				set_slot_type_left( idx, in_type )
+			port_info.port = idx
+			row.port_info = port_info
+			ports_by_name[ input_name ] = { "port": idx, "connected": linked.has( input_name ) }
+			if trace:
+				print( "%s : input %s on slot %d" % [ name, input_name, idx ] )
+		if idx < outs.size() and outs[ idx ]:
+			row.out_label.text = _localized_node_text( str( outs[ idx ].get( "label", "" ) ) )
+			set_slot_enabled_right( idx, true )
+			var out_type := _port_data_type( outs[ idx ], true )
+			if out_type != LoomData.DataType.Invalid:
+				set_slot_color_right( idx, LoomNodeBase.getColorForFlowDataType( out_type ) )
+				set_slot_type_right( idx, out_type )
+	return ports_by_name
+
+## Row height of every port (the node design's port pitch).
+const PORT_ROW_HEIGHT := 26
+
+# A port's data type: its declared data_type, else the one of its GDScript
+# `type`, else (outputs only) the node's data_type setting.
+func _port_data_type( port_info : Dictionary, is_output : bool ) -> int:
+	var declared = port_info.get( "data_type" )
+	var data_type : int = declared if declared is int else LoomData.DataType.Invalid
+	if data_type == LoomData.DataType.Invalid and port_info.has( "type" ):
+		data_type = LoomNodeBase.getFlowDataTypeFromGdScriptType( port_info.type )
+	if data_type == LoomData.DataType.Invalid and is_output and _outputs_follow_data_type_setting():
+		data_type = settings.data_type
+	return data_type
 
 ## Disconnects links into flow inputs [num_ins, previous count) and out of
 ## outputs [num_outs, previous count). Only runs after a first build.
@@ -943,11 +958,14 @@ func _drop_links_to_removed_ports( flow_editor, num_ins : int, num_outs : int ) 
 	if dropped and flow_editor.has_method( "queueSave" ):
 		flow_editor.queueSave()
 
+## Marks each named input connected or not from the editor's current links.
 func refreshConnectionFlags( ):
 	var editor = getEditor()
-	if editor:
-		for arg_name in args_ports_by_name:
-			args_ports_by_name[ arg_name ].connected = editor.is_node_port_connected( name, args_ports_by_name[ arg_name ].port )
+	if editor == null:
+		return
+	for input_name in args_ports_by_name:
+		var entry = args_ports_by_name[ input_name ]
+		entry.connected = editor.is_node_port_connected( name, entry.port )
 
 func nodeOptionsChanged( expanded : bool ):
 	if show_disconnected_inputs == expanded:
