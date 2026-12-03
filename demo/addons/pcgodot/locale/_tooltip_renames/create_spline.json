@@ -1,0 +1,4 @@
+{
+ "old": "Generates a spline from all the input points.",
+ "new": "Creates a single spline (Path3D) that runs through the input points in their order."
+}

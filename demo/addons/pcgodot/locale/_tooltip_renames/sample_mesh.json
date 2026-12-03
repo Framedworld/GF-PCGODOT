@@ -1,0 +1,4 @@
+{
+ "old": "Samples points on mesh surfaces: random area-weighted, one per vertex,\nor one per triangle center. Writes density, seed and normal streams.",
+ "new": "Creates points on the surface of meshes: scattered at random in proportion to triangle area,\none on each vertex, or one in the middle of each triangle. The points get density, seed and normal streams."
+}

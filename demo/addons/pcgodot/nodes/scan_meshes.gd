@@ -1,6 +1,11 @@
 @tool
 extends LoomNodeBase
 
+## Scene source for meshes: lists the MeshInstance3D nodes of the owner's scene
+## that carry a mesh, as a node stream with the matching mesh resources beside it.
+
+const _WANTED_CLASS := "MeshInstance3D"
+
 func _init():
 	meta_node = {
 		"title" : "Scan Meshes",
@@ -10,66 +15,79 @@ func _init():
 		"scans_scene" : true,
 		"ins" : [],
 		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.NodeMesh }],
-		"tooltip" : "Collects MeshInstance3D nodes from the scene and outputs a 'node' stream plus a 'mesh' Resource stream.\nFilter by group and/or a boolean metadata flag. Recursive scan can be disabled to inspect only direct children of the scene root.",
+		"tooltip" : "Finds the MeshInstance3D nodes of the scene. The output has a 'node' stream and a 'mesh' stream holding each node's Mesh resource.\nA group name and/or a metadata key whose value must be true narrow the search. Turn 'recursive' off to look only at the direct children of the scene root.",
 	}
 
-func _gather_descendants( node : Node, out : Array[Node] ) -> void:
-	for child in node.get_children():
-		out.append( child )
-		_gather_descendants( child, out )
+## Every node below `top`, parents before their children, siblings in tree order.
+static func _subtree_in_tree_order( top : Node ) -> Array[Node]:
+	var found : Array[Node] = []
+	var pending : Array[Node] = top.get_children()
+	pending.reverse()
+	while not pending.is_empty():
+		var current : Node = pending.pop_back()
+		found.append( current )
+		var below := current.get_children()
+		below.reverse()
+		pending.append_array( below )
+	return found
 
-func _collect_scene_nodes( ctx : LoomData.EvaluationContext, filter_class_name : String ) -> Array[ Node3D ]:
-	var scene_nodes : Array[ Node3D ] = []
+## Nodes the settings let the scan look at, before any per-node test.
+func _scan_candidates( ctx : LoomData.EvaluationContext ) -> Array[Node]:
+	var group = getSettingValue( ctx, "group_name" )
+	var deep : bool = getSettingValue( ctx, "recursive", true )
+	if group:
+		# Groups are a scene tree service: an owner outside the tree has none.
+		if not ctx.owner.is_inside_tree():
+			return []
+		return ctx.owner.get_tree().get_nodes_in_group( group )
+	var top = getSceneRootNode3d( ctx.owner )
+	return _subtree_in_tree_order( top ) if deep else top.get_children()
+
+## The MeshInstance3D nodes that pass the metadata test, in scan order.
+func _matching_instances( ctx : LoomData.EvaluationContext ) -> Array[ Node3D ]:
+	var accepted : Array[ Node3D ] = []
 	if ctx.owner == null:
-		return scene_nodes
-
-	var group_name = getSettingValue( ctx, "group_name" )
-	var recursive : bool = getSettingValue( ctx, "recursive", true )
-	var required_meta : StringName = settings.required_meta_bool
-
-	var all_nodes : Array[Node] = []
-	if group_name:
-		if ctx.owner.is_inside_tree():
-			all_nodes = ctx.owner.get_tree().get_nodes_in_group( group_name )
-	else:
-		var root = getSceneRootNode3d( ctx.owner )
-		if recursive:
-			_gather_descendants( root, all_nodes )
-		else:
-			all_nodes = root.get_children()
-
+		return accepted
+	var candidates := _scan_candidates( ctx )
+	var flag_key : StringName = settings.required_meta_bool
 	if settings.trace:
-		print( "all_nodes", all_nodes )
-
-	for node in all_nodes:
-		var node3d := node as Node3D
-		if node3d == null:
+		print( "all_nodes", candidates )
+	for candidate in candidates:
+		var spatial := candidate as Node3D
+		if spatial == null:
 			continue
-		if filter_class_name and not node3d.is_class( filter_class_name ):
+		if not spatial.is_class( _WANTED_CLASS ):
 			if settings.trace:
-				print( "%s.%s discarted by class_name %s" % [ node3d.name, node3d.get_class(), filter_class_name ])
+				print( "%s.%s discarted by class_name %s" % [ spatial.name, spatial.get_class(), _WANTED_CLASS ] )
 			continue
-		if required_meta != &"" and not ( node3d.has_meta( required_meta ) and bool( node3d.get_meta( required_meta ) ) ):
-			continue
-		scene_nodes.append( node3d )
-	return scene_nodes
+		if flag_key != &"":
+			if not spatial.has_meta( flag_key ) or not bool( spatial.get_meta( flag_key ) ):
+				continue
+		accepted.append( spatial )
+	return accepted
 
 func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
-	var nodes = filterOutGeneratedNodes( _collect_scene_nodes( ctx, "MeshInstance3D" ) )
-	var extra := []
-	for node in nodes:
-		extra.append( node.mesh.get_instance_id() if node.mesh else 0 )
-	return hashSceneNodesForFingerprint( ctx, nodes, extra )
+	var instances = filterOutGeneratedNodes( _matching_instances( ctx ) )
+	# Swapping the mesh resource of an instance must dirty the node too.
+	var mesh_ids := []
+	for instance in instances:
+		mesh_ids.append( instance.mesh.get_instance_id() if instance.mesh else 0 )
+	return hashSceneNodesForFingerprint( ctx, instances, mesh_ids )
 
 func execute( ctx : LoomData.EvaluationContext ):
-	# Owner-less runtime evaluation: report it, still emit the empty schema.
+	# Without an owner the error is reported, and the two empty streams are still
+	# emitted so that downstream nodes see the usual schema.
 	reportMissingOwner( ctx )
-	var nodes = _collect_scene_nodes( ctx, "MeshInstance3D" )
-	# Drop instances without a mesh so 'node' and 'mesh' streams stay aligned
-	# and downstream nodes never receive null Resources.
-	nodes = nodes.filter( func( obj ): return obj.mesh != null )
-	var output := LoomData.Data.new()
-	output.registerStream( "node", nodes, LoomData.DataType.NodeMesh )
-	var resources = nodes.map( func( obj ): return obj.mesh )
-	output.registerStream( "mesh", resources, LoomData.DataType.Resource )
-	set_output( 0, output )
+	var with_mesh : Array[ Node3D ] = []
+	var meshes := []
+	# An instance without a mesh would put a null in the resource stream; leaving
+	# it out of both streams keeps them the same length.
+	for instance in _matching_instances( ctx ):
+		if instance.mesh == null:
+			continue
+		with_mesh.append( instance )
+		meshes.append( instance.mesh )
+	var result := LoomData.Data.new()
+	result.registerStream( "node", with_mesh, LoomData.DataType.NodeMesh )
+	result.registerStream( "mesh", meshes, LoomData.DataType.Resource )
+	set_output( 0, result )

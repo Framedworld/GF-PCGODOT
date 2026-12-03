@@ -1,0 +1,4 @@
+{
+ "old": "Subdivides each input point into a subgrid of regular points with the specified sampling distance.\nSupports uniform grid, quasi-random (golden ratio) and blue-noise distributions.\nEnable 'Inherit Attributes' to copy each input point's other attributes onto its samples.",
+ "new": "Fills the volume of each input point with new points.\nChoose between a regular grid with a fixed spacing, a quasi-random (golden ratio) sequence and a blue-noise pattern.\n'Inherit Attributes' gives every new point the other attributes of the input point it came from."
+}

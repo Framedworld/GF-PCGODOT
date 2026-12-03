@@ -5,64 +5,63 @@ extends LoomNodeSettings
 @export_group("Sample Points")
 
 enum eDistribution {
-	## Generates points on a regular grid pattern.
+	## Points on the corners of a regular lattice.
 	UniformGrid,
-	## Generates points using a stable 2D Halton sequence.
+	## An even but irregular spread in the horizontal plane (quasi-random sequence).
 	QuasiRandom2D,
-	## Generates points using a stable 3D Halton sequence.
+	## The same spread with a random height inside the point's volume.
 	QuasiRandom3D,
-	## Generates points using a 2D blue noise distribution.
+	## A blue-noise spread in the horizontal plane: irregular, without clumps.
 	BlueNoise2D,
 }
 
-## The point distribution algorithm used to subdivide each input point.
+## Layout of the points generated inside every input point.
 @export var distribution : eDistribution = eDistribution.QuasiRandom2D:
 	set(value):
 		if distribution != value:
 			distribution = value
-			# This triggers the refresh of the property list in the property editor
+			# The inspector shows a different set of parameters per layout.
 			notify_property_list_changed()
 
-# Uniform sampling
-## The spacing distance (in world units) between adjacent points in the uniform grid.
-## Used in 'UniformGrid' mode to compute the grid resolution along each axis.
+## Distance between neighbouring grid points, in world units. The number of
+## points along an axis is the extent of the input point divided by this.
+## 'UniformGrid' only.
 @export var sampling_distance : float = 0.2
-## The maximum number of points to generate along the X axis for the uniform grid.
+## Upper limit for the number of grid points along X. 'UniformGrid' only.
 @export var max_x : int = 32
-## The maximum number of points to generate along the Y axis for the uniform grid.
+## Upper limit for the number of grid points along Y. 'UniformGrid' only.
 @export var max_y : int = 32
-## The maximum number of points to generate along the Z axis for the uniform grid.
+## Upper limit for the number of grid points along Z. 'UniformGrid' only.
 @export var max_z : int = 32
-## Scale multiplier applied to the size of the generated grid points in 'UniformGrid' mode.
-## The output size is calculated as: Vector3.ONE * sampling_distance * new_size_factor.
+## Extent recorded for each grid point, as a multiple of 'sampling_distance'.
+## 'UniformGrid' only.
 @export var new_size_factor : float = 1.0
 
-# Non-Uniform sampling
-## The offset phase or seed value (typically between 0.0 and 1.0) used as a base offset
-## for the quasi-random sequence.
+## Shifts the quasi-random sequence; values between 0.0 and 1.0 cover every
+## possible shift. Quasi-random layouts only.
 @export var phase : float = 0.0
-## The base scale/size assigned to the sample points in quasi-random and blue noise modes.
-## In QuasiRandom mode, sets a uniform scale (Vector3.ONE * size). In BlueNoise2D mode,
-## scales the output relative to the input point's size.
+## Uniform scale of the generated points. Quasi-random and blue-noise layouts.
 @export var size : float = 1.0
-## The name of the custom integer attribute stream to store group IDs.
-## If left blank, group IDs are not saved. Only used in QuasiRandom modes.
+## Name of an integer attribute that receives the index of the group each point
+## belongs to. Nothing is written when empty. Quasi-random layouts only.
 @export var out_group_id : String
-## An array of integers defining the number of points to generate for each group/class.
-## The total points generated per input point is the sum of these values. Only used in QuasiRandom modes.
+## Number of points per group. Every input point generates the sum of these
+## counts; the first count goes to group 0, the next to group 1, and so on.
+## Quasi-random layouts only.
 @export var groups : Array[int] = [ 32 ]
 
-## The target number of points to generate when using the 'BlueNoise2D' distribution.
-## Note: Some points might be skipped if they lie outside the bounds of the input point size.
+## Number of blue-noise positions tried per input point. Positions that land
+## outside the input point's extent are dropped, so fewer points may come out.
+## 'BlueNoise2D' only.
 @export var num_samples : int = 64
-## Legacy bridge: write the sampling extent into `size` (old size-as-scale) and
-## write NO `bounds_min`/`bounds_max` streams, so the output is byte-identical to
-## the node before the size->bounds change. Off = UE-correct unit scale + bounds.
+## Compatibility switch for graphs made before points had bounds: the sampled
+## extent goes into `size` as it used to, and no `bounds_min` / `bounds_max`
+## streams are written. Leave off to get unit scale plus bounds.
 @export var legacy_scale_from_extent : bool = false
-## If enabled, every attribute of an input point (all streams except the ones the
-## sampler writes itself: position, rotation, rotation_quat, size, bounds_min,
-## bounds_max, density, seed and the group id) is copied onto each sample
-## generated from it. Broadcast (length-1) streams stay broadcast.
+## Copies the attributes of each input point onto the points generated from it.
+## The streams this node writes itself are excluded: position, rotation,
+## rotation_quat, size, bounds_min, bounds_max, density, seed and the group id.
+## One-element (broadcast) streams are passed on unchanged.
 @export var inherit_attributes : bool = false
 
 func _init():
@@ -70,19 +69,20 @@ func _init():
 	resource_name = "Sample Points Settings"
 
 func isUniformGridParam( name : String ) -> bool:
-	return name.begins_with( "max_" ) or name == "sampling_distance" or name == "new_size_factor"
+	return name.begins_with( "max_" ) or name in [ "sampling_distance", "new_size_factor" ]
 
 func isQuasiRandomParam( name : String ) -> bool:
-	return name == "phase" or name == "size" or name == "out_group_id" or name == "groups"
+	return name in [ "phase", "size", "out_group_id", "groups" ]
 
 func isBlueNoiseParam( name : String ) -> bool:
-	return name == "num_samples" or name == "size"
+	return name in [ "num_samples", "size" ]
 
-# This control if the param is visible in the property inspector
+## Inspector visibility. Parameters that belong to no particular layout are
+## always shown; the others only while a layout that reads them is selected.
 func exposeParam( name : String ) -> bool:
-	# This must return true except for the specific parameters that depend on the enum
-	if distribution == eDistribution.UniformGrid:
-		return not isQuasiRandomParam( name )
-	if distribution == eDistribution.BlueNoise2D:
-		return isBlueNoiseParam( name ) or (not isQuasiRandomParam( name ) and not isUniformGridParam( name ))
+	match distribution:
+		eDistribution.UniformGrid:
+			return not isQuasiRandomParam( name )
+		eDistribution.BlueNoise2D:
+			return isBlueNoiseParam( name ) or not ( isQuasiRandomParam( name ) or isUniformGridParam( name ) )
 	return not isUniformGridParam( name )

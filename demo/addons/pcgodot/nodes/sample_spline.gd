@@ -1,7 +1,23 @@
 @tool
 extends LoomNodeBase
 
-const min_interval := 0.1
+## Makes points from splines. The splines come either as Path3D nodes (a 'node'
+## stream) or as spline spatial data. Points are placed along each curve, evenly
+## spaced or at random, or they fill the area the curve encloses when seen from
+## above (its outline in the XZ plane) with a grid, random or Poisson-disc
+## pattern. Filled points can record their distance to the outline.
+
+## Smallest spacing the node works with; smaller settings are raised to it.
+const _MIN_INTERVAL := 0.1
+## Margin added around an outline before grid lines are laid over it, so the
+## first and last line never run exactly along its extreme points.
+const _GRID_MARGIN := Vector2( 0.1, 0.1 )
+## How often the random fill may miss before it gives up, per requested point.
+const _MISSES_PER_POINT := 20
+## Poisson-disc fill: placements tried around a point before it is retired, and
+## draws spent on finding the very first point.
+const _TRIES_PER_POINT := 30
+const _TRIES_FOR_FIRST := 100
 
 func _init():
 	meta_node = {
@@ -11,431 +27,388 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Spline Sampler"],
 		"category" : "Sampler",
-		"tooltip" : "Samples points along Path3D curves or spline data (uniform or random), or fills the\nclosed XZ polygon of the curve (grid/random/Poisson).",
+		"tooltip" : "Places points on Path3D curves or spline data, evenly spaced or at random. With 'fill curve' on,\nthe points cover the area enclosed by the curve in the XZ plane instead (grid, random or Poisson).",
 	}
 
-func get_polygon_bounds(polygon: PackedVector2Array) -> Rect2:
-	if polygon.size() == 0:
-		return Rect2()
+# ---------------------------------------------------------------------------
+# Input
 
-	var min_x := polygon[0].x
-	var max_x := polygon[0].x
-	var min_y := polygon[0].y
-	var max_y := polygon[0].y
-
-	for point in polygon:
-		min_x = min(min_x, point.x)
-		max_x = max(max_x, point.x)
-		min_y = min(min_y, point.y)
-		max_y = max(max_y, point.y)
-
-	return Rect2(min_x, min_y, max_x - min_x, max_y - min_y)
-
-func points3d_to_polygon2d(points3d : PackedVector3Array) -> PackedVector2Array:
-	var num_points := points3d.size()
-	var polygon := PackedVector2Array()
-	polygon.resize( num_points )
-	for i in range(num_points):
-		polygon[i] = Vector2( points3d[i].x, points3d[i].z )
-	return polygon
-
-func addDistanceAttribute( output : LoomData.Data, target_points : PackedVector3Array, attr_name : String ):
-	var spos := output.getVector3Container( LoomData.AttrPosition )
-	var sdists : PackedFloat32Array = output.addStream( attr_name, LoomData.DataType.Float )
-	sdists.resize( output.size() )
-
-	var time_start_kdtree := Time.get_ticks_usec()
-	var kdtree = LoomAccel.point_index()
-	kdtree.build( target_points )
-	if settings.trace: print( "spline.kdtree: %f (%d)" % [ Time.get_ticks_usec() - time_start_kdtree, target_points.size() ])
-
-	var time_start_distance := Time.get_ticks_usec()
-	var nearest_indices : PackedInt32Array = kdtree.nearest_many( spos )
-	for src_idx in range( nearest_indices.size() ):
-		var nearest_idx := nearest_indices[src_idx]
-		sdists[src_idx] = ( spos[src_idx] - target_points[nearest_idx] ).length()
-	if settings.trace: print( "spline.dist: %f" % [ Time.get_ticks_usec() - time_start_distance ])
-
-func randomFillCurveInXZ(poly2d : PackedVector2Array, bounds : Rect2, count : int, rng : RandomNumberGenerator) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	if poly2d.size() < 3:
-		return points
-	var attempts: int = 0
-	var max_attempts := count * 20
-	while points.size() < count and attempts < max_attempts:
-		attempts += 1
-		var p := Vector2(
-			rng.randf_range(bounds.position.x, bounds.end.x),
-			rng.randf_range(bounds.position.y, bounds.end.y)
-		)
-		if Geometry2D.is_point_in_polygon(p, poly2d):
-			points.append(p)
-	return points
-
-func poissonFillCurveInXZ(poly2d : PackedVector2Array, bounds : Rect2, min_dist : float, rng : RandomNumberGenerator) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	if poly2d.size() < 3:
-		return points
-
-	var cell_size := min_dist / 1.41421356
-	var grid_width := int(ceil(bounds.size.x / cell_size)) + 1
-	var grid_height := int(ceil(bounds.size.y / cell_size)) + 1
-
-	var grid = []
-	grid.resize(grid_width)
-	for x in range(grid_width):
-		grid[x] = []
-		grid[x].resize(grid_height)
-		grid[x].fill(-1)
-
-	var active_list : Array[int] = []
-	var start_found := false
-	var start_p : Vector2
-	for attempt in range(100):
-		var p := Vector2(
-			rng.randf_range(bounds.position.x, bounds.end.x),
-			rng.randf_range(bounds.position.y, bounds.end.y)
-		)
-		if Geometry2D.is_point_in_polygon(p, poly2d):
-			start_p = p
-			start_found = true
-			break
-
-	if not start_found:
-		return points
-
-	points.append(start_p)
-	active_list.append(0)
-
-	var gx := int((start_p.x - bounds.position.x) / cell_size)
-	var gy := int((start_p.y - bounds.position.y) / cell_size)
-	grid[gx][gy] = 0
-
-	while active_list.size() > 0:
-		var active_idx := rng.randi() % active_list.size()
-		var point_idx := active_list[active_idx]
-		var base_p := points[point_idx]
-		var found_candidate := false
-
-		for k in range(30):
-			var angle := rng.randf() * TAU
-			var dist := rng.randf_range(min_dist, 2.0 * min_dist)
-			var candidate := base_p + Vector2(cos(angle), sin(angle)) * dist
-
-			if not bounds.has_point(candidate):
-				continue
-
-			if not Geometry2D.is_point_in_polygon(candidate, poly2d):
-				continue
-
-			var cgx := int((candidate.x - bounds.position.x) / cell_size)
-			var cgy := int((candidate.y - bounds.position.y) / cell_size)
-
-			var too_close := false
-			for nx in range(max(0, cgx - 2), min(grid_width, cgx + 3)):
-				for ny in range(max(0, cgy - 2), min(grid_height, cgy + 3)):
-					var neighboring_idx: int = grid[nx][ny]
-					if neighboring_idx != -1:
-						var other_p := points[neighboring_idx]
-						if (candidate - other_p).length_squared() < min_dist * min_dist:
-							too_close = true
-							break
-				if too_close:
-					break
-
-			if not too_close:
-				points.append(candidate)
-				var new_idx := points.size() - 1
-				active_list.append(new_idx)
-				grid[cgx][cgy] = new_idx
-				found_candidate = true
-				break
-
-		if not found_candidate:
-			active_list.remove_at(active_idx)
-
-	return points
-
-func rasterizeCurveInXZ( curve : Curve3D, uniform_interval : float, base : int ) -> PackedVector2Array:
-	var points := curve.tessellate(2, 5)
-	var points_size := points.size()
-	var new_size := base + points_size
-
-	# This uses XZ coords of input points
-	var poly2d := points3d_to_polygon2d( points )
-	var bounds := get_polygon_bounds( poly2d )
-	bounds.position -= Vector2( 0.1, 0.1 )
-	bounds.end += Vector2( 0.1, 0.1 )
-
-	var new_points := PackedVector2Array()
-	var hits := PackedFloat32Array()
-
-	var time_start_grid := Time.get_ticks_usec()
-	var height := bounds.size.y
-	var num_steps : int = round( height / uniform_interval )
-	var py := bounds.position.y
-	var dy := uniform_interval
-	var dx := uniform_interval
-	for y in range( num_steps ):
-
-		var left := Vector2( bounds.position.x, py )
-		var right  := Vector2( bounds.end.x, py )
-		var p0 := poly2d[ points_size - 1 ]
-		hits.clear()
-		for segment_id in range( points_size ):
-			var p1 := poly2d[ segment_id ]
-			var hit = Geometry2D.segment_intersects_segment( p0, p1, left, right )
-			if hit:
-				hits.append( hit.x )
-			p0 = p1
-
-		var num_hits := hits.size()
-		if num_hits > 0 && (num_hits % 2 == 0):
-			hits.sort()
-			for q0 in range( 0, num_hits, 2 ):
-				var px0 := hits[q0]
-				var px1 := hits[q0+1]
-				px0 = round( px0 / dx ) * dx
-				px1 = round( px1 / dx ) * dx
-				var width := px1 - px0
-				var idx := int( width / dx )
-				for x in range( idx ):
-					new_points.append( Vector2( px0, py ) )
-					px0 += dx
-				new_points.append( Vector2( px0, py ) )
-		py += dy
-	if settings.trace: print( "spline.grid: %f" % [ Time.get_ticks_usec() - time_start_grid ])
-	return new_points
-
-## The live Path3D nodes (with a Curve3D) of the input's `node` stream, in stream
-## order, or null after setError() when the stream is missing or not NodePath
-## typed. An empty stream is valid (nothing to sample). Entries that are null,
-## freed, not a Path3D, or have no curve are skipped with one warning.
-func _valid_path_nodes( in_data : LoomData.Data ):
-	var stream = in_data.streams.get( "node", null )
-	if stream == null:
-		setError( "Input has no 'node' stream" )
-		return null
-	if stream.data_type != LoomData.DataType.NodePath:
-		var type_name = LoomData.DataType.find_key( stream.data_type )
-		setError( "'node' stream must be NodePath/Node typed (got %s)" % [ type_name if type_name != null else str( stream.data_type ) ] )
-		return null
-	var valid : Array[Path3D] = []
-	var skipped := 0
-	for entry in stream.container:
-		if is_instance_valid( entry ) and entry is Path3D and entry.curve != null:
-			valid.append( entry )
-		else:
-			skipped += 1
-	if skipped > 0:
-		push_warning( "Sample Spline '%s': skipped %d 'node' entr%s that %s not a live Path3D with a Curve3D" % [ name, skipped, "y" if skipped == 1 else "ies", "is" if skipped == 1 else "are" ] )
-	return valid
-
-## A spline to sample from spline spatial data: the same `curve` / `transform`
-## members the sampling code reads from a Path3D. `curve` is a private copy
-## (the sampler temporarily changes its bake interval; the shape stays immutable).
-class SplineSource:
+## Stand-in for a Path3D when the spline arrives as spatial data: it offers the
+## two members the samplers read. The curve is a copy of the shape's, because
+## sampling changes the bake interval for a moment and shapes must not change.
+class _ShapeSpline:
 	var curve : Curve3D
 	var transform : Transform3D
 	func _init( shape : LoomSplineShape ) -> void:
 		curve = shape.curve.duplicate( true )
 		transform = shape.transform
 
-## What to sample: SplineSource entries for spline spatial data (Data.shape: a
-## LoomSplineShape or a union of them), nothing for empty spline data, otherwise
-## the live Path3D nodes of the `node` stream (legacy path, unchanged).
-## Returns null after setError() when the input cannot be sampled.
-func _spline_sources( in_data : LoomData.Data ):
-	if in_data.shape != null:
-		var sources : Array = []
-		for leaf in in_data.shape.union_leaves():
-			if not ( leaf is LoomSplineShape ):
-				setError( "Sample Spline needs spline data; input shape is %s" % in_data.shape.get_type_name() )
+## The usable Path3D nodes of the 'node' stream, in stream order. Entries that
+## are gone, are not a Path3D or have no curve are dropped, with one warning
+## for all of them. Returns null, with the error set, when the stream is absent
+## or of another type.
+func _paths_from_stream( source : LoomData.Data ):
+	var stream = source.streams.get( "node", null )
+	if stream == null:
+		setError( "Input has no 'node' stream" )
+		return null
+	if stream.data_type != LoomData.DataType.NodePath:
+		var label = LoomData.DataType.find_key( stream.data_type )
+		if label == null:
+			label = str( stream.data_type )
+		setError( "'node' stream must be NodePath/Node typed (got %s)" % [ label ] )
+		return null
+	var usable : Array[Path3D] = []
+	for candidate in stream.container:
+		if is_instance_valid( candidate ) and candidate is Path3D and candidate.curve != null:
+			usable.append( candidate )
+	var dropped : int = stream.container.size() - usable.size()
+	if dropped == 1:
+		push_warning( "Sample Spline '%s': skipped %d 'node' entr%s that %s not a live Path3D with a Curve3D" % [ name, dropped, "y", "is" ] )
+	elif dropped > 1:
+		push_warning( "Sample Spline '%s': skipped %d 'node' entr%s that %s not a live Path3D with a Curve3D" % [ name, dropped, "ies", "are" ] )
+	return usable
+
+## The splines to sample, each with a `curve` and a `transform`. Spatial data
+## wins over streams: a spline shape, or a union of them, yields one entry per
+## spline, and spline data without anything in it yields none. Returns null,
+## with the error set, when the input holds no splines.
+func _splines_of( source : LoomData.Data ):
+	if source.shape != null:
+		var from_shape : Array = []
+		for part in source.shape.union_leaves():
+			if not ( part is LoomSplineShape ):
+				setError( "Sample Spline needs spline data; input shape is %s" % source.shape.get_type_name() )
 				return null
-			sources.append( SplineSource.new( leaf ) )
-		return sources
-	if in_data.kind == LoomData.Kind.Spline and not in_data.streams.has( "node" ):
+			from_shape.append( _ShapeSpline.new( part ) )
+		return from_shape
+	if source.kind == LoomData.Kind.Spline and not source.streams.has( "node" ):
 		return []
-	return _valid_path_nodes( in_data )
+	return _paths_from_stream( source )
+
+# ---------------------------------------------------------------------------
+# Outlines
+
+## The curve flattened to a polygon in the XZ plane (x, z -> x, y).
+static func _outline_of( curve : Curve3D ) -> PackedVector2Array:
+	var corners := curve.tessellate( 2, 5 )
+	var outline := PackedVector2Array()
+	outline.resize( corners.size() )
+	for at in corners.size():
+		outline[at] = Vector2( corners[at].x, corners[at].z )
+	return outline
+
+## Smallest rectangle around the outline; an empty one for an empty outline.
+static func _box_of( outline : PackedVector2Array ) -> Rect2:
+	if outline.is_empty():
+		return Rect2()
+	var low := outline[0]
+	var high := outline[0]
+	for corner in outline:
+		low = low.min( corner )
+		high = high.max( corner )
+	return Rect2( low.x, low.y, high.x - low.x, high.y - low.y )
+
+## A random position inside `box`.
+static func _random_spot( box : Rect2, generator : RandomNumberGenerator ) -> Vector2:
+	var x := generator.randf_range( box.position.x, box.end.x )
+	var y := generator.randf_range( box.position.y, box.end.y )
+	return Vector2( x, y )
+
+# ---------------------------------------------------------------------------
+# The three ways of filling an outline
+
+## Grid points inside the outline. Horizontal lines `spacing` apart are cut with
+## the outline; between each pair of cuts the line is covered with points
+## `spacing` apart, starting on a multiple of the spacing so that neighbouring
+## lines stay aligned.
+func _grid_fill( curve : Curve3D, spacing : float ) -> PackedVector2Array:
+	var outline := _outline_of( curve )
+	var box := _box_of( outline )
+	box.position -= _GRID_MARGIN
+	box.end += _GRID_MARGIN
+
+	var filled := PackedVector2Array()
+	var cuts := PackedFloat32Array()
+	var started := Time.get_ticks_usec()
+	var line_count : int = round( box.size.y / spacing )
+	var line_y := box.position.y
+	for line in line_count:
+		var line_from := Vector2( box.position.x, line_y )
+		var line_to := Vector2( box.end.x, line_y )
+		cuts.clear()
+		var previous := outline[ outline.size() - 1 ]
+		for corner in outline:
+			var cut = Geometry2D.segment_intersects_segment( previous, corner, line_from, line_to )
+			# A cut that lands exactly on the origin is not counted.
+			if cut != null and cut != Vector2.ZERO:
+				cuts.append( cut.x )
+			previous = corner
+		# An odd number of cuts means the line grazed a corner; inside and
+		# outside cannot be told apart then, so the line is left empty.
+		if cuts.size() > 0 and cuts.size() % 2 == 0:
+			cuts.sort()
+			for pair in range( 0, cuts.size(), 2 ):
+				var x : float = round( cuts[pair] / spacing ) * spacing
+				var span_end : float = round( cuts[pair + 1] / spacing ) * spacing
+				for step in int( ( span_end - x ) / spacing ):
+					filled.append( Vector2( x, line_y ) )
+					x += spacing
+				filled.append( Vector2( x, line_y ) )
+		line_y += spacing
+	if settings.trace: print( "spline.grid: %f" % [ Time.get_ticks_usec() - started ] )
+	return filled
+
+## Up to `wanted` random points inside the outline, found by drawing positions
+## in its bounding box and keeping the hits.
+static func _random_fill( outline : PackedVector2Array, wanted : int, generator : RandomNumberGenerator ) -> PackedVector2Array:
+	var filled := PackedVector2Array()
+	if outline.size() < 3:
+		return filled
+	var box := _box_of( outline )
+	var draws_left := wanted * _MISSES_PER_POINT
+	while filled.size() < wanted and draws_left > 0:
+		draws_left -= 1
+		var spot := _random_spot( box, generator )
+		if Geometry2D.is_point_in_polygon( spot, outline ):
+			filled.append( spot )
+	return filled
+
+## Random points inside the outline that keep at least `clearance` between each
+## other (Bridson's Poisson-disc method). A lookup grid with cells small enough
+## to hold one point each limits the distance checks to the surrounding cells.
+static func _poisson_fill( outline : PackedVector2Array, clearance : float, generator : RandomNumberGenerator ) -> PackedVector2Array:
+	var filled := PackedVector2Array()
+	if outline.size() < 3:
+		return filled
+	var box := _box_of( outline )
+	var cell := clearance / 1.41421356
+	var cells_x := int( ceil( box.size.x / cell ) ) + 1
+	var cells_y := int( ceil( box.size.y / cell ) ) + 1
+	# Index of the point in each cell, column after column; -1 for a free cell.
+	var occupant := PackedInt32Array()
+	occupant.resize( cells_x * cells_y )
+	occupant.fill( -1 )
+
+	var have_first := false
+	for attempt in _TRIES_FOR_FIRST:
+		var spot := _random_spot( box, generator )
+		if Geometry2D.is_point_in_polygon( spot, outline ):
+			filled.append( spot )
+			have_first = true
+			break
+	if not have_first:
+		return filled
+	var first_x := int( ( filled[0].x - box.position.x ) / cell )
+	var first_y := int( ( filled[0].y - box.position.y ) / cell )
+	occupant[first_x * cells_y + first_y] = 0
+
+	# Points that may still have room for a neighbour.
+	var open := PackedInt32Array( [ 0 ] )
+	while not open.is_empty():
+		var pick := generator.randi() % open.size()
+		var around := filled[ open[pick] ]
+		var placed := false
+		for attempt in _TRIES_PER_POINT:
+			var direction := generator.randf() * TAU
+			var reach := generator.randf_range( clearance, 2.0 * clearance )
+			var spot := around + Vector2( cos( direction ), sin( direction ) ) * reach
+			if not box.has_point( spot ):
+				continue
+			if not Geometry2D.is_point_in_polygon( spot, outline ):
+				continue
+			var spot_x := int( ( spot.x - box.position.x ) / cell )
+			var spot_y := int( ( spot.y - box.position.y ) / cell )
+			var crowded := false
+			for near_x in range( maxi( 0, spot_x - 2 ), mini( cells_x, spot_x + 3 ) ):
+				for near_y in range( maxi( 0, spot_y - 2 ), mini( cells_y, spot_y + 3 ) ):
+					var other := occupant[near_x * cells_y + near_y]
+					if other >= 0 and ( spot - filled[other] ).length_squared() < clearance * clearance:
+						crowded = true
+						break
+				if crowded:
+					break
+			if crowded:
+				continue
+			occupant[spot_x * cells_y + spot_y] = filled.size()
+			open.append( filled.size() )
+			filled.append( spot )
+			placed = true
+			break
+		if not placed:
+			open.remove_at( pick )
+	return filled
+
+## Writes, for every point made so far, the distance to the nearest of
+## `border` into the float attribute `attribute_name`.
+func _write_border_distance( result : LoomData.Data, border : PackedVector3Array, attribute_name : String ) -> void:
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var distances : PackedFloat32Array = result.addStream( attribute_name, LoomData.DataType.Float )
+	distances.resize( result.size() )
+
+	var started := Time.get_ticks_usec()
+	var lookup = LoomAccel.point_index()
+	lookup.build( border )
+	if settings.trace: print( "spline.kdtree: %f (%d)" % [ Time.get_ticks_usec() - started, border.size() ] )
+
+	started = Time.get_ticks_usec()
+	var nearest : PackedInt32Array = lookup.nearest_many( positions )
+	for at in nearest.size():
+		distances[at] = ( positions[at] - border[ nearest[at] ] ).length()
+	if settings.trace: print( "spline.dist: %f" % [ Time.get_ticks_usec() - started ] )
+
+func _fill_outlines( ctx : LoomData.EvaluationContext, splines : Array, spacing : float, result : LoomData.Data ) -> void:
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var rotations := result.getVector3Container( LoomData.AttrRotation )
+	for spline in splines:
+		var curve : Curve3D = spline.curve
+		var pattern : int = getSettingValue( ctx, "fill_mode" )
+		var flat_points : PackedVector2Array
+		if pattern == SampleSplineNodeSettings.eFillMode.Grid:
+			flat_points = _grid_fill( curve, spacing )
+		else:
+			# Every spline restarts the sequence: its pattern does not depend
+			# on what else is connected.
+			var generator := RandomNumberGenerator.new()
+			generator.seed = effective_seed()
+			if pattern == SampleSplineNodeSettings.eFillMode.Random:
+				var wanted : int = getSettingValue( ctx, "num_random_samples" )
+				flat_points = _random_fill( _outline_of( curve ), wanted, generator )
+			elif pattern == SampleSplineNodeSettings.eFillMode.Poisson:
+				flat_points = _poisson_fill( _outline_of( curve ), spacing, generator )
+			else:
+				flat_points = _grid_fill( curve, spacing )
+
+		var to_parent : Transform3D = spline.transform
+		for flat_point in flat_points:
+			positions.append( to_parent * Vector3( flat_point.x, 0.0, flat_point.y ) )
+			rotations.append( Vector3.ZERO )
+
+		if settings.distance_attribute:
+			# The curve belongs to the scene (or to the input data), so the
+			# bake interval is put back as soon as the border is read.
+			var bake_before := curve.bake_interval
+			curve.bake_interval = spacing * 2.0
+			var border : PackedVector3Array = to_parent * curve.get_baked_points()
+			curve.bake_interval = bake_before
+			_write_border_distance( result, border, settings.distance_attribute )
+
+	# Filled points all get the spacing as their extent.
+	var extents := result.getVector3Container( LoomData.AttrSize )
+	if extents.size() != positions.size():
+		extents.resize( positions.size() )
+		extents.fill( Vector3.ONE * spacing )
+
+# ---------------------------------------------------------------------------
+# Points along the curve
+
+## Adds a point on `spline` at `distance` along its curve, turned to follow it.
+static func _add_point_on_curve( spline, distance : float, extent : Vector3, positions : PackedVector3Array, rotations : PackedVector3Array, extents : PackedVector3Array ) -> void:
+	var on_curve : Transform3D = spline.curve.sample_baked_with_rotation( distance )
+	var facing : Basis = spline.transform.basis * on_curve.basis
+	positions.append( spline.transform * on_curve.origin )
+	rotations.append( LoomData.basisToEuler( facing ) )
+	extents.append( extent )
+
+func _sample_at_random( ctx : LoomData.EvaluationContext, splines : Array, spacing : float, result : LoomData.Data ) -> void:
+	var per_spline : int = getSettingValue( ctx, "num_random_samples" )
+	if per_spline <= 0:
+		return
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var rotations := result.getVector3Container( LoomData.AttrRotation )
+	var extents := result.getVector3Container( LoomData.AttrSize )
+	# One sequence runs through all splines, so two identical splines still
+	# get different points.
+	var generator := RandomNumberGenerator.new()
+	generator.seed = effective_seed()
+	var extent := Vector3.ONE * spacing
+	for spline in splines:
+		var length : float = spline.curve.get_baked_length()
+		for sample in per_spline:
+			_add_point_on_curve( spline, generator.randf() * length, extent, positions, rotations, extents )
+
+func _sample_evenly( ctx : LoomData.EvaluationContext, splines : Array, spacing : float, result : LoomData.Data ) -> void:
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var rotations := result.getVector3Container( LoomData.AttrRotation )
+	var extents := result.getVector3Container( LoomData.AttrSize )
+	var end_to_end : bool = getSettingValue( ctx, "adjust_to_borders" )
+	var extent := Vector3.ONE * spacing
+	for spline in splines:
+		var curve : Curve3D = spline.curve
+		# Baking at the requested spacing tells how many points fit. The curve
+		# is not ours, so its own interval is restored below.
+		var bake_before := curve.bake_interval
+		curve.bake_interval = spacing
+		var length := curve.get_baked_length()
+		var point_count := curve.get_baked_points().size()
+		# Number of gaps the length is divided into; fractional when the last
+		# point is allowed to stop short of the end of the curve.
+		var gaps : float = point_count - 1
+		if not end_to_end:
+			gaps = length / spacing
+			point_count = int( gaps ) + 1
+
+		if point_count > 0:
+			if getSettingValue( ctx, "sample_segments_centers" ):
+				# One point per stretch between two neighbouring samples, so a
+				# curve needs at least three samples to produce anything.
+				if point_count > 2:
+					var stretches := point_count - 1
+					var from := Vector3.ZERO
+					for mark in stretches + 1:
+						var to : Vector3 = spline.transform * curve.sample_baked_with_rotation( mark * length / float( stretches ) ).origin
+						if mark > 0:
+							var along := to - from
+							positions.append( ( from + to ) * 0.5 )
+							rotations.append( LoomData.basisToEuler( Basis.looking_at( along ) ) )
+							extents.append( Vector3( 1.0, 1.0, along.length() ) )
+						from = to
+			else:
+				for sample in point_count:
+					var distance := 0.0 if gaps <= 0.0 else sample * length / gaps
+					_add_point_on_curve( spline, distance, extent, positions, rotations, extents )
+		curve.bake_interval = bake_before
+
+# ---------------------------------------------------------------------------
 
 func execute( ctx : LoomData.EvaluationContext ):
-
-	var trace := settings.trace
-
-	var in_data : LoomData.Data = require_input(0, ctx, "Input 'Splines'")
-	if in_data == null:
+	var source : LoomData.Data = require_input( 0, ctx, "Input 'Splines'" )
+	if source == null:
 		return
-	var path3d_nodes = _spline_sources( in_data )
-	if path3d_nodes == null:
+	var splines = _splines_of( source )
+	if splines == null:
 		return
 
-	var output := LoomData.Data.new()
-	output.addCommonStreams( 0 )
-	var spos := output.getVector3Container( LoomData.AttrPosition )
-	var srot := output.getVector3Container( LoomData.AttrRotation )
-	var ssize := output.getVector3Container( LoomData.AttrSize )
-
-	# Clamp locally — execute() must not write back into settings
-	var uniform_interval: float = getSettingValue( ctx, "uniform_interval" )
-	if uniform_interval < min_interval:
-		uniform_interval = min_interval
-
-	var adjust_to_borders : bool = getSettingValue( ctx, "adjust_to_borders" )
+	var result := LoomData.Data.new()
+	result.addCommonStreams( 0 )
+	# The setting is left as the user typed it; only the value used here is raised.
+	var spacing : float = getSettingValue( ctx, "uniform_interval" )
+	if spacing < _MIN_INTERVAL:
+		spacing = _MIN_INTERVAL
 
 	if getSettingValue( ctx, "fill_curve" ):
-		for path_3d in path3d_nodes:
-			var curve : Curve3D = path_3d.curve
-			var base := spos.size()
-
-			var new_points : PackedVector2Array
-			var fill_mode: int = getSettingValue( ctx, "fill_mode" )
-			if fill_mode == 1: # Random
-				var fill_count: int = getSettingValue( ctx, "num_random_samples" )
-				var rng := RandomNumberGenerator.new()
-				rng.seed = effective_seed()
-				var poly2d := points3d_to_polygon2d(curve.tessellate(2, 5))
-				var bounds := get_polygon_bounds(poly2d)
-				new_points = randomFillCurveInXZ(poly2d, bounds, fill_count, rng)
-			elif fill_mode == 2: # Poisson
-				var rng := RandomNumberGenerator.new()
-				rng.seed = effective_seed()
-				var poly2d := points3d_to_polygon2d(curve.tessellate(2, 5))
-				var bounds := get_polygon_bounds(poly2d)
-				new_points = poissonFillCurveInXZ(poly2d, bounds, uniform_interval, rng)
-			else: # Grid (0)
-				new_points = rasterizeCurveInXZ( curve, uniform_interval, base )
-
-			for hit in new_points:
-				var hit3d := (path_3d.transform as Transform3D) * Vector3( hit.x, 0.0, hit.y )
-				spos.append( hit3d )
-				srot.append( Vector3.ZERO )
-
-			if settings.distance_attribute:
-				# Use the curve's bake cache at our interval, then restore it —
-				# the Curve3D belongs to the scene, not to this node.
-				var prev_bake_interval := curve.bake_interval
-				curve.bake_interval = uniform_interval * 2.0
-				var border_points := curve.get_baked_points()
-				curve.bake_interval = prev_bake_interval
-
-				var path_transform: Transform3D = path_3d.transform
-				for i in range( border_points.size() ):
-					border_points[i] = path_transform * border_points[i]
-				addDistanceAttribute( output, border_points, settings.distance_attribute )
-
+		_fill_outlines( ctx, splines, spacing, result )
 	else:
-		var sampling_mode: int = getSettingValue( ctx, "sampling_mode" )
-		if sampling_mode == 1: # Random
-			var num_random_samples: int = getSettingValue( ctx, "num_random_samples" )
-			if num_random_samples > 0:
-				var rng := RandomNumberGenerator.new()
-				rng.seed = effective_seed()
-				for path_3d in path3d_nodes:
-					var curve : Curve3D = path_3d.curve
-					var curve_length := curve.get_baked_length()
-					var base := spos.size()
-					spos.resize( base + num_random_samples )
-					srot.resize( base + num_random_samples )
-					ssize.resize( base + num_random_samples )
-					var sample_size := Vector3.ONE * uniform_interval
-					for idx in range( num_random_samples ):
-						var offset := rng.randf() * curve_length
-						var t := curve.sample_baked_with_rotation( offset )
-						spos[base + idx] = path_3d.transform * t.origin
+		var along_mode : int = getSettingValue( ctx, "sampling_mode" )
+		if along_mode == SampleSplineNodeSettings.eSamplingMode.Random:
+			_sample_at_random( ctx, splines, spacing, result )
+		else:
+			_sample_evenly( ctx, splines, spacing, result )
 
-						var b : Basis = path_3d.transform.basis * t.basis
-						srot[base + idx] = LoomData.basisToEuler( b )
-						ssize[base + idx] = sample_size
-		else: # Uniform
-			for path_3d in path3d_nodes:
-				var curve : Curve3D = path_3d.curve
-				# Bake at our interval and restore afterwards — the Curve3D is a
-				# scene resource, not ours to mutate persistently.
-				var prev_bake_interval := curve.bake_interval
-				curve.bake_interval = uniform_interval
-				var base := spos.size()
-				var curve_length := curve.get_baked_length()
-				var num_samples := curve.get_baked_points().size()
-				var expected_length := num_samples * uniform_interval
-				var num_samples_float : float = num_samples - 1
-				#print( "  curve: Base:%d Length:%f vs %f Samples:%d" % [ base, curve_length, expected_length, num_samples ] )
-				if not adjust_to_borders:
-					num_samples_float = ( curve_length / uniform_interval )
-					num_samples = int( num_samples_float ) + 1
+	# Up to here `size` holds what each point stands for: the spacing, or the
+	# length of its stretch. That is an extent, and it is handed over to the
+	# bounds, leaving the scale at one so that spawned meshes keep their natural
+	# size. Graphs from before bounds existed can ask for the old layout, with
+	# the extent in `size` and no bounds streams at all.
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var extents := result.getVector3Container( LoomData.AttrSize )
+	if not getSettingValue( ctx, "legacy_scale_from_extent" ):
+		result.setSymmetricBounds( extents )
+		extents.fill( Vector3.ONE )
 
-				if num_samples <= 0:
-					curve.bake_interval = prev_bake_interval
-					continue
-
-				if getSettingValue( ctx, "sample_segments_centers" ):
-					if num_samples > 2:
-						num_samples -= 1
-						spos.resize( base + num_samples )
-						srot.resize( base + num_samples )
-						ssize.resize( base + num_samples )
-						for idx in range( num_samples ):
-							var offset0 := idx * curve_length / float(num_samples )
-							var offset1 := ( idx + 1 ) * curve_length / float(num_samples )
-							var t0 := curve.sample_baked_with_rotation( offset0 )
-							var t1 := curve.sample_baked_with_rotation( offset1 )
-							var p0 : Vector3 = path_3d.transform * t0.origin
-							var p1 : Vector3 = path_3d.transform * t1.origin
-							spos[base + idx] = ( p0 + p1 ) * 0.5
-							var front := p1 - p0
-							var b := Basis.looking_at( front )
-							srot[base + idx] = LoomData.basisToEuler( b )
-							ssize[base + idx] = Vector3( 1.0, 1.0, front.length() )
-				else:
-					spos.resize( base + num_samples )
-					srot.resize( base + num_samples )
-					ssize.resize( base + num_samples )
-					var sample_size := Vector3.ONE * uniform_interval
-					for idx in range( num_samples ):
-						var offset := 0.0 if num_samples_float <= 0.0 else idx * curve_length / num_samples_float
-						var t := curve.sample_baked_with_rotation( offset )
-						spos[base + idx] = path_3d.transform * t.origin
-
-						var b : Basis = path_3d.transform.basis * t.basis
-						srot[base + idx] = LoomData.basisToEuler( b )
-						ssize[base + idx] = sample_size
-
-						#print( "%d : %s %s" % [ idx, spos[ base+idx], srot[ base+idx ] ])
-
-				curve.bake_interval = prev_bake_interval
-
-		uniform_interval = 1.0
-
-	# All the samples have the same size
-	if ssize.size() != spos.size():
-		ssize.resize( spos.size() )
-		var sample_size := Vector3.ONE * uniform_interval
-		ssize.fill(sample_size)
-
-	# UE PCG parity: the per-sample extent we just computed (spacing / segment
-	# length / cross-section) belongs in the point BOUNDS, not in scale. Record it
-	# as bounds, then reset scale to unit so spawned meshes are placed at their
-	# natural size instead of being stretched to the sampling interval.
-	# Opt-in legacy bridge: keep size = extent (old size-as-scale) and write NO
-	# bounds streams, so the output is byte-identical to the pre-bounds node
-	# (downstream point_offsets/difference must not see extents they never had).
-	if getSettingValue( ctx, "legacy_scale_from_extent" ):
-		pass
-	else:
-		output.setSymmetricBounds( ssize )
-		for i in range( ssize.size() ):
-			ssize[i] = Vector3.ONE
-
-	# Density + per-point seed streams (UE parity)
-	var num_points := spos.size()
-	var node_seed : int = effective_seed()
-	var sdensity := PackedFloat32Array()
-	sdensity.resize( num_points )
-	sdensity.fill( 1.0 )
-	output.registerStream( LoomData.AttrDensity, sdensity, LoomData.DataType.Float )
-	var sseed := PackedInt32Array()
-	sseed.resize( num_points )
-	for i in range( num_points ):
-		sseed[i] = LoomData.point_seed( spos[i], node_seed )
-	output.registerStream( LoomData.AttrSeed, sseed, LoomData.DataType.Int )
-
-	set_output( 0, output )
+	var densities := PackedFloat32Array()
+	densities.resize( positions.size() )
+	densities.fill( 1.0 )
+	result.registerStream( LoomData.AttrDensity, densities, LoomData.DataType.Float )
+	result.registerStream( LoomData.AttrSeed, LoomData.point_seed_stream( positions, effective_seed() ), LoomData.DataType.Int )
+	set_output( 0, result )
