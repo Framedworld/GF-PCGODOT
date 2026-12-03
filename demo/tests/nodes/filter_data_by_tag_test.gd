@@ -130,3 +130,22 @@ func test_exact_tag_match_required_no_partial_matching() -> void:
 	var outside := _outside(node)
 	assert_int(inside.size()).is_equal(0)
 	assert_object(outside).is_equal(input)
+
+# --- letter case ---
+
+func test_case_sensitive_is_on_by_default_and_requires_the_same_case() -> void:
+	var s := _make_settings("Grass")
+	assert_bool(s.case_sensitive).is_true()
+	var input := _make_data(PackedStringArray(["grass"]))
+	var node := _run(input, s)
+	assert_str(node.err).is_empty()
+	assert_object(_outside(node)).is_equal(input)
+
+func test_case_insensitive_matches_any_case() -> void:
+	var s := _make_settings(" GRASS ,stone")
+	s.case_sensitive = false
+	var input := _make_data(PackedStringArray(["wet", "Grass"]))
+	var node := _run(input, s)
+	assert_str(node.err).is_empty()
+	assert_object(_inside(node)).is_equal(input)
+	assert_int(_outside(node).size()).is_equal(0)

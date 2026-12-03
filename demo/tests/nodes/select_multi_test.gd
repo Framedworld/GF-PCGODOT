@@ -186,3 +186,35 @@ func test_color_data_passthrough() -> void:
 	var stream = out.findStream("col")
 	assert_object(stream).is_not_null()
 	assert_int(stream.container.size()).is_equal(2)
+
+# --- attributes that are not numbers ---
+
+func test_non_numeric_attribute_sets_error() -> void:
+	var s = SelectMultiSettings.new()
+	s.use_attribute = true
+	s.attribute_name = "tint"
+	var d = _make_data("tint", PackedColorArray([Color.RED]), LoomDataScript.DataType.Color)
+	var node = _run([d, null, null, null], s)
+	assert_str(node.err).contains("'tint'")
+	assert_str(node.err).contains("Color")
+	assert_object(_output(node)).is_null()
+
+func test_text_attribute_that_is_not_a_number_sets_error() -> void:
+	var s = SelectMultiSettings.new()
+	s.use_attribute = true
+	s.attribute_name = "pick"
+	var d = _make_data("pick", PackedStringArray(["oak"]), LoomDataScript.DataType.String)
+	var node = _run([d, null, null, null], s)
+	assert_str(node.err).contains("'pick'")
+	assert_str(node.err).contains("oak")
+	assert_object(_output(node)).is_null()
+
+func test_numeric_text_attribute_still_selects() -> void:
+	var s = SelectMultiSettings.new()
+	s.use_attribute = true
+	s.attribute_name = "pick"
+	var d0 = _make_data("pick", PackedStringArray(["2"]), LoomDataScript.DataType.String)
+	var d2 = _make_data("v", PackedFloat32Array([5.0]), LoomDataScript.DataType.Float)
+	var node = _run([d0, null, d2, null], s)
+	assert_str(node.err).is_empty()
+	assert_object(_output(node)).is_equal(d2)

@@ -1,0 +1,4 @@
+{
+ "old": "Sends the data to 'Inside' when it has the named attribute and to 'Outside' when it does not.",
+ "new": "Sends the data to 'Inside' when it has the named attribute and to 'Outside' when it does not.\nThe name can be a stream, a per-data attribute (name or @data.name) or a component such as position.x."
+}

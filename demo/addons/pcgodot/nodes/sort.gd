@@ -34,9 +34,28 @@ func execute( ctx : LoomData.EvaluationContext ):
 		setError( "Unsupported sort data type: %d" % key_stream.data_type )
 		return
 
-	# Descending is the ascending order read backwards, so points with equal
-	# keys come out in reverse of their input order.
 	var order : PackedInt32Array = LoomAccel.sort_order( key_stream.container )
 	if settings.sort_descending:
-		order.reverse()
+		order = _descending( order, key_stream.container )
 	set_output( 0, source.filter( order ) )
+
+## The descending counterpart of the ascending order `ascending` of `keys`.
+## The groups of equal keys are visited from the last to the first, and inside
+## a group the points keep their input order, as they do when sorting upward.
+static func _descending( ascending : PackedInt32Array, keys ) -> PackedInt32Array:
+	var result := PackedInt32Array()
+	var group_end : int = ascending.size()
+	while group_end > 0:
+		var group_start : int = group_end - 1
+		while group_start > 0 and _same_key( keys[ ascending[ group_start - 1 ] ], keys[ ascending[ group_start ] ] ):
+			group_start -= 1
+		result.append_array( ascending.slice( group_start, group_end ) )
+		group_end = group_start
+	return result
+
+## Equality for sort keys. NaN equals NaN here so that all the NaN values of a
+## Float stream form one group.
+static func _same_key( a, b ) -> bool:
+	if a is float and b is float and is_nan( a ) and is_nan( b ):
+		return true
+	return a == b

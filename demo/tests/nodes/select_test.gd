@@ -162,3 +162,57 @@ func test_attribute_name_empty_uses_static_select_b() -> void:
 	assert_str(node.err).is_empty()
 	var out = _output(node)
 	assert_object(out).is_equal(data_b)
+
+# --- attribute source and accepted values ---
+
+func test_attribute_read_from_b_when_a_lacks_it() -> void:
+	var s = SelectSettings.new()
+	s.select_b = false
+	s.use_attribute = true
+	s.attribute_name = "flag"
+	var data_a = _make_data("val", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
+	var data_b = _make_data("val", PackedFloat32Array([99.0]), LoomDataScript.DataType.Float)
+	data_b.registerStream("flag", PackedByteArray([1]), LoomDataScript.DataType.Bool)
+	var node = _run([data_a, data_b], s)
+	assert_str(node.err).is_empty()
+	assert_object(_output(node)).is_equal(data_b)
+
+func test_attribute_of_a_wins_over_attribute_of_b() -> void:
+	var s = SelectSettings.new()
+	s.select_b = true
+	s.use_attribute = true
+	s.attribute_name = "flag"
+	var data_a = _make_data("flag", PackedByteArray([0]), LoomDataScript.DataType.Bool)
+	var data_b = _make_data("flag", PackedByteArray([1]), LoomDataScript.DataType.Bool)
+	var node = _run([data_a, data_b], s)
+	assert_object(_output(node)).is_equal(data_a)
+
+func test_select_b_setting_applies_when_no_input_has_the_attribute() -> void:
+	var s = SelectSettings.new()
+	s.select_b = true
+	s.use_attribute = true
+	s.attribute_name = "flag"
+	var data_a = _make_data("val", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
+	var data_b = _make_data("val", PackedFloat32Array([2.0]), LoomDataScript.DataType.Float)
+	var node = _run([data_a, data_b], s)
+	assert_str(node.err).is_empty()
+	assert_object(_output(node)).is_equal(data_b)
+
+func test_string_on_counts_as_true() -> void:
+	var s = SelectSettings.new()
+	s.use_attribute = true
+	s.attribute_name = "flag"
+	var data_a = _make_data("flag", PackedStringArray([" On "]), LoomDataScript.DataType.String)
+	var data_b = _make_data("val", PackedFloat32Array([2.0]), LoomDataScript.DataType.Float)
+	var node = _run([data_a, data_b], s)
+	assert_object(_output(node)).is_equal(data_b)
+
+func test_non_numeric_attribute_sets_error() -> void:
+	var s = SelectSettings.new()
+	s.use_attribute = true
+	s.attribute_name = "dir"
+	var data_a = _make_data("dir", PackedVector3Array([Vector3.ONE]), LoomDataScript.DataType.Vector)
+	var node = _run([data_a, null], s)
+	assert_str(node.err).contains("'dir'")
+	assert_str(node.err).contains("Vector")
+	assert_object(_output(node)).is_null()

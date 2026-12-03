@@ -262,3 +262,68 @@ func test_new_stream_in_later_bulk_output_unchanged() -> void:
 		[Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, Vector3.UP])
 	# Stream order is first-seen order, as before.
 	assert_array(out.streams.keys()).is_equal(["s1", "s2", "s3", "s4"])
+
+# --- streams whose names findStream() treats as computed ("index", "up", ...) ---
+
+func test_streams_named_like_virtual_selectors_are_merged() -> void:
+	var d1 := LoomDataScript.Data.new()
+	d1.registerStream("index", PackedInt32Array([5, 6]), LoomDataScript.DataType.Int)
+	d1.registerStream("up", PackedFloat32Array([0.5, 1.5]), LoomDataScript.DataType.Float)
+	d1.registerStream("front", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
+	d1.registerStream("right", PackedFloat32Array([3.0, 4.0]), LoomDataScript.DataType.Float)
+	var d2 := LoomDataScript.Data.new()
+	d2.registerStream("index", PackedInt32Array([7]), LoomDataScript.DataType.Int)
+	d2.registerStream("up", PackedFloat32Array([2.5]), LoomDataScript.DataType.Float)
+	d2.registerStream("front", PackedFloat32Array([9.0]), LoomDataScript.DataType.Float)
+	d2.registerStream("right", PackedFloat32Array([8.0]), LoomDataScript.DataType.Float)
+	var node = _run_with_bulks([d1, d2]).node
+	assert_str(node.err).is_empty()
+	var out = _output(node)
+	assert_object(out).is_not_null()
+	assert_array(out.streams["index"].container).is_equal(PackedInt32Array([5, 6, 7]))
+	assert_array(out.streams["up"].container).is_equal(PackedFloat32Array([0.5, 1.5, 2.5]))
+	assert_array(out.streams["front"].container).is_equal(PackedFloat32Array([1.0, 2.0, 9.0]))
+	assert_array(out.streams["right"].container).is_equal(PackedFloat32Array([3.0, 4.0, 8.0]))
+
+# --- metadata ---
+
+func test_tags_are_the_union_of_all_inputs_in_first_seen_order() -> void:
+	var d1 = _make_data("v", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
+	d1.tags = PackedStringArray(["wet", "forest"])
+	var d2 = _make_data("v", PackedFloat32Array([2.0]), LoomDataScript.DataType.Float)
+	d2.tags = PackedStringArray(["forest", "cold", "wet"])
+	var out = _output(_run_with_bulks([d1, d2]).node)
+	assert_array(out.tags).is_equal(PackedStringArray(["wet", "forest", "cold"]))
+
+func test_data_attrs_are_united_and_the_first_input_wins() -> void:
+	var d1 = _make_data("v", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
+	d1.set_data_attr("biome", 3)
+	var d2 = _make_data("v", PackedFloat32Array([2.0]), LoomDataScript.DataType.Float)
+	d2.set_data_attr("biome", 9)
+	d2.set_data_attr("height", 2.5)
+	var out = _output(_run_with_bulks([d1, d2]).node)
+	assert_int(out.get_data_attr("biome")).is_equal(3)
+	assert_float(out.get_data_attr("height")).is_equal(2.5)
+	assert_int(out.kind).is_equal(LoomDataScript.Kind.Points)
+	# the inputs keep their own records
+	d2.data_attrs["height"].value = 7.0
+	assert_float(out.get_data_attr("height")).is_equal(2.5)
+
+func test_shape_and_kind_of_inputs_are_not_carried() -> void:
+	var d1 = _make_data("v", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
+	d1.kind = LoomDataScript.Kind.Spline
+	var out = _output(_run_with_bulks([d1]).node)
+	assert_int(out.kind).is_equal(LoomDataScript.Kind.Points)
+	assert_object(out.shape).is_null()
+
+# --- a container that is not the storage of its declared type ---
+
+func test_mistyped_container_sets_error_and_emits_nothing() -> void:
+	var good = _make_data("m", PackedInt32Array([1, 2]), LoomDataScript.DataType.Int)
+	var bad := LoomDataScript.Data.new()
+	bad.streams["m"] = { "container": PackedFloat32Array([1.0, 2.0]), "name": "m", "data_type": LoomDataScript.DataType.Int }
+	var node = _run_with_bulks([good, bad]).node
+	assert_str(node.err).contains("'m'")
+	assert_str(node.err).contains("input bulk 1")
+	assert_str(node.err).contains("Int")
+	assert_array(node.generated_bulks).is_empty()

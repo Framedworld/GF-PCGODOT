@@ -19,6 +19,14 @@ func execute( ctx : LoomData.EvaluationContext ):
 	for axis in [ "x", "y", "z" ]:
 		components.append( getSettingValue( ctx, axis, 0.0 ) )
 
+	# A canonical attribute of another type (density, seed, ...) cannot hold a
+	# Vector: registering it would be refused and leave the output empty.
+	var required = LoomData.CANONICAL_ATTRIBUTE_TYPES.get( StringName( settings.out_name ), null )
+	if required != null and required != LoomData.DataType.Vector:
+		setError( "out_name '%s' is a canonical attribute that must be %s; choose another name for the Vector" % [
+			settings.out_name, LoomData._data_type_label( required ) ] )
+		return
+
 	var result := LoomData.Data.new()
 	var values : PackedVector3Array = result.addStream( settings.out_name, LoomData.DataType.Vector )
 	values.append( Vector3( components[ 0 ], components[ 1 ], components[ 2 ] ) )

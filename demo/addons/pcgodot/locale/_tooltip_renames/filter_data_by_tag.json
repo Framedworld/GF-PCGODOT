@@ -1,0 +1,4 @@
+{
+ "old": "Sends the data to 'Inside' or 'Outside' depending on its tags. Give the tags to look for as a comma-separated list.\nOne matching tag is enough: the data goes to 'Inside' when it has ANY of the listed tags (OR logic).",
+ "new": "Sends the data to 'Inside' or 'Outside' depending on its tags. Give the tags to look for as a comma-separated list.\nOne matching tag is enough: the data goes to 'Inside' when it has ANY of the listed tags (OR logic).\nLetter case counts unless 'Case Sensitive' is turned off."
+}

@@ -112,3 +112,19 @@ func test_data_with_multiple_streams_preserves_all_when_matched() -> void:
 	assert_object(inside.findStream("weight")).is_not_null()
 	assert_int(inside.size()).is_equal(3)
 	assert_int(_output(node, 1).size()).is_equal(0)
+
+# --- per-data attributes and component selectors ---
+
+func test_per_data_attribute_matches_by_name_and_by_data_selector() -> void:
+	var data = _make_data("position", PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
+	data.set_data_attr("biome", 3)
+	assert_object(_output(_run(data, "biome"), 0)).is_equal(data)
+	assert_object(_output(_run(data, "@data.biome"), 0)).is_equal(data)
+	assert_object(_output(_run(data, "@data.other"), 1)).is_equal(data)
+
+func test_component_selector_matches_when_the_stream_has_that_component() -> void:
+	var data = _make_data("position", PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
+	assert_object(_output(_run(data, "position.x"), 0)).is_equal(data)
+	var node = _run(data, "missing.x")
+	assert_str(node.err).is_empty()
+	assert_object(_output(node, 1)).is_equal(data)
