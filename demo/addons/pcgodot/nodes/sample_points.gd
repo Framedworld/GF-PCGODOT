@@ -82,9 +82,9 @@ func _attribute_new_points( origin : int, point_count : int ) -> void:
 # Regular grid
 
 func _grid_layout( ctx : LoomData.EvaluationContext, regions : LoomData.TransformsStream, result : LoomData.Data ) -> void:
-	var cap_x : int = getSettingValue( ctx, "max_x" )
-	var cap_y : int = getSettingValue( ctx, "max_y" )
-	var cap_z : int = getSettingValue( ctx, "max_z" )
+	var cap_x : int = maxi( 0, getSettingValue( ctx, "max_x" ) )
+	var cap_y : int = maxi( 0, getSettingValue( ctx, "max_y" ) )
+	var cap_z : int = maxi( 0, getSettingValue( ctx, "max_z" ) )
 	var extent_factor : float = getSettingValue( ctx, "new_size_factor" )
 	var spacing : float = getSettingValue( ctx, "sampling_distance" )
 	if spacing <= 0.0:
@@ -351,6 +351,8 @@ func execute( ctx : LoomData.EvaluationContext ):
 		# No points in, no points out, but with the same streams as usual.
 		_finish( source, result )
 		return
+	# When the input has a rotation_quat stream, the Euler angles the layouts
+	# read from `regions` are derived from it, so the quaternion decides.
 	var regions : LoomData.TransformsStream = source.getTransformsStream()
 	if regions == null:
 		setError( "Input does not provide position, rotation or scale streams" )
