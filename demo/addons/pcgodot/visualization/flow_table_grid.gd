@@ -25,7 +25,8 @@ class Cell:
 const TEXT_MARGIN := 4.0
 
 ## Left edge of every column plus one trailing entry for the right edge of the
-## last column, in table coordinates.
+## last column, in table content coordinates (the grid applies its own
+## horizontal scroll when drawing).
 var col_starts : Array[float] = []
 var col_widths : Array[float] = []
 var num_rows : int = 0
@@ -59,11 +60,12 @@ func _draw() -> void:
 	var last_row := mini(num_rows, first_row + int(ceil(size.y / line_height)) + 1)
 	var top := float(first_row * line_height - scroll_vertical)
 
+	var shift := -float(scroll_horizontal)
 	_draw_row_backgrounds(first_row, last_row, top)
 	for col in range(col_starts.size() - 1):
-		_draw_column(col, first_row, last_row, top)
+		_draw_column(col, first_row, last_row, top, shift)
 	for x in col_starts:
-		draw_line(Vector2(x - 2, 0), Vector2(x - 2, size.y), divider_color)
+		draw_line(Vector2(x + shift - 2, 0), Vector2(x + shift - 2, size.y), divider_color)
 
 func _draw_row_backgrounds(first_row: int, last_row: int, top: float) -> void:
 	for row in range(first_row, last_row):
@@ -73,8 +75,8 @@ func _draw_row_backgrounds(first_row: int, last_row: int, top: float) -> void:
 		elif row % 2 == 1:
 			draw_rect(band, stripe_color)
 
-func _draw_column(col: int, first_row: int, last_row: int, top: float) -> void:
-	var left := col_starts[col]
+func _draw_column(col: int, first_row: int, last_row: int, top: float, shift: float) -> void:
+	var left := col_starts[col] + shift
 	var width := col_widths[col] if col < col_widths.size() else 0.0
 	if left > size.x or left + width < 0.0:
 		return	# scrolled out of view

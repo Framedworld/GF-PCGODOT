@@ -76,8 +76,3 @@ clear_button_enabled = true
 [node name="LoomTableView" parent="VBoxContainer" unique_id=1615779611 instance=ExtResource("2_ehj1v")]
 unique_name_in_owner = true
 layout_mode = 2
-
-[connection signal="pressed" from="VBoxContainer/HBoxContainer/BtnRefresh" to="." method="_on_btn_refresh_pressed"]
-[connection signal="item_selected" from="VBoxContainer/HBoxContainer/SlotSelector" to="." method="_on_slot_selector_item_selected"]
-[connection signal="item_selected" from="VBoxContainer/HBoxContainer/BulkSelector" to="." method="_on_bulk_selector_item_selected"]
-[connection signal="text_changed" from="VBoxContainer/HBoxFilter/FilterEdit" to="." method="_on_filter_edit_text_changed"]
