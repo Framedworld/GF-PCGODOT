@@ -902,8 +902,8 @@ func _setup_graph_loading_overlay() -> void:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(360, 88)
 	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = Color("171a24")
-	card_style.border_color = Color("22d3ee")
+	card_style.bg_color = LoomStyle.CHROME
+	card_style.border_color = LoomStyle.ACCENT
 	card_style.border_width_left = 1
 	card_style.border_width_top = 1
 	card_style.border_width_right = 1
@@ -923,7 +923,7 @@ func _setup_graph_loading_overlay() -> void:
 	graph_loading_label = Label.new()
 	graph_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	graph_loading_label.add_theme_font_size_override("font_size", 12)
-	graph_loading_label.add_theme_color_override("font_color", Color("e5e7eb"))
+	graph_loading_label.add_theme_color_override("font_color", LoomStyle.TEXT)
 	box.add_child(graph_loading_label)
 
 	graph_loading_bar = ProgressBar.new()
@@ -933,11 +933,11 @@ func _setup_graph_loading_overlay() -> void:
 	graph_loading_bar.show_percentage = false
 	graph_loading_bar.custom_minimum_size = Vector2(320, 12)
 	var bar_background := StyleBoxFlat.new()
-	bar_background.bg_color = Color("0b1020")
+	bar_background.bg_color = LoomStyle.INSET
 	bar_background.set_corner_radius_all(3)
 	graph_loading_bar.add_theme_stylebox_override("background", bar_background)
 	var bar_fill := StyleBoxFlat.new()
-	bar_fill.bg_color = Color("22d3ee")
+	bar_fill.bg_color = LoomStyle.ACCENT
 	bar_fill.set_corner_radius_all(3)
 	graph_loading_bar.add_theme_stylebox_override("fill", bar_fill)
 
@@ -3095,7 +3095,7 @@ func addComment():
 	frame.title = "My Comments..."
 	frame.position_offset = rect.position
 	frame.size = rect.size
-	frame.tint_color = Color.DARK_SLATE_BLUE
+	frame.tint_color = Color("#3d5a73")
 	frame.tint_color_enabled = true
 	gedit.add_child(frame)
 	_mark_status_counts_dirty()

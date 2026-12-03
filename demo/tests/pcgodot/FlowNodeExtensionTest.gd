@@ -269,10 +269,10 @@ func test_update_node_style_uses_meta_color() -> void:
 	var node := _ext_instance("ext_fixture_colored")
 	var sb := _styled_titlebar(node)
 	assert_bool(sb is StyleBoxFlat).is_true()
-	assert_object((sb as StyleBoxFlat).bg_color).is_equal(Color(0.9, 0.3, 0.1).darkened(0.62))
+	assert_object((sb as StyleBoxFlat).bg_color).is_equal(LoomStyle.header_color_from(Color(0.9, 0.3, 0.1)))
 
 func test_update_node_style_uses_meta_hue() -> void:
 	var node := _ext_instance("ext_fixture_hued")
 	var sb := _styled_titlebar(node)
 	assert_bool(sb is StyleBoxFlat).is_true()
-	assert_object((sb as StyleBoxFlat).bg_color).is_equal(Color.from_hsv(0.62, 0.35, 0.24, 1.0))
+	assert_bool((sb as StyleBoxFlat).bg_color.is_equal_approx(LoomStyle.header_color_from(Color.from_hsv(0.62, 0.7, 0.5)))).is_true()

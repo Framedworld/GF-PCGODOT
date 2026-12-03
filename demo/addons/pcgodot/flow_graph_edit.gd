@@ -22,8 +22,19 @@ var _last_connection_zoom := -1.0
 
 func _ready() -> void:
 	minimap_enabled = false
+	LoomStyle.style_canvas(self)
+	child_entered_tree.connect(_on_child_entered)
 	_last_connection_zoom = zoom
 	set_process(true)
+
+## Comment frames get their look as they are added, whoever adds them.
+func _on_child_entered(child: Node) -> void:
+	if child is GraphFrame:
+		_style_frame_when_ready.call_deferred(child)
+
+func _style_frame_when_ready(frame: GraphFrame) -> void:
+	if is_instance_valid(frame):
+		LoomStyle.style_frame(frame)
 
 func _process(_delta: float) -> void:
 	if is_equal_approx(_last_connection_zoom, zoom):
