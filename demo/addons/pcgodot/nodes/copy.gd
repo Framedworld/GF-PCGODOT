@@ -1,6 +1,9 @@
 @tool
 extends LoomNodeBase
 
+## Repeats points along a step transform, or stamps a source point set onto
+## every target point.
+
 func _init():
 	meta_node = {
 		"title" : "Copy",
@@ -11,73 +14,83 @@ func _init():
 		"category" : "Spatial",
 	}
 
+## LinearCopies mode: the whole input repeated `num_copies` times, copy after
+## copy. Copy n is moved by the step transform (translation + rotation settings)
+## applied n times, in the local frame of each point, so copy 0 stays in place.
+## Returns null after reporting an error.
 func _linear_copy(ctx : LoomData.EvaluationContext, in_data : LoomData.Data) -> LoomData.Data:
-	var out_data := LoomData.Data.new()
-	var trace := settings.trace
-	var num_copies : int = getSettingValue(ctx, "num_copies")
-	if trace:
-		print("Copy.num_copies %d" % [num_copies])
-	if num_copies <= 0:
+	var copies : int = getSettingValue(ctx, "num_copies")
+	if settings.trace:
+		print("Copy.num_copies %d" % [copies])
+	if copies <= 0:
 		return LoomData.Data.new()
 
-	# First create all the containers with the correct type. Pass the data_type
-	# explicitly: Resource/Node streams use plain Array containers that fail
-	# registerStream's type inference (used to error + crash on the next loop).
-	for stream_name in in_data.streams:
-		var istream = in_data.streams[stream_name]
-		var container = out_data.newContainerOfType(istream.data_type)
-		if container == null:
-			setError("Failed to allocate stream '%s'" % stream_name)
+	var out_data := LoomData.Data.new()
+	for key in in_data.streams:
+		var source = in_data.streams[key]
+		# The type is passed along because Array-backed streams (resources,
+		# nodes) cannot have it inferred from an empty container.
+		var repeated = out_data.newContainerOfType(source.data_type)
+		if repeated == null:
+			setError("Failed to allocate stream '%s'" % key)
 			return null
-		var err = out_data.registerStream(stream_name, container, istream.data_type)
-		if err:
-			setError(err)
+		var refusal = out_data.registerStream(key, repeated, source.data_type)
+		if refusal:
+			setError(refusal)
 			return null
+		for _n in copies:
+			repeated.append_array(source.container)
 
-	# Then duplicate the data N times
-	for stream_name in in_data.streams:
-		var ocontainer = out_data.streams[stream_name].container
-		var icontainer = in_data.streams[stream_name].container
-		for _n in range(num_copies):
-			ocontainer.append_array(icontainer)
-
-	# Transform data of each copy
-	var isize := in_data.size()
-	var in_trs := in_data.getTransformsStream()
-	if in_trs:
-		var step3d : Transform3D = Transform3D.IDENTITY
-		var step_translation = getSettingValue(ctx, "translation")
-		var step_rotation = getSettingValue(ctx, "rotation")
-		step3d.origin = step_translation
-		step3d.basis = LoomData.eulerToBasis(step_rotation)
-
-		var spos := out_data.getVector3Container(LoomData.AttrPosition)
-		var srot := out_data.getVector3Container(LoomData.AttrRotation)
-
-		var acc_transforms : Array[Transform3D]
-		var delta : Transform3D = Transform3D.IDENTITY
-		for _j in range(num_copies):
-			acc_transforms.push_back(delta)
-			delta = delta * step3d
-
-		for j in range(isize):
-			var itrans := in_trs.atIndex(j)
-			for n in range(num_copies):
-				var base := n * isize
-				var otrans : Transform3D = itrans * acc_transforms[n]
-				spos[base + j] = otrans.origin
-				srot[base + j] = LoomData.basisToEuler(otrans.basis)
+	var per_copy : int = in_data.size()
+	var placements := in_data.getTransformsStream()
+	if placements:
+		_offset_copies(ctx, out_data, placements, copies, per_copy)
 
 	if settings.generate_copy_id.strip_edges() != "":
-		var container = PackedInt32Array()
-		container.resize(num_copies * isize)
-		for n in range(num_copies):
-			var base := n * isize
-			for j in range(isize):
-				container[base + j] = n
-		out_data.registerStream(settings.generate_copy_id, container)
-
+		var ids := PackedInt32Array()
+		ids.resize(copies * per_copy)
+		for n in range(1, copies):
+			var first : int = n * per_copy
+			for at in range(first, first + per_copy):
+				ids[at] = n
+		out_data.registerStream(settings.generate_copy_id, ids)
 	return out_data
+
+## Moves the points of every copy in `out_data` (laid out copy after copy,
+## `per_copy` points each) by the accumulated step transform of that copy.
+func _offset_copies(ctx : LoomData.EvaluationContext, out_data : LoomData.Data, placements : LoomData.TransformsStream, copies : int, per_copy : int) -> void:
+	var step := Transform3D(LoomData.eulerToBasis(getSettingValue(ctx, "rotation")), getSettingValue(ctx, "translation"))
+	var offsets : Array[Transform3D] = []
+	offsets.resize(copies)
+	var reached := Transform3D.IDENTITY
+	for n in copies:
+		offsets[n] = reached
+		reached = reached * step
+
+	var positions := out_data.getVector3Container(LoomData.AttrPosition)
+	var eulers := out_data.getVector3Container(LoomData.AttrRotation)
+	var write_eulers : bool = eulers.size() == copies * per_copy
+	# With a quaternion rotation stream the copies turn through it as well;
+	# readers prefer it over the Euler stream.
+	var quats := out_data.getVector4Container(LoomData.AttrRotationQuat)
+	var write_quats : bool = placements.use_quats and quats.size() == copies * per_copy
+	var turns : Array[Quaternion] = []
+	if write_quats:
+		for n in copies:
+			turns.append(offsets[n].basis.get_rotation_quaternion())
+
+	for j in per_copy:
+		var placed := placements.atIndex(j)
+		var facing := LoomData.vec4ToQuat(placements.quats[j]) if write_quats else Quaternion.IDENTITY
+		var at : int = j
+		for n in copies:
+			var moved : Transform3D = placed * offsets[n]
+			positions[at] = moved.origin
+			if write_eulers:
+				eulers[at] = LoomData.basisToEuler(moved.basis)
+			if write_quats:
+				quats[at] = LoomData.quatToVec4(facing * turns[n])
+			at += per_copy
 
 func _pick_source_index(target_idx : int, source_size : int, point_seed : int = 0, use_point_seed : bool = false) -> int:
 	if source_size <= 0:

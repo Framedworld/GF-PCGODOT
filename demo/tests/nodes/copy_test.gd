@@ -297,3 +297,38 @@ func test_attribute_inheritance_copy_id_and_target_index_still_written() -> void
 	var out = _output(node)
 	assert_array(Array(out.findStream("copy_id").container)).is_equal([0, 1, 0])
 	assert_array(Array(out.findStream("target_index").container)).is_equal([0, 1, 2])
+
+# Linear copies of points that carry a quaternion rotation: the copies turn
+# through rotation_quat too (readers prefer it over the Euler stream), and data
+# with only the quaternion stream no longer stops the node.
+func test_linear_copy_rotates_quaternion_stream() -> void:
+	var s = CopySettings.new()
+	s.num_copies = 2
+	s.rotation = Vector3(0, 90, 0)
+	var d := _make_point_data(PackedVector3Array([Vector3.ZERO]), PackedVector3Array([Vector3.ZERO]), PackedVector3Array([Vector3.ONE]))
+	d.registerStream(LoomData.AttrRotationQuat, PackedVector4Array([Vector4(0, 0, 0, 1)]), LoomDataScript.DataType.Quaternion)
+	var node = _run([d], s)
+	assert_str(node.err).is_empty()
+	var quats : PackedVector4Array = _output(node).findStream(LoomData.AttrRotationQuat).container
+	assert_int(quats.size()).is_equal(2)
+	assert_bool(quats[0].is_equal_approx(Vector4(0, 0, 0, 1))).is_true()
+	var quarter_turn := Quaternion(Vector3.UP, PI * 0.5)
+	assert_bool(LoomData.vec4ToQuat(quats[1]).is_equal_approx(quarter_turn)).is_true()
+
+func test_linear_copy_quaternion_only_input() -> void:
+	var s = CopySettings.new()
+	s.num_copies = 2
+	s.translation = Vector3(1, 0, 0)
+	s.rotation = Vector3(0, 90, 0)
+	var d := LoomDataScript.Data.new()
+	d.registerStream(LoomData.AttrPosition, PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrSize, PackedVector3Array([Vector3.ONE]), LoomDataScript.DataType.Vector)
+	d.registerStream(LoomData.AttrRotationQuat, PackedVector4Array([Vector4(0, 0, 0, 1)]), LoomDataScript.DataType.Quaternion)
+	var node = _run([d], s)
+	assert_str(node.err).is_empty()
+	var out = _output(node)
+	assert_object(out).is_not_null()
+	assert_int(out.size()).is_equal(2)
+	assert_bool(out.hasStream(LoomData.AttrRotation)).is_false()
+	assert_vector(out.findStream(LoomData.AttrPosition).container[1]).is_equal_approx(Vector3(1, 0, 0), Vector3.ONE * 0.0001)
+	assert_bool(LoomData.vec4ToQuat(out.findStream(LoomData.AttrRotationQuat).container[1]).is_equal_approx(Quaternion(Vector3.UP, PI * 0.5))).is_true()
