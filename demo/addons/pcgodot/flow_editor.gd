@@ -21,6 +21,7 @@ const _Frames := preload("res://addons/pcgodot/editor/loom_editor_frames.gd")
 const _History := preload("res://addons/pcgodot/editor/loom_editor_history.gd")
 const _Integrity := preload("res://addons/pcgodot/editor/loom_editor_integrity.gd")
 const _Collapse := preload("res://addons/pcgodot/editor/loom_editor_collapse.gd")
+const _Inspection := preload("res://addons/pcgodot/editor/loom_editor_inspection.gd")
 
 ## Widget used for every node unless the node's element provides widget_script().
 const NODE_WIDGET_SCRIPT := preload("res://addons/pcgodot/executor/flow_node_widget.gd")
@@ -42,6 +43,11 @@ const VARIABLE_LINK_FLASH_UP_SEC := 0.1
 const VARIABLE_LINK_FLASH_DOWN_SEC := 0.1
 const VARIABLE_LINK_FLASH_COUNT := 2
 const EDITOR_TRANSLATION_DOMAIN := &"godot.editor"
+## Wider numeric slot types that connect like their narrow family; see connection_type_family().
+const _WIDE_TYPE_FAMILY := {
+	LoomData.DataType.Int64: LoomData.DataType.Int,
+	LoomData.DataType.Double: LoomData.DataType.Float,
+}
 
 # --- the graph being edited -----------------------------------------------------
 var current_resource: LoomGraphResource
@@ -159,6 +165,7 @@ var _frames: _Frames
 var _history: _History
 var _integrity: _Integrity
 var _collapse: _Collapse
+var _inspection: _Inspection
 
 
 func _init() -> void:
@@ -171,6 +178,7 @@ func _init() -> void:
 	_history = _History.new(self)
 	_integrity = _Integrity.new(self)
 	_collapse = _Collapse.new(self)
+	_inspection = _Inspection.new(self)
 
 
 ## Where this dock records its undo steps: the edited scene, or the graph
@@ -1457,92 +1465,30 @@ func _sync_tab_bar_from_open_tabs() -> void:
 	_update_tab_titles()
 
 func _connect_native_inspector() -> void:
-	var native_inspector := EditorInterface.get_inspector()
-	if native_inspector == null:
-		return
-	if not native_inspector.property_edited.is_connected(_on_native_inspector_property_edited):
-		native_inspector.property_edited.connect(_on_native_inspector_property_edited)
+	_inspection.connect_inspector(true)
 
 func _disconnect_native_inspector() -> void:
-	var native_inspector := EditorInterface.get_inspector()
-	if native_inspector == null:
-		return
-	if native_inspector.property_edited.is_connected(_on_native_inspector_property_edited):
-		native_inspector.property_edited.disconnect(_on_native_inspector_property_edited)
+	_inspection.connect_inspector(false)
 
 func _inspect_in_native(target: Object) -> void:
-	native_inspector_target = target
-	if target == null or not is_instance_valid(target):
-		return
-	# The editor inspector exists only in the editor (headless dock tests).
-	if not Engine.is_editor_hint():
-		return
-	var native_inspector := EditorInterface.get_inspector()
-	if native_inspector != null and native_inspector.get_edited_object() == target:
-		native_inspector.edit(null)
-	EditorInterface.inspect_object(target, "", true)
+	_inspection.inspect(target)
 
 func _inspect_graph_element(node: Node) -> void:
-	inspected_node = node
-	var target: Object = node
-	var flow_node := node as LoomNodeWidget
-	if flow_node != null:
-		if current_resource != null and (flow_node.node_template == "input" or flow_node.node_template == "output"):
-			target = current_resource
-		elif flow_node.settings != null:
-			target = flow_node.settings
-	_inspect_in_native(target)
+	_inspection.inspect_element(node)
 
-func _get_native_inspector_edited_object() -> Object:
-	var native_inspector := EditorInterface.get_inspector()
-	if native_inspector == null:
-		return native_inspector_target
-	return native_inspector.get_edited_object()
-
-func _graph_resource_contains_parameter(param: Object, parameters: Array) -> bool:
-	for candidate in parameters:
-		if candidate == param:
-			return true
-	return false
 
 func _on_native_inspector_property_edited(prop_name: String) -> void:
-	var edited_object := _get_native_inspector_edited_object()
-	if edited_object == null:
-		return
-	if edited_object == editor_settings_proxy:
-		return
-	if current_resource != null:
-		if edited_object == current_resource:
-			_refresh_graph_resource_parameter_edit(prop_name)
-			return
-		if _graph_resource_contains_parameter(edited_object, current_resource.in_params):
-			_refresh_graph_resource_parameter_edit("in_params")
-			return
-		if "out_params" in current_resource and _graph_resource_contains_parameter(edited_object, current_resource.out_params):
-			_refresh_graph_resource_parameter_edit("out_params")
-			return
-	if inspected_node is LoomNodeWidget:
-		var flow_node := inspected_node as LoomNodeWidget
-		if edited_object == flow_node.settings or edited_object == flow_node:
-			onNodePropertyChanged(prop_name)
-			return
-	if edited_object is GraphFrame or edited_object is GraphNode:
-		queueSave()
+	_inspection.on_property_edited(prop_name)
 
 func _on_graph_edit_node_deselected(node: Node) -> void:
-	if inspected_node == node:
-		inspected_node = null
+	_inspection.on_element_deselected(node)
 
 func _ensure_search_add_node_popup() -> void:
 	_menus.ensure_add_node_popup()
 
 
 func _show_editor_settings_panel():
-	if editor_settings_proxy == null:
-		editor_settings_proxy = LoomEditorSettingsProxy.new()
-	editor_settings_proxy.sync_from_editor(self)
-	inspected_node = null
-	_inspect_in_native(editor_settings_proxy)
+	_inspection.show_editor_settings()
 
 func _load_editor_settings():
 	var editor_settings := EditorInterface.get_editor_settings()
@@ -1731,12 +1677,7 @@ func _input(event: InputEvent):
 
 
 func _refresh_inspector_if_showing_nodes(nodes: Array):
-	for node in nodes:
-		if not is_instance_valid(node) or not (node is LoomNodeWidget):
-			continue
-		if inspected_node == node or native_inspector_target == node or native_inspector_target == node.settings:
-			_inspect_graph_element(node)
-			return
+	_inspection.refresh_if_showing(nodes)
 
 
 ## A: inspect the hovered node's data, or the selection's.
@@ -1749,44 +1690,12 @@ func _zoom_to_fit():
 	_input_handler.zoom_to_fit()
 
 
-## Analyze a specific node (used by hover-based hotkeys).
+## Shows [param node]'s data in the Data Inspector (closes it when it already does).
 func analyzeNode(node: LoomNodeWidget):
-	if not data_inspector:
-		return
-	var prev_auto_regen := auto_regen
-	var previous_node = data_inspector.node
-	auto_regen = false
-	# Toggle off: if analyzer is open on the same node
-	if analyze_panel and analyze_panel.visible:
-		if current_analyzed_node and node == current_analyzed_node:
-			data_inspector.setNode(null)
-			_set_analyze_panel_visible(false)
-			auto_regen = prev_auto_regen
-			regen_pending = false
-			_refresh_inspector_if_showing_nodes([node])
-			return
-	data_inspector.setNode(null)
-	data_inspector.setNode(node)
-	markAllNodesAsDirty()
-	node.refreshFromSettings()
-	_set_analyze_panel_visible(true)
-	current_analyzed_node = node
-	auto_regen = prev_auto_regen
-	regen_pending = false
-	evalGraph()
-	data_inspector.refresh()
-	_refresh_inspector_if_showing_nodes([previous_node, node])
-	if make_inspector_visible and make_inspector_visible.is_valid():
-		make_inspector_visible.call()
+	_inspection.analyze_node(node)
 
 func _set_analyze_panel_visible(visible: bool):
-	if not analyze_panel:
-		return
-	analyze_panel.visible = visible
-	if visible:
-		analyze_panel.move_to_front()
-	else:
-		current_analyzed_node = null
+	_inspection.set_panel_visible(visible)
 
 func _mark_status_counts_dirty() -> void:
 	status_counts_dirty = true
@@ -1794,10 +1703,8 @@ func _mark_status_counts_dirty() -> void:
 func _refresh_status_counts() -> void:
 	if not status_counts_dirty:
 		return
-	status_nodes_count = 0
-	for child in gedit.get_children():
-		if child is GraphNode:
-			status_nodes_count += 1
+	status_nodes_count = gedit.get_children().reduce(func(count: int, child: Node) -> int:
+		return count + 1 if child is GraphNode else count, 0)
 	status_wires_count = gedit.get_connection_list().size()
 	status_counts_dirty = false
 
@@ -1827,60 +1734,15 @@ func _on_in_params_changed():
 			_inspect_in_native(current_resource)
 
 func _refresh_graph_resource_parameter_edit(prop_name: String) -> bool:
-	if (
-		prop_name != "in_params"
-		and prop_name != "out_params"
-		and not prop_name.begins_with("in_params")
-		and not prop_name.begins_with("out_params")
-	):
-		return false
-	if not current_resource:
-		return false
+	return _inspection.apply_parameter_edit(prop_name)
 
-	current_resource.emit_changed()
-	current_resource.in_params_changed.emit()
-	for node in getAllNodes():
-		var is_graph_parameter_node = (
-			node.node_template == "input"
-			or node.node_template == "output"
-			or node.node_template.begins_with("input_")
-			or node.node_template.begins_with("output_")
-		)
-		if is_graph_parameter_node:
-			node.initFromScript()
-			node.refreshFromSettings()
-			refreshSignalsInputArgs(node)
-	queueSave()
-	queueRegen()
-	return true
-
+## Called by Input / Output node scripts after they edited the graph's parameters.
 func notifyGraphParametersEdited(prop_name: String):
-	_refresh_graph_resource_parameter_edit(prop_name)
+	_inspection.apply_parameter_edit(prop_name)
 
+## Reacts to an edit of the inspected node's settings.
 func onNodePropertyChanged( prop_name : String):
-	if _refresh_graph_resource_parameter_edit(prop_name):
-		return
-	if inspected_node and inspected_node is GraphNode:
-		#print( "Node %s.%s has changed" % [ inspected_node.name, prop_name ])
-		inspected_node.onPropChanged( prop_name )
-		inspected_node.refreshFromSettings()
-		if inspected_node is LoomNodeWidget and (inspected_node.node_template == "input" or inspected_node.node_template.begins_with("input_")):
-			if prop_name == "name" or prop_name == "data_type":
-				normalizeDynamicNodeTemplate(inspected_node)
-				syncGraphParameters()
-		elif inspected_node is LoomNodeWidget and (inspected_node.node_template == "output" or inspected_node.node_template.begins_with("output_")):
-			if prop_name == "name" or prop_name == "data_type":
-				normalizeDynamicNodeTemplate(inspected_node)
-				syncGraphOutputs()
-		elif inspected_node is LoomNodeWidget and (inspected_node.node_template == "set_variable" or inspected_node.node_template == "get_variable"):
-			if inspected_node.node_template == "set_variable" and prop_name == "variable_name":
-				var variable_name := String(inspected_node.settings.variable_name).strip_edges()
-				ensureSetVariableNameUnique(inspected_node)
-				_inspect_graph_element(inspected_node)
-			if prop_name == "variable_name" or prop_name == "node_color":
-				refreshVariableNodes()
-		queueSave()
-		queueRegen()
+	_inspection.on_node_property_changed(prop_name)
 
 func getSelectedFrames() -> Array[GraphFrame]:
 	return _frames.live_frames().filter(func(frame: GraphFrame) -> bool: return frame.selected)
@@ -1944,18 +1806,20 @@ func getRectOfNodes( nodes : Array[GraphNode] ):
 func localToGraphCoords( local_coords : Vector2 ):
 	return (local_coords + gedit.scroll_offset) / gedit.zoom
 
+## Remembers the parameter input row under the mouse (null when it leaves), for
+## the "Promote To Parameter" menu.
 func setOnOverInParam( row ):
 	popup_on_over_input = row
 
+## Hooks the parameter input rows of [param node] to setOnOverInParam (once).
 func refreshSignalsInputArgs( node ):
-	for child in node.get_children():
-		var row = child as LoomPortRow
-		if not row or not row.is_parameter():
-			continue
+	var rows: Array = node.get_children().filter(func(child: Node) -> bool:
+		return child is LoomPortRow and child.is_parameter())
+	for row in rows:
 		if row.input_hover_started.get_connections().is_empty():
-			row.input_hover_started.connect( setOnOverInParam.bind( row ) )
+			row.input_hover_started.connect(setOnOverInParam.bind(row))
 		if row.input_hover_ended.get_connections().is_empty():
-			row.input_hover_ended.connect( setOnOverInParam.bind( null ) )
+			row.input_hover_ended.connect(setOnOverInParam.bind(null))
 
 ## Builds a node of [param node_template] named [param node_name] at the drop
 ## position and puts it on the canvas, without an undo step. Returns null (with
@@ -1978,12 +1842,7 @@ func _is_multi_port_flow_node(node: LoomNodeWidget) -> bool:
 ## parameter ports are typed Int / Float, and an Int64 or Double graph input
 ## feeds them as is). Every other type only matches itself.
 static func connection_type_family( slot_type : int ) -> int:
-	match slot_type:
-		LoomData.DataType.Int64:
-			return LoomData.DataType.Int
-		LoomData.DataType.Double:
-			return LoomData.DataType.Float
-	return slot_type
+	return _WIDE_TYPE_FAMILY.get(slot_type, slot_type)
 
 ## Whether a hand-drawn wire from [param src]:[param src_port] to
 ## [param dst]:[param dst_port] is allowed (ports exist, types compatible).
@@ -2024,44 +1883,9 @@ func _on_graph_edit_gui_input(event):
 	_input_handler.handle_canvas_input(event)
 
 
+## Shows the selected node's data in the Data Inspector (A, Analyze button).
 func analyzeSelection():
-	if not data_inspector:
-		return
-	var nodes = getSelectedNodes()
-	var prev_auto_regen := auto_regen
-	var previous_node = data_inspector.node
-	auto_regen = false
-	# Toggle off: if analyzer is open and user re-runs Analyze on the same node (or with no node selected).
-	if analyze_panel and analyze_panel.visible:
-		if nodes.size() != 1 or (current_analyzed_node and nodes[0] == current_analyzed_node):
-			data_inspector.setNode(null)
-			_set_analyze_panel_visible(false)
-			auto_regen = prev_auto_regen
-			regen_pending = false
-			_refresh_inspector_if_showing_nodes([previous_node])
-			return
-	if nodes.size() != 1:
-		data_inspector.setNode(null)
-		_set_analyze_panel_visible(false)
-		auto_regen = prev_auto_regen
-		regen_pending = false
-		_refresh_inspector_if_showing_nodes([previous_node])
-		return
-	var node = nodes[0]
-	# Force rebind so repeated Analyze on the same node stays active.
-	data_inspector.setNode(null)
-	data_inspector.setNode(node)
-	markAllNodesAsDirty()
-	node.refreshFromSettings()
-	_set_analyze_panel_visible(true)
-	current_analyzed_node = node
-	auto_regen = prev_auto_regen
-	regen_pending = false
-	evalGraph()
-	data_inspector.refresh()
-	_refresh_inspector_if_showing_nodes([previous_node, node])
-	if make_inspector_visible and make_inspector_visible.is_valid():
-		make_inspector_visible.call()
+	_inspection.analyze_selection()
 
 ## Adds a comment frame around the selected nodes (C).
 func addComment():
@@ -2082,12 +1906,7 @@ func _on_frame_context_menu_pressed(menu_id: int, frame: GraphFrame) -> void:
 	_frames.on_menu(menu_id, frame)
 
 func _on_graph_edit_node_selected(node):
-	prepare_graph_for_interaction()
-	inspected_node = node
-	if inspected_node:
-		_inspect_graph_element(inspected_node)
-
-	update_status_bar()
+	_inspection.on_element_selected(node)
 
 ## Declares a new graph input parameter.
 func registerAsParameter( name : String, data_type : LoomData.DataType ):
@@ -2250,17 +2069,24 @@ func _on_graph_edit_disconnection_request(from_node: StringName, from_port: int,
 ## popup opens there, listing nodes with a matching input, and the picked node
 ## gets wired to that output.
 func _on_graph_edit_connection_to_empty(from_node: StringName, from_port: int, release_position: Vector2) -> void:
-	auto_connect_to_node = ""
-	auto_connect_from_node = from_node
-	auto_connect_from_port = from_port
-	_on_graph_edit_popup_request(release_position)
+	_offer_nodes_for_wire_drag(from_node, from_port, "", 0, release_position)
 
 ## The mirror case: a wire dragged out of an input.
 func _on_graph_edit_connection_from_empty(to_node: StringName, to_port: int, release_position: Vector2) -> void:
-	auto_connect_from_node = ""
+	_offer_nodes_for_wire_drag("", 0, to_node, to_port, release_position)
+
+
+## Records which port the dropped wire belongs to (one side is empty) and opens
+## the context menu where it was dropped.
+func _offer_nodes_for_wire_drag(from_node: String, from_port: int, to_node: String, to_port: int, at: Vector2) -> void:
+	auto_connect_from_node = from_node
 	auto_connect_to_node = to_node
-	auto_connect_to_port = to_port
-	_on_graph_edit_popup_request(release_position)
+	if not from_node.is_empty():
+		auto_connect_from_port = from_port
+	if not to_node.is_empty():
+		auto_connect_to_port = to_port
+	local_drop_position = at
+	_on_graph_edit_popup_request(at)
 
 
 ## Every node widget on the canvas, in canvas order.
@@ -2582,14 +2408,8 @@ func _on_auto_regen_toggled(toggled_on: bool) -> void:
 	_save_editor_settings()
 
 func _on_button_inputs_pressed():
-	_show_graph_inputs_panel()
+	_inspection.show_graph_parameters()
 
-func _show_graph_inputs_panel():
-	ensureCurrentResource()
-	inspected_node = null
-	_clear_graph_selection()
-	if current_resource:
-		_inspect_in_native(current_resource)
 
 # Cut/Copy/Paste/Dupe
 func _on_graph_edit_copy_nodes_request():
