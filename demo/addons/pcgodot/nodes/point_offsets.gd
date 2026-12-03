@@ -38,6 +38,12 @@ func execute(ctx : LoomData.EvaluationContext):
 		set_output(0, LoomData.Data.new())
 		return
 
+	for key in anchors.streams:
+		var held : int = anchors.streams[key].container.size()
+		if held != anchor_count and held != 1:
+			setError("Anchors stream %s must have %d values or 1 value (got %d)" % [anchors.streams[key].name, anchor_count, held])
+			return
+
 	var child_count : int = anchor_count * pattern_size
 	var children := _repeat_streams(anchors, anchor_count, pattern_size)
 	var child_positions : PackedVector3Array = children.cloneStream(LoomData.AttrPosition)
@@ -121,12 +127,11 @@ func _repeat_streams(anchors : LoomData.Data, anchor_count : int, repeats : int)
 		var from_size : int = from.size()
 		var column = LoomData.Data.newContainerOfType(stream.data_type)
 		column.resize(anchor_count * repeats)
-		if from_size > 0:
-			for a : int in anchor_count:
-				var value = from[LoomData.bcast_idx(from_size, a)]
-				var first : int = a * repeats
-				for k : int in repeats:
-					column[first + k] = value
+		for a : int in anchor_count:
+			var value = from[LoomData.bcast_idx(from_size, a)]
+			var first : int = a * repeats
+			for k : int in repeats:
+				column[first + k] = value
 		repeated.registerStream(stream.name, column, stream.data_type)
 	repeated.tags = anchors.tags.duplicate()
 	return repeated

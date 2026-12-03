@@ -81,7 +81,9 @@ func test_empty_input_a_passes_through() -> void:
 	s.in_nameB = "position"
 	s.out_name = "distance"
 
-	var node = _run([null, _make_vector_data("position", PackedVector3Array([Vector3(0, 0, 0)]))], s)
+	# A connected but empty In set flows on; an unconnected In is an error
+	# (see point_ops_quirk_fixes_test.gd).
+	var node = _run([LoomDataScript.Data.new(), _make_vector_data("position", PackedVector3Array([Vector3(0, 0, 0)]))], s)
 
 	assert_str(node.err).is_empty()
 	var out = _output(node)

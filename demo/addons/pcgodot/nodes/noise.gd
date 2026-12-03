@@ -147,15 +147,24 @@ func _vector_noise(field : FastNoiseLite, coords : PackedVector3Array) -> Packed
 
 ## Sum of the existing stream `base` and the fresh noise. The sum is a Vector
 ## stream as soon as either side is one; a scalar is spread over the three
-## components. Streams that are neither Float nor Vector cannot be added to.
+## components. An Int stream that receives scalar noise stays Int, with the
+## sums rounded to the nearest whole number. Streams of any other type cannot
+## be added to.
 func _added_to(base : Dictionary, noise):
 	var base_is_vector : bool = base.data_type == LoomData.DataType.Vector
-	if not base_is_vector and base.data_type != LoomData.DataType.Float:
-		push_warning("Noise '%s': Add mode only supports Float/Vector streams — '%s' is overridden" % [name, settings.out_name])
+	var base_is_int : bool = base.data_type == LoomData.DataType.Int
+	if not base_is_vector and not base_is_int and base.data_type != LoomData.DataType.Float:
+		push_warning("Noise '%s': Add mode only supports Float/Int/Vector streams — '%s' is overridden" % [name, settings.out_name])
 		return noise
 	var held = base.container
 	var held_size : int = held.size()
 	var count : int = noise.size()
+	if noise is PackedFloat32Array and base_is_int:
+		var whole_sums := PackedInt32Array()
+		whole_sums.resize(count)
+		for i : int in count:
+			whole_sums[i] = roundi(float(held[LoomData.bcast_idx(held_size, i)]) + noise[i])
+		return whole_sums
 	if noise is PackedFloat32Array and not base_is_vector:
 		var sums := PackedFloat32Array()
 		sums.resize(count)

@@ -23,9 +23,13 @@ func execute(ctx : LoomData.EvaluationContext):
 	if source == null:
 		return
 	var attribute : String = settings.attribute_name
-	var stream = source.findStream(attribute)
+	# "@last" stands for the stream added most recently; work with its real
+	# name so the per-data attribute is stamped under it too.
+	if attribute == "@last":
+		attribute = source.last_added_stream_name
+	var stream = source.findStream(attribute) if attribute != "" else null
 	if stream == null:
-		setError("Attribute %s not found in input" % attribute)
+		setError("Attribute %s not found in input" % settings.attribute_name)
 		return
 	var values = stream.container
 	var value_type : int = stream.data_type
@@ -33,7 +37,7 @@ func execute(ctx : LoomData.EvaluationContext):
 	var tracing : bool = settings.trace
 	if tracing:
 		print("Partitioning by attribute %s (%d values)" % [attribute, values.size()])
-	var groups := _group_indices(values, value_type, not tracing)
+	var groups := _group_indices(values, value_type)
 	if tracing:
 		print(groups)
 
@@ -60,12 +64,12 @@ func execute(ctx : LoomData.EvaluationContext):
 
 ## Maps each distinct value to the indices of the points holding it. Both the
 ## groups and the indices inside a group are in first-seen order.
-func _group_indices(values, value_type : int, allow_raw_keys : bool) -> Dictionary:
+func _group_indices(values, value_type : int) -> Dictionary:
 	var groups := {}
 	# Whole numbers, bools and strings print one way only, so the value itself
 	# is as good a key as its text and much cheaper. Everything else is
-	# grouped by its text form. Tracing always prints text keys.
-	var raw_keys : bool = allow_raw_keys and not (values is Array) and value_type in [
+	# grouped by its text form.
+	var raw_keys : bool = not (values is Array) and value_type in [
 		LoomData.DataType.Int, LoomData.DataType.Int64, LoomData.DataType.Bool, LoomData.DataType.String]
 	for i : int in values.size():
 		var key = values[i] if raw_keys else "%s" % values[i]

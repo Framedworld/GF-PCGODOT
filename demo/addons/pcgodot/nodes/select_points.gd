@@ -46,6 +46,15 @@ func execute(ctx : LoomData.EvaluationContext):
 		weights = _as_float_weights(weight_stream.container, weight_attribute)
 		if weights == null:
 			return
+		if weights.size() == 1 and count != 1:
+			# A single weight applies to every point.
+			var shared_weight : float = weights[0]
+			weights = PackedFloat32Array()
+			weights.resize(count)
+			weights.fill(shared_weight)
+		elif weights.size() != count:
+			setError("Weight attribute '%s' must have %d values or 1 value (got %d)" % [weight_attribute, count, weights.size()])
+			return
 
 	var node_seed : int = effective_seed()
 	var point_seeds = source.getContainerChecked(LoomData.AttrSeed, LoomData.DataType.Int)

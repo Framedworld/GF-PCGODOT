@@ -37,6 +37,12 @@ func execute(ctx : LoomData.EvaluationContext):
 		stops.append(Vector3i(roundi(p.x / cell.x), roundi(p.y / cell.y), roundi(p.z / cell.z)))
 
 	var keep_ends : bool = settings.include_input_points
+	# With the input points excluded, no cell that holds one may appear in the
+	# output, wherever on a path it lies.
+	var banned := {}
+	if not keep_ends:
+		for stop : Vector3i in stops:
+			banned[stop] = true
 	var axes : Array[int] = [Vector3i.AXIS_X, Vector3i.AXIS_Z]
 	if settings.axis_order != GridConnectPointsNodeSettings.eAxisOrder.XThenZ:
 		axes.reverse()
@@ -47,7 +53,7 @@ func execute(ctx : LoomData.EvaluationContext):
 
 	# A lone point has no segment to walk but can still be reported.
 	if stops.size() == 1 and keep_ends:
-		_visit(stops[0], 0, trail, segment_of, visited)
+		_visit(stops[0], 0, trail, segment_of, visited, banned)
 
 	for segment : int in stops.size() - 1:
 		var goal : Vector3i = stops[segment + 1]
@@ -55,16 +61,16 @@ func execute(ctx : LoomData.EvaluationContext):
 		# Later segments start on the cell the previous one ended on, which is
 		# already part of the trail.
 		if keep_ends and segment == 0:
-			_visit(cursor, segment, trail, segment_of, visited)
+			_visit(cursor, segment, trail, segment_of, visited, banned)
 		for axis : int in axes:
 			var heading : int = signi(goal[axis] - cursor[axis])
 			while cursor[axis] != goal[axis]:
 				cursor[axis] += heading
-				_visit(cursor, segment, trail, segment_of, visited)
+				_visit(cursor, segment, trail, segment_of, visited, banned)
 		# The walk ends on the goal unless the two stops are on different Y
 		# levels; in that case the goal cell is added on its own.
 		if keep_ends and cursor != goal:
-			_visit(goal, segment, trail, segment_of, visited)
+			_visit(goal, segment, trail, segment_of, visited, banned)
 
 	var result := LoomData.Data.new()
 	result.addCommonStreams(trail.size())
@@ -78,9 +84,11 @@ func execute(ctx : LoomData.EvaluationContext):
 		result.registerStream(settings.path_index_attribute, segment_of, LoomData.DataType.Int)
 	set_output(0, result)
 
-## Appends a cell to the trail. With deduplication on, a cell that is already
-## on the trail is not added again.
-func _visit(coord : Vector3i, segment : int, trail : Array[Vector3i], segment_of : PackedInt32Array, visited : Dictionary) -> void:
+## Appends a cell to the trail, unless it is banned. With deduplication on, a
+## cell that is already on the trail is not added again.
+func _visit(coord : Vector3i, segment : int, trail : Array[Vector3i], segment_of : PackedInt32Array, visited : Dictionary, banned : Dictionary) -> void:
+	if banned.has(coord):
+		return
 	if settings.deduplicate_cells and visited.has(coord):
 		return
 	visited[coord] = true

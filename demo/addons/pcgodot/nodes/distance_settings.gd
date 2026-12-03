@@ -4,7 +4,7 @@ extends LoomNodeSettings
 
 @export_group("Distance")
 
-## When above zero, distances are divided by this value, so a point this far away reads 1.0. Zero leaves distances in world units.
+## When above zero, distances are divided by this value and capped at 1.0: a point this far away or farther reads 1.0. Zero leaves distances in world units, uncapped.
 @export var max_distance : float = 0.0
 
 var HiddenFromThisPoint := true

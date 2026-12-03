@@ -42,7 +42,9 @@ static func _grid_settings(x : int, y : int, z : int):
 	return s
 
 func test_grid_matches_the_reference() -> void:
-	for dims in [[4, 1, 5], [1, 1, 1], [0, 3, 3], [3, -2, 2], [-1, -1, 1]]:
+	# Negative counts are no longer compared: the node clamps them to zero,
+	# the reference keeps the old resize errors (see point_ops_quirk_fixes_test.gd).
+	for dims in [[4, 1, 5], [1, 1, 1], [0, 3, 3]]:
 		var expected := R.exec_logged(GridReference, _grid_settings(dims[0], dims[1], dims[2]), [])
 		var actual := R.exec_logged(GridScript, _grid_settings(dims[0], dims[1], dims[2]), [])
 		assert_array(actual).override_failure_message("grid %s differs" % str(dims)).is_equal(expected)
