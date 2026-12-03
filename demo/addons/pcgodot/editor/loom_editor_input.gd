@@ -176,9 +176,9 @@ func step_history(redo: bool) -> bool:
 # --- dock-wide hotkeys ----------------------------------------------------------
 
 ## Hotkeys handled in [method Node._input], before the GraphEdit consumes them:
-## D debug draw (Alt+D clears all), A inspect, T trace, E disable. Only while
-## the dock is visible, focus is in it (or nowhere) and no text field is being
-## typed in.
+## D debug draw (Alt+D clears all), A inspect, Shift+A add node, T trace,
+## E disable. Only while the dock is visible, focus is in it (or nowhere) and
+## no text field is being typed in.
 func handle_hotkey(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
@@ -187,6 +187,9 @@ func handle_hotkey(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_D:
+			# Ctrl+D is GraphEdit's duplicate; leave it to the canvas.
+			if key.ctrl_pressed:
+				return
 			if key.alt_pressed:
 				clear_all_debug()
 			else:
@@ -194,7 +197,11 @@ func handle_hotkey(event: InputEvent) -> void:
 		KEY_A:
 			if key.ctrl_pressed:
 				return
-			toggle_inspect()
+			# Shift+A is the documented "add node" shortcut; plain A inspects.
+			if key.shift_pressed:
+				_e.openAddMenu()
+			else:
+				toggle_inspect()
 		KEY_T:
 			toggle_trace()
 		KEY_E:

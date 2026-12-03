@@ -115,7 +115,9 @@ func can_connect(src: LoomNodeWidget, src_port: int, dst: LoomNodeWidget, dst_po
 
 
 ## A wire drawn by hand. Ports that take a single wire drop the wire they had,
-## in the same undo step (the wire the last evaluation recorded for that port).
+## in the same undo step. The replaced wire comes from the live index, not from
+## the per-evaluation [code]deps[/code] cache, which misses wires drawn since
+## the last evaluation (auto-regenerate off).
 func request_connection(from_node: StringName, from_port: int, to_node: StringName, to_port: int) -> void:
 	var src := _e.gedit_nodes_by_name.get(from_node) as LoomNodeWidget
 	var dst := _e.gedit_nodes_by_name.get(to_node) as LoomNodeWidget
@@ -123,10 +125,8 @@ func request_connection(from_node: StringName, from_port: int, to_node: StringNa
 		return
 	var replaced: Array = []
 	if not _input_takes_many(dst, to_port):
-		for wire in dst.deps:
-			if wire.to_port == to_port:
-				replaced.append(describe(wire.from_node, wire.from_port, wire.to_node, wire.to_port))
-				break
+		for source in sources_of(to_node, to_port):
+			replaced.append(describe(source[0], source[1], to_node, to_port))
 	var added := [describe(from_node, from_port, to_node, to_port)]
 	_commit_change("Connect Nodes", replaced, added)
 
