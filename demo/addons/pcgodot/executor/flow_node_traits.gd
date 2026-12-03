@@ -236,6 +236,7 @@ const LOGGING_TEMPLATES := {
 	"copy": true,                             # SourceToTargets without transforms
 	"create_surface_from_polygon": true,      # groups with fewer than 3 points
 	"data_table_row_to_attribute_set": true,  # row index out of range
+	"match_and_set": true,                    # seed stream of the wrong type or length
 	"merge": true,                            # stream type conflict between inputs
 	"merge_attributes": true,                 # attribute overridden by a later input
 	"noise": true,                            # Add mode fallbacks

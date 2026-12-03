@@ -114,6 +114,16 @@ func _assert_same(expression : String, out_name : String, data = null, expose_ar
 	_clear_gdunit_script_errors()
 	assert_array(actual).override_failure_message("'%s' -> %s differs from the reference:\n%s\nvs\n%s" % [expression, out_name, str(actual.back()), str(expected.back())]).is_equal(expected)
 
+## Cases the node handles differently from the reference on purpose: a point
+## that cannot be evaluated fails the node with an error and no output (the
+## reference emitted the input, or a partly filled stream, next to the error).
+func _assert_fails_without_output(expression : String, out_name : String, expected_error : String, data = null, expose_arrays := false) -> void:
+	var input = data if data != null else _make_input(37)
+	var r := H.exec(NodeScript, _settings(expression, out_name, expose_arrays), [input])
+	_clear_gdunit_script_errors()
+	assert_str(r.err).override_failure_message("'%s': error is '%s'" % [expression, r.err]).contains(expected_error)
+	assert_int(r.bulks.size()).override_failure_message("'%s' must not emit output" % expression).is_equal(0)
+
 func test_scalar_results_match_the_reference() -> void:
 	_assert_same("density * 0.5 + 0.25", "density")
 	_assert_same("density * 0.5 + 0.25", "new_float")
@@ -154,14 +164,25 @@ func test_arguments_selectors_and_unbound_names_match_the_reference() -> void:
 	# Five and more bound streams take the generic copy loop.
 	_assert_same("density + id + position.x + rotation.y + size.z + tint.r", "many")
 	# Names that are substrings of other identifiers.
-	_assert_same("densityx", "dx")
-	_assert_same("missing_name + 1", "m")
 	_assert_same("density +", "syntax")
+
+func test_unbound_names_fail_without_output() -> void:
+	# Names that are substrings of other identifiers, and unknown names. The
+	# reference set the same error but still emitted the input.
+	_assert_fails_without_output("densityx", "dx", "self can't be used")
+	_assert_fails_without_output("missing_name + 1", "m", "self can't be used")
 
 func test_expose_arrays_matches_the_reference() -> void:
 	_assert_same("position[Index].x + (position[Index - 1].x if Index > 0 else 0.0)", "prev", null, true)
 	_assert_same("density[Index] * Size", "ds", null, true)
-	_assert_same("density[Index + 1]", "oob", null, true)
+
+func test_failing_point_emits_no_partial_stream() -> void:
+	# The last point reads past the array. The reference emitted the stream
+	# filled up to that point.
+	_assert_fails_without_output("density[Index + 1]", "oob", "Invalid index", null, true)
+	_assert_fails_without_output("1 / (Index - 3)", "div", "Invalid operands to operator /")
+	# A result whose type has no stream type.
+	_assert_fails_without_output("[Index]", "arr", "Failed to identify type of expression result at index 0")
 
 func test_short_and_broadcast_streams_match_the_reference() -> void:
 	var d := _make_input(9)
@@ -169,9 +190,31 @@ func test_short_and_broadcast_streams_match_the_reference() -> void:
 	_assert_same("density * 2.0", "d", d)
 	_assert_same("one * density", "d", d)
 	_assert_same("one[0] * density[Index]", "d", d, true)
-	var empty_stream := _make_input(5)
-	empty_stream.streams["hole"] = { "name": "hole", "data_type": T.Float, "container": PackedFloat32Array() }
-	_assert_same("density * 2.0", "d", empty_stream)
+
+# Only the streams the expression uses have to cover every point. The reference
+# failed with script errors on any short stream, used or not.
+func test_unused_short_stream_is_ignored() -> void:
+	var plain := _make_input(5)
+	var with_hole := _make_input(5)
+	with_hole.streams["hole"] = { "name": "hole", "data_type": T.Float, "container": PackedFloat32Array() }
+	with_hole.streams["pair"] = { "name": "pair", "data_type": T.Float, "container": PackedFloat32Array([1.0, 2.0]) }
+	var expected := H.exec(NodeScript, _settings("density * 2.0", "d"), [plain])
+	var actual := H.exec(NodeScript, _settings("density * 2.0", "d"), [with_hole])
+	assert_str(actual.err).is_empty()
+	assert_int(actual.bulks.size()).is_equal(1)
+	assert_array(H.port(actual).findStream("d").container).is_equal(H.port(expected).findStream("d").container)
+	assert_int(H.port(actual).findStream("d").container.size()).is_equal(5)
+
+func test_used_stream_of_the_wrong_length_is_an_error() -> void:
+	var d := _make_input(5)
+	d.streams["pair"] = { "name": "pair", "data_type": T.Float, "container": PackedFloat32Array([1.0, 2.0]) }
+	_assert_fails_without_output("pair * density", "d", "Stream 'pair' has 2 values but the input has 5 points", d)
+	d.streams["hole"] = { "name": "hole", "data_type": T.Float, "container": PackedFloat32Array() }
+	_assert_fails_without_output("hole + 1.0", "d", "Stream 'hole' has 0 values but the input has 5 points", d)
+	# With whole arrays exposed the expression indexes them itself.
+	var r := H.exec(NodeScript, _settings("pair[Index % 2] * density[Index]", "d", true), [d])
+	assert_str(r.err).is_empty()
+	assert_int(r.bulks.size()).is_equal(1)
 
 func test_single_point_and_trace_match_the_reference() -> void:
 	_assert_same("density + 1.0", "d", _make_input(1))

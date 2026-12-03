@@ -46,16 +46,31 @@ func execute( ctx : LoomData.EvaluationContext ):
 		return
 
 	var unary : bool = settings.isSingleArgument()
-	var count : int = first.size()
-	var rhs = _resolve_second_operand( ctx, first, unary )
+	var rhs = _resolve_second_operand( ctx, unary )
 	if _halted:
 		return
+
+	var lhs_type : int = lhs.data_type
+	var lhs_values = lhs.container
+	var count : int = lhs_values.size()
+	if rhs != null:
+		# A one-element operand applies its value to every element of the other.
+		if rhs.container == null:
+			rhs.container = _repeated( T.Float, rhs.value, count )
+		var rhs_count : int = rhs.container.size()
+		if rhs_count != count:
+			if rhs_count == 1:
+				rhs.container = _repeated( rhs.data_type, rhs.container[0], count )
+			elif count == 1:
+				lhs_values = _repeated( lhs_type, lhs_values[0], rhs_count )
+				count = rhs_count
+			else:
+				_give_up( ctx, "Operands have different lengths: A '%s' has %d values, B '%s' has %d" % [ settings.in_nameA, count, settings.in_nameB, rhs_count ] )
+				return
 
 	var result : LoomData.Data = first.duplicate()
 	_trace( "init:", started, count )
 
-	var lhs_type : int = lhs.data_type
-	var lhs_values = lhs.container
 	# Integers take the float route whenever the other side is a float, and
 	# for every one-operand operation.
 	if lhs_type == T.Int and ( unary or rhs.data_type == T.Float ):
@@ -67,8 +82,6 @@ func execute( ctx : LoomData.EvaluationContext ):
 		computed = _apply_unary( lhs_type, lhs_values, count )
 	else:
 		computed = _apply_binary( ctx, lhs_type, lhs_values, rhs.data_type, rhs.container, count )
-	# Nothing to store: a problem was reported, or the operand streams do not
-	# cover every point.
 	if _halted or computed == null:
 		return
 
@@ -83,37 +96,23 @@ func execute( ctx : LoomData.EvaluationContext ):
 
 # --- Operands ----------------------------------------------------------------
 
-## Finds operand B as { data_type, container }: a stream of input B, else the
-## number written in the name field. A lone value on input B is repeated for
-## every point of A. Returns null for one-operand operations without a B.
-func _resolve_second_operand( ctx : LoomData.EvaluationContext, first : LoomData.Data, unary : bool ):
-	var a_count : int = first.size()
-	var b_count : int = a_count
+## Finds operand B: { data_type, container } for a stream of input B, or
+## { data_type, container = null, value } for a number written in the name
+## field (used when input B is unconnected or has no stream of that name).
+## Returns null for one-operand operations, which ignore B.
+func _resolve_second_operand( ctx : LoomData.EvaluationContext, unary : bool ):
+	if unary:
+		return null
 	var wanted : String = settings.in_nameB
-	var found = null
-
 	var second = get_optional_input( 1 )
 	if second:
-		b_count = second.size()
-		found = second.findStream( wanted )
-
-	if found == null:
-		if wanted.is_valid_float():
-			found = { "data_type": T.Float, "container": _repeated( T.Float, wanted.to_float(), a_count ) }
-		elif not unary:
-			_give_up( ctx, "Input B %s not found, and can't be interpreted as a constant number" % [ wanted ] )
-			return null
-
-	if found == null or unary or a_count == b_count:
-		return found
-
-	if b_count != 1 or a_count <= 0:
-		_give_up( ctx, "Num elements from A and B do not match (%d vs %d)" % [ a_count, b_count ] )
-		return null
-	if not ( found.data_type in [ T.Float, T.Vector, T.Color ] ):
-		_give_up( ctx, "Num elements from A and B do not match (%d vs %d). But In B data type must be a float, Vector3, or Color" % [ a_count, b_count ] )
-		return null
-	return { "data_type": found.data_type, "container": _repeated( found.data_type, found.container[0], a_count ) }
+		var found = second.findStream( wanted )
+		if found != null:
+			return { "data_type": found.data_type, "container": found.container }
+	if wanted.is_valid_float():
+		return { "data_type": T.Float, "container": null, "value": wanted.to_float() }
+	_give_up( ctx, "Input B %s not found, and can't be interpreted as a constant number" % [ wanted ] )
+	return null
 
 ## A container of `count` copies of `value`.
 static func _repeated( data_type : int, value, count : int ):
@@ -294,7 +293,8 @@ func _float_float( a : PackedFloat32Array, b : PackedFloat32Array, count : int )
 			for i in count:
 				dst[i] = pow( a[i], b[i] )
 		_:
-			setError( "Float vs Float operation %s not supported yet" % _operation_name() )
+			_abort( "Float vs Float operation %s not supported yet" % _operation_name() )
+			return null
 	return dst
 
 ## Integer remainder of two float streams. The small bias keeps values that
@@ -310,9 +310,6 @@ func _float_integer_modulo( a : PackedFloat32Array, b : PackedFloat32Array, coun
 			return null
 		dst[i] = dividend % divisor
 	return dst
-
-# In the kernels below an operation the type pair does not support only
-# reports the error: the zero-filled result is still written and emitted.
 
 func _vector_vector( a : PackedVector3Array, b : PackedVector3Array, count : int ):
 	var dst := PackedVector3Array()
@@ -335,7 +332,8 @@ func _vector_vector( a : PackedVector3Array, b : PackedVector3Array, count : int
 					return null
 				dst[i] = a[i] / divisor
 		_:
-			setError( "Vector3 vs Vector3 operation not supported yet" )
+			_abort( "Vector3 vs Vector3 operation not supported yet" )
+			return null
 	return dst
 
 func _vector_float( a : PackedVector3Array, b : PackedFloat32Array, count : int ):
@@ -353,7 +351,8 @@ func _vector_float( a : PackedVector3Array, b : PackedFloat32Array, count : int 
 					return null
 				dst[i] = a[i] / divisor
 		_:
-			setError( "Vector3 vs Float operation not supported yet" )
+			_abort( "Vector3 vs Float operation not supported yet" )
+			return null
 	return dst
 
 func _color_color( a : PackedColorArray, b : PackedColorArray, count : int ):
@@ -384,7 +383,8 @@ func _color_color( a : PackedColorArray, b : PackedColorArray, count : int ):
 					return null
 				dst[i] = Color( p.r / q.r, p.g / q.g, p.b / q.b, p.a / q.a )
 		_:
-			setError( "Color vs Color operation not supported yet" )
+			_abort( "Color vs Color operation not supported yet" )
+			return null
 	return dst
 
 func _color_float( a : PackedColorArray, b : PackedFloat32Array, count : int ):
@@ -415,7 +415,8 @@ func _color_float( a : PackedColorArray, b : PackedFloat32Array, count : int ):
 					return null
 				dst[i] = Color( p.r / k, p.g / k, p.b / k, p.a / k )
 		_:
-			setError( "Color vs Float operation not supported yet" )
+			_abort( "Color vs Float operation not supported yet" )
+			return null
 	return dst
 
 func _int_int( a : PackedInt32Array, b : PackedInt32Array, count : int ):
@@ -453,5 +454,6 @@ func _int_int( a : PackedInt32Array, b : PackedInt32Array, count : int ):
 			for i in count:
 				dst[i] = mini( a[i], b[i] )
 		_:
-			setError( "Int vs Int operation not supported yet" )
+			_abort( "Int vs Int operation not supported yet" )
+			return null
 	return dst
