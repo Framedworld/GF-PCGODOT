@@ -2,9 +2,9 @@
 class_name LoomNodeSettings
 extends Resource
 
-# Base class for the settings of all nodes
-# Each concrete node implmenets it's own LoomNodeSettings derived class with the
-# arguments that can be tweaked
+## Settings of one graph node, saved with the graph. Every node script declares
+## a subclass with its own exported properties; the ones below are shared by all
+## nodes and shown under "Common Settings".
 
 enum eDebugMode {
 	## Sized according to the point's local scale.
@@ -38,7 +38,6 @@ enum eDebugMode {
 ## If left blank, the visualizer automatically falls back to modulating by the last added stream or predefined defaults.
 @export var debug_modulate_by : String
 
-# Add any other common properties here
 ## A descriptive custom title for this node in the flow editor graph.
 @export var title: String = ""
 ## If true, this node is bypassed during execution, and debug drawing is disabled.
@@ -65,6 +64,8 @@ func _init():
 	# Seeds stored in saved .tres files are unaffected.
 	random_seed = 12345
 
+## Hook: return false to keep property `name` from being offered as a
+## parameter port of the node.
 func exposeParam( name : String ) -> bool:
 	return true
 

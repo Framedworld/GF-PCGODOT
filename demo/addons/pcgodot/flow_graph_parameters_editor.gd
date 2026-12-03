@@ -258,19 +258,15 @@ func _graph_parameter_array() -> Array:
 
 
 func _assign_graph_parameter_array(params: Array) -> void:
+	# The exported arrays are typed: anything that is not a parameter is dropped.
+	var typed_params: Array[LoomGraphParameter] = []
+	for candidate in params:
+		if candidate is LoomGraphParameter:
+			typed_params.append(candidate)
 	if parameter_property == "out_params":
-		var output_params: Array[LoomGraphParameter] = []
-		for param in params:
-			if param is LoomGraphParameter:
-				output_params.append(param)
-		graph_resource.out_params = output_params
-		return
-
-	var input_params: Array[LoomGraphParameter] = []
-	for param in params:
-		if param is LoomGraphParameter:
-			input_params.append(param)
-	graph_resource.in_params = input_params
+		graph_resource.out_params = typed_params
+	else:
+		graph_resource.in_params = typed_params
 
 
 func _emit_parameter_changed(param: LoomGraphParameter = null, structural: bool = false) -> void:
@@ -408,35 +404,27 @@ func _apply_type_button_background(
 	type_button.add_theme_stylebox_override(style_name, flat_stylebox)
 
 
+## Swatch colour of each data type in the type selector.
+const _TYPE_SWATCHES := {
+	LoomData.DataType.Bool: Color("c21f1f"),
+	LoomData.DataType.Int: Color("2dd4a3"),
+	LoomData.DataType.Float: Color("67e34d"),
+	LoomData.DataType.Vector: Color("ffd23f"),
+	LoomData.DataType.String: Color("f12cff"),
+	LoomData.DataType.Resource: Color("1685ff"),
+	LoomData.DataType.Int64: Color("1f9e8a"),
+	LoomData.DataType.Double: Color("9be35a"),
+	LoomData.DataType.Vector2: Color("e8c547"),
+	LoomData.DataType.Vector4: Color("ff9f3f"),
+	LoomData.DataType.Quaternion: Color("a29bfe"),
+	LoomData.DataType.Color: Color("3f6fff"),
+	LoomData.DataType.Transform: Color("ff6a00"),
+}
+const _UNTYPED_SWATCH := Color("7a8494")
+
+
 func _ue_type_color(data_type: int) -> Color:
-	match data_type:
-		LoomData.DataType.Bool:
-			return Color("c21f1f")
-		LoomData.DataType.Int:
-			return Color("2dd4a3")
-		LoomData.DataType.Float:
-			return Color("67e34d")
-		LoomData.DataType.Vector:
-			return Color("ffd23f")
-		LoomData.DataType.String:
-			return Color("f12cff")
-		LoomData.DataType.Resource:
-			return Color("1685ff")
-		LoomData.DataType.Int64:
-			return Color("1f9e8a")
-		LoomData.DataType.Double:
-			return Color("9be35a")
-		LoomData.DataType.Vector2:
-			return Color("e8c547")
-		LoomData.DataType.Vector4:
-			return Color("ff9f3f")
-		LoomData.DataType.Quaternion:
-			return Color("a29bfe")
-		LoomData.DataType.Color:
-			return Color("3f6fff")
-		LoomData.DataType.Transform:
-			return Color("ff6a00")
-	return Color("7a8494")
+	return _TYPE_SWATCHES.get(data_type, _UNTYPED_SWATCH)
 
 
 func _apply_editor_icon(button: Button, icon_name: String, icon_only: bool = false) -> void:

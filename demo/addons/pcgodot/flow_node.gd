@@ -148,50 +148,33 @@ func _get(property: StringName):
 			return refreshInputs
 	return null
 
+## Brings `args` in line with the graph's input parameters (the "Refresh
+## Inputs" inspector button): a missing argument, or one whose value does not
+## fit the parameter's data type, gets the parameter's default; arguments that
+## name no parameter are dropped. Without a graph, `args` is emptied.
 func refreshInputs():
-	print( "RefreshInputs %s" % graph )
 	if args == null:
 		args = {}
-	var changed := false
-	if graph:
-		print( "Checking in_params:", graph.in_params )
-		for in_param in graph.in_params:
-			if in_param == null:
-				continue
-			var param_name = in_param.name
-			print( "  in_param. Name:'%s' Type:%s" % [ param_name, in_param.data_type ] )
-			if not args.has( param_name ):
-				args[ param_name ] = in_param.get_default_value()
-				print( "  not found. Assigning default value" )
-				changed = true
-
-			else:
-				var curr_val = args[ param_name ]
-				if not LoomNodeBase.valueMatchesFlowDataType( curr_val, in_param.data_type ):
-					print( "  found but wrong type. Assigning default value %s" % [ curr_val ] )
-					changed = true
-					args[ param_name ] = in_param.get_default_value()
-				else:
-					print( "  found and type matches. Do nothing" )
-					pass
-
-		var keys_to_delete = []
-		print( "Args:", args)
-		for arg_name in args.keys():
-			var input = graph.findInParamByName( arg_name )
-			if input == null:
-				keys_to_delete.append( arg_name )
-				changed = true
-		for arg_name in keys_to_delete:
-			args.erase( arg_name )
-
+	var touched := false
+	if graph == null:
+		touched = not args.is_empty()
+		args.clear()
 	else:
-		#print( "Clearing current args. graph is null" )
-		if args:
-			args.clear()
-			changed = true
-
-	if changed:
+		var declared := {}
+		for parameter in graph.in_params:
+			if parameter == null:
+				continue
+			var arg_name : String = parameter.name
+			declared[ arg_name ] = true
+			if args.has( arg_name ) and LoomNodeBase.valueMatchesFlowDataType( args[ arg_name ], parameter.data_type ):
+				continue
+			args[ arg_name ] = parameter.get_default_value()
+			touched = true
+		for stale_name in args.keys():
+			if not declared.has( stale_name ):
+				args.erase( stale_name )
+				touched = true
+	if touched:
 		notify_property_list_changed()
 
 func _ready():
