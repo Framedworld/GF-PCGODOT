@@ -354,10 +354,11 @@ func test_editor_path_is_noop_without_overrides_or_resolvable_bindings() -> void
 
 
 func test_editor_uses_scratch_binding_helpers() -> void:
-	# flow_editor.gd evaluates nodes itself (not through _build_evaluation_state);
-	# guard that its per-node path keeps routing through the scratch helpers.
-	var source := FileAccess.get_file_as_string("res://addons/pcgodot/flow_editor.gd")
-	assert_str(source).contains("LoomNodeIO.begin_scratch_setting_bindings( node, current_resource, ctx, {} )")
+	# The graph dock evaluates nodes itself (not through _build_evaluation_state),
+	# in editor/loom_editor_evaluation.gd; guard that its per-node path keeps
+	# routing through the scratch helpers.
+	var source := FileAccess.get_file_as_string("res://addons/pcgodot/editor/loom_editor_evaluation.gd")
+	assert_str(source).contains("LoomNodeIO.begin_scratch_setting_bindings( node, _e.current_resource, ctx, {} )")
 	assert_str(source).contains("LoomNodeIO.end_scratch_setting_bindings( node, authored_settings )")
 
 

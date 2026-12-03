@@ -1,42 +1,21 @@
 @tool
 extends Control
 class_name LoomEditor
+## The PCG graph dock: a GraphEdit canvas showing one graph resource at a time
+## (one tab per open graph), with the toolbar, the inline Data Inspector and the
+## status line around it.
+##
+## This script owns the state other code reads (the open resource, the canvas,
+## the node registry snapshot, the wire index, the regen flags) and the public
+## methods node scripts, widgets, the plugin and tests call. The work is done by
+## helpers in [code]editor/[/code], one per concern:
+## [code]loom_editor_wires.gd[/code] (connections), [code]loom_editor_evaluation.gd[/code]
+## (preview runs), [code]loom_editor_input.gd[/code] (mouse, keys, hotkeys).
 
-# This is the main container of the DataFlow Graph Editor
+const _Wires := preload("res://addons/pcgodot/editor/loom_editor_wires.gd")
+const _Evaluation := preload("res://addons/pcgodot/editor/loom_editor_evaluation.gd")
+const _Input := preload("res://addons/pcgodot/editor/loom_editor_input.gd")
 
-var current_resource: LoomGraphResource
-var resource_owner : LoomGraphNode3D
-var ctx := _new_preview_context()
-var regen_pending := false
-var regen_running := false
-var regen_requested_while_running := false
-var regen_run_id := 0
-var save_pending := false
-var save_pending_delay := 0.0
-var auto_regen := true
-var dump_performance := false
-var use_native_graph_grid := true
-
-@onready var gedit : GraphEdit = %GraphEdit
-@onready var data_inspector : Control = %InlineDataInspector
-@onready var info : Label = %LoomStatusLabel
-@onready var open_graph_button: Button = $VBoxContainer/TabBarPanel/TabBarRow/ButtonOpenGraph
-@onready var tab_bar: TabBar = $VBoxContainer/TabBarPanel/TabBarRow/TabBar
-@onready var expand_graph_button: Button = $VBoxContainer/TabBarPanel/TabBarRow/ButtonExpandGraph
-@onready var toolbar_hbox: HBoxContainer = $VBoxContainer/ScrollContainer/HBoxContainer
-@onready var analyze_panel: Control = %InlineAnalyzePanel
-
-var _chrome_refs: LoomEditorChrome.Refs
-
-var inspected_node : Node
-var native_inspector_target: Object
-var editor_settings_proxy: LoomEditorSettingsProxy
-var retired_graph_frame_counter := 0
-var internal_inspector_floating_mode := false
-var make_inspector_visible : Callable
-var search_add_node_popup: LoomAddNodePopup
-
-# This is the default graph-node instantiated, the script contains the logic
 ## Widget used for every node unless the node's element provides widget_script().
 const NODE_WIDGET_SCRIPT := preload("res://addons/pcgodot/executor/flow_node_widget.gd")
 const directory_path := LoomNodeRegistry.DEFAULT_NODE_DIRECTORY
@@ -46,64 +25,100 @@ const EDITOR_SETTING_NATIVE_GRAPH_GRID := "addons/pcgodot/use_native_graph_grid"
 const EDITOR_SETTING_HIDE_INSPECTOR_TITLE := "addons/pcgodot/hide_inspector_title"
 const EDITOR_SETTING_HIDE_RESOURCE_BUILTIN_ROWS := "addons/pcgodot/hide_resource_builtin_rows"
 const EDITOR_SETTING_TRACK_EXTERNAL_EDITS := "addons/pcgodot/track_external_edits"
+const IDM_PROMOTE_TO_PARAMETER : int = 100
+const IDM_COLLAPSE_TO_SUBGRAPH : int = 200
+const IDM_FRAME_ADD_SELECTED_NODES : int = 300
+const IDM_FRAME_REMOVE_SELECTED_NODES : int = 301
+## Edits are written to the resource this long after the last one.
+const SAVE_DEBOUNCE_SECONDS := 0.35
+const EDITOR_DYNAMIC_UI_META := &"flow_editor_dynamic_ui"
+const VARIABLE_LINK_FLASH_UP_SEC := 0.1
+const VARIABLE_LINK_FLASH_DOWN_SEC := 0.1
+const VARIABLE_LINK_FLASH_COUNT := 2
+const EDITOR_TRANSLATION_DOMAIN := &"godot.editor"
 
-# New nodes generation using the editor
+# --- the graph being edited -----------------------------------------------------
+var current_resource: LoomGraphResource
+## The component whose graph is shown, when it was opened from one.
+var resource_owner : LoomGraphNode3D
+var ctx := _new_preview_context()
+var save_pending := false
+var save_pending_delay := 0.0
+## Counter behind getNewName(); saved with the graph.
+var new_name_counter : int = 0
+
+# --- preview runs (see loom_editor_evaluation.gd) --------------------------------
+var regen_pending := false
+var regen_running := false
+var regen_requested_while_running := false
+var regen_run_id := 0
+var auto_regen := true
+## Print per-node timings after the next run (the Regenerate button).
+var dump_performance := false
+## Wire glow after a run: fades from 1 to 0 on the nodes that ran.
+var active_intensity = 0.0
+var active_nodes = []
+var data_inspector_refresh_pending := false
+
+# --- canvas -------------------------------------------------------------------------
+@onready var gedit : GraphEdit = %GraphEdit
+@onready var data_inspector : Control = %InlineDataInspector
+@onready var info : Label = %LoomStatusLabel
+@onready var open_graph_button: Button = $VBoxContainer/TabBarPanel/TabBarRow/ButtonOpenGraph
+@onready var tab_bar: TabBar = $VBoxContainer/TabBarPanel/TabBarRow/TabBar
+@onready var expand_graph_button: Button = $VBoxContainer/TabBarPanel/TabBarRow/ButtonExpandGraph
+@onready var toolbar_hbox: HBoxContainer = $VBoxContainer/ScrollContainer/HBoxContainer
+@onready var analyze_panel: Control = %InlineAnalyzePanel
+## Node name -> widget, for every node on the canvas.
+var gedit_nodes_by_name = {}
+## [to_node, to_port] -> [[from_node, from_port], ...]: the drawn wires, by input port.
+var input_sources := {}
+var ui_scale = 1.0
+## Frame padding around the nodes a comment frame wraps.
+var comment_padding = Vector2( 40, 40 )
+var retired_graph_frame_counter := 0
+var status_counts_dirty := true
+var status_nodes_count := 0
+var status_wires_count := 0
+
+# --- adding nodes ---------------------------------------------------------------------
+## Template name -> meta_node dictionary of every registered node script.
+var node_types = { }
+var node_registry_version := -1
+## Where the next added node goes (canvas-local position of the click / drop).
 var local_drop_position : Vector2 = Vector2(0,0)
+## Set while a wire dragged out of a port waits for the add-node popup: the
+## picked node gets wired to that port.
 var auto_connect_from_node : String
 var auto_connect_from_port : int
 var auto_connect_to_node : String
 var auto_connect_to_port : int
-var new_name_counter : int = 0
+var search_add_node_popup: LoomAddNodePopup
+var search_popup_selection_committed := false
+## The parameter input row under the mouse (right-click offers "Promote To Parameter").
+var popup_on_over_input = null
 
-# Ranges for the menu
-var min_id = 1000
-var max_id = min_id
-var menu_ids : Dictionary = {}
-
-var comment_padding = Vector2( 40, 40 )
-
-# Required during evaluation
-var gedit_nodes_by_name = {}
-var input_sources := {} # key: Pair(to_node, to_port) -> value: Array[(from_node, from_port)]
-
-# Activate connections and nodes
-var active_intensity = 0.0
-var active_nodes = []
-
+# --- undo -----------------------------------------------------------------------------
 var undo_redo: EditorUndoRedoManager
 var drag_start_snapshot : Dictionary = {}
 var suppress_next_editor_scene_changed := false
+
+# --- inspection -------------------------------------------------------------------------
+var _chrome_refs: LoomEditorChrome.Refs
+var inspected_node : Node
+var native_inspector_target: Object
+var editor_settings_proxy: LoomEditorSettingsProxy
+var make_inspector_visible : Callable
+var current_analyzed_node: LoomNodeWidget
+
+# --- editor settings ------------------------------------------------------------------
+var use_native_graph_grid := true
 var color_nodes : bool = true
 var hide_inspector_title : bool = false
 var hide_resource_builtin_rows : bool = true
 var track_external_edits : bool = true
 
-var ui_scale = 1.0
-var node_types = { }
-var node_registry_version := -1
-
-var popup_menu_inputs : PopupMenu
-var popup_menu_outputs : PopupMenu
-var popup_on_over_input = null
-const IDM_PROMOTE_TO_PARAMETER : int = 100
-const IDM_COLLAPSE_TO_SUBGRAPH : int = 200
-const IDM_FRAME_ADD_SELECTED_NODES : int = 300
-const IDM_FRAME_REMOVE_SELECTED_NODES : int = 301
-const RIGHT_DRAG_PAN_THRESHOLD := 4.0
-const SAVE_DEBOUNCE_SECONDS := 0.35
-const AUTO_REGEN_FRAME_BUDGET_USEC := 5000
-const EDITOR_DYNAMIC_UI_META := &"flow_editor_dynamic_ui"
-var right_drag_pan_active := false
-var right_drag_pan_moved := false
-var right_drag_pan_start_position := Vector2.ZERO
-var right_drag_pan_start_scroll := Vector2.ZERO
-var suppress_next_popup_request := false
-var search_popup_selection_committed := false
-var status_counts_dirty := true
-var status_nodes_count := 0
-var status_wires_count := 0
-var data_inspector_refresh_pending := false
-
+# --- tabs and files -----------------------------------------------------------------------
 var open_tabs: Array[Dictionary] = []
 var active_tab_index: int = -1
 var open_file_dialog: EditorFileDialog
@@ -112,7 +127,6 @@ var unsaved_close_dialog: ConfirmationDialog
 var unsaved_close_discard_button: Button
 var pending_unsaved_close_tab_index: int = -1
 var save_dialog_closes_tab_index: int = -1
-var current_analyzed_node: LoomNodeWidget
 var last_graph_open_dir := "res://graphs"
 var graph_loading_overlay: PanelContainer
 var graph_loading_label: Label
@@ -125,10 +139,27 @@ var graph_loading_display_value := 0.0
 var graph_loading_sweep_offset := 0.0
 var graph_reload_in_progress := false
 var _variable_link_flash_tweens: Dictionary = {}
-const VARIABLE_LINK_FLASH_UP_SEC := 0.1
-const VARIABLE_LINK_FLASH_DOWN_SEC := 0.1
-const VARIABLE_LINK_FLASH_COUNT := 2
-const EDITOR_TRANSLATION_DOMAIN := &"godot.editor"
+
+var _wires: _Wires
+var _evaluation: _Evaluation
+var _input_handler: _Input
+
+
+func _init() -> void:
+	_wires = _Wires.new(self)
+	_evaluation = _Evaluation.new(self)
+	_input_handler = _Input.new(self)
+
+
+## Where this dock records its undo steps: the edited scene, or the graph
+## resource when no scene is open.
+func _undo_context() -> Object:
+	var scene_root: Node = EditorInterface.get_edited_scene_root()
+	return scene_root if scene_root != null else current_resource
+
+
+func _analyze_panel_shown() -> bool:
+	return data_inspector != null and analyze_panel != null and analyze_panel.visible
 
 func _active_tab_is_valid() -> bool:
 	return active_tab_index >= 0 and active_tab_index < open_tabs.size()
@@ -564,7 +595,6 @@ func _switch_to_tab(index: int, new_owner = null):
 	ctx.gedit_nodes_by_name = get_element_map()
 	markAllNodesAsDirty()
 	queueRegen()
-	populatePopupInputsMenu()
 
 	tab_bar.current_tab = index
 	_update_tab_titles()
@@ -869,8 +899,6 @@ func _switch_to_tab_with_loading(index: int, new_owner = null) -> void:
 	ctx.gedit_nodes_by_name = get_element_map()
 	markAllNodesAsDirty()
 	queueRegen()
-	populatePopupInputsMenu()
-	populatePopupOutputsMenu()
 
 	tab_bar.current_tab = index
 	_update_tab_titles()
@@ -1107,7 +1135,6 @@ func _on_filesystem_changed():
 		ctx.gedit_nodes_by_name = get_element_map()
 		markAllNodesAsDirty()
 		queueRegen()
-		populatePopupInputsMenu()
 		update_status_bar()
 		print("[DataFlow] Auto-reloaded graph from disk: %s" % current_resource.resource_path)
 	elif scripts_changed:
@@ -1199,34 +1226,12 @@ func _process(delta: float) -> void:
 	_update_graph_loading_animation(delta)
 	if not current_resource:
 		return
-
 	if save_pending:
 		save_pending_delay -= delta
 		if save_pending_delay <= 0.0:
 			saveResource()
-
-	# This is also trigered to true by plugin.gd:_on_history_changed
-	if regen_pending and not regen_running:
-		#print( "_process.regen_pending: %s" % [ regen_pending ])
-		regen_pending = false
-		evalGraphAsync()
-
-	# Update active connections
-	if active_intensity > 0.0:
-		active_intensity -= 0.016 * 4
-		if active_intensity < 0:
-			active_intensity = 0.0
-		var live_active_nodes := []
-		for node in active_nodes:
-			if not is_instance_valid(node):
-				continue
-			node.setActivity( active_intensity )
-			live_active_nodes.append(node)
-		active_nodes = live_active_nodes
-
-		if active_intensity == 0:
-			active_nodes.clear()
-		gedit.queue_redraw()
+	# regen_pending is also raised by plugin.gd when the undo history changes.
+	_evaluation.tick()
 
 func getNewName( suffix : String ):
 	new_name_counter += 1
@@ -1394,169 +1399,6 @@ func _register_graph_dynamic_node_types() -> void:
 		for output in current_resource.out_params:
 			registerOutputNodeType(output)
 
-func populatePopupInputsMenu():
-	if not popup_menu_inputs:
-		return
-	popup_menu_inputs.clear()
-
-	if current_resource:
-		for idx in range(current_resource.in_params.size()):
-			var label : String = current_resource.in_params[idx].name
-			popup_menu_inputs.add_item( LoomNodeBase.editorDisplayName( label ), idx)
-
-	if popup_menu_inputs.get_item_count() == 0:
-		popup_menu_inputs.add_item( LoomI18n.t("No inputs defined"), -1 )
-		popup_menu_inputs.set_item_disabled(0, true)
-
-func populatePopupOutputsMenu():
-	if not popup_menu_outputs:
-		return
-	popup_menu_outputs.clear()
-
-	if current_resource and "out_params" in current_resource:
-		for idx in range(current_resource.out_params.size()):
-			var label : String = current_resource.out_params[idx].name
-			popup_menu_outputs.add_item( LoomNodeBase.editorDisplayName( label ), idx)
-
-	if popup_menu_outputs.get_item_count() == 0:
-		popup_menu_outputs.add_item( LoomI18n.t("No outputs defined"), -1 )
-		popup_menu_outputs.set_item_disabled(0, true)
-
-func populatePopupMenu() -> PopupMenu:
-	min_id = 1000
-	max_id = min_id
-	menu_ids = {}
-
-	var pm := PopupMenu.new()
-	add_child( pm )
-	pm.name = "MainMenu"
-	pm.clear()
-	pm.id_pressed.connect( _on_popup_menu_id_pressed )
-
-	var required_input_type := LoomData.DataType.Invalid
-	var required_output_type := LoomData.DataType.Invalid
-	if auto_connect_from_node:
-		var from_node = gedit_nodes_by_name.get( auto_connect_from_node )
-		if from_node:
-			var meta = from_node.getMeta()
-			if auto_connect_from_port < meta.outs.size():
-				var oport = meta.outs[ auto_connect_from_port ]
-				required_input_type = oport.get( "data_type", LoomData.DataType.Invalid )
-		print( "auto_connect_from_node: %s:%d -> %d" % [ auto_connect_from_node, auto_connect_from_port, required_input_type])
-
-	if auto_connect_to_node:
-		var to_node = gedit_nodes_by_name.get( auto_connect_to_node )
-		if to_node:
-			var meta = to_node.getMeta()
-			if auto_connect_to_port < meta.ins.size():
-				var iport = meta.ins[ auto_connect_to_port ]
-				required_output_type = iport.get( "data_type", LoomData.DataType.Invalid )
-		print( "auto_connect_to_node: %s:%d -> %d" % [auto_connect_to_node, auto_connect_to_port, required_output_type ])
-
-	# A submenu to invoke the inputs declared in the pcg
-	if required_input_type == LoomData.DataType.Invalid:
-		if getSelectedNodes().size() > 0:
-			pm.add_item( LoomI18n.t("Collapse Selected to Subgraph"), IDM_COLLAPSE_TO_SUBGRAPH )
-			pm.add_separator("", -1)
-
-		if popup_menu_inputs:
-			popup_menu_inputs.queue_free()
-		popup_menu_inputs = PopupMenu.new()
-		popup_menu_inputs.name = "inputs_menu"
-		popup_menu_inputs.id_pressed.connect( _on_inputs_menu_id_pressed )
-		pm.add_child(popup_menu_inputs)
-		pm.add_submenu_item( LoomI18n.t("Inputs..."), popup_menu_inputs.name )
-		pm.add_separator( "", -1 )
-		populatePopupInputsMenu()
-
-		if popup_menu_outputs:
-			popup_menu_outputs.queue_free()
-		popup_menu_outputs = PopupMenu.new()
-		popup_menu_outputs.name = "outputs_menu"
-		popup_menu_outputs.id_pressed.connect( _on_outputs_menu_id_pressed )
-		pm.add_child(popup_menu_outputs)
-		pm.add_submenu_item( LoomI18n.t("Outputs..."), popup_menu_outputs.name )
-		pm.add_separator( "", -1 )
-		populatePopupOutputsMenu()
-
-	# Categorized node submenus. A node's category comes from its meta_node
-	# "category"; this table is only a fallback for nodes that do not declare one.
-	var cat_map = {
-		"Attributes": ["add_attribute", "attribute_rename", "remove_attribute", "attribute_filter_range", "point_filter_range", "mutate_seed", "add_tags", "delete_tags", "replace_tags", "point_to_attribute_set", "attribute_set_to_point", "load_data_table", "data_table_row_to_attribute_set", "load_pcg_data_asset"],
-		"Math": ["math_op", "remap", "expression", "reduce", "boolean"],
-		"Splines": ["create_spline", "sample_spline", "distance", "scan_splines", "clip_points_by_polygon", "clip_paths", "polygon_operation", "split_splines", "create_surface_from_spline", "create_surface_from_polygon"],
-		"Meshes": ["sample_mesh", "scan_meshes", "point_from_mesh", "texture_sampler", "points_from_imported_scene", "load_alembic_file"],
-		"Spatial": ["substract", "difference", "intersection", "union", "point_neighborhood", "ray_cast", "physics_overlap_query", "physics_shape_sweep", "navigation_region_sampler"],
-		"Assets": ["assets", "spawn_meshes", "spawn_scenes", "apply_on_actor", "points_from_imported_scene", "load_alembic_file", "load_pcg_data_asset"],
-		"Generators": ["grid", "grid_fill_bounds", "grid_connect_points", "grid_boundary", "noise", "relax", "self_pruning", "dungeon_generator", "volume_sampler"],
-		"Utility": ["input", "output", "subgraph", "loop", "debug", "sort", "merge", "merge_points", "partition", "filter", "copy", "copy_points", "point_offsets", "transform_points", "points_from_scene", "point_from_player_pawn", "points_from_tilemap", "points_from_gridmap", "size", "get_points_count", "get_data_count", "get_entries_count", "get_loop_index"]
-	}
-
-	# Helper to find category of a node template
-	var get_category = func(template_name: String, node_meta: Dictionary) -> String:
-		var meta_category := String(node_meta.get("category", "")).strip_edges()
-		if not meta_category.is_empty():
-			return meta_category
-		for cat in cat_map:
-			if template_name in cat_map[cat]:
-				return cat
-		return "Utility"
-
-	# Group node types by category
-	var categorized_keys = {}
-	for key in node_types.keys():
-		var node_meta = node_types[key]
-		if not node_meta.get("auto_register", true):
-			continue
-
-		# Check port compatibility if drag connecting
-		if required_input_type != LoomData.DataType.Invalid or required_output_type != LoomData.DataType.Invalid:
-			var has_compatible_port = false
-			var ports = node_meta.ins if required_input_type != LoomData.DataType.Invalid else node_meta.outs
-			var required_type = required_input_type if required_input_type != LoomData.DataType.Invalid else required_output_type
-			for port in ports:
-				var port_type = port.get("data_type", 0)
-				if port_type == required_type:
-					has_compatible_port = true
-					break
-			if not has_compatible_port:
-				continue
-
-		var cat = get_category.call(key, node_meta)
-		if not categorized_keys.has(cat):
-			categorized_keys[cat] = []
-		categorized_keys[cat].append(key)
-
-	# Sort categories alphabetically
-	var sorted_categories = categorized_keys.keys()
-	sorted_categories.sort()
-
-	var category_idx := 0
-	for cat in sorted_categories:
-		var sub_pm = PopupMenu.new()
-		sub_pm.name = "category_%d_menu" % category_idx
-		category_idx += 1
-		sub_pm.id_pressed.connect(_on_popup_menu_id_pressed)
-		pm.add_child(sub_pm)
-		pm.add_submenu_item( LoomI18n.tn(cat), sub_pm.name )
-
-		# Sort node templates in this category alphabetically by title
-		var templates = categorized_keys[cat]
-		templates.sort_custom(func(a, b):
-			return node_types[a].title.nocasecmp_to(node_types[b].title) < 0
-		)
-
-		var idx = 0
-		for key in templates:
-			var node_meta = node_types[key]
-			max_id += 1
-			menu_ids[max_id] = key
-			sub_pm.add_item( LoomI18n.tn(String(node_meta.title)), max_id, KEY_NONE )
-			if node_meta.has("tooltip"):
-				sub_pm.set_item_tooltip(idx, LoomI18n.tn(String(node_meta.get("tooltip"))))
-			idx += 1
-
-	return pm
 
 func _ready():
 
@@ -1903,7 +1745,6 @@ func _embed_floating_graph_panel_if_needed() -> bool:
 	var floated_window := get_window() as Window
 	if floated_window != null:
 		floated_window.emit_signal("close_requested")
-		call_deferred("_sync_internal_inspector_mode_if_needed")
 		return true
 	push_warning("PCGODOT: could not embed floating graph dock.")
 	return false
@@ -2001,67 +1842,10 @@ func _refresh_node_translations() -> void:
 			if node:
 				node.refreshLocalizedText()
 
-## Handles debug hotkeys: D (toggle debug), A (toggle inspect), Alt+D (clear all), T (toggle trace).
-## Uses _input so it fires before GraphEdit consumes the key events.
-## Only active when this editor is visible and no text field is focused.
+## Dock-wide hotkeys (D, A, Shift+A, T, E); see LoomEditorInput.handle_hotkey.
 func _input(event: InputEvent):
-	if not visible or not is_visible_in_tree():
-		return
-	if not event is InputEventKey:
-		return
-	var key_event := event as InputEventKey
-	if not key_event.pressed or key_event.echo:
-		return
+	_input_handler.handle_hotkey(event)
 
-	# Don't intercept when a text field has focus (LineEdit, TextEdit, SpinBox)
-	var focused = get_viewport().gui_get_focus_owner()
-	if focused is LineEdit or focused is TextEdit:
-		return
-	if focused and focused.get_parent() is SpinBox:
-		return
-	# Only intercept when focus is within this editor's subtree
-	if focused and not is_ancestor_of(focused):
-		return
-
-	match key_event.keycode:
-		KEY_D:
-			if key_event.alt_pressed:
-				_hotkey_clear_all_debug()
-			else:
-				_hotkey_toggle_debug()
-			get_viewport().set_input_as_handled()
-		KEY_A:
-			if not key_event.ctrl_pressed:
-				_hotkey_toggle_inspect()
-				get_viewport().set_input_as_handled()
-		KEY_T:
-			_hotkey_toggle_trace()
-			get_viewport().set_input_as_handled()
-		KEY_E:
-			_hotkey_toggle_disabled()
-			get_viewport().set_input_as_handled()
-
-## Returns the LoomNodeWidget under the mouse cursor, or null if none.
-func _get_node_under_cursor() -> LoomNodeWidget:
-	var mouse_pos = gedit.get_local_mouse_position()
-	# Hit test all graph nodes (reverse order = front-to-back)
-	var children = gedit.get_children()
-	for i in range(children.size() - 1, -1, -1):
-		var child = children[i]
-		if child is LoomNodeWidget:
-			var node_rect = Rect2(child.position_offset, child.size)
-			# Account for graph zoom and scroll
-			var graph_pos = (mouse_pos + gedit.scroll_offset) / gedit.zoom
-			if node_rect.has_point(graph_pos):
-				return child
-	return null
-
-## Returns target nodes for hotkey: hovered node first, then selected nodes.
-func _get_hotkey_target_nodes() -> Array:
-	var hovered = _get_node_under_cursor()
-	if hovered:
-		return [hovered]
-	return getSelectedNodes()
 
 func _refresh_inspector_if_showing_nodes(nodes: Array):
 	for node in nodes:
@@ -2071,151 +1855,16 @@ func _refresh_inspector_if_showing_nodes(nodes: Array):
 			_inspect_graph_element(node)
 			return
 
-func _hotkey_toggle_debug():
-	var nodes = _get_hotkey_target_nodes()
-	if nodes.is_empty():
-		return
-	# Toggle based on first node's current state
-	var new_state = not nodes[0].settings.debug_enabled if nodes[0].settings else true
-	var names := PackedStringArray()
-	for node in nodes:
-		if node is LoomNodeWidget and node.settings:
-			node.settings.debug_enabled = new_state
-			node.dirty = true
-			node.refreshFromSettings()
-			names.append(node.settings.title)
-	var state_str = "ON" if new_state else "OFF"
-	update_status_bar("Debug %s: %s" % [state_str, ", ".join(names)])
-	_refresh_inspector_if_showing_nodes(nodes)
-	queueRegen()
 
-func _hotkey_clear_all_debug():
-	var count := 0
-	var changed_nodes := []
-	for child in gedit.get_children():
-		var node = child as LoomNodeWidget
-		if node and node.settings and node.settings.debug_enabled:
-			node.settings.debug_enabled = false
-			node.dirty = true
-			node.refreshFromSettings()
-			changed_nodes.append(node)
-			count += 1
-	update_status_bar("Debug cleared on %d nodes" % count)
-	_refresh_inspector_if_showing_nodes(changed_nodes)
-	queueRegen()
-
+## A: inspect the hovered node's data, or the selection's.
 func _hotkey_toggle_inspect():
-	# Try hovered node first, then fall back to selection
-	var hovered = _get_node_under_cursor()
-	if hovered:
-		analyzeNode(hovered)
-	else:
-		analyzeSelection()
+	_input_handler.toggle_inspect()
 
-func _hotkey_toggle_trace():
-	var nodes = _get_hotkey_target_nodes()
-	if nodes.is_empty():
-		return
-	var new_state = not nodes[0].settings.trace if nodes[0].settings else true
-	var names := PackedStringArray()
-	for node in nodes:
-		if node is LoomNodeWidget and node.settings:
-			node.settings.trace = new_state
-			node.dirty = true
-			node.refreshFromSettings()
-			names.append(node.settings.title)
-	var state_str = "ON" if new_state else "OFF"
-	update_status_bar("Trace %s: %s" % [state_str, ", ".join(names)])
-	queueRegen()
 
-func _hotkey_toggle_disabled():
-	var nodes = _get_hotkey_target_nodes()
-	if nodes.is_empty():
-		return
-	var new_state = not nodes[0].settings.disabled if nodes[0].settings else true
-	var names := PackedStringArray()
-	for node in nodes:
-		if node is LoomNodeWidget and node.settings:
-			node.settings.disabled = new_state
-			node.dirty = true
-			node.refreshFromSettings()
-			names.append(node.settings.title)
-	var state_str = "DISABLED" if new_state else "ENABLED"
-	update_status_bar("%s: %s" % [state_str, ", ".join(names)])
-	queueRegen()
-
-## Zooms and scrolls the GraphEdit so all nodes are visible (hotkey: F).
+## Zooms and scrolls the canvas so every node is visible (F / Home).
 func _zoom_to_fit():
-	var min_pos := Vector2(INF, INF)
-	var max_pos := Vector2(-INF, -INF)
-	for child in gedit.get_children():
-		if child is GraphNode:
-			min_pos = min_pos.min(child.position_offset)
-			max_pos = max_pos.max(child.position_offset + child.size)
-	if max_pos.x <= min_pos.x:
-		return
-	var center := (min_pos + max_pos) * 0.5
-	var zoom_x := gedit.size.x / (max_pos.x - min_pos.x + 200.0)
-	var zoom_y := gedit.size.y / (max_pos.y - min_pos.y + 200.0)
-	gedit.zoom = clampf(minf(zoom_x, zoom_y), 0.1, 2.0)
-	gedit.scroll_offset = center * gedit.zoom - gedit.size * 0.5
+	_input_handler.zoom_to_fit()
 
-## Finds the nearest connection to a screen position in the GraphEdit.
-## Returns the connection dict or null if nothing is within threshold.
-func _find_nearest_connection(screen_pos: Vector2):
-	var zoom := maxf(gedit.zoom, 0.001)
-	var threshold := 20.0
-	var connection_pos := screen_pos + gedit.scroll_offset
-	var best_conn = null
-	var best_dist := threshold
-
-	for conn in gedit.connections:
-		var from_node = gedit_nodes_by_name.get(conn.from_node)
-		var to_node = gedit_nodes_by_name.get(conn.to_node)
-		if not from_node or not to_node:
-			continue
-
-		# Match GraphEdit's connection layer coordinates.
-		var from_pos = (from_node.position_offset + from_node.get_output_port_position(conn.from_port)) * zoom
-		var to_pos = (to_node.position_offset + to_node.get_input_port_position(conn.to_port)) * zoom
-
-		var line_points := gedit.get_connection_line(from_pos, to_pos)
-		if line_points.size() < 2:
-			continue
-		for idx in range(line_points.size() - 1):
-			var point := Geometry2D.get_closest_point_to_segment(connection_pos, line_points[idx], line_points[idx + 1])
-			var dist = connection_pos.distance_to(point)
-			if dist < best_dist:
-				best_dist = dist
-				best_conn = conn
-
-	return best_conn
-
-## Splices a reroute node into an existing connection at the given screen position
-## (double-click on a wire). Records a single undo action covering the node add
-## and the wire splice (disconnect original, connect src -> reroute -> dst).
-func _insert_reroute_on_connection(conn, screen_pos: Vector2):
-	var from_node : StringName = conn.from_node
-	var from_port : int = conn.from_port
-	var to_node : StringName = conn.to_node
-	var to_port : int = conn.to_port
-
-	var before_state = get_graph_snapshot()
-	local_drop_position = screen_pos
-	var node_name = getNewName("reroute")
-	var reroute_node = addNodeFromTemplate("reroute", node_name)
-	if not reroute_node:
-		return
-	# Center the compact reroute on the click point
-	reroute_node.position_offset -= Vector2(15, 15)
-
-	disconnect_nodes(from_node, from_port, to_node, to_port)
-	connect_nodes(from_node, from_port, reroute_node.name, 0)
-	connect_nodes(reroute_node.name, 0, to_node, to_port)
-
-	record_undo_action("Insert Reroute", before_state)
-	update_status_bar("Inserted reroute on %s → %s" % [from_node, to_node])
-	queueRegen()
 
 ## Analyze a specific node (used by hover-based hotkeys).
 func analyzeNode(node: LoomNodeWidget):
@@ -2295,8 +1944,6 @@ func _on_in_params_changed():
 		if "out_params" in current_resource:
 			for output in current_resource.out_params:
 				registerOutputNodeType(output)
-		populatePopupInputsMenu()
-		populatePopupOutputsMenu()
 		if native_inspector_target == current_resource:
 			_inspect_in_native(current_resource)
 
@@ -2413,10 +2060,7 @@ func deleteNodes( nodes : Array[GraphNode] ):
 			has_output_nodes = true
 		elif node is LoomNodeWidget and (node.node_template == "set_variable" or node.node_template == "get_variable"):
 			has_variable_nodes = true
-		for n in range( node.num_ports ):
-			remove_all_inputs_to_target_connection( node.name, n )
-		for n in range( node.getMeta().outs.size() ):
-			remove_all_inputs_to_source_connection( node.name, n )
+		_wires.forget_node(node)
 		_detach_node_from_comment_frames(node.name)
 		gedit_nodes_by_name.erase( node.name )
 		gedit.remove_child( node )
@@ -2456,38 +2100,14 @@ func queueSave():
 	save_pending = true
 	save_pending_delay = SAVE_DEBOUNCE_SECONDS
 
+## Asks for a preview run on the next frame, if auto-regenerate is on.
 func queueRegen():
-	#print( "queueRegen -> %s" % [ auto_regen ])
-	regen_pending = auto_regen
-	if regen_running and auto_regen:
-		regen_requested_while_running = true
+	_evaluation.request(false)
 
+## Asks for a preview run on the next frame whatever the auto-regenerate setting.
 func queueForcedRegen():
-	regen_pending = true
-	if regen_running:
-		regen_requested_while_running = true
+	_evaluation.request(true)
 
-func _cancel_regen_run() -> void:
-	regen_run_id += 1
-	regen_pending = false
-	regen_running = false
-	regen_requested_while_running = false
-
-func _start_regen_run() -> int:
-	regen_run_id += 1
-	regen_running = true
-	return regen_run_id
-
-func _is_current_regen_run(run_id: int) -> bool:
-	return regen_running and run_id == regen_run_id
-
-func _complete_regen_run(run_id: int) -> void:
-	if not _is_current_regen_run(run_id):
-		return
-	regen_running = false
-	if regen_requested_while_running:
-		regen_requested_while_running = false
-		regen_pending = auto_regen
 
 func getRectOfNodes( nodes : Array[GraphNode] ):
 	var r : Rect2
@@ -2640,31 +2260,11 @@ static func connection_type_family( slot_type : int ) -> int:
 			return LoomData.DataType.Float
 	return slot_type
 
+## Whether a hand-drawn wire from [param src]:[param src_port] to
+## [param dst]:[param dst_port] is allowed (ports exist, types compatible).
+## Pushes a warning saying why when it is not.
 func canConnect( src : LoomNodeWidget, src_port : int, dst : LoomNodeWidget, dst_port : int ):
-	# Discard self connections and null values
-	if dst == src or src == null or dst == null:
-		push_warning( "canConnect. Invalid inputs: ", src, " <-> ", dst )
-		return false
-
-	# Check Slot numbers
-	if dst_port >= dst.num_in_ports:
-		push_warning( "canConnect. dst_port(%d) >= num_in_ports(%d) dst:%s" % [ dst_port, dst.num_in_ports, dst.name ])
-		return false
-	if src_port >= src.num_out_ports:
-		push_warning( "canConnect. src_port(%d) >= num_out_ports(%d) src:%s" % [ src_port, src.num_out_ports, src.name ])
-		return false
-
-	var src_type = src.get_output_port_type( src_port )
-	var dst_type = dst.get_input_port_type( dst_port )
-	# When both ports have an explicit non-zero type they must match exactly.
-	# A zero (default/untyped) port is treated as a wildcard and connects to anything.
-	if src_type != 0 and dst_type != 0:
-		if connection_type_family( src_type ) != connection_type_family( dst_type ):
-			push_warning( "Node types do not match %d vs %d" % [ src_type, dst_type ])
-			return false
-
-	#print( "canConnect OK %s:%d (%d)-> %s:%d (%d)" % [ src.name, src_port, src_type, dst.name, dst_port, dst_type ] )
-	return true
+	return _wires.can_connect(src, src_port, dst, dst_port)
 
 func _node_needs_parameter_sync(node_template: String) -> bool:
 	return node_template == "input" or node_template.begins_with("input_")
@@ -2689,13 +2289,6 @@ func _get_added_node_undo_data(node: LoomNodeWidget) -> Dictionary:
 		"settings": LoomNodeIO.resource_to_dict(node.settings).duplicate(true),
 	}
 
-func _has_graph_connection(connection: Dictionary) -> bool:
-	for existing in gedit.connections:
-		var same_source = existing.from_node == connection.from_node and existing.from_port == connection.from_port
-		var same_target = existing.to_node == connection.to_node and existing.to_port == connection.to_port
-		if same_source and same_target:
-			return true
-	return false
 
 func _restore_added_node(node_data: Dictionary, connections: Array, selected_names: Array, restored_name_counter: int):
 	_suppress_next_editor_scene_changed()
@@ -2712,7 +2305,7 @@ func _restore_added_node(node_data: Dictionary, connections: Array, selected_nam
 		node.initFromScript()
 		node.refreshFromSettings()
 	for connection in connections:
-		if not _has_graph_connection(connection):
+		if not _wires.is_drawn(connection):
 			connect_nodes(connection.from_node, connection.from_port, connection.to_node, connection.to_port)
 	node.visible = true
 	_restore_graph_selection(selected_names)
@@ -2850,192 +2443,10 @@ func insertRerouteOnConnection(conn: Dictionary, local_position: Vector2) -> Loo
 	record_undo_action("Insert Reroute", before_state)
 	return reroute
 
-func _handle_right_mouse_pan(event: InputEvent) -> bool:
-	var evt_mouse := event as InputEventMouseButton
-	if evt_mouse and evt_mouse.button_index == MOUSE_BUTTON_RIGHT:
-		if evt_mouse.pressed:
-			right_drag_pan_active = true
-			right_drag_pan_moved = false
-			right_drag_pan_start_position = evt_mouse.position
-			right_drag_pan_start_scroll = gedit.scroll_offset
-			gedit.accept_event()
-			return true
 
-		if right_drag_pan_active:
-			var was_drag := right_drag_pan_moved or evt_mouse.position.distance_to(right_drag_pan_start_position) >= RIGHT_DRAG_PAN_THRESHOLD
-			right_drag_pan_active = false
-			right_drag_pan_moved = false
-			gedit.accept_event()
-			if not was_drag:
-				suppress_next_popup_request = true
-				call_deferred("_clear_suppressed_popup_request")
-				_open_graph_context_menu(evt_mouse.position)
-			return true
-		return false
-
-	var evt_motion := event as InputEventMouseMotion
-	if evt_motion and right_drag_pan_active:
-		var delta := evt_motion.position - right_drag_pan_start_position
-		if right_drag_pan_moved or delta.length() >= RIGHT_DRAG_PAN_THRESHOLD:
-			right_drag_pan_moved = true
-			gedit.scroll_offset = right_drag_pan_start_scroll - delta
-		gedit.accept_event()
-		return true
-
-	return false
-
-func _clear_suppressed_popup_request():
-	suppress_next_popup_request = false
-
-# ------------------------------------------------
 func _on_graph_edit_gui_input(event):
-	if _handle_right_mouse_pan(event):
-		return
+	_input_handler.handle_canvas_input(event)
 
-	var evt_mouse = event as InputEventMouseButton
-	if evt_mouse and evt_mouse.pressed and evt_mouse.button_index == MOUSE_BUTTON_LEFT and not evt_mouse.double_click:
-		prepare_graph_for_interaction()
-	if evt_mouse and evt_mouse.pressed and evt_mouse.button_index == MOUSE_BUTTON_LEFT and evt_mouse.double_click:
-		var conn_to_reroute = _find_nearest_connection(evt_mouse.position)
-		if conn_to_reroute:
-			insertRerouteOnConnection(conn_to_reroute.duplicate(), evt_mouse.position)
-			update_status_bar("Inserted reroute")
-			gedit.accept_event()
-			return
-
-	# Ctrl+Click (or Alt+Click, UE muscle memory) on wire to disconnect
-	if evt_mouse and evt_mouse.pressed and evt_mouse.button_index == MOUSE_BUTTON_LEFT and (evt_mouse.ctrl_pressed or evt_mouse.alt_pressed):
-		var conn = _find_nearest_connection(evt_mouse.position)
-		if conn:
-			_on_graph_edit_disconnection_request(conn.from_node, conn.from_port, conn.to_node, conn.to_port)
-			update_status_bar("Disconnected %s → %s" % [conn.from_node, conn.to_node])
-			gedit.accept_event()
-			return
-
-	# Double-click on wire to insert a reroute node
-	if evt_mouse and evt_mouse.pressed and evt_mouse.double_click and evt_mouse.button_index == MOUSE_BUTTON_LEFT:
-		var conn = _find_nearest_connection(evt_mouse.position)
-		if conn:
-			_insert_reroute_on_connection(conn, evt_mouse.position)
-			gedit.accept_event()
-			return
-
-	var evt_key = event as InputEventKey
-	if evt_key and evt_key.pressed:
-		var no_modifiers = not evt_key.ctrl_pressed and not evt_key.alt_pressed and not evt_key.shift_pressed
-		var key = evt_key.keycode
-		if key == KEY_X or key == KEY_DELETE:
-			if no_modifiers:
-				deleteSelectedNodes()
-				gedit.accept_event()
-		elif key == KEY_A:
-			if evt_key.shift_pressed:
-				openAddMenu()
-				gedit.accept_event()
-			elif no_modifiers:
-				_hotkey_toggle_inspect()
-				gedit.accept_event()
-		elif key == KEY_C:
-			if no_modifiers:
-				addComment()
-				gedit.accept_event()
-		elif key == KEY_E:
-			if no_modifiers:
-				_hotkey_toggle_disabled()
-				gedit.accept_event()
-		elif key == KEY_D:
-			if no_modifiers:
-				_hotkey_toggle_debug()
-				gedit.accept_event()
-		elif key == KEY_T:
-			if no_modifiers:
-				_hotkey_toggle_trace()
-				gedit.accept_event()
-		elif key == KEY_R:
-			if no_modifiers:
-				for node in getSelectedNodes():
-					node.dirty = true
-				evalGraph()
-				gedit.accept_event()
-		elif key == KEY_F or key == KEY_HOME:
-			if no_modifiers:
-				_zoom_to_fit()
-				gedit.accept_event()
-		elif evt_key.ctrl_pressed and not evt_key.alt_pressed:
-			if key == KEY_Z:
-				if evt_key.shift_pressed:
-					if undo_redo:
-						var context = EditorInterface.get_edited_scene_root()
-						if not context:
-							context = current_resource
-						if context:
-							var history_obj = undo_redo.get_history_undo_redo(undo_redo.get_object_history_id(context))
-							if history_obj:
-								history_obj.redo()
-						accept_event()
-				else:
-					if undo_redo:
-						var context = EditorInterface.get_edited_scene_root()
-						if not context:
-							context = current_resource
-						if context:
-							var history_obj = undo_redo.get_history_undo_redo(undo_redo.get_object_history_id(context))
-							if history_obj:
-								history_obj.undo()
-						accept_event()
-			elif key == KEY_Y:
-				if undo_redo:
-					var context = EditorInterface.get_edited_scene_root()
-					if not context:
-						context = current_resource
-					if context:
-						var history_obj = undo_redo.get_history_undo_redo(undo_redo.get_object_history_id(context))
-						if history_obj:
-							history_obj.redo()
-					accept_event()
-
-func toggleDebug():
-	var nodes = getSelectedNodes()
-	var prev_auto_regen := auto_regen
-	auto_regen = false
-	for node in nodes:
-		node.settings.debug_enabled = !node.settings.debug_enabled
-		node.dirty = true
-		node.refreshFromSettings()
-	auto_regen = prev_auto_regen
-	regen_pending = false
-	markAllNodesAsDirty()
-	evalGraph()
-
-func toggleDisabled():
-	var nodes = getSelectedNodes()
-	for node in nodes:
-		node.dirty = true
-		node.settings.disabled = !node.settings.disabled
-		node.refreshFromSettings()
-
-func toggleInspection():
-	if not data_inspector:
-		return
-	var nodes = getSelectedNodes()
-	var prev_auto_regen := auto_regen
-	auto_regen = false
-	if nodes.size() != 1:
-		data_inspector.setNode( null )
-		_set_analyze_panel_visible(false)
-		auto_regen = prev_auto_regen
-		regen_pending = false
-		return
-	var node = nodes[0]
-	data_inspector.setNode( node )
-	markAllNodesAsDirty()
-	node.refreshFromSettings()
-	_set_analyze_panel_visible(true)
-	current_analyzed_node = node
-	auto_regen = prev_auto_regen
-	regen_pending = false
-	evalGraph()
-	data_inspector.refresh()
 
 func analyzeSelection():
 	if not data_inspector:
@@ -3309,7 +2720,6 @@ func _on_in_popup_menu_pressed( id: int, row : LoomPortRow ) -> void:
 			new_input_node.position_offset.y -= new_input_node.size.y - 15
 			# Connect the input to the node
 			_on_graph_edit_connection_request( new_input_node.name, 0, node.name, row.port_info.port )
-		populatePopupInputsMenu()
 
 func _on_graph_edit_delete_nodes_request(node_names : Array):
 	print( "_on_graph_edit_delete_nodes_request", node_names )
@@ -3329,8 +2739,7 @@ func _on_graph_edit_delete_nodes_request(node_names : Array):
 	record_undo_action("Delete Nodes", before_state)
 
 func _on_graph_edit_popup_request(at_position):
-	if suppress_next_popup_request:
-		suppress_next_popup_request = false
+	if _input_handler.consume_popup_suppression():
 		return
 	_open_graph_context_menu(at_position)
 
@@ -3414,19 +2823,6 @@ func _on_outputs_menu_id_pressed(id: int):
 	settings.data_type = output.data_type
 	return addNode( node_type, settings )
 
-func _on_popup_menu_id_pressed(id: int) -> void:
-	if id == IDM_COLLAPSE_TO_SUBGRAPH:
-		collapse_selected_to_subgraph()
-	elif menu_ids.has( id ):
-		var key = menu_ids[ id ]
-		addNode( key )
-	else:
-		# Highlight the connection...
-		var nodes = getSelectedNodes()
-		if nodes.size() > 1:
-			var node = nodes[0]
-			var target = nodes[1]
-			gedit.set_connection_activity( node.name, 0, target.name, 0, 1.0)
 
 func collapse_selected_to_subgraph():
 	var selected_nodes = getSelectedNodes()
@@ -3974,7 +3370,7 @@ func ensure_resource_links_connected() -> int:
 			"to_node": to_node,
 			"to_port": int(link.get("to_port", 0)),
 		}
-		if _has_graph_connection(connection):
+		if _wires.is_drawn(connection):
 			continue
 		connect_nodes(from_node, connection.from_port, to_node, connection.to_port)
 		added += 1
@@ -4031,168 +3427,46 @@ func repair_graph_integrity() -> Dictionary:
 	}
 
 
+## Removes a wire (no undo step); its consumer is marked dirty.
 func disconnect_nodes(from_node: StringName, from_port: int, to_node: StringName, to_port: int) -> void:
-	#print( "disconnect_nodes From:%s:%d To:%s:%d" % [ from_node, from_port, to_node, to_port ])
-	var connection = {
-		"from_node": from_node,
-		"from_port": from_port,
-		"to_node": to_node,
-		"to_port": to_port
-	}
-	if _has_graph_connection(connection):
-		gedit.disconnect_node(from_node, from_port, to_node, to_port)
-	remove_input_source_target_connection( from_node, from_port, to_node, to_port )
-	_mark_status_counts_dirty()
+	_wires.unlink(from_node, from_port, to_node, to_port)
 
-	var dst_node : LoomNodeWidget = gedit_nodes_by_name.get( to_node )
-	if dst_node != null:
-		dst_node.dirty = true
-
+## Draws a wire between two nodes on the canvas (no undo step); its consumer
+## is marked dirty. Ignored when either node is missing.
 func connect_nodes(from_node: StringName, from_port: int, to_node: StringName, to_port: int) -> void:
-	#print( "connect_nodes %s:%d -> %s:%d" % [ from_node, from_port, to_node, to_port ] )
-	var connection = {
-		"from_node": from_node,
-		"from_port": from_port,
-		"to_node": to_node,
-		"to_port": to_port
-	}
-	if not _has_graph_node(from_node) or not _has_graph_node(to_node):
-		return
-	if not _has_graph_connection(connection):
-		gedit.connect_node(from_node, from_port, to_node, to_port)
-	_mark_status_counts_dirty()
-	_add_input_source_target_connection(from_node, from_port, to_node, to_port)
+	_wires.link(from_node, from_port, to_node, to_port)
 
-	var dst_node : LoomNodeWidget = gedit_nodes_by_name.get( to_node )
-	if dst_node != null:
-		dst_node.dirty = true
-
-func _add_input_source_target_connection(from_node: StringName, from_port: int, to_node: StringName, to_port: int):
-	var key = [to_node, to_port]
-	if not input_sources.has(key):
-		input_sources.set( key, [])
-	var source = [from_node, from_port]
-	if not input_sources[key].has(source):
-		input_sources[key].append(source)
-
-
-func findConnectionToNodeAndPort( node : LoomNodeWidget, in_port : int ):
-	for conn in node.deps:
-		if conn.to_port == in_port:
-			return conn
-	return null
 
 func _on_graph_edit_connection_request(from_node: StringName, from_port: int, to_node: StringName, to_port: int) -> void:
-	var src_node = gedit_nodes_by_name.get( from_node )
-	var dst_node = gedit_nodes_by_name.get( to_node )
-	if not canConnect( src_node, from_port, dst_node, to_port ):
-		return
+	_wires.request_connection(from_node, from_port, to_node, to_port)
 
-	var conns_to_remove = []
-	# Check if the input does not allow multiple connections
-	var to_port_meta = dst_node.getMeta().ins[ to_port ] if to_port < dst_node.getMeta().ins.size() else {}
-	if not to_port_meta.get( "multiple_connections", true ):
-		var conn = findConnectionToNodeAndPort( dst_node, to_port )
-		if conn != null:
-			conns_to_remove.append({
-				"from_node": conn.from_node,
-				"from_port": conn.from_port,
-				"to_node": conn.to_node,
-				"to_port": conn.to_port
-			})
-
-	var conns_to_add = [{
-		"from_node": from_node,
-		"from_port": from_port,
-		"to_node": to_node,
-		"to_port": to_port
-	}]
-
-	var ur = undo_redo
-	if ur and current_resource:
-		var context = EditorInterface.get_edited_scene_root()
-		if not context:
-			context = current_resource
-		ur.create_action("Connect Nodes", 0, context)
-		ur.add_do_method(self, "apply_connections_change", conns_to_remove, conns_to_add)
-		ur.add_undo_method(self, "apply_connections_change", conns_to_add, conns_to_remove)
-		ur.commit_action(true) # execute immediately
-	else:
-		apply_connections_change(conns_to_remove, conns_to_add)
-
+## [code][[from_node, from_port], ...][/code] wired into the input port.
 func get_connected_sources(to_node: StringName, to_port: int) -> Array:
-	return input_sources.get([to_node, to_port], [])
+	return _wires.sources_of(to_node, to_port)
 
 func is_node_port_connected( to_node: StringName, to_port: int ) -> bool:
-	return not input_sources.get([to_node, to_port], []).is_empty()
+	return not _wires.sources_of(to_node, to_port).is_empty()
 
-func remove_input_source_target_connection( from_node: StringName, from_port: int, to_node : StringName, to_port : int ):
-	var key = [to_node, to_port]
-	if key in input_sources:
-		var source = [from_node, from_port]
-		while input_sources[key].has(source):
-			input_sources[key].erase(source)
-		if input_sources[key].is_empty():
-			input_sources.erase(key)
-
-func remove_all_inputs_to_target_connection( to_node : StringName, to_port : int ):
-	var key = [to_node, to_port]
-	if key in input_sources:
-		input_sources.erase(key)
-
-func remove_all_inputs_to_source_connection( from_node : StringName, from_port : int ):
-	var conns_to_delete = []
-	for key in input_sources.keys():
-		for src in input_sources[ key ]:
-			if src[0] == from_node && src[1] == from_port:
-				conns_to_delete.append( [ src[0], src[1], key[0], key[1] ] )
-	for conn in conns_to_delete:
-		remove_input_source_target_connection( conn[0], conn[1], conn[2], conn[3])
 
 func _on_graph_edit_disconnection_request(from_node: StringName, from_port: int, to_node: StringName, to_port: int) -> void:
-	var conns_to_remove = [{
-		"from_node": from_node,
-		"from_port": from_port,
-		"to_node": to_node,
-		"to_port": to_port
-	}]
-	var conns_to_add = []
+	_wires.request_disconnection(from_node, from_port, to_node, to_port)
 
-	var ur = undo_redo
-	if ur and current_resource:
-		var context = EditorInterface.get_edited_scene_root()
-		if not context:
-			context = current_resource
-		ur.create_action("Disconnect Nodes", 0, context)
-		ur.add_do_method(self, "apply_connections_change", conns_to_remove, conns_to_add)
-		ur.add_undo_method(self, "apply_connections_change", conns_to_add, conns_to_remove)
-		ur.commit_action(true) # execute immediately
-	else:
-		apply_connections_change(conns_to_remove, conns_to_add)
-
+## A wire dragged out of an output and dropped on empty canvas: the add-node
+## popup opens there, listing nodes with a matching input, and the picked node
+## gets wired to that output.
 func _on_graph_edit_connection_to_empty(from_node: StringName, from_port: int, release_position: Vector2) -> void:
+	auto_connect_to_node = ""
 	auto_connect_from_node = from_node
 	auto_connect_from_port = from_port
-	auto_connect_to_node = ""
-	local_drop_position = release_position
-	_on_graph_edit_popup_request( local_drop_position )
+	_on_graph_edit_popup_request(release_position)
 
+## The mirror case: a wire dragged out of an input.
 func _on_graph_edit_connection_from_empty(to_node: StringName, to_port: int, release_position: Vector2) -> void:
+	auto_connect_from_node = ""
 	auto_connect_to_node = to_node
 	auto_connect_to_port = to_port
-	auto_connect_from_node = ""
-	local_drop_position = release_position
-	_on_graph_edit_popup_request( local_drop_position )
+	_on_graph_edit_popup_request(release_position)
 
-func getDeps( node : LoomNodeWidget ) -> Array[ LoomNodeWidget ]:
-	var deps : Array[ LoomNodeWidget ] = [ node ]
-	for conn in node.deps:
-		var dep_node = gedit_nodes_by_name.get( conn.from_node, null )
-		if not dep_node:
-			continue
-		var req_deps = getDeps( dep_node )
-		deps.append_array( req_deps )
-	return deps
 
 func getAllNodes() -> Array[ LoomNodeWidget ]:
 	var nodes : Array[ LoomNodeWidget ] = []
@@ -4387,323 +3661,20 @@ func refreshVariableNodes() -> void:
 		node.dirty = true
 		node.refreshFromSettings()
 
-func getEvalOrder() -> Array[LoomNodeWidget]:
-	var widgets_by_name: Dictionary = {}
-	var element_list: Array = []
-	var elements_by_name: Dictionary = {}
-	for node in getAllNodes():
-		node._sync_element_name()
-		widgets_by_name[node.name] = node
-		element_list.append(node.element)
-		elements_by_name[node.name] = node.element
-	var ordered: Array[LoomNodeWidget] = []
-	for element in LoomNodeIO.build_execution_order(element_list, elements_by_name):
-		var flow_node := widgets_by_name.get(element.name) as LoomNodeWidget
-		if flow_node != null:
-			ordered.append(flow_node)
-	return ordered
 
-## name -> runtime element for every node in the dock. This is what the editor's
-## EvaluationContext.gedit_nodes_by_name holds: element code reads its sources'
-## bulks from it.
+## name -> runtime element for every node in the dock: what the editor's
+## EvaluationContext.gedit_nodes_by_name holds.
 func get_element_map() -> Dictionary:
-	var elements := {}
-	for node in getAllNodes():
-		node._sync_element_name()
-		elements[node.name] = node.element
-	return elements
-## Content kept for its spawner's pool by removeGeneratedNodes(). What the
-## evaluation did not hand out again is freed by _release_unclaimed_pooled_content().
-var _pooled_content_kept : Array[Node] = []
+	return _Evaluation.element_map(getAllNodes())
 
-func removeGeneratedNodes():
-	_pooled_content_kept.clear()
-	if not resource_owner:
-		return
-	# Remove instances from prev execution
-	var nodes_to_remove = []
-	for child in resource_owner.get_children():
-		if child.has_meta( "flow_owner" ):
-			if _is_content_for_spawn_pool( child ):
-				_pooled_content_kept.append( child )
-				continue
-			nodes_to_remove.append(child)
-	#print( "Removing %d generated comps" % [nodes_to_remove.size()])
-	for child in nodes_to_remove:
-		resource_owner.remove_child( child )
-		child.queue_free()
 
-## True when `content` was spawned with pooling on (LoomSpawnPool.KEY_META) by
-## a spawner of this graph that still pools: present, enabled,
-## reuse_instances and clear_previous_instances on. The spawner collects it
-## when it runs (LoomSpawnPool.collect), as at runtime. Anything else is freed
-## before the evaluation, as before.
-func _is_content_for_spawn_pool( content : Node ) -> bool:
-	if not content.has_meta( LoomSpawnPool.KEY_META ) or content.is_queued_for_deletion():
-		return false
-	var meta = content.get_meta( "flow_owner" )
-	var producer_name := ""
-	if meta is Dictionary:
-		producer_name = String( meta.get( "node", "" ) )
-	elif meta is String or meta is StringName:
-		producer_name = String( meta )
-	var producer := gedit_nodes_by_name.get( StringName( producer_name ) ) as LoomNodeWidget
-	if producer == null or not is_instance_valid( producer ) or producer.settings == null:
-		return false
-	var settings = producer.settings
-	if settings.disabled or not ( "reuse_instances" in settings ) or not settings.reuse_instances:
-		return false
-	if "clear_previous_instances" in settings and not settings.clear_previous_instances:
-		return false
-	return producer.element.isOwnFlowContent( meta, ctx, content )
-
-## Frees the content removeGeneratedNodes() kept for a pool when the evaluation
-## did not reuse it: its spawner errored, got no points, or did not run.
-func _release_unclaimed_pooled_content() -> void:
-	for content in _pooled_content_kept:
-		if not is_instance_valid( content ) or content.is_queued_for_deletion():
-			continue
-		if LoomNodeBase.isSpawnedThisSession( content, ctx ):
-			continue
-		var parent := content.get_parent()
-		if parent:
-			parent.remove_child( content )
-		content.queue_free()
-	_pooled_content_kept.clear()
-
-func getDirtyNodes() -> Array[ LoomNodeWidget ]:
-	return getAllNodes().filter( func( node : LoomNodeWidget ) -> bool:
-		return node.dirty
-	)
-
-func cacheConnections():
-
-	# Clear all the arrays
-	var nodes := getAllNodes()
-	for node in nodes:
-		node.deps.clear()
-		node.dependants.clear()
-
-	# Add each connection to left and right sides
-	for conn in gedit.connections:
-		var src_node = gedit_nodes_by_name.get( conn.from_node )
-		var dst_node = gedit_nodes_by_name.get( conn.to_node )
-		if src_node and dst_node:
-			src_node.dependants.append( conn )
-			dst_node.deps.append( conn )
-	_cache_variable_dependencies(nodes)
-
-	#for node in getAllNodes():
-		#print( "Node: %s" % [ node.name ])
-		#print( "  deps: %s" % [ node.deps ])
-		#print( "  dependants: %s" % [ node.dependants ])
-
-func _cache_variable_dependencies(nodes: Array[LoomNodeWidget]) -> void:
-	var set_nodes_by_name := {}
-	for node in nodes:
-		if node.node_template != "set_variable" or not node.settings or not ("variable_name" in node.settings):
-			continue
-		var variable_name := String(node.settings.variable_name).strip_edges()
-		if variable_name.is_empty():
-			continue
-		if not set_nodes_by_name.has(variable_name):
-			set_nodes_by_name[variable_name] = []
-		set_nodes_by_name[variable_name].append(node)
-
-	for node in nodes:
-		if node.node_template != "get_variable" or not node.settings or not ("variable_name" in node.settings):
-			continue
-		var variable_name := String(node.settings.variable_name).strip_edges()
-		if variable_name.is_empty() or not set_nodes_by_name.has(variable_name):
-			continue
-		var set_nodes : Array = set_nodes_by_name[variable_name].duplicate()
-		set_nodes.reverse()
-		for set_node in set_nodes:
-			var conn = {
-				"from_node": set_node.name,
-				"from_port": 0,
-				"to_node": node.name,
-				"to_port": -1,
-				"virtual_variable": true,
-			}
-			set_node.dependants.append(conn)
-			node.deps.append(conn)
-
-func expandDirtyFlagToDependants( node : LoomNodeWidget ):
-	#print( "%s is dirty" % [ node.name ] )
-	for out_conn in node.dependants:
-		#print( "  -> %s" % [ out_conn ])
-		var dst_node = gedit_nodes_by_name.get( out_conn.to_node )
-		if dst_node:
-			if not dst_node.dirty:
-				dst_node.dirty = true
-				expandDirtyFlagToDependants( dst_node )
-
-# [seed, overrides, params] of the owning component at the previous evaluation.
-var _owner_eval_signature = null
-
-# The dock previews a component's graph under that component, so it evaluates
-# with what the component's generate() uses (LoomNodeIO.make_context): its
-# graph seed, per-instance overrides and runtime params. When any of them
-# changed since the previous evaluation, every node is re-evaluated.
-func _sync_owner_evaluation_settings() -> void:
-	var owner : Node = resource_owner if is_instance_valid(resource_owner) else null
-	var owner_seed = owner.get("seed") if owner != null else null
-	var owner_overrides = owner.get("overrides") if owner != null else null
-	var owner_params = owner.get("params") if owner != null else null
-	ctx.seed = int(owner_seed) if owner_seed is int else 0
-	ctx.overrides = owner_overrides.duplicate() if owner_overrides is Dictionary else {}
-	# The dock runs the top-level nodes itself, so no nested subgraph or loop
-	# evaluation is the outermost one: give them a hit set to share, which also
-	# keeps them from reporting the top-level overrides as unmatched. (The
-	# dock never reports unmatched overrides: a partial re-evaluation does not
-	# run every node.)
-	ctx.set_meta(LoomNodeIO.OVERRIDE_HITS_META, {})
-	var params : Dictionary = owner_params if owner_params is Dictionary else {}
-	for key in params:
-		ctx.runtime_params[key] = params[key]
-	ctx.runtime_params["seed"] = ctx.seed
-	var signature := [ctx.seed, ctx.overrides.duplicate(true), params.duplicate(true)]
-	if _owner_eval_signature != null and signature != _owner_eval_signature:
-		markAllNodesAsDirty()
-	_owner_eval_signature = signature
-
-func _begin_eval_graph() -> Dictionary:
-	ctx.eval_id += 1
-	ctx.variables.clear()
-	_sync_owner_evaluation_settings()
-	# A fresh spawn session per evaluation (LoomNodeBase.SPAWN_SESSION_META).
-	ctx.set_meta(LoomNodeBase.SPAWN_SESSION_META, {})
-
-	var time_start = Time.get_ticks_usec()
-
-	# print( "evalGraph %d starts from %s" % [ ctx.eval_id, resource_owner.name if resource_owner else "null" ] )
-	removeGeneratedNodes()
-
-	cacheConnections()
-	ctx.gedit_nodes_by_name = get_element_map()
-	# Generated instances are cleared globally; keep all final producers dirty so
-	# unaffected branches respawn instead of disappearing during analyze/debug.
-	markFinalNodesAsDirty()
-
-	active_intensity = 1.0
-	active_nodes.clear()
-
-	var dirty_nodes := getDirtyNodes()
-	for node in dirty_nodes:
-		expandDirtyFlagToDependants( node )
-	dirty_nodes = getDirtyNodes()
-	#for node in dirty_nodes:
-		#print( "Dirty: %s" % node.name )
-
-	#print( "getEvalOrder..." )
-	return {
-		"time_start": time_start,
-		"nodes_to_eval": getEvalOrder(),
-		"performance": [],
-	}
-
-func _evaluate_graph_node(node: LoomNodeWidget, performance: Array) -> void:
-	#print( "  Eval: %s (%d) Dirty:%s" % [ node.name, node.eval_id, node.dirty ] )
-
-	# The node has already been evaluated or it's not dirty. No need to reevaluate it
-	if node.eval_id == ctx.eval_id or not node.dirty:
-		return
-
-	var time_node_start = Time.get_ticks_usec()
-	active_nodes.append( node )
-
-	# Overrides / $param bindings: run the node against a scratch copy of its
-	# settings so the dock shows bound values while the authored resource (and the
-	# inspector, save and undo state) never changes. Restored after the node ran.
-	var element : LoomNodeBase = node.element
-	var authored_settings := LoomNodeIO.begin_scratch_setting_bindings( node, current_resource, ctx, {} )
-	# The runtime's per-element core: preExecute, disabled pass-through,
-	# variable fast path or run(), then the debug draw refresh (which the
-	# element forwards to this widget).
-	LoomExecutor.execute_element( element, ctx, ctx.gedit_nodes_by_name )
-
-	if node.settings.inspect_enabled:
-		_queue_data_inspector_refresh(node)
-	node.dirty = false
-	# Baseline for onEditorSceneChanged(): fingerprint the scene state this
-	# evaluation actually consumed
-	var scene_fingerprint = node.computeSceneFingerprint( ctx )
-	if typeof(scene_fingerprint) == TYPE_INT:
-		node.scene_fingerprint = scene_fingerprint
-		node.has_scene_fingerprint = true
-	LoomNodeIO.end_scratch_setting_bindings( node, authored_settings )
-	var time_node_ends = Time.get_ticks_usec()
-	var exec_usec = time_node_ends - time_node_start
-
-	# Always show execution time on the node
-	node.setExecTime(exec_usec)
-
-	if dump_performance:
-		performance.append( { "name": node.name, "time": exec_usec })
-
-func _queue_data_inspector_refresh(node: LoomNodeWidget) -> void:
-	if data_inspector and analyze_panel and analyze_panel.visible and node == current_analyzed_node:
-		data_inspector_refresh_pending = true
-
-func _flush_data_inspector_refresh() -> void:
-	if data_inspector_refresh_pending and data_inspector and analyze_panel and analyze_panel.visible:
-		data_inspector.refresh()
-	data_inspector_refresh_pending = false
-
-func _finish_eval_graph(eval_state: Dictionary) -> void:
-	_release_unclaimed_pooled_content()
-	regen_pending = false
-	#print( "regen_pending is now false")
-	_flush_data_inspector_refresh()
-
-	var elapsed_usec = Time.get_ticks_usec() - eval_state.time_start
-	update_status_bar("%d evals in %.3f ms" % [ ctx.eval_id, elapsed_usec / 1000.0 ])
-	if dump_performance:
-		for entry in eval_state.performance:
-			var formatted := "%8.1s" % String.num(entry.time, 1)
-			print( "%s usecs %s" % [ formatted, entry.name ] )
-		dump_performance = false
-
+## Runs the dirty part of the graph now, before returning.
 func evalGraph():
-	if regen_running:
-		regen_requested_while_running = true
-		return
-	var run_id := _start_regen_run()
-	var eval_state := _begin_eval_graph()
-	for node in eval_state.nodes_to_eval:
-		if not _is_current_regen_run(run_id):
-			return
-		if not is_instance_valid(node):
-			continue
-		_evaluate_graph_node(node, eval_state.performance)
-	if not _is_current_regen_run(run_id):
-		return
-	_finish_eval_graph(eval_state)
-	_complete_regen_run(run_id)
+	_evaluation.run_now()
 
+## Runs the dirty part of the graph spread over frames (what auto-regenerate uses).
 func evalGraphAsync() -> void:
-	if regen_running:
-		regen_requested_while_running = true
-		return
-	var run_id := _start_regen_run()
-	var eval_state := _begin_eval_graph()
-	var frame_start := Time.get_ticks_usec()
-	for node in eval_state.nodes_to_eval:
-		if not _is_current_regen_run(run_id):
-			return
-		if not is_instance_valid(node):
-			continue
-		_evaluate_graph_node(node, eval_state.performance)
-		if Time.get_ticks_usec() - frame_start >= AUTO_REGEN_FRAME_BUDGET_USEC:
-			await get_tree().process_frame
-			if not _is_current_regen_run(run_id):
-				return
-			frame_start = Time.get_ticks_usec()
-	if not _is_current_regen_run(run_id):
-		return
-	_finish_eval_graph(eval_state)
-	_complete_regen_run(run_id)
+	await _evaluation.run_spread()
 
 func _on_button_reload_pressed() -> void:
 	if graph_reload_in_progress:
@@ -4737,8 +3708,6 @@ func _reload_current_graph_with_loading() -> void:
 	ctx.gedit_nodes_by_name = get_element_map()
 	markAllNodesAsDirty()
 	queueForcedRegen()
-	populatePopupInputsMenu()
-	populatePopupOutputsMenu()
 	update_status_bar()
 	_set_graph_loading_progress("Graph Loaded", 100.0)
 	await get_tree().process_frame
@@ -4758,8 +3727,6 @@ func _on_node_registry_changed() -> void:
 	ctx.gedit_nodes_by_name = get_element_map()
 	markAllNodesAsDirty()
 	queueRegen()
-	populatePopupInputsMenu()
-	populatePopupOutputsMenu()
 	update_status_bar()
 
 func _on_button_analyze_pressed() -> void:
@@ -4804,32 +3771,11 @@ func _finish_button_browse_pressed() -> void:
 
 
 func markAllNodesAsDirty():
-	for node in getAllNodes():
-		node.dirty = true
+	_evaluation.mark_all_dirty()
 
-func markFinalNodesAsDirty():
-	for node in getAllNodes():
-		if node.settings.disabled:
-			continue
-		if node.getMeta().get("is_final", false):
-			node.dirty = true
 
 func _on_button_regenerate_pressed() -> void:
-	#for key in input_sources.keys():
-		#print( key )
-		#for val in input_sources[ key ]:
-			#print( "  %s" % [ val ] )
-	#for conn in gedit.connections:
-		#print( conn )
-	dump_performance = true
-	_cancel_regen_run()
-	markAllNodesAsDirty()
-	evalGraph()
-	#for n : LoomNodeWidget in getSelectedNodes():
-		#print( "Node: %s  Ins:%d  Outs:%d" % [ n.name, n.num_in_ports, n.num_out_ports ])
-		#for idx in range( n.num_in_ports ):
-			#var type = n.get_slot_type_left( idx )
-			#print( "Left.%d = %d" % [ idx, type ] )
+	_evaluation.regenerate_all()
 
 func _on_auto_regen_toggled(toggled_on: bool) -> void:
 	auto_regen = toggled_on
@@ -4865,29 +3811,13 @@ func _on_graph_edit_paste_nodes_request():
 func _on_graph_edit_duplicate_nodes_request():
 	LoomNodeIO.duplicateSelecteddNodes( self )
 
+## Called by plugin.gd whenever the editor's undo history changes. Our own
+## actions suppress the next call (they already queued what they need).
 func onEditorSceneChanged():
 	if suppress_next_editor_scene_changed:
 		suppress_next_editor_scene_changed = false
 		return
-	# Scene edits can only affect nodes that read the live scene. Compare each
-	# one's scene fingerprint so unrelated edits (camera moves, light tweaks,
-	# undo entries from other docks) don't trigger a regen at all.
-	ctx.owner = resource_owner if is_instance_valid(resource_owner) else null
-	var any_dirty := false
-	for node in getAllNodes():
-		if node.settings and node.settings.disabled:
-			continue
-		var fingerprint = node.computeSceneFingerprint( ctx )
-		if typeof(fingerprint) == TYPE_STRING_NAME:	# LoomNodeBase.SCENE_INDEPENDENT
-			continue
-		if fingerprint == null or not node.has_scene_fingerprint or fingerprint != node.scene_fingerprint:
-			node.dirty = true
-			any_dirty = true
-		if fingerprint != null:
-			node.scene_fingerprint = fingerprint
-			node.has_scene_fingerprint = true
-	if any_dirty:
-		queueRegen()
+	_evaluation.on_scene_changed()
 
 func _suppress_next_editor_scene_changed() -> void:
 	suppress_next_editor_scene_changed = true
@@ -4975,7 +3905,7 @@ func get_graph_element_positions() -> Dictionary:
 	return positions
 
 func clear_graph():
-	_cancel_regen_run()
+	_evaluation.cancel()
 	_clear_active_nodes()
 	_mark_status_counts_dirty()
 	gedit.clear_connections()
@@ -5153,10 +4083,6 @@ func _on_track_external_edits_toggled(toggled_on: bool) -> void:
 	track_external_edits = toggled_on
 	_save_editor_settings()
 
+## Undo/redo target of wire edits: removes, then adds, the described wires.
 func apply_connections_change(conns_to_remove: Array, conns_to_add: Array):
-	for c in conns_to_remove:
-		disconnect_nodes(c.from_node, c.from_port, c.to_node, c.to_port)
-	for c in conns_to_add:
-		connect_nodes(c.from_node, c.from_port, c.to_node, c.to_port)
-	queueSave()
-	queueRegen()
+	_wires.apply_change(conns_to_remove, conns_to_add)
