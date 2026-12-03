@@ -1,0 +1,1 @@
+{"new":"Outputs how many points the input holds, as an Int attribute with one entry.","old":"Returns the current size (point count) of the input sequence as a single-entry Int attribute."}

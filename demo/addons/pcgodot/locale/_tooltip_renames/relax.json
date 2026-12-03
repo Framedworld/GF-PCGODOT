@@ -1,0 +1,1 @@
+{"new":"Moves points away from each other to even out their spacing.\nTwo points repel while their distance is less than the radius of their combined sizes plus the padding.","old":"Relax distance between points\nPoints push apart while closer than their combined size radius plus the padding."}

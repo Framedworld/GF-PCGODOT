@@ -1,5 +1,7 @@
 @tool
 extends LoomNodeBase
+## Rounds point transforms to multiples of a step. Position, rotation and size
+## can each be snapped, each with its own step per axis.
 
 const SnapToGridNodeSettings = preload("res://addons/pcgodot/nodes/snap_to_grid_settings.gd")
 
@@ -11,52 +13,49 @@ func _init():
 		"category" : "Spatial",
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Snaps point positions, rotations, or scale sizes to grid values.\nRotation snapping operates on Euler DEGREES.\nRotation/scale can use their own steps; when left at zero they fall back to grid_size.\nAxes with a step of 0 are left untouched.",
+		"tooltip" : "Rounds the position, rotation or size of each point to the nearest grid step.\nRotations are snapped as Euler angles in DEGREES.\nRotation and scale have their own step; a step left at zero uses grid_size instead.\nAn axis whose step is 0 is not changed.",
 	}
 
-func _snap_stream( stream : PackedVector3Array, step : Vector3 ):
-	for i in range(stream.size()):
-		if step.x != 0.0: stream[i].x = round(stream[i].x / step.x) * step.x
-		if step.y != 0.0: stream[i].y = round(stream[i].y / step.y) * step.y
-		if step.z != 0.0: stream[i].z = round(stream[i].z / step.z) * step.z
-
-func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
-	if in_data == null:
+func execute(ctx : LoomData.EvaluationContext):
+	var source : LoomData.Data = require_input(0, ctx, "Input 'In'")
+	if source == null:
 		return
+	var snapped : LoomData.Data = source.duplicate()
 
-	var out_data : LoomData.Data = in_data.duplicate()
+	var grid_step : Vector3 = getSettingValue(ctx, "grid_size", Vector3.ONE * 2.0)
+	var rotation_step : Vector3 = getSettingValue(ctx, "rotation_grid_size", Vector3.ZERO)
+	var scale_step : Vector3 = getSettingValue(ctx, "scale_grid_size", Vector3.ZERO)
+	# An all-zero step means "not set": share the position grid.
+	if rotation_step == Vector3.ZERO:
+		rotation_step = grid_step
+	if scale_step == Vector3.ZERO:
+		scale_step = grid_step
 
-	var grid_sz : Vector3 = getSettingValue(ctx, "grid_size", Vector3.ONE * 2.0)
-	var rot_grid : Vector3 = getSettingValue(ctx, "rotation_grid_size", Vector3.ZERO)
-	var scale_grid : Vector3 = getSettingValue(ctx, "scale_grid_size", Vector3.ZERO)
-	if rot_grid == Vector3.ZERO:
-		rot_grid = grid_sz
-	if scale_grid == Vector3.ZERO:
-		scale_grid = grid_sz
-
-	if settings.snap_position:
-		var pos = out_data.cloneStream(LoomData.AttrPosition)
-		if pos == null:
-			setError("Input has no %s stream" % LoomData.AttrPosition)
+	var jobs : Array = [
+		[settings.snap_position, LoomData.AttrPosition, grid_step],
+		[settings.snap_rotation, LoomData.AttrRotation, rotation_step],
+		[settings.snap_scale, LoomData.AttrSize, scale_step],
+	]
+	for job : Array in jobs:
+		if job[0] and not _snap_attribute(snapped, job[1], job[2]):
 			return
-		_snap_stream(pos, grid_sz)
-		out_data.registerStream(LoomData.AttrPosition, pos, LoomData.DataType.Vector)
+	set_output(0, snapped)
 
-	if settings.snap_rotation:
-		var rot = out_data.cloneStream(LoomData.AttrRotation)
-		if rot == null:
-			setError("Input has no %s stream" % LoomData.AttrRotation)
-			return
-		_snap_stream(rot, rot_grid)
-		out_data.registerStream(LoomData.AttrRotation, rot, LoomData.DataType.Vector)
+## Snaps one Vector attribute of `data` in place. Returns false, with the node
+## error set, when the attribute does not exist.
+func _snap_attribute(data : LoomData.Data, attribute : String, step : Vector3) -> bool:
+	var column = data.cloneStream(attribute)
+	if column == null:
+		setError("Input has no %s stream" % attribute)
+		return false
+	_round_to_step(column, step)
+	data.registerStream(attribute, column, LoomData.DataType.Vector)
+	return true
 
-	if settings.snap_scale:
-		var ssize = out_data.cloneStream(LoomData.AttrSize)
-		if ssize == null:
-			setError("Input has no %s stream" % LoomData.AttrSize)
-			return
-		_snap_stream(ssize, scale_grid)
-		out_data.registerStream(LoomData.AttrSize, ssize, LoomData.DataType.Vector)
-
-	set_output(0, out_data)
+func _round_to_step(values : PackedVector3Array, step : Vector3) -> void:
+	for i : int in values.size():
+		var v : Vector3 = values[i]
+		for axis : int in 3:
+			if step[axis] != 0.0:
+				v[axis] = round(v[axis] / step[axis]) * step[axis]
+		values[i] = v

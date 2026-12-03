@@ -4,11 +4,11 @@ extends LoomNodeSettings
 
 @export_group("Relax")
 
-## Number of relaxing iterations to execute.
+## Upper limit on the number of passes. Relaxation stops sooner once nothing moves.
 @export var num_iterations := 10
-## relaxing strength multiplier applied per pass.
+## How far overlapping points are pushed in one pass.
 @export var strength := 0.5
-## Minimum spacing distance enforced between points.
+## Extra clearance added to the distance at which two points start to repel.
 @export var padding := 0.0
 
 func _init():

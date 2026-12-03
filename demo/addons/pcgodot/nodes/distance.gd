@@ -1,94 +1,79 @@
 @tool
 extends LoomNodeBase
+## Measures, for every point of the first input, how far away the closest
+## point of the second input is, and stores that distance in a Float
+## attribute. With a maximum distance set, the value is divided by it.
 
 func _init():
 	meta_node = {
 		"title" : "Distance",
 		"category" : "Spatial",
 		"settings" : DistanceNodeSettings,
-		"ins" : [{ "label": "In" }, { "label": "Target" }], 
+		"ins" : [{ "label": "In" }, { "label": "Target" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Creates a new attribute where the value is\nthe minimum distance from each point to any of the points in the second set.\nThe value can be normalized to an optional Max Distance",
+		"tooltip" : "Adds an attribute holding the distance from each point\nto the nearest point of the Target set.\nSet Max Distance to get the value as a fraction of that distance.",
 	}
 
-func execute( ctx : LoomData.EvaluationContext ):
-	
-	if not settings.out_name:
-		setError( "Output name can't be empty")
+func execute(ctx : LoomData.EvaluationContext):
+	var result_attribute : String = settings.out_name
+	if result_attribute.is_empty():
+		setError("Output name can't be empty")
 		return
-		
-	var in_dataA : LoomData.Data = get_input(0)
-	# Empty A set (e.g. an upstream filter that matched nothing) legitimately has
-	# no streams yet — pass the empty set through with the out attribute registered
-	# so the rest of the branch keeps evaluating (mirrors attribute_filter_range).
-	if in_dataA == null or in_dataA.size() == 0:
-		var empty_data : LoomData.Data = LoomData.Data.new() if in_dataA == null else in_dataA.duplicate()
-		empty_data.registerStream( settings.out_name, PackedFloat32Array() )
-		set_output(0, empty_data)
+
+	# Nothing to measure from. An empty set (say, a filter that matched no
+	# point) still flows on, with the attribute present, so the rest of the
+	# graph keeps working.
+	var from_set : LoomData.Data = get_input(0)
+	if from_set == null or from_set.size() == 0:
+		var passthrough : LoomData.Data = LoomData.Data.new() if from_set == null else from_set.duplicate()
+		passthrough.registerStream(result_attribute, PackedFloat32Array())
+		set_output(0, passthrough)
 		return
-	if not in_dataA.hasStreamOfType( settings.in_nameA, LoomData.DataType.Vector ):
-		if is_ownerless_preview(ctx):
-			var empty_data = LoomData.Data.new()
-			set_output(0, empty_data)
+	if not from_set.hasStreamOfType(settings.in_nameA, LoomData.DataType.Vector):
+		_give_up(ctx, "Input A %s not found" % [settings.in_nameA])
+		return
+
+	# An unconnected Target is a wiring mistake, not an empty set: treating it
+	# as "no targets" would quietly mark every point as far away.
+	var target_set : LoomData.Data = get_input(1)
+	if target_set == null:
+		_give_up(ctx, "Input B not connected")
+		return
+
+	var targets := PackedVector3Array()
+	if target_set.size() > 0:
+		if not target_set.hasStreamOfType(settings.in_nameB, LoomData.DataType.Vector):
+			_give_up(ctx, "Input B %s not found" % [settings.in_nameB])
 			return
-		setError( "Input A %s not found" % [settings.in_nameA])
-		return
+		targets = target_set.getVector3Container(settings.in_nameB)
 
-	var in_dataB : LoomData.Data = get_input(1)
-	# An unwired Target port returns null — that's an authoring error, NOT a valid
-	# empty set. Report it (or pass empty in editor preview, like the not-found paths)
-	# instead of silently treating it as "no targets" and writing 1.0 distances for
-	# every point, which would make downstream `dist >= X` filters pass everything.
-	if in_dataB == null:
-		if is_ownerless_preview(ctx):
-			var empty_data = LoomData.Data.new()
-			set_output(0, empty_data)
-			return
-		setError( "Input B not connected" )
-		return
-	# Connected-but-empty B (e.g. an upstream filter that matched nothing) is the valid
-	# empty case — handled by the far-fill below. Only a NON-empty B missing the stream
-	# is an authoring error.
-	var b_empty : bool = in_dataB.size() == 0
-	if not b_empty and not in_dataB.hasStreamOfType( settings.in_nameB, LoomData.DataType.Vector ):
-		if is_ownerless_preview(ctx):
-			var empty_data = LoomData.Data.new()
-			set_output(0, empty_data)
-			return
-		setError( "Input B %s not found" % [settings.in_nameB])
-		return
+	var origins := from_set.getVector3Container(settings.in_nameA)
+	var count : int = from_set.size()
+	var distances := PackedFloat32Array()
+	distances.resize(count)
+	if targets.is_empty():
+		# No target at all: every point counts as out of range, which reads
+		# as 1.0 on the normalised scale.
+		distances.fill(1.0)
+	else:
+		var index = LoomAccel.point_index()
+		index.build(targets)
+		var closest : PackedInt32Array = index.nearest_many(origins)
+		var unit : float = 1.0
+		if settings.max_distance > 0:
+			unit = 1.0 / settings.max_distance
+		for i : int in count:
+			var nearest : Vector3 = targets[closest[i]]
+			distances[i] = (origins[i] - nearest).length() * unit
 
-	var sA := in_dataA.getVector3Container( settings.in_nameA )
-	var sB := in_dataB.getVector3Container( settings.in_nameB ) if not b_empty else PackedVector3Array()
+	var measured : LoomData.Data = from_set.duplicate()
+	measured.registerStream(result_attribute, distances)
+	set_output(0, measured)
 
-	var size_A = in_dataA.size()
-
-	# Empty B set: nothing to measure against — every A point is "infinitely far"
-	# (normalized 1.0), so downstream `dist >= X` filters pass everything instead
-	# of crashing on an out-of-bounds kd-tree index.
-	if sB.is_empty():
-		var far_data : LoomData.Data = in_dataA.duplicate()
-		var far_container := PackedFloat32Array()
-		far_container.resize( size_A )
-		far_container.fill( 1.0 )
-		far_data.registerStream( settings.out_name, far_container )
-		set_output( 0, far_data )
-		return
-
-	var kdtree = LoomAccel.point_index()
-	kdtree.build( sB )
-	#print( "Populated kdtree with %d points. WIll check %d" % [in_dataB.size(), size_A])
-	var nearest_indices : PackedInt32Array = kdtree.nearest_many( sA )
-	
-	var inv_max_distance : float = 1.0 / settings.max_distance if settings.max_distance > 0 else 1.0
-	
-	var out_data : LoomData.Data = in_dataA.duplicate()
-	var out_container := PackedFloat32Array()
-	out_container.resize( size_A )
-	for idx in range(size_A):
-		var idxB := nearest_indices[ idx ]
-		var delta := sA[ idx ] - sB[ idxB ]
-		out_container[ idx ] = delta.length() * inv_max_distance
-	
-	var err = out_data.registerStream( settings.out_name, out_container )
-	set_output( 0, out_data )
+## A required stream or input is missing: empty output while the editor
+## previews an unowned graph, an error otherwise.
+func _give_up(ctx : LoomData.EvaluationContext, message : String) -> void:
+	if is_ownerless_preview(ctx):
+		set_output(0, LoomData.Data.new())
+	else:
+		setError(message)

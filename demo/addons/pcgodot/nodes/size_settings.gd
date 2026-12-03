@@ -4,7 +4,7 @@ extends LoomNodeSettings
 
 @export_group("Size")
 
-## Name of output vector attribute stream.
+## Name of the Int attribute that holds the count.
 @export var out_name : String = "count"
 
 func _init():

@@ -1,5 +1,7 @@
 @tool
 extends "res://addons/pcgodot/nodes/transform.gd"
+## The Transform node under the name Godot users search for. Only the title and
+## description differ; all behaviour is inherited.
 
 func _init():
 	meta_node = {
@@ -8,5 +10,5 @@ func _init():
 		"settings" : TransformNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Godot-facing alias of Transform for point data.",
+		"tooltip" : "Same node as Transform, listed under a Godot-style name for point data.",
 	}

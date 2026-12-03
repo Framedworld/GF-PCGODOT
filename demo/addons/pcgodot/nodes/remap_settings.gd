@@ -4,16 +4,18 @@ extends LoomNodeSettings
 
 @export_group("Remap")
 
-## Input attribute stream name to map.
+## Float attribute to read.
 @export var in_name : String = "density"
-## Output attribute stream name storing mapped result.
+## Attribute to write. '@in_name' overwrites the attribute that was read.
 @export var out_name : String = "@in_name"
-## Curve resource used to remap the values.
+## Maps an input value (horizontal axis) to an output value (vertical axis).
 @export var remap_curve : Curve
 
 func _init():
 	super._init()
-	remap_curve = Curve.new()
-	remap_curve.add_point( Vector2(0,0) )
-	remap_curve.add_point( Vector2(1,1) )
 	resource_name = "Remap Settings"
+	# Start from the identity mapping: a straight line from (0, 0) to (1, 1).
+	var identity := Curve.new()
+	identity.add_point(Vector2.ZERO)
+	identity.add_point(Vector2.ONE)
+	remap_curve = identity

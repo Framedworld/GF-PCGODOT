@@ -1,5 +1,10 @@
 @tool
 extends LoomNodeBase
+## Passes a Float attribute through a curve: each value is looked up on the
+## curve's horizontal axis and replaced by the curve's height there.
+
+## Out Name value meaning "write back to the attribute that was read".
+const SAME_AS_INPUT := "@in_name"
 
 func _init():
 	meta_node = {
@@ -8,41 +13,39 @@ func _init():
 		"ins" : [{ "label" : "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"category" : "Density",
-		"tooltip" : "Remaps the input values using a curve\nValues outside the curve's domain (0..1 by default) are clamped.\nSet Out Name to '@in_name' to overwrite the source attribute in place.",
+		"tooltip" : "Reshapes an attribute's values with a curve.\nInputs beyond the ends of the curve (0..1 unless the curve says otherwise) use the value at the nearest end.\nAn Out Name of '@in_name' writes the result back over the source attribute.",
 	}
 
-func execute( _ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input(0, _ctx)
-	if in_data == null:
+func execute(ctx : LoomData.EvaluationContext):
+	var source : LoomData.Data = require_input(0, ctx)
+	if source == null:
+		return
+	var attribute : String = settings.in_name
+	var stream = source.findStream(attribute)
+	if stream == null:
+		setError("Input %s not found" % [attribute])
+		return
+	if stream.data_type != LoomData.DataType.Float:
+		setError("Input stream %s should have data type float" % [attribute])
 		return
 
-	var sA = in_data.findStream( settings.in_name )
-	if sA == null:
-		setError( "Input %s not found" % [settings.in_name])
+	var count : int = source.size()
+	var held = stream.container
+	var held_size : int = held.size()
+	# One value per point, or a single value shared by all of them.
+	if held_size != count and held_size != 1:
+		setError("Input stream %s must have %d values or 1 value (got %d)" % [attribute, count, held_size])
 		return
-		
-	# Confirm it has the correct type (float)
-	if sA.data_type != LoomData.DataType.Float:
-		setError( "Input stream %s should have data type float" % [settings.in_name])
-		return
-		
-	var out_name = settings.out_name
-	if out_name == "@in_name":
-		out_name = sA.name
-		
-	var out_data : LoomData.Data = in_data.duplicate()
-	var in_container = sA.container
-		
-	var c : Curve = settings.remap_curve
-	var in_size := in_data.size()
-	var stream_size : int = in_container.size()
-	if stream_size != in_size and stream_size != 1:
-		setError( "Input stream %s must have %d values or 1 value (got %d)" % [settings.in_name, in_size, stream_size] )
-		return
-	var out_container = PackedFloat32Array()
-	out_container.resize( in_size )
-	for idx in in_size:
-		out_container[idx] = c.sample( in_container[LoomData.bcast_idx(stream_size, idx)] )
-	out_data.registerStream( out_name, out_container )
-	
-	set_output( 0, out_data )
+
+	var curve : Curve = settings.remap_curve
+	var mapped := PackedFloat32Array()
+	mapped.resize(count)
+	for i : int in count:
+		mapped[i] = curve.sample(held[LoomData.bcast_idx(held_size, i)])
+
+	var destination : String = settings.out_name
+	if destination == SAME_AS_INPUT:
+		destination = stream.name
+	var result : LoomData.Data = source.duplicate()
+	result.registerStream(destination, mapped)
+	set_output(0, result)

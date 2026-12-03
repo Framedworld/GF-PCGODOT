@@ -4,15 +4,15 @@ extends LoomNodeSettings
 
 @export_group("Distance")
 
-## The maximum distance threshold for matching or measuring between points. If set to 0.0, no distance limit is enforced.
+## When above zero, distances are divided by this value, so a point this far away reads 1.0. Zero leaves distances in world units.
 @export var max_distance : float = 0.0
 
 var HiddenFromThisPoint := true
-## The name of the float attribute stream in which to write the computed distance.
+## Float attribute that receives the distance.
 @export var out_name : String = "distance"
-## The vector attribute stream name on Input A to measure distance from (defaults to 'position').
+## Vector attribute of the In points to measure from.
 @export var in_nameA : String = LoomData.AttrPosition
-## The vector attribute stream name on Input B to measure distance to (defaults to 'position').
+## Vector attribute of the Target points to measure to.
 @export var in_nameB : String = LoomData.AttrPosition
 
 func _init():

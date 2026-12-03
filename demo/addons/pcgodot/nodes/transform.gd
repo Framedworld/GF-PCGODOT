@@ -1,89 +1,121 @@
 @tool
 extends LoomNodeBase
+## Jitters points: each one is moved, turned and resized by an amount picked at
+## random between a minimum and a maximum. The picks of a point depend only on
+## that point (its seed attribute or, without one, its position), never on the
+## other points or on their order.
 
 func _init():
 	meta_node = {
 		"title" : "Transform",
 		"category" : "Spatial",
 		"settings" : TransformNodeSettings,
-		"ins" : [{ "label": "In" }], 
+		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Applies the random translation/rotation/scale to each point",
+		"tooltip" : "Gives every point a random offset, rotation and scale within the configured ranges.",
 	}
 
-func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = get_input(0)
-	if in_data == null:
-		if is_ownerless_preview(ctx):
-			set_output(0, LoomData.Data.new())
-			return
-		setError("Input 'In' is not connected")
-		return null
-	var out_data : LoomData.Data = in_data.duplicate()
-	if not out_data.hasStream(LoomData.AttrPosition) or not out_data.hasStream(LoomData.AttrRotation) or not out_data.hasStream(LoomData.AttrSize):
-		if is_ownerless_preview(ctx):
-			set_output(0, LoomData.Data.new())
-			return
-		setError("Input must provide position, rotation, and size streams")
+func execute(ctx : LoomData.EvaluationContext):
+	var source : LoomData.Data = get_input(0)
+	if source == null:
+		_stop(ctx, "Input 'In' is not connected")
 		return
-	var spos = out_data.cloneStream( LoomData.AttrPosition )
-	var srot = out_data.cloneStream( LoomData.AttrRotation )
-	var ssizes = out_data.cloneStream( LoomData.AttrSize )
-	if spos == null or srot == null or ssizes == null:
-		if is_ownerless_preview(ctx):
-			set_output(0, LoomData.Data.new())
+	var moved : LoomData.Data = source.duplicate()
+	var missing_streams := "Input must provide position, rotation, and size streams"
+	for required : StringName in [LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrSize]:
+		if not moved.hasStream(required):
+			_stop(ctx, missing_streams)
 			return
-		setError("Input must provide position, rotation, and size streams")
+	var own_positions = moved.cloneStream(LoomData.AttrPosition)
+	var own_rotations = moved.cloneStream(LoomData.AttrRotation)
+	var own_sizes = moved.cloneStream(LoomData.AttrSize)
+	if own_positions == null or own_rotations == null or own_sizes == null:
+		_stop(ctx, missing_streams)
 		return
-	var offset_min : Vector3 = getSettingValue( ctx, "offset_min" )
-	var offset_max : Vector3 = getSettingValue( ctx, "offset_max" )
-	var rotation_min : Vector3 = getSettingValue( ctx, "rotation_min" )
-	var rotation_max : Vector3 = getSettingValue( ctx, "rotation_max" )
-	var scale_min : Vector3 = getSettingValue( ctx, "scale_min" )
-	var scale_max : Vector3 = getSettingValue( ctx, "scale_max" )
-	var uniform_scale : bool = getSettingValue( ctx, "uniform_scale" )
-	var rotation_local_space : bool = getSettingValue( ctx, "rotation_local_space" )
-	# Per-point seeded randomness (UE parity): each point's random TRS is derived
-	# from its own seed/position, so the result is stable under reordering and
-	# upstream count changes instead of depending on the node-global RNG draw order.
-	var point_seeds = out_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
-	if point_seeds != null and point_seeds.size() != spos.size() and point_seeds.size() != 1:
-		point_seeds = null
+	var positions : PackedVector3Array = own_positions
+	var rotations : PackedVector3Array = own_rotations
+	var sizes : PackedVector3Array = own_sizes
+
+	var offset_low : Vector3 = getSettingValue(ctx, "offset_min")
+	var offset_high : Vector3 = getSettingValue(ctx, "offset_max")
+	var turn_low : Vector3 = getSettingValue(ctx, "rotation_min")
+	var turn_high : Vector3 = getSettingValue(ctx, "rotation_max")
+	var scale_low : Vector3 = getSettingValue(ctx, "scale_min")
+	var scale_high : Vector3 = getSettingValue(ctx, "scale_max")
+	var same_scale_on_all_axes : bool = getSettingValue(ctx, "uniform_scale")
+	var turn_in_point_space : bool = getSettingValue(ctx, "rotation_local_space")
+
+	var count : int = positions.size()
+	var generator_seeds := _generator_seeds(moved, positions, count)
+
+	var offset_span : Vector3 = offset_high - offset_low
+	var turn_span : Vector3 = turn_high - turn_low
+	var scale_span : Vector3 = scale_high - scale_low
+	# Uniform scale reads the X range only.
+	var uniform_low : float = scale_low.x
+	var uniform_span : float = scale_high.x - scale_low.x
+
+	var generator := RandomNumberGenerator.new()
+	for i : int in count:
+		# The draw order below is fixed: three for the offset, three for the
+		# rotation, then one or three for the scale.
+		generator.seed = generator_seeds[i]
+		var tx : float = generator.randf()
+		var ty : float = generator.randf()
+		var tz : float = generator.randf()
+		var rx : float = generator.randf()
+		var ry : float = generator.randf()
+		var rz : float = generator.randf()
+
+		# The offset is expressed in the point's frame as it was on input.
+		# Angles are stored in degrees; the conversions are written out here
+		# because this loop runs once per point.
+		var facing : Vector3 = rotations[i]
+		var frame := Basis.from_euler(Vector3(deg_to_rad(facing.x), deg_to_rad(facing.y), deg_to_rad(facing.z)))
+		positions[i] += frame * (offset_low + offset_span * Vector3(tx, ty, tz))
+
+		var turn : Vector3 = turn_low + turn_span * Vector3(rx, ry, rz)
+		if turn_in_point_space:
+			var turned := frame * Basis.from_euler(Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), deg_to_rad(turn.z)))
+			var radians : Vector3 = turned.get_euler()
+			rotations[i] = Vector3(rad_to_deg(radians.x), rad_to_deg(radians.y), rad_to_deg(radians.z))
+		else:
+			rotations[i] += turn
+
+		if same_scale_on_all_axes:
+			sizes[i] *= uniform_low + uniform_span * generator.randf()
+		else:
+			var sx : float = generator.randf()
+			var sy : float = generator.randf()
+			var sz : float = generator.randf()
+			sizes[i] *= scale_low + scale_span * Vector3(sx, sy, sz)
+	set_output(0, moved)
+
+## Unusable input: silent empty output while the editor previews an unowned
+## graph, an error otherwise.
+func _stop(ctx : LoomData.EvaluationContext, message : String) -> void:
+	if is_ownerless_preview(ctx):
+		set_output(0, LoomData.Data.new())
+	else:
+		setError(message)
+
+## The value each point's generator is seeded with. A seed attribute (one value
+## per point, or a single shared value) is mixed with the node seed; without
+## one the seed is hashed from the position the point had on input.
+func _generator_seeds(data : LoomData.Data, positions : PackedVector3Array, count : int) -> PackedInt64Array:
 	var node_seed : int = effective_seed()
-	var prng := RandomNumberGenerator.new()
-	# Loop invariants, and the bodies of LoomData.resolve_seed, point_seed,
-	# eulerToBasis and basisToEuler inlined: the same expressions on the same
-	# values (bit-identical), without four static calls per point.
-	var seeds : PackedInt32Array = point_seeds if point_seeds != null else PackedInt32Array()
-	var seeds_size : int = seeds.size()
-	var offset_range : Vector3 = offset_max - offset_min
-	var rotation_range : Vector3 = rotation_max - rotation_min
-	var scale_range : Vector3 = scale_max - scale_min
-	var scale_range_x : float = scale_max.x - scale_min.x
-	var count : int = spos.size()
-	for i in count:
-		# Seed from the point's input position (before we move it) so the draw is deterministic.
-		if seeds_size > 0:
-			prng.seed = int( seeds[i if seeds_size > 1 else 0] ) ^ node_seed
-		else:
-			var pos : Vector3 = spos[i if count > 1 else 0]
-			prng.seed = hash( [ int( round( pos.x * 1000.0 ) ), int( round( pos.y * 1000.0 ) ), int( round( pos.z * 1000.0 ) ), node_seed ] ) & 0x7fffffff
-		var amount_pos = Vector3( prng.randf(), prng.randf(), prng.randf() )
-		var euler : Vector3 = srot[i]
-		var basis := Basis.from_euler( Vector3( deg_to_rad( euler.x ), deg_to_rad( euler.y ), deg_to_rad( euler.z ) ) )
-		spos[i] += basis * (offset_min + offset_range * amount_pos)
-		var amount_rot = Vector3( prng.randf(), prng.randf(), prng.randf() )
-		if rotation_local_space:
-			var delta_rot : Vector3 = rotation_min + rotation_range * amount_rot
-			var delta_basis := Basis.from_euler( Vector3( deg_to_rad( delta_rot.x ), deg_to_rad( delta_rot.y ), deg_to_rad( delta_rot.z ) ) )
-			var e : Vector3 = ( basis * delta_basis ).get_euler()
-			srot[i] = Vector3( rad_to_deg( e.x ), rad_to_deg( e.y ), rad_to_deg( e.z ) )
-		else:
-			srot[i] += rotation_min + rotation_range * amount_rot
-		if uniform_scale:
-			var amount_scale = prng.randf()
-			ssizes[i] *= scale_min.x + scale_range_x * amount_scale
-		else:
-			var amount_scale = Vector3( prng.randf(), prng.randf(), prng.randf() )
-			ssizes[i] *= scale_min + scale_range * amount_scale
-	set_output( 0, out_data )
+	var seeds := PackedInt64Array()
+	seeds.resize(count)
+	var point_seeds = data.getContainerChecked(LoomData.AttrSeed, LoomData.DataType.Int)
+	var held : int = 0 if point_seeds == null else point_seeds.size()
+	if held == count:
+		for i : int in count:
+			seeds[i] = int(point_seeds[i]) ^ node_seed
+	elif held == 1:
+		seeds.fill(int(point_seeds[0]) ^ node_seed)
+	else:
+		# A seed attribute of any other length cannot be matched to the points
+		# and is ignored.
+		for i : int in count:
+			seeds[i] = LoomData.point_seed(positions[i], node_seed)
+	return seeds

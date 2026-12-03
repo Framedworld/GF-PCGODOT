@@ -4,19 +4,19 @@ extends LoomNodeSettings
 
 @export_group("Grid")
 
-## The number of points along the X axis of the grid.
+## How many points the grid has along X.
 @export_range( 0, 50 ) var x : int = 3
-## The number of points along the Y axis of the grid.
+## How many points the grid has along Y.
 @export_range( 0, 50 ) var y : int = 1
-## The number of points along the Z axis of the grid.
+## How many points the grid has along Z.
 @export_range( 0, 50 ) var z : int = 3
-## The distance spacing between adjacent grid points.
+## Gap between neighbouring points, per axis.
 @export var step : Vector3 = Vector3( 1.0, 1.0, 1.0 )
-## The local origin/offset of the generated grid.
+## Where the first grid point sits; the grid grows from here.
 @export var origin : Vector3 = Vector3.ZERO
-## The local rotation applied to the grid layout.
+## Euler angles in degrees that turn the grid around its origin. Every point gets this rotation too.
 @export var rotation : Vector3 = Vector3.ZERO
-## The scale/size multiplier applied to the grid layout.
+## Uniform size written to every point. It does not affect the spacing.
 @export var size : float = 1.0
 
 func _init():

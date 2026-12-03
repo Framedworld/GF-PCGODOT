@@ -4,9 +4,9 @@ extends LoomNodeSettings
 
 @export_group("Select Points")
 
-## Probability ratio (0.0 to 1.0) of selecting each point.
+## Share of the input points that is kept, from 0 (none) to 1 (all).
 @export_range(0.0, 1.0) var ratio : float = 0.2
-## Optional attribute stream name used to scale selection weight probability.
+## Numeric attribute that biases the choice: the larger a point's value, the likelier it is kept. Empty treats all points alike.
 @export var weight_name : String
 
 func _init():

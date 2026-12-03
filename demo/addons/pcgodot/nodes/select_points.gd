@@ -1,5 +1,20 @@
 @tool
 extends LoomNodeBase
+## Keeps a random fraction of the input points. Every point gets a random sort
+## key and the points with the smallest keys survive. A weight attribute skews
+## the keys so heavier points are kept more often (weighted sampling without
+## replacement, in the manner of Efraimidis and Spirakis).
+##
+## Keys normally come from a generator seeded per point (the point's seed
+## attribute, or a seed derived from its position), which makes the choice
+## independent of point order. Only data with neither falls back to one shared
+## generator.
+
+## Lower bound of the uniform draw; keeps log() away from zero.
+const SMALLEST_DRAW := 1e-6
+## Key base for points whose weight is zero or negative: they sort behind every
+## weighted point but still in a random order among themselves.
+const UNWEIGHTED_KEY := 1e6
 
 func _init():
 	meta_node = {
@@ -9,175 +24,130 @@ func _init():
 		"category" : "Filter",
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Filter inputs by the ratio.\nSo when ratio = 0.2, only 20% of the input points will appear in the output (picked randomly).\n" +
-					"You can set an attribute name to control which points have more probability to be selected than others.\nWhen the input carries a per-point seed stream, selection is derived per point from it (deterministic, order-independent).",
+		"tooltip" : "Keeps a random share of the input points, set by the ratio.\nA ratio of 0.2 lets 20% of the points through.\nName a weight attribute to make points with a larger value more likely to be kept.\nIf the points have a seed attribute, each point's fate is decided from its own seed, so the result is repeatable and does not depend on point order.",
 	}
 
-var _keys: PackedFloat32Array = PackedFloat32Array()
-var _indices: Array = []                  # plain Array for sort_custom
-var _uniform_idx: PackedInt32Array = PackedInt32Array()
+func execute(ctx : LoomData.EvaluationContext):
+	var source : LoomData.Data = require_input(0, ctx, "Input 'In'")
+	if source == null:
+		return
+	var count : int = source.size()
 
-func cmp_by_key(a: int, b: int) -> bool:
-	# Comparator used by Array.sort_custom; uses member _keys
-	return _keys[a] < _keys[b]
+	var weight_attribute = getSettingValue(ctx, "weight_name")
+	var ratio : float = getSettingValue(ctx, "ratio")
+	var keep : int = int(round(count * clampf(ratio, 0.0, 1.0)))
 
-func uniform_sampling(n: int, k: int, rng: RandomNumberGenerator) -> PackedInt32Array:
-	# Reuse buffer
-	if _uniform_idx.size() != n:
-		_uniform_idx.resize(n)
-	for i in n:
-		_uniform_idx[i] = i
-	# Fisher–Yates
-	for i in range(n - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := _uniform_idx[i]; _uniform_idx[i] = _uniform_idx[j]; _uniform_idx[j] = tmp
-	var out := PackedInt32Array()
-	out.resize(k)
-	for t in k:
-		out[t] = _uniform_idx[t]
-	return out
-
-# Efraimidis–Spirakis
-## O(n log n) — simple & fast when k is not tiny
-func weighted_sampling(weights: PackedFloat32Array, k: int, rng: RandomNumberGenerator) -> PackedInt32Array:
-	var n := weights.size()
-	k = clamp(k, 0, n)
-	var out := PackedInt32Array()
-	if n == 0 or k == 0:
-		return out
-
-	# Ensure buffers sized to n
-	if _keys.size() != n:
-		_keys.resize(n)
-	if _indices.size() != n:
-		_indices.resize(n)
-
-	var all_zero := true
-	for i : int in n:
-		var w := weights[i]  # no maxf; your `if w > 0.0` handles negatives
-		if w > 0.0:
-			all_zero = false
-			var u := rng.randf_range(1e-6, 1.0)  # avoid ln(0)
-			_keys[i] = -log(u) / w                # smaller = better
-		else:
-			# This are 'big numbers' but we still want some noise
-			_keys[i] = 1e6 + rng.randf_range(0.0, 1.0)
-		_indices[i] = i
-
-	if all_zero:
-		return uniform_sampling(n, k, rng)
-
-	# Sort indices by key (ascending)
-	_indices.sort_custom(cmp_by_key)
-
-	out.resize(k)
-	for t : int in k:
-		out[t] = int(_indices[t])
-	return out
-
-
-# Per-point seeded selection (UE parity): each point's sort key comes from a
-# RNG seeded with point_seed ^ node_seed, so the result does not depend on
-# point order and stays stable across upstream count changes.
-func per_point_seeded_sampling(k: int, point_seeds, weights) -> PackedInt32Array:
-	var n : int = point_seeds.size()
-	k = clamp(k, 0, n)
-	var out := PackedInt32Array()
-	if n == 0 or k == 0:
-		return out
-
-	if _keys.size() != n:
-		_keys.resize(n)
-	if _indices.size() != n:
-		_indices.resize(n)
-
-	var prng := RandomNumberGenerator.new()
-	var all_zero := weights != null
-	for i : int in n:
-		prng.seed = int(point_seeds[i]) ^ effective_seed()
-		var u := prng.randf_range(1e-6, 1.0)
+	var weights = null
+	if weight_attribute:
+		var weight_stream = source.findStream(weight_attribute)
+		if weight_stream == null:
+			setError("Input Weight Name %s not found" % [weight_attribute])
+			return
+		weights = _as_float_weights(weight_stream.container, weight_attribute)
 		if weights == null:
-			_keys[i] = u
+			return
+
+	var node_seed : int = effective_seed()
+	var point_seeds = source.getContainerChecked(LoomData.AttrSeed, LoomData.DataType.Int)
+	if point_seeds == null or point_seeds.size() != count:
+		# No usable seed attribute: derive one per point from its position.
+		point_seeds = null
+		var positions := source.getVector3Container(LoomData.AttrPosition)
+		if positions.size() == count:
+			point_seeds = LoomData.point_seed_stream(positions, node_seed)
+
+	var chosen : PackedInt32Array
+	if point_seeds != null:
+		chosen = _choose_by_point_seed(point_seeds, weights, keep, node_seed)
+	else:
+		var shared := RandomNumberGenerator.new()
+		shared.seed = node_seed
+		if weights != null:
+			chosen = _choose_weighted(weights, keep, shared)
 		else:
-			var w : float = weights[i]
-			if w > 0.0:
-				all_zero = false
-				_keys[i] = -log(u) / w
-			else:
-				# This are 'big numbers' but we still want some noise
-				_keys[i] = 1e6 + u
-		_indices[i] = i
+			chosen = _choose_uniform(count, keep, shared)
+	set_output(0, source.filter(chosen))
 
-	if all_zero:
-		return per_point_seeded_sampling(k, point_seeds, null)
-
-	_indices.sort_custom(cmp_by_key)
-	out.resize(k)
-	for t : int in k:
-		out[t] = int(_indices[t])
-	return out
-
-func _coerce_weights( container, attr_name : String ):
+## Weights as floats. Int and Bool streams are converted; any other container
+## is rejected with an error and null is returned.
+func _as_float_weights(container, attribute : String):
 	if container is PackedFloat32Array:
 		return container
 	if container is PackedInt32Array or container is PackedByteArray:
-		var weights := PackedFloat32Array()
-		weights.resize(container.size())
-		for i in container.size():
-			weights[i] = float(container[i])
-		return weights
-	setError( "Weight attribute '%s' must be a numeric (Float/Int) stream" % attr_name )
+		var converted := PackedFloat32Array()
+		converted.resize(container.size())
+		for i : int in container.size():
+			converted[i] = float(container[i])
+		return converted
+	setError("Weight attribute '%s' must be a numeric (Float/Int) stream" % attribute)
 	return null
 
-func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
-	if in_data == null:
-		return
-	#in_data.dump( "Select.Input")
-	var in_size := in_data.size()
+## Indices of the `keep` smallest keys, smallest first. Keys are compared as
+## stored (single precision).
+func _smallest_keys(keys : PackedFloat32Array, keep : int) -> PackedInt32Array:
+	var order : Array = range(keys.size())
+	order.sort_custom(func(a : int, b : int) -> bool: return keys[a] < keys[b])
+	return PackedInt32Array(order.slice(0, keep))
 
-	var attr_name = getSettingValue( ctx, "weight_name")
-	var ratio : float = getSettingValue(ctx, "ratio")
-	ratio = clamp( ratio, 0.0, 1.0 )
+## Order-independent selection: point i draws its key from a generator seeded
+## with its own seed mixed with the node seed.
+func _choose_by_point_seed(point_seeds, weights, keep : int, node_seed : int) -> PackedInt32Array:
+	var count : int = point_seeds.size()
+	keep = clampi(keep, 0, count)
+	if keep == 0:
+		return PackedInt32Array()
 
-	var out_size : int = int(round(in_size * ratio))
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = effective_seed()
-
-	var weights = null
-	if attr_name:
-		var weight_stream = in_data.findStream( attr_name )
-		if weight_stream == null:
-			setError( "Input Weight Name %s not found" % [attr_name])
-			return
-		weights = _coerce_weights( weight_stream.container, attr_name )
+	# Both key sets are filled in one pass: the bare draws, and the draws
+	# skewed by weight. The bare ones win when there are no weights, or when
+	# no weight is positive and the weights therefore say nothing.
+	var draws := PackedFloat32Array()
+	draws.resize(count)
+	var keys := PackedFloat32Array()
+	keys.resize(count)
+	var any_weighted := false
+	var generator := RandomNumberGenerator.new()
+	for i : int in count:
+		generator.seed = int(point_seeds[i]) ^ node_seed
+		var draw : float = generator.randf_range(SMALLEST_DRAW, 1.0)
+		draws[i] = draw
 		if weights == null:
-			return
+			continue
+		var weight : float = weights[i]
+		if weight > 0.0:
+			any_weighted = true
+			keys[i] = -log(draw) / weight
+		else:
+			keys[i] = UNWEIGHTED_KEY + draw
+	return _smallest_keys(keys if any_weighted else draws, keep)
 
-	var point_seeds = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
-	var has_point_seeds : bool = point_seeds != null and point_seeds.size() == in_size
+## Weighted selection with one shared generator (order dependent).
+func _choose_weighted(weights : PackedFloat32Array, keep : int, generator : RandomNumberGenerator) -> PackedInt32Array:
+	var count : int = weights.size()
+	keep = clampi(keep, 0, count)
+	if keep == 0:
+		return PackedInt32Array()
 
-	# No seed stream: synthesize per-point seeds from position so selection is
-	# deterministic and order-independent (UE $Seed parity) rather than relying on
-	# a global RNG whose result depends on point order/count.
-	if not has_point_seeds:
-		var positions = in_data.getVector3Container( LoomData.AttrPosition )
-		if positions != null and positions.size() == in_size:
-			var synth := PackedInt32Array()
-			synth.resize( in_size )
-			for i in in_size:
-				synth[i] = LoomData.point_seed( positions[i], effective_seed() )
-			point_seeds = synth
-			has_point_seeds = true
+	var keys := PackedFloat32Array()
+	keys.resize(count)
+	var any_weighted := false
+	for i : int in count:
+		var weight : float = weights[i]
+		if weight > 0.0:
+			any_weighted = true
+			keys[i] = -log(generator.randf_range(SMALLEST_DRAW, 1.0)) / weight
+		else:
+			keys[i] = UNWEIGHTED_KEY + generator.randf_range(0.0, 1.0)
+	if not any_weighted:
+		return _choose_uniform(count, keep, generator)
+	return _smallest_keys(keys, keep)
 
-	var indices : PackedInt32Array
-	if has_point_seeds:
-		indices = per_point_seeded_sampling( out_size, point_seeds, weights )
-	elif weights != null:
-		indices = weighted_sampling( weights, out_size, rng )
-	else:
-		indices = uniform_sampling( in_size, out_size, rng )
-
-	var out_data = in_data.filter( indices )
-	set_output( 0, out_data )
+## Plain shuffle of 0..count-1 (Fisher-Yates from the back); the first `keep`
+## entries of the shuffled list are the selection.
+func _choose_uniform(count : int, keep : int, generator : RandomNumberGenerator) -> PackedInt32Array:
+	var deck := PackedInt32Array(range(count))
+	for last : int in range(count - 1, 0, -1):
+		var pick : int = generator.randi_range(0, last)
+		var moved : int = deck[last]
+		deck[last] = deck[pick]
+		deck[pick] = moved
+	return deck.slice(0, keep)
