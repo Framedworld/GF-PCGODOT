@@ -1,6 +1,9 @@
 extends Object
 class_name LoomData
 
+# Typed loops over stream containers (gather, components, derived streams).
+const _Columns := preload("res://addons/pcgodot/flow_data_columns.gd")
+
 # Defines the DataTypes and Data class that is passed between nodes
 # A LoomData.Data is basically a dict of streams, where each stream is:
 #   Container: Continuous typed array of the actual data stored
@@ -86,7 +89,7 @@ const CANONICAL_ATTRIBUTE_TYPES := {
 ## Error message for registering canonical attribute `name` as `data_type`, or ""
 ## when `name` is not canonical or the type is the canonical one.
 static func canonical_type_error( name : String, data_type : DataType ) -> String:
-	var expected = CANONICAL_ATTRIBUTE_TYPES.get( StringName( name ), null )
+	var expected = CANONICAL_ATTRIBUTE_TYPES.get( name )
 	if expected == null or expected == data_type:
 		return ""
 	return "Attribute '%s' is canonical and must be %s, not %s; registration refused. Write the value to another attribute name." % [
@@ -95,7 +98,7 @@ static func canonical_type_error( name : String, data_type : DataType ) -> Strin
 ## `data_type`, or the canonical type of attribute `name` when both are numeric
 ## (Int <-> Float), so an inferred `{"density": 1}` or `seed = 5.0` registers.
 static func canonical_numeric_type( name : String, data_type : DataType ) -> DataType:
-	var expected = CANONICAL_ATTRIBUTE_TYPES.get( StringName( name ), null )
+	var expected = CANONICAL_ATTRIBUTE_TYPES.get( name )
 	if expected == DataType.Float and ( data_type == DataType.Int or data_type == DataType.Int64 or data_type == DataType.Double ):
 		return DataType.Float
 	if expected == DataType.Int and ( data_type == DataType.Float or data_type == DataType.Int64 or data_type == DataType.Double ):
@@ -232,49 +235,34 @@ static func resolve_seed( point_seeds, positions, i : int, node_seed : int ) -> 
 		return point_seed( positions[bcast_idx(positions.size(), i)], node_seed )
 	return node_seed + i * 256
 
-## Build a stable orthonormal Basis from a surface normal.
-## - `normal` is the axis you want to align (default aligns to +Z).
-## - `up` is your preferred up; a safe fallback is chosen if nearly parallel.
-## - `axis` can be "z" (default), "y", or "x" for which axis the normal should align to.
+## An orthonormal basis with one axis along `normal`: +Z by default, +Y when
+## `axis` is "y", +X when it is "x". The two other axes are derived from `up`;
+## when `up` is (nearly) parallel to the normal a world axis stands in for it.
+## A zero or non-finite normal gives the identity.
 static func basisFromNormal(normal: Vector3, up: Vector3 = Vector3.UP, axis: String = "z") -> Basis:
-	var n := normal.normalized()
-	if n.length() == 0.0 or not n.is_finite():
+	var along := normal.normalized()
+	# normalized() leaves a vector it cannot normalise at exactly zero.
+	if along == Vector3.ZERO or not along.is_finite():
 		return Basis.IDENTITY
+	var reference := up
+	if absf( along.dot( up ) ) > 0.999:
+		reference = Vector3.RIGHT if absf( along.y ) >= 0.9 else Vector3.UP
+	var side := reference.cross( along ).normalized()
+	var third := along.cross( side )
+	if axis == "x":
+		return Basis( along, side, third ).orthonormalized()
+	if axis == "y":
+		return Basis( side, along, third ).orthonormalized()
+	return Basis( side, third, along ).orthonormalized()
 
-	# Pick a safe up if nearly parallel to n
-	var safe_up := up
-	if abs(n.dot(safe_up)) > 0.999: # ~parallel
-		# pick the axis least aligned with n
-		safe_up = Vector3.UP if (abs(n.y) < 0.9) else Vector3.RIGHT
-
-	# Build tangent/bitangent
-	var t := safe_up.cross(n).normalized()    # tangent
-	var b := n.cross(t)                       # bitangent; already unit-length if t,n are
-
-	var basis: Basis
-	match axis:
-		"x":
-			basis = Basis(n, t, b)            # X=n, Y=t, Z=b
-		"y":
-			basis = Basis(t, n, b)            # X=t, Y=n, Z=b
-		_:
-			basis = Basis(t, b, n)            # X=t, Y=b, Z=n (default: Z=n)
-
-	return basis.orthonormalized()
-
-# basis.get_euler() * 180.0 / PI		# <-- This is much faster
+## Euler angles of `basis` in degrees (the order Basis.get_euler() uses).
 static func basisToEuler( basis : Basis ) -> Vector3:
-	var euler = basis.get_euler()
-	euler.x = rad_to_deg( euler.x )
-	euler.y = rad_to_deg( euler.y )
-	euler.z = rad_to_deg( euler.z )
-	return euler
+	var radians := basis.get_euler()
+	return Vector3( rad_to_deg( radians.x ), rad_to_deg( radians.y ), rad_to_deg( radians.z ) )
 
+## The basis for Euler angles given in degrees; inverse of basisToEuler.
 static func eulerToBasis( euler : Vector3) -> Basis:
-	euler.x = deg_to_rad( euler.x )
-	euler.y = deg_to_rad( euler.y )
-	euler.z = deg_to_rad( euler.z )
-	return Basis.from_euler( euler )
+	return Basis.from_euler( Vector3( deg_to_rad( euler.x ), deg_to_rad( euler.y ), deg_to_rad( euler.z ) ) )
 
 # --- Quaternion helpers ---------------------------------------------------
 # A Quaternion stream stores each rotation as a Vector4 (x,y,z,w) so it can live
@@ -301,7 +289,9 @@ static func eulerToQuat( euler : Vector3 ) -> Quaternion:
 static func quatToEuler( q : Quaternion ) -> Vector3:
 	return basisToEuler( Basis( q ) )
 
-# A wrapper around the Position/Rotation/Scale streams
+## Read-only view of the position / rotation / size streams of one Data as
+## per-point transforms. Built by Data.getTransformsStream(), which guarantees
+## the arrays have the same length.
 class TransformsStream:
 	var positions : PackedVector3Array
 	var eulers : PackedVector3Array
@@ -323,6 +313,7 @@ class TransformsStream:
 		var e : Vector3 = eulers[id]
 		return Basis.from_euler( Vector3( deg_to_rad( e.x ), deg_to_rad( e.y ), deg_to_rad( e.z ) ) )
 
+	## Transform of point `id`: its rotation scaled by its size, at its position.
 	func atIndex( id: int ) -> Transform3D:
 		var basis : Basis
 		if use_quats:
@@ -333,14 +324,17 @@ class TransformsStream:
 			basis = Basis.from_euler( Vector3( deg_to_rad( e.x ), deg_to_rad( e.y ), deg_to_rad( e.z ) ) )
 		return Transform3D( basis.scaled( sizes[id] ), positions[id] )
 
+	## Transform of point `id` with the uniform `scale` in place of its size.
 	func atIndexAbsScale( id: int, scale: float ) -> Transform3D:
-		var basis := basisAt( id )
-		return Transform3D( basis.scaled( Vector3.ONE * scale ), positions[id] )
+		return Transform3D( basisAt( id ).scaled( Vector3( scale, scale, scale ) ), positions[id] )
 
 	func size() -> int:
 		return positions.size()
 
-# The basic information that is passed between nodes
+## What nodes pass to each other: a table of points stored by column. Each
+## entry of `streams` is one column, a Dictionary { container, name, data_type }
+## whose container holds one value per point (or a single value that applies
+## to every point).
 class Data:
 	var streams : Dictionary = {}
 	var last_added_stream_name : String
@@ -420,40 +414,53 @@ class Data:
 		return hash( container )
 
 
+	## Variant type of the packed array behind each DataType that is stored in
+	## one. The types missing here (Resource, NodeMesh, NodePath, Transform) are
+	## stored in an Array.
+	const _PACKED_STORAGE := {
+		DataType.Bool : TYPE_PACKED_BYTE_ARRAY,
+		DataType.Int : TYPE_PACKED_INT32_ARRAY,
+		DataType.Float : TYPE_PACKED_FLOAT32_ARRAY,
+		DataType.Vector : TYPE_PACKED_VECTOR3_ARRAY,
+		DataType.String : TYPE_PACKED_STRING_ARRAY,
+		DataType.Color : TYPE_PACKED_COLOR_ARRAY,
+		DataType.Quaternion : TYPE_PACKED_VECTOR4_ARRAY,
+		DataType.Vector2 : TYPE_PACKED_VECTOR2_ARRAY,
+		DataType.Vector4 : TYPE_PACKED_VECTOR4_ARRAY,
+		DataType.Int64 : TYPE_PACKED_INT64_ARRAY,
+		DataType.Double : TYPE_PACKED_FLOAT64_ARRAY,
+	}
+
+	## The DataType a packed array stands for when none is declared with it.
+	## PackedVector4Array reads as Quaternion; Vector4 must be declared.
+	const _INFERRED_TYPES := {
+		TYPE_PACKED_BYTE_ARRAY : DataType.Bool,
+		TYPE_PACKED_INT32_ARRAY : DataType.Int,
+		TYPE_PACKED_FLOAT32_ARRAY : DataType.Float,
+		TYPE_PACKED_VECTOR3_ARRAY : DataType.Vector,
+		TYPE_PACKED_STRING_ARRAY : DataType.String,
+		TYPE_PACKED_COLOR_ARRAY : DataType.Color,
+		TYPE_PACKED_VECTOR4_ARRAY : DataType.Quaternion,
+		TYPE_PACKED_VECTOR2_ARRAY : DataType.Vector2,
+		TYPE_PACKED_INT64_ARRAY : DataType.Int64,
+		TYPE_PACKED_FLOAT64_ARRAY : DataType.Double,
+	}
+
+	## A new empty container for streams of `data_type`: a packed array, or a
+	## typed Array for object and transform streams. Null (after an error) for
+	## a value that is not a storable DataType.
 	static func newContainerOfType( data_type : DataType ):
+		var packed_type : int = _PACKED_STORAGE.get( data_type, TYPE_NIL )
+		if packed_type != TYPE_NIL:
+			return type_convert( [], packed_type )
 		match data_type:
-			DataType.Bool:
-				return PackedByteArray()
-			DataType.Int:
-				return PackedInt32Array()
-			DataType.Float:
-				return PackedFloat32Array()
-			DataType.Vector:
-				return PackedVector3Array()
-			DataType.String:
-				return PackedStringArray()
 			DataType.Resource:
-				return Array([], TYPE_OBJECT, "Resource", null)
-			DataType.NodeMesh:
-				return Array([], TYPE_OBJECT, "Node", null)
-			DataType.NodePath:
-				return Array([], TYPE_OBJECT, "Node", null)
-			DataType.Color:
-				return PackedColorArray()
-			DataType.Quaternion:
-				return PackedVector4Array()
-			DataType.Vector2:
-				return PackedVector2Array()
-			DataType.Vector4:
-				return PackedVector4Array()
+				return Array( [], TYPE_OBJECT, &"Resource", null )
+			DataType.NodeMesh, DataType.NodePath:
+				return Array( [], TYPE_OBJECT, &"Node", null )
 			DataType.Transform:
-				return Array([], TYPE_TRANSFORM3D, "", null)
-			DataType.Int64:
-				return PackedInt64Array()
-			DataType.Double:
-				return PackedFloat64Array()
-			_:
-				push_error( "newContainerOfType(%d) type not supported" % [ data_type ])
+				return Array( [], TYPE_TRANSFORM3D, &"", null )
+		push_error( "newContainerOfType(%d) type not supported" % data_type )
 		return null
 
 	static func writeValue( container, index : int, value, data_type : DataType ) -> void:
@@ -523,33 +530,17 @@ class Data:
 				typed_container[index] = float(value)
 			_:
 				push_error( "writeValue(%d) type not supported" % [ data_type ])
-	
-	# Infer a DataType from a concrete packed-array container. Returns Invalid
-	# when the container type isn't one of the recognized packed arrays.
+
+	## The DataType to register `container` with when the caller declares none,
+	## or Invalid when the container says too little (an untyped Array, a value
+	## that is not a container).
 	static func _inferContainerType( container ) -> DataType:
-		if container is PackedFloat32Array:
-			return LoomData.DataType.Float
-		elif container is PackedInt32Array:
-			return LoomData.DataType.Int
-		elif container is PackedVector3Array:
-			return LoomData.DataType.Vector
-		elif container is PackedColorArray:
-			return LoomData.DataType.Color
-		elif container is PackedVector4Array:
-			return LoomData.DataType.Quaternion
-		elif container is PackedStringArray:
-			return LoomData.DataType.String
-		elif container is PackedByteArray:
-			return LoomData.DataType.Bool
-		elif container is PackedVector2Array:
-			return LoomData.DataType.Vector2
-		elif container is PackedInt64Array:
-			return LoomData.DataType.Int64
-		elif container is PackedFloat64Array:
-			return LoomData.DataType.Double
-		elif container is Array and container.get_typed_builtin() == TYPE_TRANSFORM3D:
-			return LoomData.DataType.Transform
-		return LoomData.DataType.Invalid
+		var inferred = _INFERRED_TYPES.get( typeof( container ) )
+		if inferred != null:
+			return inferred
+		if container is Array and container.get_typed_builtin() == TYPE_TRANSFORM3D:
+			return DataType.Transform
+		return DataType.Invalid
 
 	## True when `container` is the storage newContainerOfType( data_type )
 	## creates. Resource / NodeMesh / NodePath accept any Array (historically
@@ -652,6 +643,9 @@ class Data:
 	func _findStreamQuiet( name : String ):
 		if name == "":
 			return null
+		var stored = streams.get( name )
+		if stored != null and not name.contains( "." ) and not _is_selector_keyword( name ):
+			return stored
 		if name == "@last":
 			if last_added_stream_name == "":
 				return null
@@ -680,12 +674,7 @@ class Data:
 	## `default`. Accepts every selector findStream accepts ("@last",
 	## "position.x", "@data.foo", "Yaw").
 	func first( name : String, default = null ):
-		var stream = _findStreamQuiet( name )
-		if stream != null and stream.container.size() > 0:
-			return _readElement( stream, 0 )
-		if not name.begins_with( DataAttrPrefix ) and data_attrs.has( name ):
-			return get_data_attr( name, default )
-		return default
+		return value_at( name, 0, default )
 
 	## Value of stream `name` for point `i`, honouring broadcast: a one-element
 	## stream (and a per-data attribute, "@data.<name>" or a plain name with no
@@ -693,6 +682,21 @@ class Data:
 	## when the name resolves to nothing or `i` is outside the stream. Bool
 	## streams come back as bool, like first(). Same selectors as first().
 	func value_at( name : String, i : int, default = null ):
+		# A component of a stored stream ("position.x") is read from the parent
+		# element. Going through findStream would build the whole component
+		# stream for this one value, which makes a per-point loop quadratic.
+		var dot := name.find( "." )
+		if dot > 0:
+			var root_name := name.substr( 0, dot )
+			var root = streams.get( root_name )
+			if root != null and not root_name.begins_with( "$" ) and not _is_selector_keyword( root_name ):
+				var slot : int = getSubStreamIndex( name.substr( dot + 1 ) )
+				var root_count : int = root.container.size()
+				if slot != -1 and slot < _componentCount( root.data_type ) and root_count > 0:
+					var root_idx := LoomData.bcast_idx( root_count, i )
+					if i < 0 or root_idx >= root_count:
+						return default
+					return root.container[ root_idx ][ slot ]
 		var stream = _findStreamQuiet( name )
 		if stream != null and stream.container.size() > 0:
 			var count : int = stream.container.size()
@@ -743,43 +747,71 @@ class Data:
 
 	func numFields() -> int:
 		return streams.size()
-		
+
+	## Number of points: the length of the first stream, 0 without streams.
 	func size() -> int:
-		# The first stream's length; iterating avoids building the keys() array.
-		for key0 in streams:
-			return streams[ key0 ].container.size()
+		# Iterating the dictionary avoids building its keys() array.
+		for first_name in streams:
+			return streams[ first_name ].container.size()
 		return 0
-	
+
 	func hasStream( name : StringName ) -> bool:
 		return streams.has( name )
-		
+
 	func hasStreamOfType( name : StringName, data_type : DataType ) -> bool:
-		return streams.has( name ) and streams[ name ].data_type == data_type
-	
+		var stream = streams.get( name )
+		return stream != null and stream.data_type == data_type
+
+	## The container of the stream stored as `name` when its type is exactly
+	## `data_type`, else null. Takes stored names only, no selectors.
 	func getContainerChecked( name : String, data_type : DataType ):
-		var stream = streams.get( name, null )
-		if stream and stream.data_type == data_type:
-			return stream.container
-		return null
-		
-	# converts 'Yaw' into "Rotation.Y" 
+		var stream = streams.get( name )
+		if stream == null or stream.data_type != data_type:
+			return null
+		return stream.container
+
+	## The stream name a selector shorthand stands for: "@last" is the stream
+	## added last, Yaw / Pitch / Roll are components of `rotation`, and a
+	## "$Alias" is its canonical stream unless a stream has that literal name.
+	## Any other name comes back unchanged.
 	func translateStreamName( name : String ):
-		if name == "@last":
-			if not last_added_stream_name:
-				push_error( "@last is not valid" )
-			return last_added_stream_name
-		if name == "Yaw":
-			return "%s.Y" % LoomData.AttrRotation
-		if name == "Pitch":
-			return "%s.X" % LoomData.AttrRotation
-		if name == "Roll":
-			return "%s.Z" % LoomData.AttrRotation
+		# Every shorthand is three to five characters long.
+		var length := name.length()
+		if length >= 3 and length <= 5:
+			if name == "@last":
+				if last_added_stream_name.is_empty():
+					push_error( "@last is not valid" )
+				return last_added_stream_name
+			if name == "Yaw":
+				return "rotation.Y"
+			if name == "Pitch":
+				return "rotation.X"
+			if name == "Roll":
+				return "rotation.Z"
 		if name.begins_with( "$" ) and not streams.has( name ):
-			var alias := LoomData.resolveSelectorAlias( name )
-			if alias != "":
-				return alias
+			var canonical := LoomData.resolveSelectorAlias( name )
+			if canonical != "":
+				return canonical
 		return name
-		
+
+	## True for the names findStream answers itself even when a stream is
+	## stored under them: "@last", Yaw / Pitch / Roll, "index" and (in any
+	## letter case) front / up / right. All are at most five characters long.
+	static func _is_selector_keyword( name : String ) -> bool:
+		match name.length():
+			2:
+				return name.to_lower() == "up"
+			3:
+				return name == "Yaw"
+			4:
+				return name == "Roll"
+			5:
+				if name == "@last" or name == "Pitch" or name == "index":
+					return true
+				var lowered := name.to_lower()
+				return lowered == "front" or lowered == "right"
+		return false
+
 	## True when registerStream stores `name` under itself: a non-empty String
 	## or StringName with no selector syntax ("@last", "@data.", "$alias",
 	## "a.b") that is not one of the Yaw/Pitch/Roll shorthands
@@ -787,23 +819,30 @@ class Data:
 	static func _isPlainStreamName( name ) -> bool:
 		if not ( name is String or name is StringName ):
 			return false
-		var text := String( name )
-		if text == "" or text.begins_with( "@" ) or text.begins_with( "$" ) or text.contains( "." ):
+		var text : String = name
+		if text.is_empty() or text.contains( "." ):
 			return false
+		var lead := text.unicode_at( 0 )
+		if lead == 0x40 or lead == 0x24:	# "@" or "$"
+			return false
+		var length := text.length()
+		if length < 3 or length > 5:
+			return true
 		return text != "Yaw" and text != "Pitch" and text != "Roll"
 
+	## Position of each component letter inside a vector or colour value.
+	const _COMPONENT_SLOTS := {
+		"X" : 0, "R" : 0,
+		"Y" : 1, "G" : 1,
+		"Z" : 2, "B" : 2,
+		"W" : 3, "A" : 3,
+	}
+
+	## Index (0..3) of the component a selector suffix names, in either letter
+	## case: x/y/z/w or r/g/b/a. -1 for anything else.
 	func getSubStreamIndex(  sub_comp : String ):
-		var sc_up = sub_comp.to_upper()
-		if sc_up == "X" or sc_up == "R":
-			return 0
-		elif sc_up == "Y" or sc_up == "G":
-			return 1
-		elif sc_up == "Z" or sc_up == "B":
-			return 2
-		elif sc_up == "W" or sc_up == "A":
-			return 3
-		return -1
-	
+		return _COMPONENT_SLOTS.get( sub_comp.to_upper(), -1 )
+
 	## Number of addressable components (.x/.y/.z/.w, .r/.g/.b/.a) of a stream type.
 	static func _componentCount( data_type : DataType ) -> int:
 		match data_type:
@@ -815,421 +854,336 @@ class Data:
 				return 2
 		return 0
 
-	func getSubStream( stream : Dictionary, sub_comp : String ):
-		var subcomp_idx = getSubStreamIndex( sub_comp )
-		if subcomp_idx == -1:
-			push_error( "Invalid sub_stream name %s" % sub_comp )
-			return null
-		if _componentCount( stream.data_type ) == 0:
-			push_error( "getSubStream.Parent stream must be of type Vector, Vector2, Vector4, Quaternion or Color" )
-			return null
-		if stream.data_type == DataType.Vector and subcomp_idx == 3:
-			push_error( "Vector parent does not support W/A component" )
-			return null
-		if subcomp_idx >= _componentCount( stream.data_type ):
-			push_error( "%s parent does not support component %s" % [ LoomData._data_type_label( stream.data_type ), sub_comp ] )
-			return null
-		var big_container = stream.container
-		var new_container = PackedFloat32Array()
-		new_container.resize( big_container.size() )
-		for idx in range( big_container.size() ):
-			new_container[idx] = big_container[idx][ subcomp_idx ]
-		return {
-			"data_type" : DataType.Float,
-			"container" : new_container,
-			"name" : "%s.%s" % [ stream.name, sub_comp ]
-		}
-		
-	func setSubStream( stream : Dictionary, sub_comp : String, sub_container  ):
-		var subcomp_idx = getSubStreamIndex( sub_comp )
-		if subcomp_idx == -1:
-			return "Invalid sub stream name %s" % sub_comp
-		if _componentCount( stream.data_type ) == 0:
-			return "setSubStream.Parent stream must be of type Vector, Vector2, Vector4, Quaternion or Color"
-		if stream.data_type == DataType.Vector and subcomp_idx == 3:
+	## Why component `sub_comp` of `stream` cannot be addressed, or "" when it
+	## can. The reading and the writing side word two of the messages
+	## differently; `reading` picks the wording.
+	func _component_problem( stream : Dictionary, sub_comp : String, reading : bool ) -> String:
+		var slot : int = getSubStreamIndex( sub_comp )
+		if slot == -1:
+			return ( "Invalid sub_stream name %s" if reading else "Invalid sub stream name %s" ) % sub_comp
+		var available := _componentCount( stream.data_type )
+		if available == 0:
+			return "%s.Parent stream must be of type Vector, Vector2, Vector4, Quaternion or Color" % ( "getSubStream" if reading else "setSubStream" )
+		if stream.data_type == DataType.Vector and slot == 3:
 			return "Vector parent does not support W/A component"
-		if subcomp_idx >= _componentCount( stream.data_type ):
+		if slot >= available:
 			return "%s parent does not support component %s" % [ LoomData._data_type_label( stream.data_type ), sub_comp ]
-		var big_container = stream.container
-		if sub_container.size() != big_container.size():
-			return "Container sizes do not match (%d vs %d)" % [sub_container.size(), big_container.size()]
-		#print( "big_container %s[%d] << %s" % [ big_container, subcomp_idx, sub_container ])
-		# Because we are mutating the container (part of it), we need to create
-		# a new copy of the original and insert it as the new current container
-		# Fixes bug expresion updating position.y and refreshing
-		big_container = big_container.duplicate()
-		for idx in range( big_container.size() ):
-			var item = big_container[idx]
-			item[subcomp_idx] = sub_container[idx]
-			big_container[idx] = item
-		stream.container = big_container
-		
+		return ""
+
+	## A stream that is computed on request and not stored in `streams`.
+	static func _derived_stream( name : String, data_type : DataType, values ) -> Dictionary:
+		return { "data_type" : data_type, "container" : values, "name" : name }
+
+	## One component of a vector or colour stream as a Float stream named
+	## "<stream>.<component>". Null, after an error, when the stream has no
+	## such component.
+	func getSubStream( stream : Dictionary, sub_comp : String ):
+		var problem := _component_problem( stream, sub_comp, true )
+		if problem != "":
+			push_error( problem )
+			return null
+		var values := _Columns.component( stream.container, getSubStreamIndex( sub_comp ) )
+		return _derived_stream( "%s.%s" % [ stream.name, sub_comp ], DataType.Float, values )
+
+	## Replaces one component of every element of `stream` with the values of
+	## `sub_container` (one per element). Returns null on success, otherwise
+	## the reason as text, and then `stream` is unchanged.
+	func setSubStream( stream : Dictionary, sub_comp : String, sub_container  ):
+		var problem := _component_problem( stream, sub_comp, false )
+		if problem != "":
+			return problem
+		var whole = stream.container
+		if sub_container.size() != whole.size():
+			return "Container sizes do not match (%d vs %d)" % [ sub_container.size(), whole.size() ]
+		# The stream gets a patched copy: whoever still holds the previous
+		# container (an upstream node's output, a cached result) must keep
+		# seeing the values it had.
+		var patched = null
+		if _Columns.holds_numbers( sub_container ):
+			patched = _Columns.with_component( whole, getSubStreamIndex( sub_comp ), sub_container )
+		if patched == null:
+			return "Component values must be numbers, not a %s" % type_string( typeof( sub_container ) )
+		stream.container = patched
+		return null
+
+	## The stream a selector names, or null. A stream is a Dictionary with
+	## `container`, `name` and `data_type`. Besides stored names, a selector
+	## can be "@last", "@data.<attribute>" (a one-element broadcast stream),
+	## Yaw / Pitch / Roll, a "$Alias", front / up / right (derived from
+	## `rotation`), "index", or "<any of these>.<component>". Derived streams
+	## are built on each call; changing them changes nothing in this Data.
 	func findStream( name : String ):
-		# Per-data attribute selector (UE @Data). "@data.<attr>" returns a
-		# synthetic length-1 broadcast stream sourced from data_attrs, so the
-		# value reads as a constant for every point under the broadcast rules.
+		# Nearly every call asks for a stored stream by its plain name.
+		if not name.contains( "." ):
+			var stored = streams.get( name )
+			if stored != null:
+				if not _is_selector_keyword( name ):
+					return stored
+			elif name.length() > 5 and not name.begins_with( "$" ):
+				# Too long for a keyword and not an alias: simply not there.
+				return null
+		return _resolve_selector( name )
+
+	func _resolve_selector( selector : String ):
+		var name : String = translateStreamName( selector )
 		if name.length() > DataAttrPrefix.length() and name.begins_with( DataAttrPrefix ):
-			var attr_name := name.substr( DataAttrPrefix.length() )
-			var rec = data_attrs.get( attr_name, null )
-			if rec == null:
-				return null
-			var bcast = newContainerOfType( rec.data_type )
-			if bcast == null:
-				return null
-			bcast.resize( 1 )
-			writeValue( bcast, 0, rec.value, rec.data_type )
-			return {
-				"data_type" : rec.data_type,
-				"container" : bcast,
-				"name" : name
-			}
-
-		# translateStreamName returns any other name unchanged; skip the call.
-		if name == "@last" or name == "Yaw" or name == "Pitch" or name == "Roll" or name.begins_with( "$" ):
-			name = translateStreamName( name )
-
-		var name_lower := name.to_lower()
-		if name_lower == "front" or name_lower == "up" or name_lower == "right":
-			var rot_stream = streams.get(AttrRotation, null)
-			if rot_stream != null:
-				var eulers = rot_stream.container
-				var new_container := PackedVector3Array()
-				new_container.resize(eulers.size())
-				for idx in range(eulers.size()):
-					var basis := LoomData.eulerToBasis(eulers[idx])
-					match name_lower:
-						"front":
-							new_container[idx] = -basis.z
-						"up":
-							new_container[idx] = basis.y
-						"right":
-							new_container[idx] = basis.x
-				return {
-					"data_type": DataType.Vector,
-					"container": new_container,
-					"name": name
-				}
+			return _data_attr_stream( name )
+		var length := name.length()
+		if length == 2 or length == 5:
+			match name.to_lower():
+				"right":
+					return _direction_stream( name, 0, false )
+				"up":
+					return _direction_stream( name, 1, false )
+				"front":
+					return _direction_stream( name, 2, true )
+			if name == "index":
+				return _derived_stream( "Index", DataType.Int, _Columns.ramp( size() ) )
+		var dot := name.find( "." )
+		if dot == -1:
+			return streams.get( name )
+		if name.find( ".", dot + 1 ) != -1:
 			return null
-		
-		if name == "index":
-			var new_container = PackedInt32Array()
-			new_container.resize( size() )
-			for idx in range( new_container.size() ):
-				new_container[idx] = idx
-			return {
-				"data_type" : DataType.Int,
-				"container" : new_container,
-				"name" : "Index"
-			}
-			
-		var parts = name.split( "." ) if name.contains( "." ) else [ name ]
-		if parts.size() == 2:
-			#print( "findStream(%s) => %s (Streams:%s)" % [ name, parts, streams])
-			var s0 = findStream( parts[0] )
-			if s0 == null:
-				push_error( "Failed to find stream root %s" % parts[0] )
-				return null
-			#print( "searching (%s) in %s" % [ parts[1], s0])
-			return getSubStream( s0, parts[1] )
-		elif parts.size() > 2:
+		var root_name := name.substr( 0, dot )
+		var root = findStream( root_name )
+		if root == null:
+			push_error( "Failed to find stream root %s" % root_name )
 			return null
-		return streams.get( name, null )
-	
+		return getSubStream( root, name.substr( dot + 1 ) )
+
+	## "@data.<attribute>" as a one-element stream, which reads as the same
+	## value for every point under the broadcast rule. Null when the attribute
+	## is not set.
+	func _data_attr_stream( selector : String ):
+		var record = data_attrs.get( selector.substr( DataAttrPrefix.length() ) )
+		if record == null:
+			return null
+		var holder = newContainerOfType( record.data_type )
+		if holder == null:
+			return null
+		holder.resize( 1 )
+		writeValue( holder, 0, record.value, record.data_type )
+		return _derived_stream( selector, record.data_type, holder )
+
+	## One basis axis per point, from the Euler `rotation` stream. Null when
+	## the Data has no `rotation`.
+	func _direction_stream( name : String, column : int, flipped : bool ):
+		var rotation = streams.get( AttrRotation )
+		if rotation == null:
+			return null
+		return _derived_stream( name, DataType.Vector, _Columns.basis_axis( rotation.container, column, flipped ) )
+
+	## Stores `container` as stream `name`, replacing a stream of that name.
+	## `data_type` is inferred from a packed container when left Invalid.
+	## The name may also be "@last", "@data.<attribute>" (sets the per-data
+	## attribute from element 0), Yaw / Pitch / Roll, a "$Alias", or
+	## "<stream>.<component>" (overwrites that component of a stored stream).
+	## Returns null when done, or the reason as text when the write was
+	## refused. An empty name or a null container is reported with push_error
+	## and returns null.
 	func registerStream( name : String, container, data_type : DataType = LoomData.DataType.Invalid ):
-		if not name:
-			print( "registerStream empty name!. Container size:", container.size() )
-			push_error("registerStream name can't be empty of data_type %d" % [ data_type ] )
+		if name.is_empty():
+			push_error( "registerStream name can't be empty of data_type %d" % [ data_type ] )
 			return null
 		if container == null:
-			push_error("registerStream. Can't register a null container with name %s" %  name )
-			return null
-		# Per-data attribute selector (UE @Data). "@data.<attr>" writes into
-		# data_attrs instead of creating a per-point stream. The container is
-		# read as a broadcast: element 0 (if any) is stored as the data value.
-		if name.length() > DataAttrPrefix.length() and name.begins_with( DataAttrPrefix ):
-			var attr_name := name.substr( DataAttrPrefix.length() )
-			if data_type == LoomData.DataType.Invalid:
-				data_type = _inferContainerType( container )
-			if data_type == LoomData.DataType.Invalid:
-				return "Invalid container type"
-			if container.size() > 1:
-				# Semantics unchanged this round (element 0 wins), but a
-				# multi-element write is almost always a bug upstream.
-				push_warning( "registerStream('%s'): per-data attribute got %d elements; only element 0 is kept" % [ name, container.size() ] )
-			var value = container[0] if container.size() > 0 else null
-			data_attrs[ attr_name ] = { "value" : value, "data_type" : data_type }
-			last_added_stream_name = name
+			push_error( "registerStream. Can't register a null container with name %s" % name )
 			return null
 		name = translateStreamName( name )
-		var parts = name.split( "." )
-		if parts.size() == 2:
-			var s0 = streams.get( parts[0], null )
-			if s0 == null:
-				return "Failed to find stream %s" % parts[0] 
-			return setSubStream( s0, parts[1], container )
-		elif parts.size() > 2:
-			return "Too many '.' in stream name"
-		else:
-			if data_type == LoomData.DataType.Invalid:
-				data_type = _inferContainerType( container )
+		if name.length() > DataAttrPrefix.length() and name.begins_with( DataAttrPrefix ):
+			return _register_data_attr( name, container, data_type )
+		var dot := name.find( "." )
+		if dot != -1:
+			if name.find( ".", dot + 1 ) != -1:
+				return "Too many '.' in stream name"
+			var root_name := name.substr( 0, dot )
+			var root = streams.get( root_name )
+			if root == null:
+				return "Failed to find stream %s" % root_name
+			return setSubStream( root, name.substr( dot + 1 ), container )
+		var refusal = _store_stream( name, container, data_type )
+		if refusal != null:
+			return refusal
+		last_added_stream_name = name
+		return null
 
-			if data_type == LoomData.DataType.Invalid:
-				print( "Invalid data type ", name, " Container:", container)
+	## Per-data attribute write ("@data.<attribute>", UE @Data). The container
+	## is read as a broadcast: element 0, if any, becomes the value.
+	func _register_data_attr( selector : String, container, data_type : DataType ):
+		if data_type == DataType.Invalid:
+			data_type = _inferContainerType( container )
+		if data_type == DataType.Invalid:
+			return "Invalid container type"
+		if container.size() > 1:
+			# Element 0 wins; a longer container is almost always a mistake of
+			# the caller, so say so.
+			push_warning( "registerStream('%s'): per-data attribute got %d elements; only element 0 is kept" % [ selector, container.size() ] )
+		var value = container[0] if container.size() > 0 else null
+		data_attrs[ selector.substr( DataAttrPrefix.length() ) ] = { "value" : value, "data_type" : data_type }
+		last_added_stream_name = selector
+		return null
+
+	## Checks and stores a per-point stream under the plain name `name`.
+	## Returns null when stored, or the reason it was refused.
+	func _store_stream( name : String, container, data_type : DataType ):
+		if data_type == DataType.Invalid:
+			data_type = _inferContainerType( container )
+			if data_type == DataType.Invalid:
 				return "Invalid container type"
 
-			# Canonical attributes have one fixed type (CANONICAL_ATTRIBUTE_TYPES).
-			var canonical_error := LoomData.canonical_type_error( name, data_type )
-			if canonical_error != "":
-				push_error( "registerStream: " + canonical_error )
-				return canonical_error
+		# Canonical attributes have one fixed type (CANONICAL_ATTRIBUTE_TYPES).
+		var canonical_error := LoomData.canonical_type_error( name, data_type )
+		if canonical_error != "":
+			push_error( "registerStream: " + canonical_error )
+			return canonical_error
 
-			# A container that is not the declared type's storage is refused when
-			# either side is an extended type (Vector2, Vector4, Transform, Int64,
-			# Double), so a mistyped stream fails here instead of downstream.
-			if not containerMatchesType( container, data_type ):
-				var mismatch := "registerStream: '%s' declared %s but the container is a %s; registration refused" % [
-					name, LoomData._data_type_label( data_type ), type_string( typeof( container ) ) ]
-				if isExtendedType( data_type ) or isExtendedType( _inferContainerType( container ) ):
-					push_error( mismatch )
-					return mismatch
-				# Historical types keep registering (third-party nodes may rely on
-				# it) but no longer silently.
-				push_warning( mismatch.replace( "; registration refused", "" ) )
+		# A container that is not the declared type's storage is refused when
+		# either side is an extended type (Vector2, Vector4, Transform, Int64,
+		# Double), so a mistyped stream fails here instead of downstream.
+		if typeof( container ) != _PACKED_STORAGE.get( data_type, TYPE_NIL ) and not containerMatchesType( container, data_type ):
+			var mismatch := "registerStream: '%s' declared %s but the container is a %s; registration refused" % [
+				name, LoomData._data_type_label( data_type ), type_string( typeof( container ) ) ]
+			if isExtendedType( data_type ) or isExtendedType( _inferContainerType( container ) ):
+				push_error( mismatch )
+				return mismatch
+			# Historical types keep registering (third-party nodes may rely on
+			# it) but no longer silently.
+			push_warning( mismatch.replace( "; registration refused", "" ) )
 
-			if streams.has(name) and streams[name].data_type != data_type:
-				push_warning("Stream name conflict: '%s' already exists with data_type %d, overwriting with data_type %d" % [name, streams[name].data_type, data_type])
+		var previous = streams.get( name )
+		if previous != null and previous.data_type != data_type:
+			push_warning("Stream name conflict: '%s' already exists with data_type %d, overwriting with data_type %d" % [name, previous.data_type, data_type])
 
-			# Stream-length invariant (engine-hardening). Once a Data carries
-			# points, every per-point stream must be either size()==point count
-			# or a length-1 broadcast. A registration of any other non-empty
-			# length silently corrupts downstream per-point reads, so warn
-			# clearly. We measure against the established point count size()
-			# (which ignores the stream being (re)written when it replaces an
-			# existing one). Exempt: empty containers (register-empty-then-fill
-			# idiom) and broadcast (size 1). Warn-only — never hard-error — to
-			# avoid breaking legitimate mid-construction build-up idioms.
-			var point_count : int = size()
-			if point_count > 0 and container.size() > 1 and container.size() != point_count:
-				# size() can equal the stream being overwritten; recompute the
-				# point count from the *other* streams so an overwrite of the
-				# very first stream doesn't false-positive against itself.
-				var other_count := 0
-				for existing_name in streams:
-					if existing_name == name:
-						continue
-					var existing_size : int = streams[existing_name].container.size()
-					if existing_size > 1:
-						other_count = existing_size
-						break
-				if other_count > 0 and container.size() != other_count:
-					push_warning("registerStream: stream '%s' has %d elements but this Data holds %d points — per-point streams must match the point count or be length 1 (broadcast). Downstream per-point reads may be corrupted." % [name, container.size(), other_count])
-
-			streams[ name ] = {
-				"container" : container,
-				"name" : name,
-				"data_type" : data_type
-			}
-		last_added_stream_name = name
-		#print( "Registered stream %s : %s " % [ name, streams[ name ] ])
+		_warn_on_length_mismatch( name, container.size() )
+		streams[ name ] = {
+			"container" : container,
+			"name" : name,
+			"data_type" : data_type
+		}
 		return null
-	
+
+	## Stream-length invariant: once a Data carries points, every per-point
+	## stream is either as long as the point count or a one-element broadcast.
+	## Any other non-empty length corrupts per-point reads downstream. This
+	## only warns, because nodes legitimately pass through such states while
+	## they build a Data up. Empty containers are exempt (register, then fill).
+	func _warn_on_length_mismatch( name : String, length : int ) -> void:
+		if length <= 1:
+			return
+		var point_count : int = size()
+		if point_count <= 0 or length == point_count:
+			return
+		# size() may be the length of the very stream being replaced, so the
+		# point count is taken from the first other stream that has one.
+		for other_name in streams:
+			if other_name == name:
+				continue
+			var other_length : int = streams[ other_name ].container.size()
+			if other_length > 1:
+				if length != other_length:
+					push_warning("registerStream: stream '%s' has %d elements but this Data holds %d points — per-point streams must match the point count or be length 1 (broadcast). Downstream per-point reads may be corrupted." % [name, length, other_length])
+				return
+
+	## Adds a stream of `data_type` with one default element per existing
+	## point and returns its container, ready to be filled. Null after an
+	## error for an empty name or a type that cannot be stored.
 	func addStream( name : String, data_type : DataType):
-		if not name:
-			push_error("addStream: name can't be empty" )
+		if name.is_empty():
+			push_error( "addStream: name can't be empty" )
 			return null
-		var sz := size()
-		var new_container = newContainerOfType(data_type)
-		if sz:
-			new_container.resize( sz )
-		registerStream( name, new_container, data_type )
-		return new_container
-	
+		var fresh = newContainerOfType( data_type )
+		var point_count := size()
+		if fresh != null and point_count > 0:
+			fresh.resize( point_count )
+		registerStream( name, fresh, data_type )
+		return fresh
+
+	## Removes the stream stored as `name`, if there is one.
 	func delStream( name : String):
-		if streams.has( name ):
-			streams.erase( name )
-		
+		streams.erase( name )
+
+	## Gives stream `name` a private copy of its container and returns that
+	## copy, so the caller can change values without touching a container
+	## another Data shares. Null, after an error, when there is no such stream.
 	func cloneStream( name : String ):
-		var prev_stream = findStream( name )
-		if not prev_stream:
-			push_error("cloneStream: Data does not have a stream named %s" % name )
+		var stream = findStream( name )
+		if not stream:
+			push_error( "cloneStream: Data does not have a stream named %s" % name )
 			return null
-		var new_container
-		match prev_stream.data_type:
-			DataType.Bool:
-				new_container = PackedByteArray( prev_stream.container )
-			DataType.Int:
-				new_container = PackedInt32Array( prev_stream.container )
-			DataType.Float:
-				new_container = PackedFloat32Array( prev_stream.container )
-			DataType.Vector:
-				new_container = PackedVector3Array( prev_stream.container )
-				#print( "Duped container vec3 %s %s" % [ name, new_container ])
-			DataType.Color:
-				new_container = PackedColorArray( prev_stream.container )
-			DataType.Quaternion:
-				new_container = PackedVector4Array( prev_stream.container )
-			DataType.String:
-				new_container = PackedStringArray( prev_stream.container )
-			DataType.Vector2:
-				new_container = PackedVector2Array( prev_stream.container )
-			DataType.Vector4:
-				new_container = PackedVector4Array( prev_stream.container )
-			DataType.Int64:
-				new_container = PackedInt64Array( prev_stream.container )
-			DataType.Double:
-				new_container = PackedFloat64Array( prev_stream.container )
-			_:  # Resource, NodeMesh, NodePath, Transform (Array containers keep their element type)
-				new_container = prev_stream.container.duplicate()	
-		prev_stream.container = new_container
-		return new_container
-		
+		var packed_type : int = _PACKED_STORAGE.get( stream.data_type, TYPE_NIL )
+		var copy
+		if packed_type != TYPE_NIL and stream.container is Array:
+			# An Array registered under a packed type becomes the packed array.
+			copy = type_convert( stream.container, packed_type )
+		else:
+			copy = stream.container.duplicate()
+		stream.container = copy
+		return copy
+
+	## The container `old_stream` has after keeping only the points `indices`
+	## (in that order). A one-element stream of a Data with more points is a
+	## broadcast and is copied whole.
 	func filteredStream( old_stream : Dictionary, indices : PackedInt32Array ):
-		var source_container = old_stream.container
-		if size() > 1 and source_container.size() == 1:
-			return source_container.duplicate()
-		return _gatherStream( old_stream, indices )
+		var source = old_stream.container
+		if size() > 1 and source.size() == 1:
+			return source.duplicate()
+		return _gather_stream( old_stream, indices )
 
-	## The elements `indices` of the stream's container, in a new container of
-	## the storage newContainerOfType( data_type ) creates (null after an error
-	## for an unsupported type). filteredStream() without the broadcast rule.
-	func _gatherStream( old_stream : Dictionary, indices : PackedInt32Array ):
-		var new_size : int = indices.size()
-		match old_stream.data_type:
-			
-			DataType.Bool:
-				var old_container : PackedByteArray = old_stream.container
-				var new_container := PackedByteArray( )
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-				
-			DataType.Int:
-				var old_container : PackedInt32Array = old_stream.container
-				var new_container := PackedInt32Array( )
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-				
-			DataType.Float:
-				var old_container : PackedFloat32Array = old_stream.container
-				var new_container := PackedFloat32Array( )
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-				
-			DataType.Vector:
-				var old_container : PackedVector3Array = old_stream.container
-				var new_container := PackedVector3Array(  )		
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-				
-			DataType.Color:
-				var old_container : PackedColorArray = old_stream.container
-				var new_container := PackedColorArray( )
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
+	## The elements `picks` of the stream's container in a new container
+	## (filteredStream without the broadcast rule). Null after an error.
+	##
+	## A packed container comes back as the same packed type. An Array
+	## registered under a packed type is converted to that packed array first.
+	## Object streams come back as an Array: typed for transforms and for
+	## resources that were typed, untyped otherwise.
+	func _gather_stream( stream : Dictionary, picks : PackedInt32Array ):
+		var source = stream.container
+		var packed_type : int = _PACKED_STORAGE.get( stream.data_type, TYPE_NIL )
+		var picked
+		if packed_type != TYPE_NIL and typeof( source ) == packed_type:
+			picked = _Columns.pick( source, picks )
+		else:
+			picked = _gather_irregular( stream, packed_type, picks )
+		# A loop the engine stopped (an index outside the stream, an element of
+		# the wrong class) leaves a short result; the stream is then dropped
+		# rather than passed on with fewer values than points.
+		if picked == null or picked.size() != picks.size():
+			return null
+		return picked
 
-			DataType.Quaternion:
-				var old_container : PackedVector4Array = old_stream.container
-				var new_container := PackedVector4Array( )
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-
-			DataType.String:
-				var old_container : PackedStringArray = old_stream.container
-				var new_container : PackedStringArray
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-				
-			DataType.Resource:
-				var old_container : Array[ Resource ] = old_stream.container
-				var new_container : Array[ Resource ] = []
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-			DataType.NodeMesh:
-				var old_container : Array = old_stream.container
-				var new_container : Array = []
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-			DataType.NodePath:
-				var old_container : Array = old_stream.container
-				var new_container : Array = []
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-
-			DataType.Vector2:
-				var old_container : PackedVector2Array = old_stream.container
-				var new_container := PackedVector2Array()
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-
-			DataType.Vector4:
-				var old_container : PackedVector4Array = old_stream.container
-				var new_container := PackedVector4Array()
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-
-			DataType.Transform:
-				var old_container : Array = old_stream.container
-				var new_container : Array = newContainerOfType( DataType.Transform )
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-
-			DataType.Int64:
-				var old_container : PackedInt64Array = old_stream.container
-				var new_container := PackedInt64Array()
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-
-			DataType.Double:
-				var old_container : PackedFloat64Array = old_stream.container
-				var new_container := PackedFloat64Array()
-				new_container.resize( new_size )
-				for idx in range( new_size ):
-					new_container[idx] = old_container[ indices[idx] ]
-				return new_container
-
-		push_error( "filteredStream: stream '%s' has unsupported data_type %d" % [ old_stream.get( "name", "" ), old_stream.data_type ] )
+	## The gather for everything but a packed stream in its own storage: object
+	## and transform streams, and streams whose container is not the storage of
+	## their declared type.
+	func _gather_irregular( stream : Dictionary, packed_type : int, picks : PackedInt32Array ):
+		var data_type : int = stream.data_type
+		var source = stream.container
+		if packed_type == TYPE_NIL and not ( data_type == DataType.Resource or data_type == DataType.NodeMesh \
+				or data_type == DataType.NodePath or data_type == DataType.Transform ):
+			push_error( "filteredStream: stream '%s' has unsupported data_type %d" % [ stream.get( "name", "" ), data_type ] )
+			return null
+		if source is Array:
+			if packed_type != TYPE_NIL:
+				return _Columns.pick( type_convert( source, packed_type ), picks )
+			var target : Array = []
+			if data_type == DataType.Transform or ( data_type == DataType.Resource and source.is_typed() ):
+				target = newContainerOfType( data_type )
+			return _Columns.pick_into( target, source, picks )
+		if _Columns.is_packed( source ):
+			return _Columns.pick( source, picks )
+		push_error( "filteredStream: stream '%s' has no container to read (%s)" % [ stream.get( "name", "" ), type_string( typeof( source ) ) ] )
 		return null
 
+	## An independent copy: same streams in the same order, each with its own
+	## container, plus tags, per-data attributes, kind and shape.
 	func duplicate() -> Data:
-		var s := Data.new()
-		# Each stream dictionary is copied (same keys, same order) and its
-		# container duplicated; one lookup per stream instead of five.
-		var copies : Dictionary = s.streams
+		var twin := Data.new()
+		var twin_streams : Dictionary = twin.streams
 		for name in streams:
-			var stream = streams[name]
-			var copy = stream.duplicate()
-			copy["container"] = stream["container"].duplicate()
-			copies[name] = copy
-		s.last_added_stream_name = last_added_stream_name
-		s.copy_meta_from( self )
-		return s
+			var original = streams[ name ]
+			var copy = original.duplicate()
+			copy[ "container" ] = original[ "container" ].duplicate()
+			twin_streams[ name ] = copy
+		twin.last_added_stream_name = last_added_stream_name
+		return twin.copy_meta_from( self )
 
 	# Schema-preserving, row-empty clone: every stream is present with the same
 	# name and DataType but zero elements (unlike filter([]), which keeps
@@ -1238,83 +1192,86 @@ class Data:
 	# on the other output (e.g. branch), so downstream merges/filters see the
 	# expected streams instead of a bare empty Data.
 	func emptyLike() -> Data:
-		var s := Data.new()
-		for old_stream in streams.values():
-			var new_container = newContainerOfType( old_stream.data_type )
-			s.registerStream( old_stream.name, new_container, old_stream.data_type )
-		s.copy_meta_from( self )
-		return s
-
-	func filter( indices : PackedInt32Array ) -> Data:
-		var new_data := Data.new()
-		# Same result as filteredStream + registerStream for every stream. The
-		# common case (a gathered container, whose storage always matches its
-		# type, under a plain stream name of the right canonical type, with the
-		# length of the first stream registered) is inserted directly:
-		# registerStream would store exactly that and log nothing. Anything else
-		# (broadcast streams, failed gathers, selector-like names, canonical
-		# type errors, length mismatches) still goes through registerStream.
-		var data_size : int = size()
-		var first_size : int = -1
-		for old_stream in streams.values():
-			var source_container = old_stream.container
-			var new_container
-			var gathered : bool = false
-			if data_size > 1 and source_container.size() == 1:
-				new_container = source_container.duplicate()
-			else:
-				new_container = _gatherStream( old_stream, indices )
-				gathered = new_container != null
-			if gathered and _isPlainStreamName( old_stream.name ):
-				var key : String = old_stream.name
-				var expected = LoomData.CANONICAL_ATTRIBUTE_TYPES.get( StringName( key ), null )
-				var count : int = new_container.size()
-				if not new_data.streams.has( key ) \
-						and ( expected == null or expected == old_stream.data_type ) \
-						and ( first_size <= 0 or count <= 1 or count == first_size ):
-					new_data.streams[ key ] = {
-						"container" : new_container,
-						"name" : key,
-						"data_type" : old_stream.data_type
-					}
-					new_data.last_added_stream_name = key
-					if first_size < 0:
-						first_size = count
-					continue
-			new_data.registerStream( old_stream.name, new_container, old_stream.data_type )
-			first_size = new_data.size() if not new_data.streams.is_empty() else -1
-		# Tags, per-data attributes, kind and shape are domain-level metadata, not
-		# per-point: filtering the point set does not change them.
-		new_data.copy_meta_from( self )
-		return new_data
-
-	func dump( title : String ):
-		print( "== %s (%d streams) ==" % [title, streams.size()] )
+		var schema := Data.new()
 		for stream in streams.values():
-			print( "%s (%s) %d elems" % [ stream.name, stream.data_type, stream.container.size() ] )
-			for data in stream.container:
-				print( "  %s" % str(data ))
+			schema.registerStream( stream.name, newContainerOfType( stream.data_type ), stream.data_type )
+		return schema.copy_meta_from( self )
 
+	## A new Data holding the points `indices` of this one, in that order (an
+	## index may repeat). Broadcast streams, tags, per-data attributes, kind
+	## and shape carry over unchanged.
+	func filter( indices : PackedInt32Array ) -> Data:
+		var result := Data.new()
+		var kept : Dictionary = result.streams
+		var has_broadcasts : bool = size() > 1
+		var wanted : int = indices.size()
+		# Length of the first stream of `result`, or -1 while it has none.
+		var first_length : int = -1
+		for stream in streams.values():
+			var source = stream.container
+			var data_type : int = stream.data_type
+			var picked
+			if has_broadcasts and source.size() == 1:
+				picked = source.duplicate()
+			else:
+				var packed_type : int = _PACKED_STORAGE.get( data_type, TYPE_NIL )
+				if packed_type != TYPE_NIL and typeof( source ) == packed_type:
+					# The usual case of _gather_stream, without the extra call.
+					picked = _Columns.pick( source, indices )
+					if picked != null and picked.size() != wanted:
+						picked = null
+				else:
+					picked = _gather_stream( stream, indices )
+				# Registering a gathered stream normally checks nothing that can
+				# fail: the name is already a plain stored name, the type is the
+				# one it had, the storage fits the type and the length is that of
+				# every other gathered stream. Then the stream is stored directly;
+				# registerStream would store the same and log nothing.
+				if picked != null and typeof( picked ) == ( TYPE_ARRAY if packed_type == TYPE_NIL else packed_type ) \
+						and _isPlainStreamName( stream.name ):
+					var key : String = stream.name
+					var canonical_type = LoomData.CANONICAL_ATTRIBUTE_TYPES.get( key )
+					var length : int = picked.size()
+					if not kept.has( key ) \
+							and ( canonical_type == null or canonical_type == data_type ) \
+							and ( first_length <= 0 or length <= 1 or length == first_length ):
+						kept[ key ] = { "container" : picked, "name" : key, "data_type" : data_type }
+						result.last_added_stream_name = key
+						if first_length < 0:
+							first_length = length
+						continue
+			result.registerStream( stream.name, picked, data_type )
+			first_length = -1 if kept.is_empty() else result.size()
+		return result.copy_meta_from( self )
+
+	## Prints every stream with all its values. Debugging aid.
+	func dump( title : String ):
+		var lines := PackedStringArray( [ "== %s (%d streams) ==" % [ title, streams.size() ] ] )
+		for stream in streams.values():
+			var values = stream.container
+			lines.append( "%s (%s) %d elems" % [ stream.name, stream.data_type, values.size() ] )
+			for value in values:
+				lines.append( "  %s" % str( value ) )
+		print( "\n".join( lines ) )
+
+	## Adds the three transform streams with `num_points` elements each:
+	## `position` and `rotation` zeroed, `size` set to one.
 	func addCommonStreams( num_points : int ):
-		
-		# Initialize with zeros
-		var spos = addStream( LoomData.AttrPosition, LoomData.DataType.Vector )
-		spos.resize( num_points )
-		var srot = addStream( LoomData.AttrRotation, LoomData.DataType.Vector )
-		srot.resize( num_points )
-		
-		# Initialize with ones
-		var ssizes : PackedVector3Array = addStream( LoomData.AttrSize, LoomData.DataType.Vector )
-		ssizes.resize( num_points )
-		var init_value := Vector3.ONE
-		for idx : int in range( num_points ):
-			ssizes[idx] = init_value
+		for attribute in [ AttrPosition, AttrRotation, AttrSize ]:
+			var column : PackedVector3Array = addStream( attribute, DataType.Vector )
+			# addStream sized it for the points already present; the requested
+			# count applies from here on.
+			column.resize( num_points )
+			if attribute == AttrSize:
+				column.fill( Vector3.ONE )
 
+	## The container of Vector stream `stream_name`, or an empty array when
+	## there is no such Vector stream.
 	func getVector3Container( stream_name : StringName ) -> PackedVector3Array:
-		var container = getContainerChecked( stream_name, DataType.Vector )
-		if container == null:
-			container = PackedVector3Array()
-		return container
+		var stream = streams.get( stream_name )
+		if stream == null or stream.data_type != DataType.Vector:
+			return PackedVector3Array()
+		return stream.container
 
 	## Register per-point bounds (UE BoundsMin/BoundsMax parity) from full extents,
 	## as a box centered on each point: bounds_min = -extent/2, bounds_max = +extent/2.
