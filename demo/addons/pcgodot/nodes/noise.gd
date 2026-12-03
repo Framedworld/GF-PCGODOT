@@ -1,5 +1,13 @@
 @tool
 extends LoomNodeBase
+## Writes a coherent-noise attribute. Each point samples a FastNoiseLite field
+## at its position (or at another Vector attribute), the sample is brought into
+## 0..1 and then scaled and biased. The result replaces the target attribute
+## or is added to it.
+
+## Offsets between the three samples that make up a Vector3 noise value.
+const CHANNEL_SHIFT_Y := Vector3(100.0, 100.0, 100.0)
+const CHANNEL_SHIFT_Z := Vector3(200.0, 200.0, 200.0)
 
 func _init():
 	meta_node = {
@@ -9,167 +17,160 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Spatial Noise"],
 		"category" : "Density",
-		"tooltip" : "Outputs an attribute with Noise values",
+		"tooltip" : "Fills an attribute with noise sampled at each point.",
 	}
 
-func _map_noise_type() -> int:
-	match settings.noise_type:
-		NoiseNodeSettings.eNoiseType.ValueCubic:
-			return FastNoiseLite.NoiseType.TYPE_VALUE_CUBIC
-		NoiseNodeSettings.eNoiseType.Perlin:
-			return FastNoiseLite.NoiseType.TYPE_PERLIN
-		NoiseNodeSettings.eNoiseType.Cellular:
-			return FastNoiseLite.NoiseType.TYPE_CELLULAR
-		NoiseNodeSettings.eNoiseType.Simplex:
-			return FastNoiseLite.NoiseType.TYPE_SIMPLEX
-		NoiseNodeSettings.eNoiseType.SimplexSmooth:
-			return FastNoiseLite.NoiseType.TYPE_SIMPLEX_SMOOTH
-		_:
-			return FastNoiseLite.NoiseType.TYPE_VALUE
+func execute(ctx : LoomData.EvaluationContext):
+	var source : LoomData.Data = require_input(0, ctx)
+	if source == null:
+		return
+	var result : LoomData.Data = source.duplicate()
+	var count : int = source.size()
 
-func _map_fractal_type() -> int:
-	match settings.fractal_type:
-		NoiseNodeSettings.eFractalType.FBM:
-			return FastNoiseLite.FractalType.FRACTAL_FBM
-		NoiseNodeSettings.eFractalType.Ridged:
-			return FastNoiseLite.FractalType.FRACTAL_RIDGED
-		NoiseNodeSettings.eFractalType.PingPong:
-			return FastNoiseLite.FractalType.FRACTAL_PING_PONG
-		_:
-			return FastNoiseLite.FractalType.FRACTAL_NONE
-
-func _resolve_sample_positions(in_data : LoomData.Data) -> PackedVector3Array:
-	var sample_name = settings.sample_attribute.strip_edges()
-	if sample_name == "":
-		sample_name = LoomData.AttrPosition
-	var sample_stream = in_data.findStream(sample_name)
-	if sample_stream and sample_stream.data_type == LoomData.DataType.Vector:
-		var size = in_data.size()
-		var stream_size = sample_stream.container.size()
-		var values : PackedVector3Array = sample_stream.container
-		if stream_size == size:
-			return values
-		if stream_size == 1 and size > 0:
-			var expanded := PackedVector3Array()
-			expanded.resize(size)
-			for i in range(size):
-				expanded[i] = values[0]
-			return expanded
-	return in_data.getVector3Container(LoomData.AttrPosition)
-
-func _sample_noise(noise : FastNoiseLite, p : Vector3) -> float:
-	if settings.sample_space == NoiseNodeSettings.eSampleSpace.XZ2D:
-		return noise.get_noise_2d(p.x, p.z)
-	return noise.get_noise_3d(p.x, p.y, p.z)
-
-func execute( _ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input(0, _ctx)
-	if in_data == null:
+	var coords := _sampling_coordinates(source)
+	if coords.size() != count:
+		setError("Noise source attribute '%s' must be a Vector stream with %d values (or 1 for broadcast)" % [settings.sample_attribute, count])
 		return
 
-	var out_data : LoomData.Data = in_data.duplicate()
+	var field := _build_field()
+	var target : String = settings.out_name
 
-	var ipos : PackedVector3Array = _resolve_sample_positions(in_data)
-	if ipos.size() != in_data.size():
-		setError("Noise source attribute '%s' must be a Vector stream with %d values (or 1 for broadcast)" % [settings.sample_attribute, in_data.size()])
-		return
-		
-	var noise := FastNoiseLite.new()
-	noise.seed = effective_seed()
-	noise.noise_type = _map_noise_type()
-	noise.fractal_type = _map_fractal_type()
-	noise.fractal_octaves = maxi(1, settings.fractal_octaves)
-	noise.fractal_lacunarity = settings.fractal_lacunarity
-	noise.fractal_gain = settings.fractal_gain
-	noise.fractal_ping_pong_strength = settings.fractal_ping_pong_strength
-	
-	var in_scale : float = settings.in_scale
-	var noise_bias : float = settings.noise_bias
-	var noise_amplitude : float = settings.noise_amplitude
-	
-	var in_size := in_data.size()
-	
-	var target_exists := false
-	var existing_stream = out_data.findStream(settings.out_name)
-	if existing_stream != null and settings.mode == NoiseNodeSettings.eMode.Add:
-		var existing_size : int = existing_stream.container.size()
-		if existing_size == in_size or existing_size == 1:
-			target_exists = true
-		else:
-			push_warning("Noise '%s': existing stream '%s' has %d values but input has %d points — Add mode falls back to Override" % [name, settings.out_name, existing_size, in_size])
-
-	var out_container
-	
-	if settings.output_type == NoiseNodeSettings.eOutputType.Vector3:
-		var sout_generated := PackedVector3Array()
-		sout_generated.resize(in_size)
-		for i in range(in_size):
-			var pos := ipos[i] * in_scale
-			var raw_x := _sample_noise(noise, pos)
-			var raw_y := _sample_noise(noise, pos + Vector3(100.0, 100.0, 100.0))
-			var raw_z := _sample_noise(noise, pos + Vector3(200.0, 200.0, 200.0))
-			
-			var val_x := noise_bias + clampf((raw_x + 1.0) * 0.5, 0.0, 1.0) * noise_amplitude
-			var val_y := noise_bias + clampf((raw_y + 1.0) * 0.5, 0.0, 1.0) * noise_amplitude
-			var val_z := noise_bias + clampf((raw_z + 1.0) * 0.5, 0.0, 1.0) * noise_amplitude
-			
-			sout_generated[i] = Vector3(val_x, val_y, val_z)
-			
-		if target_exists:
-			var existing_container = existing_stream.container
-			var existing_size : int = existing_container.size()
-			if existing_stream.data_type == LoomData.DataType.Vector:
-				var out_vec := PackedVector3Array()
-				out_vec.resize(in_size)
-				for i in range(in_size):
-					out_vec[i] = existing_container[LoomData.bcast_idx(existing_size, i)] + sout_generated[i]
-				out_container = out_vec
-			elif existing_stream.data_type == LoomData.DataType.Float:
-				var out_vec := PackedVector3Array()
-				out_vec.resize(in_size)
-				for i in range(in_size):
-					var e : float = existing_container[LoomData.bcast_idx(existing_size, i)]
-					out_vec[i] = Vector3(e, e, e) + sout_generated[i]
-				out_container = out_vec
-			else:
-				push_warning("Noise '%s': Add mode only supports Float/Vector streams — '%s' is overridden" % [name, settings.out_name])
-				out_container = sout_generated
-		else:
-			out_container = sout_generated
+	# Add mode needs something to add to: a stream holding one value per point
+	# or a single broadcast value. Anything else is replaced.
+	var base = result.findStream(target)
+	if base != null and settings.mode == NoiseNodeSettings.eMode.Add:
+		var base_size : int = base.container.size()
+		if base_size != count and base_size != 1:
+			push_warning("Noise '%s': existing stream '%s' has %d values but input has %d points — Add mode falls back to Override" % [name, target, base_size, count])
+			base = null
 	else:
-		var sout_generated := PackedFloat32Array()
-		sout_generated.resize(in_size)
-		for i in range(in_size):
-			var pos := ipos[i] * in_scale
-			var raw_noise := _sample_noise(noise, pos)
-			var noise_01 := (raw_noise + 1.0) * 0.5
-			var nval := clampf(noise_01, 0.0, 1.0)
-			sout_generated[i] = noise_bias + nval * noise_amplitude
-			
-		if target_exists:
-			var existing_container = existing_stream.container
-			var existing_size : int = existing_container.size()
-			if existing_stream.data_type == LoomData.DataType.Float:
-				var out_floats := PackedFloat32Array()
-				out_floats.resize(in_size)
-				for i in range(in_size):
-					out_floats[i] = existing_container[LoomData.bcast_idx(existing_size, i)] + sout_generated[i]
-				out_container = out_floats
-			elif existing_stream.data_type == LoomData.DataType.Vector:
-				var out_vec := PackedVector3Array()
-				out_vec.resize(in_size)
-				for i in range(in_size):
-					out_vec[i] = existing_container[LoomData.bcast_idx(existing_size, i)] + Vector3(sout_generated[i], sout_generated[i], sout_generated[i])
-				out_container = out_vec
-			else:
-				push_warning("Noise '%s': Add mode only supports Float/Vector streams — '%s' is overridden" % [name, settings.out_name])
-				out_container = sout_generated
-		else:
-			out_container = sout_generated
-			
-	var err = out_data.registerStream(settings.out_name, out_container)
-	if err:
-		setError(err)
+		base = null
+
+	var values
+	if settings.output_type == NoiseNodeSettings.eOutputType.Vector3:
+		values = _vector_noise(field, coords)
+	else:
+		values = _scalar_noise(field, coords)
+	if base != null:
+		values = _added_to(base, values)
+
+	var problem = result.registerStream(target, values)
+	if problem:
+		setError(problem)
 		return
-		
-	set_output(0, out_data)
+	set_output(0, result)
+
+## Where each point samples the field: the chosen Vector attribute (a single
+## value is repeated for every point), falling back to the point positions.
+func _sampling_coordinates(source : LoomData.Data) -> PackedVector3Array:
+	var attribute : String = settings.sample_attribute.strip_edges()
+	if attribute == "":
+		attribute = LoomData.AttrPosition
+	var stream = source.findStream(attribute)
+	if stream and stream.data_type == LoomData.DataType.Vector:
+		var count : int = source.size()
+		var held : PackedVector3Array = stream.container
+		if held.size() == count:
+			return held
+		if held.size() == 1 and count > 0:
+			var repeated := PackedVector3Array()
+			repeated.resize(count)
+			repeated.fill(held[0])
+			return repeated
+	return source.getVector3Container(LoomData.AttrPosition)
+
+func _build_field() -> FastNoiseLite:
+	var field := FastNoiseLite.new()
+	field.seed = effective_seed()
+	field.noise_type = _engine_noise_type()
+	field.fractal_type = _engine_fractal_type()
+	field.fractal_octaves = maxi(1, settings.fractal_octaves)
+	field.fractal_lacunarity = settings.fractal_lacunarity
+	field.fractal_gain = settings.fractal_gain
+	field.fractal_ping_pong_strength = settings.fractal_ping_pong_strength
+	return field
+
+## The settings enums are saved as ints with their own numbering, so they are
+## translated rather than cast. Unknown values use the first engine option.
+func _engine_noise_type() -> int:
+	var by_setting := {
+		NoiseNodeSettings.eNoiseType.Value : FastNoiseLite.TYPE_VALUE,
+		NoiseNodeSettings.eNoiseType.ValueCubic : FastNoiseLite.TYPE_VALUE_CUBIC,
+		NoiseNodeSettings.eNoiseType.Perlin : FastNoiseLite.TYPE_PERLIN,
+		NoiseNodeSettings.eNoiseType.Cellular : FastNoiseLite.TYPE_CELLULAR,
+		NoiseNodeSettings.eNoiseType.Simplex : FastNoiseLite.TYPE_SIMPLEX,
+		NoiseNodeSettings.eNoiseType.SimplexSmooth : FastNoiseLite.TYPE_SIMPLEX_SMOOTH,
+	}
+	return by_setting.get(settings.noise_type, FastNoiseLite.TYPE_VALUE)
+
+func _engine_fractal_type() -> int:
+	var by_setting := {
+		NoiseNodeSettings.eFractalType.None : FastNoiseLite.FRACTAL_NONE,
+		NoiseNodeSettings.eFractalType.FBM : FastNoiseLite.FRACTAL_FBM,
+		NoiseNodeSettings.eFractalType.Ridged : FastNoiseLite.FRACTAL_RIDGED,
+		NoiseNodeSettings.eFractalType.PingPong : FastNoiseLite.FRACTAL_PING_PONG,
+	}
+	return by_setting.get(settings.fractal_type, FastNoiseLite.FRACTAL_NONE)
+
+## One field sample for `at`, mapped from the engine's -1..1 to the configured
+## bias + 0..amplitude range.
+func _shaped_sample(field : FastNoiseLite, at : Vector3, flat : bool, bias : float, amplitude : float) -> float:
+	var raw : float = field.get_noise_2d(at.x, at.z) if flat else field.get_noise_3d(at.x, at.y, at.z)
+	return bias + clampf((raw + 1.0) * 0.5, 0.0, 1.0) * amplitude
+
+func _scalar_noise(field : FastNoiseLite, coords : PackedVector3Array) -> PackedFloat32Array:
+	var flat : bool = settings.sample_space == NoiseNodeSettings.eSampleSpace.XZ2D
+	var zoom : float = settings.in_scale
+	var bias : float = settings.noise_bias
+	var amplitude : float = settings.noise_amplitude
+	var values := PackedFloat32Array()
+	values.resize(coords.size())
+	for i : int in coords.size():
+		values[i] = _shaped_sample(field, coords[i] * zoom, flat, bias, amplitude)
+	return values
+
+## Three decorrelated samples per point, taken at shifted coordinates.
+func _vector_noise(field : FastNoiseLite, coords : PackedVector3Array) -> PackedVector3Array:
+	var flat : bool = settings.sample_space == NoiseNodeSettings.eSampleSpace.XZ2D
+	var zoom : float = settings.in_scale
+	var bias : float = settings.noise_bias
+	var amplitude : float = settings.noise_amplitude
+	var values := PackedVector3Array()
+	values.resize(coords.size())
+	for i : int in coords.size():
+		var at : Vector3 = coords[i] * zoom
+		values[i] = Vector3(
+			_shaped_sample(field, at, flat, bias, amplitude),
+			_shaped_sample(field, at + CHANNEL_SHIFT_Y, flat, bias, amplitude),
+			_shaped_sample(field, at + CHANNEL_SHIFT_Z, flat, bias, amplitude))
+	return values
+
+## Sum of the existing stream `base` and the fresh noise. The sum is a Vector
+## stream as soon as either side is one; a scalar is spread over the three
+## components. Streams that are neither Float nor Vector cannot be added to.
+func _added_to(base : Dictionary, noise):
+	var base_is_vector : bool = base.data_type == LoomData.DataType.Vector
+	if not base_is_vector and base.data_type != LoomData.DataType.Float:
+		push_warning("Noise '%s': Add mode only supports Float/Vector streams — '%s' is overridden" % [name, settings.out_name])
+		return noise
+	var held = base.container
+	var held_size : int = held.size()
+	var count : int = noise.size()
+	if noise is PackedFloat32Array and not base_is_vector:
+		var sums := PackedFloat32Array()
+		sums.resize(count)
+		for i : int in count:
+			sums[i] = held[LoomData.bcast_idx(held_size, i)] + noise[i]
+		return sums
+	var noise_is_vector : bool = noise is PackedVector3Array
+	var vector_sums := PackedVector3Array()
+	vector_sums.resize(count)
+	for i : int in count:
+		var before = held[LoomData.bcast_idx(held_size, i)]
+		var extra = noise[i]
+		if not base_is_vector:
+			before = Vector3(before, before, before)
+		if not noise_is_vector:
+			extra = Vector3(extra, extra, extra)
+		vector_sums[i] = before + extra
+	return vector_sums

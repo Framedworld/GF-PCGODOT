@@ -4,9 +4,9 @@ extends LoomNodeSettings
 
 @export_group("Partition")
 
-## The name of the attribute stream to partition the data by.
+## Attribute whose distinct values define the groups.
 @export var attribute_name : String = "@last"
-## The output attribute name storing partition assignment IDs.
+## Optional Int attribute that numbers the groups (0, 1, 2, ...) on their points. Empty: not written.
 @export var out_partition_attribute : String
 
 func _init():

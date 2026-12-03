@@ -1,7 +1,12 @@
 @tool
 extends LoomNodeBase
+## Joins consecutive input points with an L-shaped run of grid cells: along one
+## horizontal axis first, then along the other. Each emitted point is a cell on
+## that run, tagged with the index of the segment it belongs to.
 
 const GridConnectPointsNodeSettings = preload("res://addons/pcgodot/nodes/grid_connect_points_settings.gd")
+
+const MIN_CELL_SIZE := 0.0001
 
 func _init():
 	meta_node = {
@@ -11,84 +16,73 @@ func _init():
 		"outs" : [{ "label" : "Cells" }],
 		"aliases" : ["connect points", "grid path", "orthogonal path"],
 		"category" : "Spatial",
-		"tooltip" : "Connects ordered points with orthogonal grid-cell paths on the XZ plane.\nY is not walked: each segment keeps its start cell's Y for the whole path.",
+		"tooltip" : "Links each point to the next one with a right-angled path of grid cells on the XZ plane.\nThe path never steps along Y: every cell of a segment stays at the Y of the segment's first cell.",
 	}
 
-func _safe_cell_size() -> Vector3:
-	return Vector3(
-		maxf(absf(settings.cell_size.x), 0.0001),
-		maxf(absf(settings.cell_size.y), 0.0001),
-		maxf(absf(settings.cell_size.z), 0.0001)
-	)
-
-func _to_cell(pos : Vector3, cell_size : Vector3) -> Vector3i:
-	return Vector3i(roundi(pos.x / cell_size.x), roundi(pos.y / cell_size.y), roundi(pos.z / cell_size.z))
-
-func _to_pos(cell : Vector3i, cell_size : Vector3) -> Vector3:
-	return Vector3(float(cell.x) * cell_size.x, float(cell.y) * cell_size.y, float(cell.z) * cell_size.z)
-
-func _append_cell(cell : Vector3i, path_idx : int, positions : PackedVector3Array, path_ids : PackedInt32Array, seen : Dictionary, cell_size : Vector3) -> void:
-	var key := "%d,%d,%d" % [cell.x, cell.y, cell.z]
-	if settings.deduplicate_cells and seen.has(key):
-		return
-	seen[key] = true
-	positions.append(_to_pos(cell, cell_size))
-	path_ids.append(path_idx)
-
-func _walk_axis(from_cell : Vector3i, to_cell : Vector3i, axis : String, path_idx : int, positions : PackedVector3Array, path_ids : PackedInt32Array, seen : Dictionary, cell_size : Vector3) -> Vector3i:
-	var current := from_cell
-	var target_value : int = to_cell.x if axis == "x" else to_cell.z
-	while (current.x if axis == "x" else current.z) != target_value:
-		if axis == "x":
-			current.x += signi(target_value - current.x)
-		else:
-			current.z += signi(target_value - current.z)
-		_append_cell(current, path_idx, positions, path_ids, seen, cell_size)
-	return current
-
 func execute(ctx : LoomData.EvaluationContext):
-	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
-	if in_data == null:
+	var route : LoomData.Data = require_input(0, ctx, "Input 'In'")
+	if route == null:
 		return
-	var in_positions := in_data.getVector3Container(LoomData.AttrPosition)
-	if in_positions.size() != in_data.size():
+	var waypoints := route.getVector3Container(LoomData.AttrPosition)
+	if waypoints.size() != route.size():
 		setError("Input must provide position for each point")
 		return
 
-	var cell_size := _safe_cell_size()
-	var positions := PackedVector3Array()
-	var path_ids := PackedInt32Array()
-	var seen := {}
-	if in_positions.size() == 1 and settings.include_input_points:
-		_append_cell(_to_cell(in_positions[0], cell_size), 0, positions, path_ids, seen, cell_size)
+	var cell := Vector3(
+		maxf(absf(settings.cell_size.x), MIN_CELL_SIZE),
+		maxf(absf(settings.cell_size.y), MIN_CELL_SIZE),
+		maxf(absf(settings.cell_size.z), MIN_CELL_SIZE))
+	var stops : Array[Vector3i] = []
+	for p : Vector3 in waypoints:
+		stops.append(Vector3i(roundi(p.x / cell.x), roundi(p.y / cell.y), roundi(p.z / cell.z)))
 
-	for idx : int in range(maxi(0, in_positions.size() - 1)):
-		var start_cell := _to_cell(in_positions[idx], cell_size)
-		var end_cell := _to_cell(in_positions[idx + 1], cell_size)
-		# Only the first segment appends its start cell: for idx > 0 the start
-		# cell was already emitted as the previous segment's end cell (avoids a
-		# duplicate point when deduplicate_cells is off).
-		if settings.include_input_points and idx == 0:
-			_append_cell(start_cell, idx, positions, path_ids, seen, cell_size)
-		var current := start_cell
-		if settings.axis_order == GridConnectPointsNodeSettings.eAxisOrder.XThenZ:
-			current = _walk_axis(current, end_cell, "x", idx, positions, path_ids, seen, cell_size)
-			current = _walk_axis(current, end_cell, "z", idx, positions, path_ids, seen, cell_size)
-		else:
-			current = _walk_axis(current, end_cell, "z", idx, positions, path_ids, seen, cell_size)
-			current = _walk_axis(current, end_cell, "x", idx, positions, path_ids, seen, cell_size)
-		# The walk already lands on end_cell for same-Y segments; the explicit
-		# append is only needed when Y differs (Y is never walked).
-		if settings.include_input_points and current != end_cell:
-			_append_cell(end_cell, idx, positions, path_ids, seen, cell_size)
+	var keep_ends : bool = settings.include_input_points
+	var axes : Array[int] = [Vector3i.AXIS_X, Vector3i.AXIS_Z]
+	if settings.axis_order != GridConnectPointsNodeSettings.eAxisOrder.XThenZ:
+		axes.reverse()
 
-	var out_data := LoomData.Data.new()
-	out_data.addCommonStreams(positions.size())
-	var out_positions := out_data.getVector3Container(LoomData.AttrPosition)
-	var out_sizes := out_data.getVector3Container(LoomData.AttrSize)
-	for idx : int in range(positions.size()):
-		out_positions[idx] = positions[idx]
-		out_sizes[idx] = cell_size
+	var trail : Array[Vector3i] = []
+	var segment_of := PackedInt32Array()
+	var visited := {}
+
+	# A lone point has no segment to walk but can still be reported.
+	if stops.size() == 1 and keep_ends:
+		_visit(stops[0], 0, trail, segment_of, visited)
+
+	for segment : int in stops.size() - 1:
+		var goal : Vector3i = stops[segment + 1]
+		var cursor : Vector3i = stops[segment]
+		# Later segments start on the cell the previous one ended on, which is
+		# already part of the trail.
+		if keep_ends and segment == 0:
+			_visit(cursor, segment, trail, segment_of, visited)
+		for axis : int in axes:
+			var heading : int = signi(goal[axis] - cursor[axis])
+			while cursor[axis] != goal[axis]:
+				cursor[axis] += heading
+				_visit(cursor, segment, trail, segment_of, visited)
+		# The walk ends on the goal unless the two stops are on different Y
+		# levels; in that case the goal cell is added on its own.
+		if keep_ends and cursor != goal:
+			_visit(goal, segment, trail, segment_of, visited)
+
+	var result := LoomData.Data.new()
+	result.addCommonStreams(trail.size())
+	var out_positions := result.getVector3Container(LoomData.AttrPosition)
+	var out_sizes := result.getVector3Container(LoomData.AttrSize)
+	for i : int in trail.size():
+		var coord : Vector3i = trail[i]
+		out_positions[i] = Vector3(float(coord.x) * cell.x, float(coord.y) * cell.y, float(coord.z) * cell.z)
+		out_sizes[i] = cell
 	if settings.path_index_attribute != "":
-		out_data.registerStream(settings.path_index_attribute, path_ids, LoomData.DataType.Int)
-	set_output(0, out_data)
+		result.registerStream(settings.path_index_attribute, segment_of, LoomData.DataType.Int)
+	set_output(0, result)
+
+## Appends a cell to the trail. With deduplication on, a cell that is already
+## on the trail is not added again.
+func _visit(coord : Vector3i, segment : int, trail : Array[Vector3i], segment_of : PackedInt32Array, visited : Dictionary) -> void:
+	if settings.deduplicate_cells and visited.has(coord):
+		return
+	visited[coord] = true
+	trail.append(coord)
+	segment_of.push_back(segment)

@@ -1,0 +1,1 @@
+{"new":"Creates points arranged as a regular grid.\nNeighbouring points are one step apart on each axis.","old":"Generates a set of points in a grid spatial distribution,\nwhere the separation is step"}

@@ -1,0 +1,1 @@
+{"new":"Summarises an attribute as its minimum, maximum and average.\nWorks on Float, Int and Vector attributes.\nWhen the input has no points the output carries no attributes at all.","old":"Computes the min/max/avg values of the specified stream\nLimited to streams of type float, vector3 or ints.\nAn empty input produces a Data with no streams."}

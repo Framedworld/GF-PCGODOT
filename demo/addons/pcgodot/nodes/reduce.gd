@@ -1,5 +1,8 @@
 @tool
 extends LoomNodeBase
+## Collapses one numeric attribute into three single-value attributes: its
+## smallest value, its largest value and its mean. The output has no points,
+## only those three values, named `<prefix>_min`, `<prefix>_max`, `<prefix>_avg`.
 
 func _init():
 	meta_node = {
@@ -9,92 +12,89 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Attribute Reduce"],
 		"category" : "Metadata",
-		"tooltip" : "Computes the min/max/avg values of the specified stream\nLimited to streams of type float, vector3 or ints.\nAn empty input produces a Data with no streams.",
+		"tooltip" : "Summarises an attribute as its minimum, maximum and average.\nWorks on Float, Int and Vector attributes.\nWhen the input has no points the output carries no attributes at all.",
 	}
 
-func addSingleValue( out_data : LoomData.Data, stream_name : String, value ):
-	var container
-	if typeof( value ) == TYPE_FLOAT:
-		container = PackedFloat32Array()
-	elif typeof( value ) == TYPE_VECTOR3:
-		container = PackedVector3Array()
-	elif typeof( value ) == TYPE_INT:
-		container = PackedInt32Array()
-	else:
-		setError( "Reduce can't store a value of type %s" % type_string( typeof( value ) ) )
+func execute(ctx : LoomData.EvaluationContext):
+	var attribute : String = settings.in_name
+	if attribute.is_empty():
+		setError("Input attribute not set")
 		return
-	container.append( value )
-	out_data.registerStream( stream_name, container )
-	
-func addReducedValues( out_data : LoomData.Data, vmin, vmax, vavg ):
-	var out_prefix = settings.out_prefix
-	if !out_prefix:
-		out_prefix = settings.in_name.replace( ".", "_")
-	var cmin_name = out_prefix + "_min"
-	var cmax_name = out_prefix + "_max"
-	var cavg_name = out_prefix + "_avg"
-	addSingleValue( out_data, cmin_name, vmin )
-	addSingleValue( out_data, cmax_name, vmax )
-	addSingleValue( out_data, cavg_name, vavg )
-	
-func execute( ctx : LoomData.EvaluationContext ):
-
-	if !settings.in_name:
-		setError( "Input attribute not set")
+	var source : LoomData.Data = require_input(0, ctx)
+	if source == null:
+		return
+	var stream = source.findStream(attribute)
+	if stream == null:
+		setError("Input %s not found" % [attribute])
+		return
+	var kind : int = stream.data_type
+	if kind != LoomData.DataType.Float and kind != LoomData.DataType.Int and kind != LoomData.DataType.Vector:
+		setError("Input %s must have Float or Vector types" % [attribute])
 		return
 
-	var in_data : LoomData.Data = require_input( 0, ctx )
-	if in_data == null:
-		return
-	var sA = in_data.findStream( settings.in_name )
-	if sA == null:
-		setError( "Input %s not found" % [settings.in_name])
-		return
-	if sA.data_type != LoomData.DataType.Float && sA.data_type != LoomData.DataType.Vector && sA.data_type != LoomData.DataType.Int:
-		setError( "Input %s must have Float or Vector types" % [settings.in_name])
-		return
+	var summary := LoomData.Data.new()
+	var count : int = source.size()
+	if count > 0:
+		var stats : Array
+		match kind:
+			LoomData.DataType.Float:
+				stats = _float_stats(stream.container, count)
+			LoomData.DataType.Int:
+				stats = _int_stats(stream.container, count)
+			_:
+				stats = _vector_stats(stream.container, count)
+		# A stream with fewer values than there are points cannot be reduced:
+		# the helper stops at the missing value and nothing is emitted.
+		if stats.size() != 3:
+			return
+		# Dots would turn the output names into sub-stream selectors.
+		var stem : String = settings.out_prefix if settings.out_prefix else attribute.replace(".", "_")
+		_store(summary, stem + "_min", stats[0])
+		_store(summary, stem + "_max", stats[1])
+		_store(summary, stem + "_avg", stats[2])
+	set_output(0, summary)
 
-	var num_elems := in_data.size()
+## Each *_stats helper returns [minimum, maximum, mean] of the first `count`
+## values. The mean is a plain running sum divided by the count.
+func _float_stats(values : PackedFloat32Array, count : int) -> Array:
+	var low : float = values[0]
+	var high : float = low
+	var total : float = low
+	for i : int in range(1, count):
+		var v : float = values[i]
+		low = minf(low, v)
+		high = maxf(high, v)
+		total += v
+	return [low, high, total / float(count)]
 
-	var out_data := LoomData.Data.new()
-	if num_elems > 0:
-		var gmin
-		var gmax
-		var gavg
-		if sA.data_type == LoomData.DataType.Float:
-			var inA : PackedFloat32Array = sA.container
-			var vmin : float = inA[0]
-			var vmax : float = vmin
-			var vacc : float = inA[0]				# Sum -> / -> Might not be the most accurate
-			for idx in range( 1, num_elems ):
-				vmin = minf( vmin, inA[idx] )
-				vmax = maxf( vmax, inA[idx] )
-				vacc += inA[idx]
-			vacc /= float(num_elems)
-			addReducedValues( out_data, vmin, vmax, vacc )
+func _int_stats(values : PackedInt32Array, count : int) -> Array:
+	var low : int = values[0]
+	var high : int = low
+	var total : float = float(low)
+	for i : int in range(1, count):
+		var v : int = values[i]
+		low = mini(low, v)
+		high = maxi(high, v)
+		total += v
+	return [low, high, total / float(count)]
 
-		elif sA.data_type == LoomData.DataType.Int:
-			var inA : PackedInt32Array = sA.container
-			var vmin : int = inA[0]
-			var vmax : int = vmin
-			var vacc := inA[0] as float
-			for idx in range( 1, num_elems ):
-				vmin = min( vmin, inA[idx] )
-				vmax = max( vmax, inA[idx] )
-				vacc += inA[idx]
-			vacc /= float(num_elems)
-			addReducedValues( out_data, vmin, vmax, vacc )
+func _vector_stats(values : PackedVector3Array, count : int) -> Array:
+	var low : Vector3 = values[0]
+	var high : Vector3 = low
+	var total : Vector3 = low
+	for i : int in range(1, count):
+		var v : Vector3 = values[i]
+		low = low.min(v)
+		high = high.max(v)
+		total += v
+	return [low, high, total / float(count)]
 
-		elif sA.data_type == LoomData.DataType.Vector:
-			var inA : PackedVector3Array = sA.container
-			var vmin : Vector3 = inA[0]
-			var vmax : Vector3 = vmin
-			var vacc : Vector3 = vmin
-			for idx in range( 1, num_elems ):
-				vmin = vmin.min( inA[idx] )
-				vmax = vmax.max( inA[idx] )
-				vacc += inA[idx]
-			vacc /= float(num_elems)
-			addReducedValues( out_data, vmin, vmax, vacc )
-
-	set_output( 0, out_data )
+## Registers `value` as a one-element stream of the matching type.
+func _store(summary : LoomData.Data, stream_name : String, value) -> void:
+	match typeof(value):
+		TYPE_INT:
+			summary.registerStream(stream_name, PackedInt32Array([value]))
+		TYPE_FLOAT:
+			summary.registerStream(stream_name, PackedFloat32Array([value]))
+		TYPE_VECTOR3:
+			summary.registerStream(stream_name, PackedVector3Array([value]))

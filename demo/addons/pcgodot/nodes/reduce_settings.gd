@@ -4,9 +4,9 @@ extends LoomNodeSettings
 
 @export_group("Reduce")
 
-## Input attribute stream name to evaluate and reduce.
+## Attribute to summarise (Float, Int or Vector).
 @export var in_name : String
-## Prefix message added to print output.
+## Start of the three output names (<prefix>_min, _max, _avg). Empty uses the attribute name, with dots turned into underscores.
 @export var out_prefix : String
 
 func _init():

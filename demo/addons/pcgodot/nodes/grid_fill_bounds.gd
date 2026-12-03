@@ -1,7 +1,16 @@
 @tool
 extends LoomNodeBase
+## Fills boxes with grid cells and emits one point per cell. The boxes come
+## from the input points (position = centre, size = extent) or, with nothing
+## connected, from the box described in the settings. A cell that several
+## boxes cover is emitted once, for the first box that reaches it.
 
 const GridFillBoundsNodeSettings = preload("res://addons/pcgodot/nodes/grid_fill_bounds_settings.gd")
+
+const MIN_CELL_SIZE := 0.0001
+## Fraction of a step by which a world-anchored box is widened, so a cell that
+## sits exactly on the box face is not lost to float error.
+const ANCHOR_SLACK := 1e-4
 
 func _init():
 	meta_node = {
@@ -10,145 +19,142 @@ func _init():
 		"ins" : [{ "label": "Bounds" }],
 		"outs" : [{ "label" : "Cells" }],
 		"category" : "Sampler",
-		"tooltip" : "Creates one point per grid cell inside input bounds, or inside configured bounds when no input is connected.\nWorld Anchored puts the cells on world multiples of cell_size (partition-invariant) instead of centring them on each box.",
+		"tooltip" : "Emits a point for each grid cell that fits in the input bounds. With no input connected, the bounds from the settings are filled instead.\nWorld Anchored places cells on world-space multiples of cell_size, so the result does not depend on how the area is split into boxes; otherwise cells are centred in each box.",
 	}
 
-func _safe_cell_size() -> Vector3:
-	return Vector3(
-		maxf(absf(settings.cell_size.x), 0.0001),
-		maxf(absf(settings.cell_size.y), 0.0001),
-		maxf(absf(settings.cell_size.z), 0.0001)
-	)
+func execute(ctx : LoomData.EvaluationContext):
+	var cell := Vector3(
+		maxf(absf(settings.cell_size.x), MIN_CELL_SIZE),
+		maxf(absf(settings.cell_size.y), MIN_CELL_SIZE),
+		maxf(absf(settings.cell_size.z), MIN_CELL_SIZE))
+	var boxes : LoomData.Data = get_optional_input(0)
+	var cells := PackedVector3Array()
+	var owners := PackedInt32Array()
+	var taken := {}
 
-func _axis_positions(center : float, size : float, step : float) -> PackedFloat32Array:
-	if settings.world_anchored:
-		return _anchored_axis_positions(center, size, step)
-	var count : int = maxi(1, roundi(absf(size) / step))
-	var positions := PackedFloat32Array()
-	positions.resize(count)
-	var first := center - (float(count - 1) * step * 0.5)
-	for idx : int in range(count):
-		positions[idx] = first + float(idx) * step
-	return positions
+	if settings.use_input_bounds and boxes != null:
+		var box_count : int = boxes.size()
+		if box_count == 0:
+			# Connected but empty: there is nothing to fill.
+			set_output(0, LoomData.Data.new())
+			return
+		var centers := boxes.getVector3Container(LoomData.AttrPosition)
+		var extents := boxes.getVector3Container(LoomData.AttrSize)
+		if centers.size() != box_count:
+			if is_ownerless_preview(ctx):
+				set_output(0, LoomData.Data.new())
+			else:
+				setError("Input bounds must provide position for each point")
+			return
+		for box : int in box_count:
+			var extent : Vector3 = settings.bounds_size
+			if extents.size() == box_count:
+				extent = extents[box]
+			elif extents.size() == 1:
+				extent = extents[0]
+			_fill_box(centers[box], extent, cell, box, cells, owners, taken)
+			if cells.size() >= settings.max_points:
+				break
+	else:
+		_fill_box(settings.bounds_center, settings.bounds_size, cell, 0, cells, owners, taken)
 
-# World-anchored: every k * step with min <= k * step <= max (a tolerance of
-# 1e-4 step on both edges absorbs float error), so the positions depend only on
-# k and step, never on where the box starts.
-func _anchored_axis_positions(center : float, size : float, step : float) -> PackedFloat32Array:
-	var half := absf(size) * 0.5
-	var eps := step * 1e-4
-	var k_min := ceili((center - half - eps) / step)
-	var k_max := floori((center + half + eps) / step)
-	var positions := PackedFloat32Array()
-	for k : int in range(k_min, k_max + 1):
-		positions.append(float(k) * step)
-	return positions
+	var cell_count : int = cells.size()
+	var result := LoomData.Data.new()
+	if settings.copy_input_attributes and boxes != null and boxes.size() > 0:
+		result = _inherit_streams(boxes, owners)
+	else:
+		result.addCommonStreams(cell_count)
 
-func _cell_key(pos : Vector3, cell_size : Vector3) -> String:
-	return "%d,%d,%d" % [
-		roundi(pos.x / cell_size.x),
-		roundi(pos.y / cell_size.y),
-		roundi(pos.z / cell_size.z)
-	]
+	# Inherited data may lack any of the transform streams; make sure all three
+	# exist, then overwrite position and size with the cell layout.
+	var out_positions = result.cloneStream(LoomData.AttrPosition)
+	if out_positions == null:
+		out_positions = _add_vector_stream(result, LoomData.AttrPosition, cell_count)
+	var out_sizes = result.cloneStream(LoomData.AttrSize)
+	if out_sizes == null:
+		out_sizes = _add_vector_stream(result, LoomData.AttrSize, cell_count)
+	if not result.hasStream(LoomData.AttrRotation):
+		_add_vector_stream(result, LoomData.AttrRotation, cell_count)
+	for i : int in cell_count:
+		out_positions[i] = cells[i]
+		out_sizes[i] = cell
 
-func _append_bounds(center : Vector3, size : Vector3, cell_size : Vector3, out_positions : PackedVector3Array, source_indices : PackedInt32Array, seen : Dictionary, source_idx : int) -> PackedVector3Array:
-	var xs := _axis_positions(center.x, size.x, cell_size.x)
-	var ys := _axis_positions(center.y, size.y, cell_size.y) if settings.fill_y_axis else PackedFloat32Array([center.y])
-	var zs := _axis_positions(center.z, size.z, cell_size.z)
+	if settings.source_index_attribute != "":
+		result.registerStream(settings.source_index_attribute, owners, LoomData.DataType.Int)
 
+	# A density inherited from the source box is kept. Seeds never are: every
+	# cell is a new point at a new place.
+	if not result.hasStream(LoomData.AttrDensity):
+		var density := PackedFloat32Array()
+		density.resize(cell_count)
+		density.fill(1.0)
+		result.registerStream(LoomData.AttrDensity, density, LoomData.DataType.Float)
+	result.registerStream(LoomData.AttrSeed, LoomData.point_seed_stream(cells, effective_seed()), LoomData.DataType.Int)
+
+	set_output(0, result)
+
+## Adds the cells of one box to `cells` (and the box index to `owners`),
+## skipping grid cells already present in `taken`. Stops as soon as the point
+## budget is used up.
+func _fill_box(center : Vector3, extent : Vector3, cell : Vector3, box : int,
+		cells : PackedVector3Array, owners : PackedInt32Array, taken : Dictionary) -> void:
+	var xs := _axis_samples(center.x, extent.x, cell.x)
+	var ys := PackedFloat32Array([center.y])
+	if settings.fill_y_axis:
+		ys = _axis_samples(center.y, extent.y, cell.y)
+	var zs := _axis_samples(center.z, extent.z, cell.z)
+	var budget : int = settings.max_points
 	for x : float in xs:
 		for y : float in ys:
 			for z : float in zs:
-				var pos := Vector3(x, y, z)
-				var key := _cell_key(pos, cell_size)
-				if seen.has(key):
+				var slot := Vector3i(roundi(x / cell.x), roundi(y / cell.y), roundi(z / cell.z))
+				if taken.has(slot):
 					continue
-				seen[key] = true
-				out_positions.append(pos)
-				source_indices.append(source_idx)
-				if out_positions.size() >= settings.max_points:
-					return out_positions
-	return out_positions
+				taken[slot] = true
+				cells.push_back(Vector3(x, y, z))
+				owners.push_back(box)
+				if cells.size() >= budget:
+					return
 
-func _copy_input_streams(in_data : LoomData.Data, source_indices : PackedInt32Array) -> LoomData.Data:
-	var out_data := LoomData.Data.new()
-	for stream_name in in_data.streams:
-		var stream = in_data.streams[stream_name]
-		var out_container = LoomData.Data.newContainerOfType(stream.data_type)
-		out_container.resize(source_indices.size())
-		for out_idx : int in range(source_indices.size()):
-			out_container[out_idx] = stream.container[source_indices[out_idx]]
-		out_data.registerStream(stream.name, out_container, stream.data_type)
-	out_data.tags = in_data.tags.duplicate()
-	return out_data
+## Cell centres along one axis of a box.
+func _axis_samples(center : float, extent : float, step : float) -> PackedFloat32Array:
+	var samples := PackedFloat32Array()
+	if settings.world_anchored:
+		# Whole multiples of step inside the (slightly widened) box, so the
+		# values depend on the multiple alone and not on where the box begins.
+		var reach := absf(extent) * 0.5
+		var slack := step * ANCHOR_SLACK
+		var lowest := ceili((center - reach - slack) / step)
+		var highest := floori((center + reach + slack) / step)
+		for multiple : int in range(lowest, highest + 1):
+			samples.push_back(float(multiple) * step)
+		return samples
+	# Box-centred: as many cells as fit (at least one), spread around the centre.
+	var fitting : int = maxi(1, roundi(absf(extent) / step))
+	var start := center - (float(fitting - 1) * step * 0.5)
+	samples.resize(fitting)
+	for i : int in fitting:
+		samples[i] = start + float(i) * step
+	return samples
 
-func execute(_ctx : LoomData.EvaluationContext):
-	var cell_size := _safe_cell_size()
-	var positions := PackedVector3Array()
-	var source_indices := PackedInt32Array()
-	var seen := {}
-	var in_data : LoomData.Data = get_optional_input(0)
+## New Data in which cell i carries the attribute values of box owners[i].
+## Tags are carried over as well.
+func _inherit_streams(boxes : LoomData.Data, owners : PackedInt32Array) -> LoomData.Data:
+	var inherited := LoomData.Data.new()
+	var cell_count : int = owners.size()
+	for key in boxes.streams:
+		var stream : Dictionary = boxes.streams[key]
+		var from = stream.container
+		var column = LoomData.Data.newContainerOfType(stream.data_type)
+		column.resize(cell_count)
+		for i : int in cell_count:
+			column[i] = from[owners[i]]
+		inherited.registerStream(stream.name, column, stream.data_type)
+	inherited.tags = boxes.tags.duplicate()
+	return inherited
 
-	if settings.use_input_bounds and in_data != null and in_data.size() > 0:
-		var in_positions := in_data.getVector3Container(LoomData.AttrPosition)
-		var in_sizes := in_data.getVector3Container(LoomData.AttrSize)
-		if in_positions.size() != in_data.size():
-			if is_ownerless_preview(_ctx):
-				set_output(0, LoomData.Data.new())
-				return
-			setError("Input bounds must provide position for each point")
-			return
-		for idx : int in range(in_data.size()):
-			var size : Vector3 = settings.bounds_size
-			if in_sizes.size() == in_data.size():
-				size = in_sizes[idx]
-			elif in_sizes.size() == 1:
-				size = in_sizes[0]
-			positions = _append_bounds(in_positions[idx], size, cell_size, positions, source_indices, seen, idx)
-			if positions.size() >= settings.max_points:
-				break
-	elif settings.use_input_bounds and in_data != null and in_data.size() == 0:
-		set_output(0, LoomData.Data.new())
-		return
-	else:
-		positions = _append_bounds(settings.bounds_center, settings.bounds_size, cell_size, positions, source_indices, seen, 0)
-
-	var out_data := LoomData.Data.new()
-	if settings.copy_input_attributes and in_data != null and in_data.size() > 0:
-		out_data = _copy_input_streams(in_data, source_indices)
-	else:
-		out_data.addCommonStreams(positions.size())
-	var out_positions = out_data.cloneStream(LoomData.AttrPosition)
-	if out_positions == null:
-		out_positions = out_data.addStream(LoomData.AttrPosition, LoomData.DataType.Vector)
-		out_positions.resize(positions.size())
-	var out_sizes = out_data.cloneStream(LoomData.AttrSize)
-	if out_sizes == null:
-		out_sizes = out_data.addStream(LoomData.AttrSize, LoomData.DataType.Vector)
-		out_sizes.resize(positions.size())
-	if not out_data.hasStream(LoomData.AttrRotation):
-		var out_rotations = out_data.addStream(LoomData.AttrRotation, LoomData.DataType.Vector)
-		out_rotations.resize(positions.size())
-	for idx : int in range(positions.size()):
-		out_positions[idx] = positions[idx]
-		out_sizes[idx] = cell_size
-	if settings.source_index_attribute != "":
-		out_data.registerStream(settings.source_index_attribute, source_indices, LoomData.DataType.Int)
-
-	# Density + per-point seed streams (UE parity). Density copied from the
-	# source bounds (copy_input_attributes) is kept; seeds are always
-	# recomputed because the cell positions are new points.
-	var num_cells : int = positions.size()
-	if not out_data.hasStream(LoomData.AttrDensity):
-		var sdensity := PackedFloat32Array()
-		sdensity.resize(num_cells)
-		sdensity.fill(1.0)
-		out_data.registerStream(LoomData.AttrDensity, sdensity, LoomData.DataType.Float)
-	var node_seed : int = effective_seed()
-	var sseed := PackedInt32Array()
-	sseed.resize(num_cells)
-	for idx : int in range(num_cells):
-		sseed[idx] = LoomData.point_seed(positions[idx], node_seed)
-	out_data.registerStream(LoomData.AttrSeed, sseed, LoomData.DataType.Int)
-
-	set_output(0, out_data)
+## Adds a Vector stream with one (zero) value per cell and returns its container.
+func _add_vector_stream(data : LoomData.Data, stream_name : String, count : int) -> PackedVector3Array:
+	var column : PackedVector3Array = data.addStream(stream_name, LoomData.DataType.Vector)
+	column.resize(count)
+	return column

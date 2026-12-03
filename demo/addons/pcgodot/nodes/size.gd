@@ -1,5 +1,8 @@
 @tool
 extends LoomNodeBase
+## Counts the points of the input and reports the number as a single Int value.
+## The count nodes with other names (Get Points Count and friends) extend this
+## script.
 
 func _init():
 	meta_node = {
@@ -9,15 +12,13 @@ func _init():
 		"category" : "Utility",
 		"ins" : [{ "label" : "In"}],
 		"outs" : [{ "label" : "Size", "data_type" : LoomData.DataType.Int }],
-		"tooltip" : "Returns the current size (point count) of the input sequence as a single-entry Int attribute.",
+		"tooltip" : "Outputs how many points the input holds, as an Int attribute with one entry.",
 	}
 
-func execute( ctx : LoomData.EvaluationContext ):
-	var input: LoomData.Data = require_input( 0, ctx )
-	if input == null:
+func execute(ctx : LoomData.EvaluationContext):
+	var counted : LoomData.Data = require_input(0, ctx)
+	if counted == null:
 		return
-	var output := LoomData.Data.new()
-	var container = PackedInt32Array()
-	container.append( input.size() )
-	output.registerStream( settings.out_name, container, LoomData.DataType.Int )
-	set_output( 0, output )
+	var answer := LoomData.Data.new()
+	answer.registerStream(settings.out_name, PackedInt32Array([counted.size()]), LoomData.DataType.Int)
+	set_output(0, answer)

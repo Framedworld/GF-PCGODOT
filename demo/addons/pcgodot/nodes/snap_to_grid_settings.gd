@@ -3,23 +3,23 @@ class_name SnapToGridNodeSettings
 extends LoomNodeSettings
 
 @export_group("Snap to Grid")
-## Grid spacing size vector for snap positions.
+## Step per axis for positions, and for rotation or scale when their own step is zero.
 @export var grid_size: Vector3 = Vector3.ONE * 2.0
-## If enabled, snaps positions to grid.
+## Round positions to the step.
 @export var snap_position: bool = true
-## If enabled, snaps rotations to angular grid.
+## Round rotations (Euler degrees) to the step.
 @export var snap_rotation: bool = false:
 	set(value):
 		snap_rotation = value
 		notify_property_list_changed()
-## If enabled, snaps scales/sizes to grid sizes.
+## Round sizes to the step.
 @export var snap_scale: bool = false:
 	set(value):
 		snap_scale = value
 		notify_property_list_changed()
-## Angular grid step size (in degrees) for snapping rotations.
+## Rotation step per axis, in degrees. All zero: use grid_size.
 @export var rotation_grid_size: Vector3 = Vector3.ZERO
-## Scale grid step size for snapping scale/size vectors.
+## Size step per axis. All zero: use grid_size.
 @export var scale_grid_size: Vector3 = Vector3.ZERO
 
 func exposeParam(name : String) -> bool:

@@ -1,5 +1,8 @@
 @tool
 extends LoomNodeBase
+## Source node: emits a regular lattice of points. The lattice has x * y * z
+## points spaced by `step`, and the whole block is placed with `origin` and
+## turned with `rotation`.
 
 func _init():
 	meta_node = {
@@ -9,51 +12,53 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Create Points Grid", "Create Points"],
 		"category" : "Sampler",
-		"tooltip" : "Generates a set of points in a grid spatial distribution,\nwhere the separation is step",
+		"tooltip" : "Creates points arranged as a regular grid.\nNeighbouring points are one step apart on each axis.",
 	}
 
-func execute( ctx : LoomData.EvaluationContext ):
-	var output := LoomData.Data.new()
-	var nx : int = getSettingValue( ctx, "x", 3 )
-	var ny : int = getSettingValue( ctx, "y", 1 )
-	var nz : int = getSettingValue( ctx, "z", 3 )
-	var nsamples : int = nx * ny * nz
-	output.addCommonStreams( nsamples )
-	var spos := output.getVector3Container( LoomData.AttrPosition )
-	var srot := output.getVector3Container( LoomData.AttrRotation )
-	var ssize := output.getVector3Container( LoomData.AttrSize )
-	assert( spos != null )
-	#print( "Spos.size %d of type %s" % [ spos.size(), type_string(typeof(spos)) ])
-	var idx := 0
-	var origin : Vector3 = getSettingValue( ctx, "origin", Vector3.ZERO )
-	var rotation : Vector3 = getSettingValue( ctx, "rotation", Vector3.ZERO )
-	var step : Vector3 = getSettingValue( ctx, "step", Vector3.ONE )
-	var size : Vector3 = Vector3.ONE * getSettingValue( ctx, "size", 1.0 )
-	var transform = Transform3D( LoomData.eulerToBasis(rotation), origin )
-	for iz in range( 0, nz ):
-		for iy in range( 0, ny ):
-			for ix in range( 0, nx ):
-				var p := Vector3( ix, iy, iz ) * step
-				spos[idx] = transform * p
-				srot[idx] = rotation
-				ssize[idx] = size
-				idx += 1
+func execute(ctx : LoomData.EvaluationContext):
+	var count_x : int = getSettingValue(ctx, "x", 3)
+	var count_y : int = getSettingValue(ctx, "y", 1)
+	var count_z : int = getSettingValue(ctx, "z", 3)
+	var total : int = count_x * count_y * count_z
 
-	# Density + per-point seed streams (UE parity)
-	var node_seed : int = effective_seed()
-	var sdensity := PackedFloat32Array()
-	sdensity.resize( nsamples )
-	sdensity.fill( 1.0 )
-	output.registerStream( LoomData.AttrDensity, sdensity, LoomData.DataType.Float )
-	var sseed : PackedInt32Array
-	if spos.size() == nsamples:
-		sseed = LoomData.point_seed_stream( spos, node_seed )
+	var grid := LoomData.Data.new()
+	grid.addCommonStreams(total)
+	var positions := grid.getVector3Container(LoomData.AttrPosition)
+	var rotations := grid.getVector3Container(LoomData.AttrRotation)
+	var sizes := grid.getVector3Container(LoomData.AttrSize)
+
+	var origin : Vector3 = getSettingValue(ctx, "origin", Vector3.ZERO)
+	var euler : Vector3 = getSettingValue(ctx, "rotation", Vector3.ZERO)
+	var spacing : Vector3 = getSettingValue(ctx, "step", Vector3.ONE)
+	var point_size : Vector3 = Vector3.ONE * getSettingValue(ctx, "size", 1.0)
+
+	# A wired count can be negative. Two negative counts still give a positive
+	# total, and those points must stay at their defaults, so the lattice is
+	# only laid out when every axis really has points.
+	if count_x > 0 and count_y > 0 and count_z > 0:
+		var placement := Transform3D(LoomData.eulerToBasis(euler), origin)
+		var layer : int = count_x * count_y
+		for i : int in total:
+			# X runs fastest, then Y, then Z.
+			var in_layer : int = i % layer
+			@warning_ignore("integer_division")
+			var cell := Vector3(in_layer % count_x, in_layer / count_x, i / layer)
+			positions[i] = placement * (cell * spacing)
+			rotations[i] = euler
+			sizes[i] = point_size
+
+	var density := PackedFloat32Array()
+	density.resize(total)
+	density.fill(1.0)
+	grid.registerStream(LoomData.AttrDensity, density, LoomData.DataType.Float)
+
+	var seeds : PackedInt32Array
+	if total < 0:
+		# An invalid count yields no points; sizing the seed stream the same
+		# way as every other stream reports the same engine error for it.
+		seeds.resize(total)
 	else:
-		# Negative counts: keep the original resize (and its error).
-		sseed = PackedInt32Array()
-		sseed.resize( nsamples )
-		for i in range( nsamples ):
-			sseed[i] = LoomData.point_seed( spos[i], node_seed )
-	output.registerStream( LoomData.AttrSeed, sseed, LoomData.DataType.Int )
+		seeds = LoomData.point_seed_stream(positions, effective_seed())
+	grid.registerStream(LoomData.AttrSeed, seeds, LoomData.DataType.Int)
 
-	set_output( 0, output )
+	set_output(0, grid)
