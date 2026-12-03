@@ -1,5 +1,7 @@
 @tool
 extends "res://addons/pcgodot/nodes/size.gd"
+## The Size node under the name Unreal's PCG uses for it: outputs how many
+## points the input has, as one Int.
 
 func _init():
 	meta_node = {
@@ -9,10 +11,10 @@ func _init():
 		"outs" : [{ "label" : "Count", "data_type" : LoomData.DataType.Int }],
 		"aliases" : ["Get Points Count", "Points Count"],
 		"category" : "Utility",
-		"tooltip" : "UE naming alias of Size. Outputs total points as a single integer stream.",
+		"tooltip" : "Same as Size, under its Unreal name. Outputs the number of points as a stream holding one integer.",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):
-	if require_input(0, ctx, "Input 'In'") == null:
-		return
-	super.execute(ctx)
+	# Checked here, before Size does, so that the error names the 'In' port.
+	if require_input( 0, ctx, "Input 'In'" ) != null:
+		super.execute( ctx )

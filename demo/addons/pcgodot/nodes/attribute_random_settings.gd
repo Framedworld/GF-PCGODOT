@@ -1,26 +1,28 @@
 @tool
 class_name AttributeRandomNodeSettings
 extends LoomNodeSettings
+## Settings of the Attribute Random node, which gives every point a random
+## number (or its own index) in an attribute.
 
 @export_group("Attribute Random")
-## The name of the attribute stream to create or write the random values to.
+## Attribute that receives the values. It is created when the input lacks it.
 @export var attribute_name: String = "random_attr"
 
 enum eType {
-	## Generates random float values.
+	## The values are decimal numbers.
 	Float,
-	## Generates random integer values.
+	## The values are whole numbers.
 	Int,
 }
-## The data type of the random values to generate (Int or Float).
+## Whether the attribute is made of Float or Int values.
 @export var data_type: eType = eType.Float
 
-## The minimum bound of the generated random values.
+## Lower limit of the random values.
 @export var min_value: float = 0.0
-## The maximum bound of the generated random values.
+## Upper limit of the random values.
 @export var max_value: float = 1.0
 
-## If enabled, uses the point index directly as the generated value instead of a random number.
+## On: no random numbers; each point gets its position in the list (0, 1, 2, ...) as value.
 @export var use_index_as_value: bool = false
 
 func _init():

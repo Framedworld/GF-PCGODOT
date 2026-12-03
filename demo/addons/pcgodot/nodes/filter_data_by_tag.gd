@@ -1,5 +1,7 @@
 @tool
 extends LoomNodeBase
+## Routes a whole Data by its tags: to 'Inside' when it carries at least one of
+## the tags listed in the settings, to 'Outside' when it carries none.
 
 func _init():
 	meta_node = {
@@ -9,35 +11,34 @@ func _init():
 		"outs" : [{ "label" : "Inside" }, { "label" : "Outside" }],
 		"aliases" : ["Filter Data By Tag"],
 		"category" : "Filter",
-		"tooltip" : "Separates data according to their tags. You can specify a comma-separated list of Tags to filter by.\nMatches if ANY listed tag is present (OR semantics).",
+		"tooltip" : "Sends the data to 'Inside' or 'Outside' depending on its tags. Give the tags to look for as a comma-separated list.\nOne matching tag is enough: the data goes to 'Inside' when it has ANY of the listed tags (OR logic).",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
-	if in_data == null:
+	var source : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
+	if source == null:
 		return
 
-	var filter_tags := []
-	var raw_tags = settings.tags.split(",")
-	for raw in raw_tags:
-		var clean = raw.strip_edges()
-		if clean != "":
-			filter_tags.append(clean)
-
-	if filter_tags.is_empty():
-		setError("tags is empty — set the comma-separated tag list to filter by")
+	var wanted : Dictionary = _wanted_tags()
+	if wanted.is_empty():
+		setError( "tags is empty — set the comma-separated tag list to filter by" )
 		return
 
-	var match_found = false
-	for tag in in_data.tags:
-		if tag in filter_tags:
-			match_found = true
+	var inside_port : int = 1
+	for tag in source.tags:
+		if wanted.has( tag ):
+			inside_port = 0
 			break
-			
-	var empty_data = LoomData.Data.new()
-	if match_found:
-		set_output(0, in_data)
-		set_output(1, empty_data)
-	else:
-		set_output(0, empty_data)
-		set_output(1, in_data)
+	# The data is passed through whole; the other output gets an empty Data.
+	for port in 2:
+		set_output( port, source if port == inside_port else LoomData.Data.new() )
+
+## The tags of the settings as a set: trimmed, blanks dropped. Matching is
+## exact, including letter case.
+func _wanted_tags() -> Dictionary:
+	var wanted := {}
+	for piece in settings.tags.split( "," ):
+		var tag : String = piece.strip_edges()
+		if not tag.is_empty():
+			wanted[ tag ] = true
+	return wanted

@@ -1,14 +1,15 @@
 @tool
 class_name SwitchNodeSettings
 extends LoomNodeSettings
+## Settings of the Switch node, which sends its input to one of four outputs.
 
 @export_group("Switch")
 
-## Selection index path to route.
+## Number of the output that receives the input, 0 to 3.
 @export var index: int = 0
-## If enabled, reads index from point attribute stream.
+## Take the output number from an attribute of the input instead of from `index`.
 @export var use_attribute: bool = false
-## The attribute stream name to read routing index from.
+## Attribute whose first value is the output number. Used only with `use_attribute`.
 @export var attribute_name: String = ""
 
 func _init():

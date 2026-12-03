@@ -1,28 +1,51 @@
 @tool
 extends LoomNodeBase
+## Adds an attribute holding one constant value to the incoming Data, either as
+## a per-point stream (every point gets the value) or as a single per-data
+## value. With nothing connected it starts a new one-row Data, so a chain of
+## these nodes builds an attribute set from scratch.
+
+## The data types that have a matching `cte_<type>` property in the settings.
+const _TYPES_WITH_CONSTANT : Array[int] = [
+	LoomData.DataType.Bool,
+	LoomData.DataType.Int,
+	LoomData.DataType.Float,
+	LoomData.DataType.Vector,
+	LoomData.DataType.Color,
+	LoomData.DataType.String,
+	LoomData.DataType.Resource,
+	LoomData.DataType.Quaternion,
+	LoomData.DataType.Vector2,
+	LoomData.DataType.Vector4,
+	LoomData.DataType.Transform,
+	LoomData.DataType.Int64,
+	LoomData.DataType.Double,
+]
 
 func _init():
 	meta_node = {
 		"title" : "Add Attribute",
 		"settings" : AddAttributeNodeSettings,
-		"ins" : [{ "label": "In" }], 
+		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Add a new constant stream to the input set\nIf the input is not given a single entry with the constant value is created.\nThis is intentional (schema-row idiom): with nothing connected the output is a 1-point Data holding only this attribute,\nso chained Add Attribute nodes build a one-row attribute set. A connected but empty input stays empty.",
+		"tooltip" : "Adds an attribute with a constant value to the input data.\nWith no input connected, the output is a new data with one entry that holds only this attribute.\nThat is on purpose: chaining several Add Attribute nodes this way builds a one-row attribute set.\nAn input that is connected but has no entries stays empty.",
 		"aliases" : ["Add Attribute", "Create Attribute"],
 		"category" : "Metadata",
 	}
-	
-func getTitle() -> String:
-	return "%s - %s" % [ settings.name, LoomData.DataType.keys()[settings.data_type] ]
 
+func getTitle() -> String:
+	return "%s - %s" % [ settings.name, LoomData.DataType.keys()[ settings.data_type ] ]
+
+## Only the constant of the selected data type can be driven from a port.
 func exposedAsInputNode( prop ):
-	if prop.name.begins_with( "cte_" ):
-		var name_lc = LoomData.DataType.keys()[ settings.data_type ].to_lower()
-		return prop.name == "cte_" + name_lc
-	return false
+	if not prop.name.begins_with( "cte_" ):
+		return false
+	var type_label : String = LoomData.DataType.keys()[ settings.data_type ]
+	return prop.name == "cte_" + type_label.to_lower()
 
 func onPropChanged( prop_name : String ):
 	super.onPropChanged( prop_name )
+	# A different data type exposes a different constant, so the ports change.
 	if prop_name == "data_type":
 		initFromScript()
 
@@ -30,67 +53,47 @@ func execute( ctx : LoomData.EvaluationContext ):
 	if settings.name.strip_edges() == "":
 		setError( "Attribute name can't be empty" )
 		return
+	var type_label : String = LoomData.DataType.keys()[ settings.data_type ]
+	if not _TYPES_WITH_CONSTANT.has( settings.data_type ):
+		setError( "Data type %s is not supported by Add Attribute" % type_label )
+		return
 
-	var in_data : LoomData.Data = get_optional_input(0)
-	var out_data : LoomData.Data
-	var out_size := 1
-	if in_data:
-		out_data = in_data.duplicate()
-		out_size = in_data.size()
-	else:
-		out_data = LoomData.Data.new()
-
-	var new_val
+	# The constant comes from its port when one is connected and from the
+	# settings otherwise; a few types are stored in another form than they
+	# are edited in.
+	var constant = getSettingValue( ctx, "cte_" + type_label.to_lower() )
 	match settings.data_type:
 		LoomData.DataType.Bool:
-			new_val = 1 if getSettingValue( ctx, "cte_bool") else 0
-		LoomData.DataType.Int:
-			new_val = getSettingValue( ctx, "cte_int" )
-		LoomData.DataType.Float:
-			new_val = getSettingValue( ctx, "cte_float" )
-		LoomData.DataType.Vector:
-			new_val = getSettingValue( ctx, "cte_vector" )
-		LoomData.DataType.Color:
-			new_val = getSettingValue( ctx, "cte_color" )
-		LoomData.DataType.String:
-			new_val = getSettingValue( ctx, "cte_string" )
-		LoomData.DataType.Resource:
-			new_val = getSettingValue( ctx, "cte_resource" )
+			constant = 1 if constant else 0
 		LoomData.DataType.Quaternion:
-			new_val = LoomData.quatToVec4( getSettingValue( ctx, "cte_quaternion" ) )
-		LoomData.DataType.Vector2:
-			new_val = getSettingValue( ctx, "cte_vector2" )
-		LoomData.DataType.Vector4:
-			new_val = getSettingValue( ctx, "cte_vector4" )
-		LoomData.DataType.Transform:
-			new_val = getSettingValue( ctx, "cte_transform" )
+			constant = LoomData.quatToVec4( constant )
 		LoomData.DataType.Int64:
-			new_val = int( getSettingValue( ctx, "cte_int64" ) )
+			constant = int( constant )
 		LoomData.DataType.Double:
-			new_val = float( getSettingValue( ctx, "cte_double" ) )
-		_:
-			setError( "Data type %s is not supported by Add Attribute" % LoomData.DataType.keys()[settings.data_type] )
-			return
+			constant = float( constant )
 
-	var container = out_data.newContainerOfType( settings.data_type )
-	if container == null:
-		setError( "Failed to create a container of type %s" % LoomData.DataType.keys()[settings.data_type] )
+	var values = LoomData.Data.newContainerOfType( settings.data_type )
+	if values == null:
+		setError( "Failed to create a container of type %s" % type_label )
 		return
 
-	# Per-Data domain: store a single value into Data.data_attrs (addressable as
-	# "@data.<name>") rather than a per-point stream. The "@data." prefix routes
-	# registerStream() to the per-data dictionary; a length-1 container is enough.
-	var target_name : String = settings.name
-	if settings.domain == AddAttributeNodeSettings.eDomain.PerData:
-		target_name = LoomData.DataAttrPrefix + settings.name
-		container.resize( 1 )
-		container.fill( new_val )
-	else:
-		container.resize( out_size )
-		container.fill( new_val )
+	# No input at all is the start of a schema row: one entry. A connected
+	# input keeps its own entry count, even when that count is zero.
+	var upstream : LoomData.Data = get_optional_input( 0 )
+	var result : LoomData.Data = upstream.duplicate() if upstream else LoomData.Data.new()
+	var entry_count : int = upstream.size() if upstream else 1
 
-	var err = out_data.registerStream( target_name, container, settings.data_type )
-	if err:
-		setError( err )
+	# A name starting with the per-data prefix makes registerStream() store the
+	# first element as a value of the Data itself, so one element is all it needs.
+	var per_data : bool = settings.domain == AddAttributeNodeSettings.eDomain.PerData
+	var attribute_name : String = settings.name
+	if per_data:
+		attribute_name = LoomData.DataAttrPrefix + attribute_name
+	values.resize( 1 if per_data else entry_count )
+	values.fill( constant )
+
+	var refusal = result.registerStream( attribute_name, values, settings.data_type )
+	if refusal:
+		setError( refusal )
 		return
-	set_output( 0, out_data )
+	set_output( 0, result )

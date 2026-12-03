@@ -1,14 +1,15 @@
 @tool
 class_name SelectNodeSettings
 extends LoomNodeSettings
+## Settings of the Select node, which forwards input A or input B.
 
 @export_group("Select")
 
-## If enabled, outputs path B instead of path A.
+## Off forwards input A, on forwards input B.
 @export var select_b: bool = false
-## If enabled, reads path selection flag from point attribute.
+## Take the choice from an attribute of the input instead of from `select_b`.
 @export var use_attribute: bool = false
-## The boolean attribute stream name to read selection from.
+## Attribute whose first value makes the choice (true forwards B). Used only with `use_attribute`.
 @export var attribute_name: String = ""
 
 func _init():

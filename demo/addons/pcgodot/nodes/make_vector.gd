@@ -1,5 +1,7 @@
 @tool
 extends LoomNodeBase
+## Source node that emits one Vector built from three floats. Each component
+## comes from the settings unless a value is wired into its port.
 
 func _init():
 	meta_node = {
@@ -9,17 +11,15 @@ func _init():
 		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.Vector }],
 		"aliases" : ["Vector Constant", "Make Vec3"],
 		"category" : "Utility",
-		"tooltip" : "Creates a single Vector value from 3 immediate float values",
-		#"trace" : true
+		"tooltip" : "Outputs one Vector value made of the three float values X, Y and Z.",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var ix = getSettingValue( ctx, "x", 0.0)
-	var iy = getSettingValue( ctx, "y", 0.0)
-	var iz = getSettingValue( ctx, "z", 0.0)
+	var components : Array = []
+	for axis in [ "x", "y", "z" ]:
+		components.append( getSettingValue( ctx, axis, 0.0 ) )
 
-	var output := LoomData.Data.new()
-	var container : PackedVector3Array = output.addStream( settings.out_name, LoomData.DataType.Vector )
-	container.resize( 1 )
-	container[0] = Vector3( ix, iy, iz )
-	set_output( 0, output )
+	var result := LoomData.Data.new()
+	var values : PackedVector3Array = result.addStream( settings.out_name, LoomData.DataType.Vector )
+	values.append( Vector3( components[ 0 ], components[ 1 ], components[ 2 ] ) )
+	set_output( 0, result )

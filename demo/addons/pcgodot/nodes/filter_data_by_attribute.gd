@@ -1,5 +1,7 @@
 @tool
 extends LoomNodeBase
+## Routes a whole Data by its schema: to 'Inside' when it has a stream with the
+## name given in the settings, to 'Outside' when it does not.
 
 func _init():
 	meta_node = {
@@ -9,24 +11,21 @@ func _init():
 		"outs" : [{ "label" : "Inside" }, { "label" : "Outside" }],
 		"aliases" : ["Filter Data By Attribute"],
 		"category" : "Filter",
-		"tooltip" : "Separates data based on whether they have a specified metadata attribute.",
+		"tooltip" : "Sends the data to 'Inside' when it has the named attribute and to 'Outside' when it does not.",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
-	if in_data == null:
+	var source : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
+	if source == null:
 		return
 
-	var attr_name = settings.attribute_name
-	if attr_name == "":
-		setError("attribute_name is empty — set the attribute to filter by")
+	var wanted : String = settings.attribute_name
+	if wanted == "":
+		setError( "attribute_name is empty — set the attribute to filter by" )
 		return
-	var match_found = in_data.hasStream(attr_name)
 
-	var empty_data = LoomData.Data.new()
-	if match_found:
-		set_output(0, in_data)
-		set_output(1, empty_data)
-	else:
-		set_output(0, empty_data)
-		set_output(1, in_data)
+	# Only the presence of the stream counts, not its values. The data is passed
+	# through whole; the other output gets an empty Data.
+	var inside_port : int = 0 if source.hasStream( wanted ) else 1
+	for port in 2:
+		set_output( port, source if port == inside_port else LoomData.Data.new() )

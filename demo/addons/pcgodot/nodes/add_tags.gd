@@ -1,5 +1,7 @@
 @tool
 extends "res://addons/pcgodot/nodes/tags_mutate.gd"
+## Appends the tags listed in the settings to the incoming Data, skipping the
+## ones it already has.
 
 func _init():
 	meta_node = {
@@ -7,24 +9,14 @@ func _init():
 		"settings" : TagsMutateSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Adds one or more tags to LoomData.",
+		"tooltip" : "Adds the listed tags to the data. Tags it already has are not repeated.",
 		"aliases" : ["Add Tags"],
 		"category" : "Metadata",
 	}
 
-# Forces the Add operation without mutating the shared settings resource
-# (writing settings.operation at execute time persisted to disk when the
-# settings resource was saved/shared).
-func execute(ctx : LoomData.EvaluationContext):
-	var in_data : LoomData.Data = require_input(0, ctx)
-	if in_data == null:
-		return
-
-	var tags_to_apply = _parse_tags()
-	var out_data = in_data.duplicate()
-	var curr = out_data.tags.duplicate()
-	for t in tags_to_apply:
-		if not _has_tag(curr, t):
-			curr.append(t)
-	out_data.tags = curr
-	set_output(0, out_data)
+## The 'operation' setting is not consulted, and not written either: the
+## settings resource can be shared or saved, so this node must not change it.
+func execute( ctx : LoomData.EvaluationContext ):
+	var source : LoomData.Data = require_input( 0, ctx )
+	if source != null:
+		_emit_tagged( source, _union_of( source.tags, _requested_tags() ) )
