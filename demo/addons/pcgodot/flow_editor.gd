@@ -15,6 +15,12 @@ class_name LoomEditor
 const _Wires := preload("res://addons/pcgodot/editor/loom_editor_wires.gd")
 const _Evaluation := preload("res://addons/pcgodot/editor/loom_editor_evaluation.gd")
 const _Input := preload("res://addons/pcgodot/editor/loom_editor_input.gd")
+const _Menus := preload("res://addons/pcgodot/editor/loom_editor_menus.gd")
+const _Nodes := preload("res://addons/pcgodot/editor/loom_editor_nodes.gd")
+const _Frames := preload("res://addons/pcgodot/editor/loom_editor_frames.gd")
+const _History := preload("res://addons/pcgodot/editor/loom_editor_history.gd")
+const _Integrity := preload("res://addons/pcgodot/editor/loom_editor_integrity.gd")
+const _Collapse := preload("res://addons/pcgodot/editor/loom_editor_collapse.gd")
 
 ## Widget used for every node unless the node's element provides widget_script().
 const NODE_WIDGET_SCRIPT := preload("res://addons/pcgodot/executor/flow_node_widget.gd")
@@ -100,6 +106,10 @@ var popup_on_over_input = null
 
 # --- undo -----------------------------------------------------------------------------
 var undo_redo: EditorUndoRedoManager
+## {name, before, after} of the last snapshot action recorded by
+## record_undo_action (also without an undo manager, for headless tests): its
+## do and undo methods are load_graph_state(after) and load_graph_state(before).
+var last_recorded_undo_action : Dictionary = {}
 var drag_start_snapshot : Dictionary = {}
 var suppress_next_editor_scene_changed := false
 
@@ -143,12 +153,24 @@ var _variable_link_flash_tweens: Dictionary = {}
 var _wires: _Wires
 var _evaluation: _Evaluation
 var _input_handler: _Input
+var _menus: _Menus
+var _nodes: _Nodes
+var _frames: _Frames
+var _history: _History
+var _integrity: _Integrity
+var _collapse: _Collapse
 
 
 func _init() -> void:
 	_wires = _Wires.new(self)
 	_evaluation = _Evaluation.new(self)
 	_input_handler = _Input.new(self)
+	_menus = _Menus.new(self)
+	_nodes = _Nodes.new(self)
+	_frames = _Frames.new(self)
+	_history = _History.new(self)
+	_integrity = _Integrity.new(self)
+	_collapse = _Collapse.new(self)
 
 
 ## Where this dock records its undo steps: the edited scene, or the graph
@@ -1233,110 +1255,29 @@ func _process(delta: float) -> void:
 	# regen_pending is also raised by plugin.gd when the undo history changes.
 	_evaluation.tick()
 
+## A fresh node name: id_<counter>_<suffix>.
 func getNewName( suffix : String ):
 	new_name_counter += 1
-	return "id_%04d_%s" % [ new_name_counter, suffix ]
+	return "id_%04d_%s" % [new_name_counter, suffix]
 
 func _set_new_name_counter(value: int):
 	new_name_counter = value
 	if current_resource:
 		current_resource.new_name_counter = value
 
-func _is_node_script_file_name(file_name: String) -> bool:
-	var normalized := file_name.strip_edges()
-	if normalized.is_empty():
-		return false
-	if normalized.begins_with("."):
-		return false
-	if normalized.ends_with(".gd.uid"):
-		return false
-	return normalized.ends_with(".gd")
 
-func _normalize_node_script_path(file_name: String, base_directory: String = directory_path) -> String:
-	var normalized := file_name.strip_edges()
-	if normalized.is_empty():
-		return ""
-	if normalized.ends_with(".uid"):
-		normalized = normalized.trim_suffix(".uid")
-	if normalized.begins_with("uid://"):
-		return ""
-	if not normalized.begins_with("res://"):
-		normalized = "%s/%s" % [base_directory, normalized]
-	return normalized
-
+## Registers (or refreshes) the node script [param file_name] under [param node_type_name].
 func registerNodeType(node_type_name: String, file_name: String, base_directory: String = directory_path, force_reload: bool = false):
-	var full_res_path := _normalize_node_script_path(file_name, base_directory)
-	if full_res_path.is_empty():
-		if file_name.begins_with("uid://"):
-			push_warning("Skipping uid-based node script reference: %s" % file_name)
-		return
-	if not ResourceLoader.exists(full_res_path, "Script"):
-		push_warning("Skipping missing node script %s" % full_res_path)
-		return
-	var current_mtime := FileAccess.get_modified_time(full_res_path)
-	if not force_reload and node_types.has(node_type_name):
-		var existing_meta = node_types[node_type_name]
-		if existing_meta.get("full_res_path", "") == full_res_path and existing_meta.get("last_modified_time", -1) == current_mtime:
-			return
-	var cache_mode := ResourceLoader.CACHE_MODE_REPLACE if force_reload else ResourceLoader.CACHE_MODE_REUSE
-	var loaded_class : Script = ResourceLoader.load(full_res_path, "Script", cache_mode) as Script
-	if not loaded_class:
-		push_error("Failed to load class %s" % full_res_path )
-		return
-	var needs_reload := force_reload
-	if not needs_reload:
-		if node_types.has(node_type_name):
-			needs_reload = current_mtime != node_types[node_type_name].get("last_modified_time", -1)
-		elif not loaded_class.can_instantiate():
-			needs_reload = true
-	if needs_reload:
-		loaded_class.reload(true)
-	if not loaded_class.can_instantiate():
-		var reload_err := loaded_class.reload(false)
-		if reload_err != OK or not loaded_class.can_instantiate():
-			push_error("Script %s failed to compile or cannot be instantiated" % full_res_path)
-			return
-	var instance = loaded_class.new()
-	var flow_node := instance as LoomNodeBase
-	if not flow_node:
-		push_warning("Skipping non-PCG-node script %s" % full_res_path)
-		if instance is Object and not (instance is RefCounted):
-			instance.free()
-		return
-	var meta = flow_node.getMeta()
-	if meta.is_empty():
-		push_warning("Skipping node with empty metadata %s" % full_res_path)
-		return
-	meta.factory = loaded_class
-	meta.full_res_path = full_res_path
-	meta.last_modified_time = current_mtime
-	#print( "Registering node type %s" % node_type_name )
-	if node_types.has(node_type_name):
-		var existing_path := String(node_types[node_type_name].get("full_res_path", ""))
-		if existing_path != full_res_path:
-			push_warning("Node template '%s' from %s overrides %s" % [node_type_name, full_res_path, existing_path])
-	node_types[ node_type_name ] = meta
+	_nodes.register(node_type_name, file_name, base_directory, force_reload)
 
 func registerInputNodeType( input ):
-	var node_type_name := "input_%s" % input.name
-	registerNodeType( node_type_name, "input.gd")
+	registerNodeType("input_%s" % input.name, "input.gd")
 
 func registerOutputNodeType( output ):
-	var node_type_name := "output_%s" % output.name
-	registerNodeType( node_type_name, "output.gd")
+	registerNodeType("output_%s" % output.name, "output.gd")
 
 func ensureNodeTypeRegistered(node_template: String) -> bool:
-	if node_types.has(node_template):
-		return true
-	if node_template.begins_with("input_"):
-		registerNodeType(node_template, "input.gd")
-	elif node_template.begins_with("output_"):
-		registerNodeType(node_template, "output.gd")
-	else:
-		var script_path := LoomNodeRegistry.get_node_script_path(node_template)
-		if not script_path.is_empty():
-			registerNodeType(node_template, script_path.get_file(), script_path.get_base_dir())
-	return node_types.has(node_template)
+	return _nodes.ensure_registered(node_template)
 
 func normalizeDynamicNodeTemplate(node: LoomNodeWidget) -> void:
 	if node == null or node.settings == null or not ("name" in node.settings):
@@ -1361,43 +1302,16 @@ func scanAvailableNodesIfNeeded(force: bool = false) -> void:
 		return
 	scanAvailableNodes()
 
+## Registers every node script found in the registered node directories. A
+## scan of an unchanged registry only refreshes the graph's input/output types.
 func scanAvailableNodes(force: bool = false):
 	if not force and not node_types.is_empty() and node_registry_version == LoomNodeRegistry.get_version():
-		_register_graph_dynamic_node_types()
+		_nodes.register_graph_parameters()
 		return
-	node_types.clear()
-	node_registry_version = LoomNodeRegistry.get_version()
-	for node_directory in LoomNodeRegistry.get_node_directories():
-		var files : PackedStringArray
-		var dir := DirAccess.open(node_directory)
-		if dir:
-			files = dir.get_files()
-		else:
-			files = ResourceLoader.list_directory(node_directory)
-		var node_files : PackedStringArray = []
-		for file in files:
-			var file_name := String(file)
-			if not _is_node_script_file_name(file_name):
-				continue
-			var stem := file_name.get_basename()
-			if stem.ends_with("_settings"):
-				continue
-			node_files.append(file_name)
-		node_files.sort()
-		for file in node_files:
-			var stem := file.get_basename()
-			registerNodeType( stem, file, node_directory, force )
-
-	_register_graph_dynamic_node_types()
+	_nodes.scan_all(force)
 
 func _register_graph_dynamic_node_types() -> void:
-	if not current_resource:
-		return
-	for input in current_resource.in_params:
-		registerInputNodeType(input)
-	if "out_params" in current_resource:
-		for output in current_resource.out_params:
-			registerOutputNodeType(output)
+	_nodes.register_graph_parameters()
 
 
 func _ready():
@@ -1620,39 +1534,8 @@ func _on_graph_edit_node_deselected(node: Node) -> void:
 		inspected_node = null
 
 func _ensure_search_add_node_popup() -> void:
-	search_add_node_popup = get_node_or_null("LoomAddNodePopup") as LoomAddNodePopup
-	if search_add_node_popup:
-		return
-	search_add_node_popup = LoomAddNodePopup.new()
-	search_add_node_popup.name = "LoomAddNodePopup"
-	add_child(search_add_node_popup)
-	search_add_node_popup.node_selected.connect(func(template_name):
-		search_popup_selection_committed = true
-		addNode(template_name)
-	)
-	search_add_node_popup.action_selected.connect(func(action_id):
-		search_popup_selection_committed = true
-		if action_id == IDM_COLLAPSE_TO_SUBGRAPH:
-			collapse_selected_to_subgraph()
-	)
-	search_add_node_popup.input_selected.connect(func(input_idx):
-		search_popup_selection_committed = true
-		_on_inputs_menu_id_pressed(input_idx)
-	)
-	search_add_node_popup.output_selected.connect(func(output_idx):
-		search_popup_selection_committed = true
-		_on_outputs_menu_id_pressed(output_idx)
-	)
-	search_add_node_popup.popup_hide.connect(func():
-		call_deferred("_on_search_add_node_popup_hide_deferred")
-	)
+	_menus.ensure_add_node_popup()
 
-func _on_search_add_node_popup_hide_deferred() -> void:
-	if search_popup_selection_committed:
-		search_popup_selection_committed = false
-		return
-	auto_connect_from_node = ""
-	auto_connect_to_node = ""
 
 func _show_editor_settings_panel():
 	if editor_settings_proxy == null:
@@ -1939,11 +1822,7 @@ func update_status_bar(eval_msg: String = ""):
 
 func _on_in_params_changed():
 	if current_resource:
-		for input in current_resource.in_params:
-			registerInputNodeType(input)
-		if "out_params" in current_resource:
-			for output in current_resource.out_params:
-				registerOutputNodeType(output)
+		_nodes.register_graph_parameters()
 		if native_inspector_target == current_resource:
 			_inspect_in_native(current_resource)
 
@@ -2003,97 +1882,41 @@ func onNodePropertyChanged( prop_name : String):
 		queueSave()
 		queueRegen()
 
-# ------------------------------------------------
 func getSelectedFrames() -> Array[GraphFrame]:
-	var nodes : Array[GraphFrame] = []
-	for child in gedit.get_children():
-		var node = child as GraphFrame
-		if node and node.selected and not _is_retired_graph_frame(node):
-			nodes.push_back(node)
-	return nodes
+	return _frames.live_frames().filter(func(frame: GraphFrame) -> bool: return frame.selected)
 
 func deleteFrames( frames : Array[GraphFrame] ):
-	for node in frames:
-		_retire_graph_frame(node)
+	for frame in frames:
+		_frames.retire(frame)
 	if not frames.is_empty():
 		_mark_status_counts_dirty()
 
-# ------------------------------------------------
 func getSelectedNodes() -> Array[GraphNode]:
-	var nodes : Array[GraphNode] = []
-	for child in gedit.get_children():
-		var node = child as GraphNode
-		if node and node.selected:
-			nodes.push_back(node)
-	return nodes
+	var selected: Array[GraphNode] = []
+	for element in _history.live_elements():
+		if element is GraphNode and element.selected:
+			selected.append(element)
+	return selected
 
 func _get_selected_graph_element_names() -> Array:
-	var selected_names := []
-	for child in gedit.get_children():
-		if child is GraphNode or (child is GraphFrame and not _is_retired_graph_frame(child)):
-			if child.selected:
-				selected_names.append(child.name)
-	return selected_names
+	return _history.selected_names()
 
 func _clear_graph_selection():
-	for child in gedit.get_children():
-		if child is GraphNode or (child is GraphFrame and not _is_retired_graph_frame(child)):
-			child.selected = false
+	_history.select_only([])
 
 func _restore_graph_selection(selected_names: Array):
-	var selected_lookup := {}
-	for node_name in selected_names:
-		selected_lookup[node_name] = true
-	for child in gedit.get_children():
-		if child is GraphNode or (child is GraphFrame and not _is_retired_graph_frame(child)):
-			child.selected = selected_lookup.has(child.name)
+	_history.select_only(selected_names)
 
+## Removes nodes from the canvas with their wires (no undo step).
 func deleteNodes( nodes : Array[GraphNode] ):
-	var has_input_nodes := false
-	var has_output_nodes := false
-	var has_variable_nodes := false
-	for node in nodes:
-		active_nodes.erase(node)
-		if node is LoomNodeWidget and (node.node_template == "input" or node.node_template.begins_with("input_")):
-			has_input_nodes = true
-		elif node is LoomNodeWidget and (node.node_template == "output" or node.node_template.begins_with("output_")):
-			has_output_nodes = true
-		elif node is LoomNodeWidget and (node.node_template == "set_variable" or node.node_template == "get_variable"):
-			has_variable_nodes = true
-		_wires.forget_node(node)
-		_detach_node_from_comment_frames(node.name)
-		gedit_nodes_by_name.erase( node.name )
-		gedit.remove_child( node )
-		node.queue_free()
-	if not nodes.is_empty():
-		_mark_status_counts_dirty()
-	if has_input_nodes:
-		syncGraphParameters()
-	if has_output_nodes:
-		syncGraphOutputs()
-	if has_variable_nodes:
-		refreshVariableNodes()
-	if not _collect_stale_frame_attachments().is_empty() or _count_orphan_graph_connections() > 0:
-		resync_comment_frames_from_resource()
-		prune_invalid_graph_connections()
-		_rebuild_gedit_nodes_by_name()
+	_history.delete_nodes(nodes)
 
 func deleteGraphElementsAndRefresh( nodes : Array[GraphNode], frames : Array[GraphFrame] ):
-	deleteFrames( frames )
-	deleteNodes( nodes )
-	queueSave()
-	inspected_node = null
-	#_ensure_inspector()
-	queueRegen()
+	_history.delete_elements(nodes, frames)
 
+## Deletes the selected nodes and frames as one undo step.
 func deleteSelectedNodes():
-	var before_state = get_graph_snapshot()
-	var frames := getSelectedFrames()
-	var nodes := getSelectedNodes()
-	if frames.is_empty() and nodes.is_empty():
-		return
-	deleteGraphElementsAndRefresh( nodes, frames )
-	record_undo_action("Delete Nodes", before_state)
+	_history.delete_selection()
 
 func queueSave():
 	_set_current_graph_dirty(true)
@@ -2109,24 +1932,17 @@ func queueForcedRegen():
 	_evaluation.request(true)
 
 
+## The canvas rectangle covering [param nodes] (empty Rect2 for none).
 func getRectOfNodes( nodes : Array[GraphNode] ):
-	var r : Rect2
-	var first : bool = true
-	for node in nodes:
-		var p0 = node.position_offset
-		var p1 = p0 + node.size
-		if first:
-			r.position = p0
-			r.size = Vector2(0,0)
-			first = false
-		else:
-			r = r.expand( p0 )
-		r = r.expand( p1 )
-	return r
+	var bounds := Rect2()
+	for i in nodes.size():
+		var rect := Rect2(nodes[i].position_offset, nodes[i].size)
+		bounds = rect if i == 0 else bounds.merge(rect)
+	return bounds
 
+## Canvas-local (GraphEdit) position -> graph position.
 func localToGraphCoords( local_coords : Vector2 ):
-	#var view_zero_in_scroll_offset = gedit.scroll_offset / gedit.zoom
-	return ( gedit.scroll_offset + local_coords ) / gedit.zoom
+	return (local_coords + gedit.scroll_offset) / gedit.zoom
 
 func setOnOverInParam( row ):
 	popup_on_over_input = row
@@ -2141,112 +1957,21 @@ func refreshSignalsInputArgs( node ):
 		if row.input_hover_ended.get_connections().is_empty():
 			row.input_hover_ended.connect( setOnOverInParam.bind( null ) )
 
+## Builds a node of [param node_template] named [param node_name] at the drop
+## position and puts it on the canvas, without an undo step. Returns null (with
+## an error) when the template is unknown.
 func addNodeFromTemplate( node_template, node_name : String, settings = null, initialize := true ):
-	print( "addNode %s (%s : %s)" % [ node_template, node_name, str(settings) ])
-	ensureNodeTypeRegistered(node_template)
-	var meta = node_types.get( node_template, null )
-	if not meta:
-		push_error("node_type %s is not registered" % node_template)
-		print( node_types.keys() )
-		return null
-	#print( "Meta:", str(meta) )
-
-	# The runtime element (the node script) and the GraphNode widget showing it.
-	var element := meta.factory.new() as LoomNodeBase
-	if element == null:
-		push_error("node_type %s does not create a LoomNodeBase" % node_template)
-		return null
-	element.node_template = node_template
-	element.name = node_name
-	var widget_script : Script = NODE_WIDGET_SCRIPT
-	if element.has_method("widget_script"):
-		var custom_script = element.widget_script()
-		if custom_script is Script:
-			widget_script = custom_script
-	var node : LoomNodeWidget = widget_script.new()
-	node.name = node_name
-	node.element = element
-	# A new node (added, pasted, or rebuilt by undo/redo) has no output yet:
-	# the next evaluation must run it even when nothing marks it dirty, or its
-	# consumers read nothing.
-	element.dirty = true
-	node.ui_scale = ui_scale
-	node.position_offset = localToGraphCoords(local_drop_position)
-	if settings:
-		node.settings = settings
-	else:
-		if meta.has( "settings" ):
-			var s = meta.settings.new()
-			if node_template == "input" and s.name == "in_val":
-				var index = 1
-				var uname = "in_val"
-				while _has_input_node_named(uname):
-					uname = "in_val_%d" % index
-					index += 1
-				s.name = uname
-			elif node_template == "output" and s.name == "out_val":
-				var index = 1
-				var uname = "out_val"
-				while _has_output_node_named(uname):
-					uname = "out_val_%d" % index
-					index += 1
-				s.name = uname
-			node.settings = s
-		else:
-			#print( "Assigning default settings" )
-			node.settings = LoomNodeSettings.new()
-	if node_template == "set_variable":
-		ensureSetVariableNameUnique(node, false)
-	node.settings.title = meta.title
-	node.title = node.getTitle()
-	node.size = Vector2(32,32)
-	node.tooltip_text = meta.get( "tooltip", "" )
-	if initialize:
-		node.initFromScript()
-		node.refreshFromSettings()
-		refreshSignalsInputArgs( node )
-
-	gedit.add_child(node)
-	gedit_nodes_by_name[ node.name ] = node
-	_mark_status_counts_dirty()
-	return node
+	return _nodes.build(node_template, node_name, settings, initialize)
 
 func _has_input_node_named(uname: String) -> bool:
-	for child in gedit.get_children():
-		var node = child as LoomNodeWidget
-		if node and (node.node_template == "input" or node.node_template.begins_with("input_")):
-			if node.settings and node.settings.name == uname:
-				return true
-	return false
+	return _nodes.has_parameter_node_named(uname, true)
 
 func _has_output_node_named(uname: String) -> bool:
-	for child in gedit.get_children():
-		var node = child as LoomNodeWidget
-		if node and (node.node_template == "output" or node.node_template.begins_with("output_")):
-			if node.settings and node.settings.name == uname:
-				return true
-	return false
+	return _nodes.has_parameter_node_named(uname, false)
 
 func _is_multi_port_flow_node(node: LoomNodeWidget) -> bool:
 	return node != null and node.element != null and node.element.has_method("is_multi_port") and node.element.is_multi_port()
 
-func _is_specific_input_node(node: LoomNodeWidget) -> bool:
-	if not node or not node.settings:
-		return false
-	if node.node_template.begins_with("input_"):
-		return true
-	if node.node_template == "input":
-		return not _is_multi_port_flow_node(node)
-	return false
-
-func _is_specific_output_node(node: LoomNodeWidget) -> bool:
-	if not node or not node.settings:
-		return false
-	if node.node_template.begins_with("output_"):
-		return true
-	if node.node_template == "output":
-		return not _is_multi_port_flow_node(node)
-	return false
 
 ## Slot type used to decide whether two typed ports connect: Int64 counts as
 ## Int and Double as Float (node settings are GDScript int / float, so their
@@ -2266,182 +1991,33 @@ static func connection_type_family( slot_type : int ) -> int:
 func canConnect( src : LoomNodeWidget, src_port : int, dst : LoomNodeWidget, dst_port : int ):
 	return _wires.can_connect(src, src_port, dst, dst_port)
 
-func _node_needs_parameter_sync(node_template: String) -> bool:
-	return node_template == "input" or node_template.begins_with("input_")
-
-func _node_needs_output_sync(node_template: String) -> bool:
-	return node_template == "output" or node_template.begins_with("output_")
 
 func _sync_graph_parameters_for_node_template(node_template: String):
-	if _node_needs_parameter_sync(node_template):
+	if _Nodes.is_input_template(node_template):
 		syncGraphParameters()
-	elif _node_needs_output_sync(node_template):
+	elif _Nodes.is_output_template(node_template):
 		syncGraphOutputs()
 
 func _get_added_node_undo_data(node: LoomNodeWidget) -> Dictionary:
-	node.refreshConnectionFlags()
-	return {
-		"name": node.name,
-		"template": node.node_template,
-		"position_offset": node.position_offset,
-		"show_disconnected_inputs": node.show_disconnected_inputs,
-		"args_port": node.args_ports_by_name.duplicate(true),
-		"settings": LoomNodeIO.resource_to_dict(node.settings).duplicate(true),
-	}
+	return _nodes.describe_added(node)
 
 
+## Redo target of "Add Node".
 func _restore_added_node(node_data: Dictionary, connections: Array, selected_names: Array, restored_name_counter: int):
-	_suppress_next_editor_scene_changed()
-	var node_name = node_data.name
-	var node = gedit.get_node_or_null(NodePath(node_name)) as LoomNodeWidget
-	if node == null:
-		node = addNodeFromTemplate(node_data.template, node_name, null, false) as LoomNodeWidget
-		if node == null:
-			return
-		node.position_offset = node_data.position_offset
-		node.show_disconnected_inputs = node_data.get("show_disconnected_inputs", false)
-		node.args_ports_by_name = node_data.get("args_port", {}).duplicate(true)
-		LoomNodeIO.dict_to_resource(node_data.get("settings", {}), node.settings)
-		node.initFromScript()
-		node.refreshFromSettings()
-	for connection in connections:
-		if not _wires.is_drawn(connection):
-			connect_nodes(connection.from_node, connection.from_port, connection.to_node, connection.to_port)
-	node.visible = true
-	_restore_graph_selection(selected_names)
-	_set_new_name_counter(restored_name_counter)
-	_sync_graph_parameters_for_node_template(node.node_template)
-	queueSave()
-	if not connections.is_empty():
-		markAllNodesAsDirty()
-		queueRegen()
+	_nodes.restore_added(node_data, connections, selected_names, restored_name_counter)
 
+## Undo target of "Add Node".
 func _remove_added_node(node_name: StringName, selected_names: Array, restored_name_counter: int, had_connections := false):
-	_suppress_next_editor_scene_changed()
-	var node = gedit.get_node_or_null(NodePath(node_name)) as GraphNode
-	if node:
-		if inspected_node == node:
-			inspected_node = null
-		if data_inspector and data_inspector.node == node:
-			data_inspector.setNode(null)
-			_set_analyze_panel_visible(false)
-			current_analyzed_node = null
-		var nodes: Array[GraphNode] = [node]
-		deleteNodes(nodes)
-	_restore_graph_selection(selected_names)
-	_set_new_name_counter(restored_name_counter)
-	queueSave()
-	if had_connections:
-		markAllNodesAsDirty()
-		queueRegen()
+	_nodes.remove_added(node_name, selected_names, restored_name_counter, had_connections)
 
-func _record_add_node_undo(
-	node: LoomNodeWidget,
-	node_data: Dictionary,
-	connections: Array,
-	selected_before: Array,
-	selected_after: Array,
-	name_counter_before: int,
-	name_counter_after: int
-):
-	_set_new_name_counter(name_counter_after)
-	_suppress_next_editor_scene_changed()
-	var ur = undo_redo
-	if ur and current_resource:
-		var context = EditorInterface.get_edited_scene_root()
-		if not context:
-			context = current_resource
-		ur.create_action("Add Node", 0, context)
-		ur.add_do_method(self, "_restore_added_node", node_data, connections, selected_after, name_counter_after)
-		ur.add_undo_method(self, "_remove_added_node", node.name, selected_before, name_counter_before, not connections.is_empty())
-		ur.commit_action(false) # already executed
-	queueSave()
-	if not connections.is_empty():
-		markAllNodesAsDirty()
-		queueRegen()
-
+## Adds a node of [param node_template] as one undo step, selected, wired to a
+## dropped wire's port when there is one.
 func addNode( node_template, settings = null ):
-	ensureCurrentResource()
-	var selected_before := _get_selected_graph_element_names()
-	var name_counter_before := new_name_counter
-	var node_name = getNewName(node_template)
-	var node = addNodeFromTemplate( node_template, node_name, settings )
-	if not node:
-		return null
-	var added_connections := []
+	return _nodes.add_with_undo(node_template, settings)
 
-	if auto_connect_from_node:
-		var source_node = gedit_nodes_by_name.get( auto_connect_from_node )
-		if canConnect( source_node, auto_connect_from_port, node, 0 ):
-			connect_nodes(auto_connect_from_node, auto_connect_from_port, node.name, 0)
-			added_connections.append({
-				"from_node": auto_connect_from_node,
-				"from_port": auto_connect_from_port,
-				"to_node": node.name,
-				"to_port": 0
-			})
-		auto_connect_from_node = ""
-
-	if auto_connect_to_node:
-		var target_node = gedit_nodes_by_name.get( auto_connect_to_node )
-		if canConnect( node, 0, target_node, auto_connect_to_port ):
-			connect_nodes(node.name, 0, auto_connect_to_node, auto_connect_to_port )
-			added_connections.append({
-				"from_node": node.name,
-				"from_port": 0,
-				"to_node": auto_connect_to_node,
-				"to_port": auto_connect_to_port
-			})
-		auto_connect_to_node = ""
-
-	for prev_node in getSelectedNodes():
-		prev_node.selected = false
-	node.selected = true
-	node.visible = true
-
-	var selected_after := _get_selected_graph_element_names()
-	var name_counter_after := new_name_counter
-	var node_data := _get_added_node_undo_data(node)
-	_record_add_node_undo(
-		node,
-		node_data,
-		added_connections,
-		selected_before,
-		selected_after,
-		name_counter_before,
-		name_counter_after
-	)
-	_sync_graph_parameters_for_node_template(node_template)
-	if node_template == "set_variable" or node_template == "get_variable":
-		refreshVariableNodes()
-	return node
-
+## Splices a reroute node into [param conn] at [param local_position] (one undo step).
 func insertRerouteOnConnection(conn: Dictionary, local_position: Vector2) -> LoomNodeWidget:
-	if conn.is_empty():
-		return null
-	ensureCurrentResource()
-	var before_state = get_graph_snapshot()
-	local_drop_position = local_position
-	var reroute_name = getNewName("reroute")
-	var reroute = addNodeFromTemplate("reroute", reroute_name) as LoomNodeWidget
-	if not reroute:
-		return null
-	var reroute_size : Vector2 = reroute.custom_minimum_size
-	if reroute_size == Vector2.ZERO:
-		reroute_size = reroute.size
-	reroute.position_offset = localToGraphCoords(local_position) - reroute_size * 0.5
-	disconnect_nodes(conn.from_node, conn.from_port, conn.to_node, conn.to_port)
-	connect_nodes(conn.from_node, conn.from_port, reroute.name, 0)
-	connect_nodes(reroute.name, 0, conn.to_node, conn.to_port)
-	for prev_node in getSelectedNodes():
-		prev_node.selected = false
-	reroute.selected = true
-	reroute.visible = true
-	queueSave()
-	markAllNodesAsDirty()
-	queueRegen()
-	record_undo_action("Insert Reroute", before_state)
-	return reroute
+	return _nodes.insert_reroute(conn, local_position)
 
 
 func _on_graph_edit_gui_input(event):
@@ -2487,119 +2063,23 @@ func analyzeSelection():
 	if make_inspector_visible and make_inspector_visible.is_valid():
 		make_inspector_visible.call()
 
+## Adds a comment frame around the selected nodes (C).
 func addComment():
-	var nodes = getSelectedNodes()
-	var rect : Rect2
-	if nodes.is_empty():
-		# No selection: default-size comment centered on the mouse position
-		# (getRectOfNodes would return a degenerate zero rect at the origin).
-		var default_size := Vector2(400, 250)
-		var graph_pos = localToGraphCoords(gedit.get_local_mouse_position())
-		rect = Rect2(graph_pos - default_size * 0.5, default_size)
-	else:
-		rect = getRectOfNodes( nodes )
-		rect.position -= comment_padding
-		rect.size += comment_padding * 2
-
-	var frame := GraphFrame.new()
-	frame.name = getNewName("comment")
-	frame.title = "My Comments..."
-	frame.position_offset = rect.position
-	frame.size = rect.size
-	frame.tint_color = Color("#3d5a73")
-	frame.tint_color_enabled = true
-	gedit.add_child(frame)
-	_mark_status_counts_dirty()
-
-	for node in nodes:
-		_move_graph_node_to_frame(node.name, frame.name)
-	_fit_comment_frame_to_attached_nodes(frame)
+	_frames.add_comment()
 
 func get_comment_frame_at_graph_position(graph_position: Vector2) -> GraphFrame:
-	for child in gedit.get_children():
-		var frame := child as GraphFrame
-		if frame == null or _is_retired_graph_frame(frame):
-			continue
-		var frame_rect := Rect2(frame.position_offset, frame.size)
-		if frame_rect.has_point(graph_position):
-			return frame
-	return null
+	return _frames.frame_at(graph_position)
 
-func _get_target_comment_frame(at_local_position: Vector2) -> GraphFrame:
-	var selected_frames := getSelectedFrames()
-	if selected_frames.size() == 1:
-		return selected_frames[0]
-	if selected_frames.is_empty():
-		return get_comment_frame_at_graph_position(localToGraphCoords(at_local_position))
-	return get_comment_frame_at_graph_position(localToGraphCoords(at_local_position))
 
 func add_selected_nodes_to_comment_frame(frame: GraphFrame) -> int:
-	if frame == null:
-		return 0
-	var added := 0
-	for node in getSelectedNodes():
-		if node == null or not is_instance_valid(node):
-			continue
-		var current_frame := gedit.get_element_frame(node.name)
-		if current_frame == frame:
-			continue
-		if _move_graph_node_to_frame(node.name, frame.name):
-			added += 1
-	if added > 0:
-		_fit_comment_frame_to_attached_nodes(frame)
-		queueSave()
-		_mark_status_counts_dirty()
-	return added
+	return _frames.attach_selection(frame)
 
 func remove_selected_nodes_from_comment_frame(frame: GraphFrame) -> int:
-	if frame == null:
-		return 0
-	var removed := 0
-	for node in getSelectedNodes():
-		if node == null or not is_instance_valid(node):
-			continue
-		if gedit.get_element_frame(node.name) != frame:
-			continue
-		gedit.detach_graph_element_from_frame(node.name)
-		removed += 1
-	if removed > 0:
-		_fit_comment_frame_to_attached_nodes(frame)
-		queueSave()
-		_mark_status_counts_dirty()
-	return removed
+	return _frames.detach_selection(frame)
 
-func _fit_comment_frame_to_attached_nodes(frame: GraphFrame) -> void:
-	if frame == null:
-		return
-	var attached_nodes: Array[GraphNode] = []
-	for node_name in gedit.get_attached_nodes_of_frame(frame.name):
-		var child := gedit.get_node_or_null(NodePath(node_name))
-		if child is GraphNode:
-			attached_nodes.append(child as GraphNode)
-	if attached_nodes.is_empty():
-		return
-	var rect: Rect2 = getRectOfNodes(attached_nodes)
-	rect.position -= comment_padding
-	rect.size += comment_padding * 2
-	frame.position_offset = rect.position
-	frame.size = rect.size
 
 func _on_frame_context_menu_pressed(menu_id: int, frame: GraphFrame) -> void:
-	if frame == null:
-		return
-	match menu_id:
-		IDM_FRAME_ADD_SELECTED_NODES:
-			var added := add_selected_nodes_to_comment_frame(frame)
-			if added > 0:
-				update_status_bar(LoomI18n.t("Added %d nodes to comment") % added)
-			else:
-				update_status_bar(LoomI18n.t("No nodes added to comment"))
-		IDM_FRAME_REMOVE_SELECTED_NODES:
-			var removed := remove_selected_nodes_from_comment_frame(frame)
-			if removed > 0:
-				update_status_bar(LoomI18n.t("Removed %d nodes from comment") % removed)
-			else:
-				update_status_bar(LoomI18n.t("No nodes removed from comment"))
+	_frames.on_menu(menu_id, frame)
 
 func _on_graph_edit_node_selected(node):
 	prepare_graph_for_interaction()
@@ -2609,519 +2089,67 @@ func _on_graph_edit_node_selected(node):
 
 	update_status_bar()
 
+## Declares a new graph input parameter.
 func registerAsParameter( name : String, data_type : LoomData.DataType ):
-	var new_input = LoomGraphParameter.new()
-	new_input.name = name
-	new_input.data_type = data_type
-	current_resource.in_params.append( new_input )
-	current_resource.in_params_changed.emit()
-	registerInputNodeType( current_resource.in_params.back() )
+	_nodes.declare_input(name, data_type)
 
+## Makes the graph's in_params match the Input nodes on the canvas.
 func syncGraphParameters():
-	if not current_resource:
-		return
-	var has_multi_port_input = false
-	var input_nodes = []
-	for child in gedit.get_children():
-		var node = child as LoomNodeWidget
-		if not node:
-			continue
-		if node.node_template == "input" and _is_multi_port_flow_node(node):
-			has_multi_port_input = true
-		elif _is_specific_input_node(node):
-			input_nodes.append(node)
-	var new_in_params : Array[LoomGraphParameter] = []
-	var seen_names = {}
-	if has_multi_port_input:
-		for p in current_resource.in_params:
-			if p and not seen_names.has(p.name):
-				seen_names[p.name] = true
-				new_in_params.append(p)
-	for input_node in input_nodes:
-		var param_name = input_node.settings.name
-		if param_name == "":
-			continue
-		if seen_names.has(param_name):
-			continue
-		seen_names[param_name] = true
-		var existing = null
-		for p in current_resource.in_params:
-			if p and p.name == param_name:
-				existing = p
-				break
-		if existing:
-			if existing.data_type != input_node.settings.data_type:
-				existing.data_type = input_node.settings.data_type
-			new_in_params.append(existing)
-		else:
-			var new_param = LoomGraphParameter.new()
-			new_param.name = param_name
-			new_param.data_type = input_node.settings.data_type
-			new_in_params.append(new_param)
-	current_resource.in_params = new_in_params
-	current_resource.in_params_changed.emit()
+	_nodes.sync_parameters(true)
 
+## Makes the graph's out_params match the Output nodes on the canvas.
 func syncGraphOutputs():
-	if not current_resource:
-		return
-	var has_multi_port_output = false
-	var output_nodes = []
-	for child in gedit.get_children():
-		var node = child as LoomNodeWidget
-		if not node:
-			continue
-		if node.node_template == "output" and _is_multi_port_flow_node(node):
-			has_multi_port_output = true
-		elif _is_specific_output_node(node):
-			output_nodes.append(node)
-	var new_out_params : Array[LoomGraphParameter] = []
-	var seen_names = {}
-
-	if has_multi_port_output:
-		for p in current_resource.out_params:
-			if p and not seen_names.has(p.name):
-				seen_names[p.name] = true
-				new_out_params.append(p)
-
-	for output_node in output_nodes:
-		var param_name = output_node.settings.name
-		if param_name == "" or seen_names.has(param_name):
-			continue
-		seen_names[param_name] = true
-		var existing = null
-		if "out_params" in current_resource:
-			for p in current_resource.out_params:
-				if p and p.name == param_name:
-					existing = p
-					break
-		if existing:
-			if existing.data_type != output_node.settings.data_type:
-				existing.data_type = output_node.settings.data_type
-			new_out_params.append(existing)
-		else:
-			var new_param = LoomGraphParameter.new()
-			new_param.name = param_name
-			new_param.data_type = output_node.settings.data_type
-			new_out_params.append(new_param)
-	current_resource.out_params = new_out_params
-	current_resource.in_params_changed.emit()
+	_nodes.sync_parameters(false)
 
 func _on_in_popup_menu_pressed( id: int, row : LoomPortRow ) -> void:
-	if id == IDM_PROMOTE_TO_PARAMETER and row:
-		var node = row.node_widget()
-		print( "Promoting to parameter %s.%s (%s)" % [ node.name, row.in_label.text, row.port_info ] )
-		var in_name = node.getMeta().title + " - " + row.port_info.label
-		registerAsParameter( in_name, row.port_info.data_type )
-		# Instantiate the input
-		var new_input_node = _on_inputs_menu_id_pressed( current_resource.in_params.size() - 1 )
-		if new_input_node:
-			# Adjust the positions, the size is correct, our left is the parent left - size
-			new_input_node.position_offset.x = node.position_offset.x - new_input_node.size.x - 40
-			new_input_node.position_offset.y -= new_input_node.size.y - 15
-			# Connect the input to the node
-			_on_graph_edit_connection_request( new_input_node.name, 0, node.name, row.port_info.port )
+	if id == IDM_PROMOTE_TO_PARAMETER and row != null:
+		_nodes.promote_to_parameter(row)
 
 func _on_graph_edit_delete_nodes_request(node_names : Array):
-	print( "_on_graph_edit_delete_nodes_request", node_names )
-	var before_state = get_graph_snapshot()
-	var frames : Array[ GraphFrame ]
-	var nodes : Array[ GraphNode ]
-	for node_name in node_names:
-		var node = gedit.get_node_or_null(NodePath(node_name))
-		if not node:
-			push_error( "Failed to find node %s to be deleted" % node_name)
-			continue
-		if node is GraphNode:
-			nodes.append(node)
-		elif node is GraphFrame:
-			frames.append(node)
-	deleteGraphElementsAndRefresh( nodes, frames )
-	record_undo_action("Delete Nodes", before_state)
+	_history.delete_named(node_names)
 
 func _on_graph_edit_popup_request(at_position):
 	if _input_handler.consume_popup_suppression():
 		return
 	_open_graph_context_menu(at_position)
 
+## The context menu for a click at [param at_position] (canvas-local): promote
+## a hovered parameter input, edit the comment frame under the click, or add a node.
 func _open_graph_context_menu(at_position: Vector2):
-	local_drop_position = at_position
-
-	if popup_on_over_input:
-		var node = popup_on_over_input.node_widget()
-		var pm := PopupMenu.new()
-		add_child( pm )
-		pm.name = "InPopupMenu"
-		pm.add_item( LoomI18n.t("Promote To Parameter"), IDM_PROMOTE_TO_PARAMETER, KEY_NONE )
-		pm.id_pressed.connect( _on_in_popup_menu_pressed.bind( popup_on_over_input ) )
-		pm.position = get_screen_position() + at_position + Vector2( 20, 20 )
-		pm.popup()
-		#print( "Show popup associated to %s.%s" % [ node.name, popup_on_over_input.in_label.text ] )
-		return
-
-	var target_frame := _get_target_comment_frame(at_position)
-	if target_frame:
-		var frame_menu := PopupMenu.new()
-		add_child(frame_menu)
-		frame_menu.name = "FramePopupMenu"
-		frame_menu.add_item(LoomI18n.t("Add Selected Nodes"), IDM_FRAME_ADD_SELECTED_NODES)
-		frame_menu.add_item(LoomI18n.t("Remove Selected Nodes"), IDM_FRAME_REMOVE_SELECTED_NODES)
-		frame_menu.id_pressed.connect(_on_frame_context_menu_pressed.bind(target_frame))
-		frame_menu.position = get_screen_position() + at_position + Vector2(20, 20)
-		frame_menu.popup()
-		return
-
-	var required_input_type := LoomData.DataType.Invalid
-	var required_output_type := LoomData.DataType.Invalid
-	if auto_connect_from_node:
-		var from_node = gedit_nodes_by_name.get( auto_connect_from_node )
-		if from_node:
-			var meta = from_node.getMeta()
-			if auto_connect_from_port < meta.outs.size():
-				var oport = meta.outs[ auto_connect_from_port ]
-				required_input_type = oport.get( "data_type", LoomData.DataType.Invalid )
-
-	if auto_connect_to_node:
-		var to_node = gedit_nodes_by_name.get( auto_connect_to_node )
-		if to_node:
-			var meta = to_node.getMeta()
-			if auto_connect_to_port < meta.ins.size():
-				var iport = meta.ins[ auto_connect_to_port ]
-				required_output_type = iport.get( "data_type", LoomData.DataType.Invalid )
-
-	var in_params = []
-	var out_params = []
-	if current_resource:
-		in_params = current_resource.in_params
-		if "out_params" in current_resource:
-			out_params = current_resource.out_params
-
-	search_popup_selection_committed = false
-	search_add_node_popup.setup(node_types, in_params, out_params, getSelectedNodes().size() > 0, required_input_type, required_output_type)
-	search_add_node_popup.position = get_screen_position() + at_position
-	search_add_node_popup.popup()
+	_menus.open_at(at_position)
 
 
 func openAddMenu():
 	var pos = get_local_mouse_position()
 	_open_graph_context_menu( pos )
 
+## Adds an Input node for graph input [param id] (index into in_params).
 func _on_inputs_menu_id_pressed(id: int):
-	var input = current_resource.in_params[id]
-	var node_type = "input_%s" % input.name
-	print( "Creating a input node: %s (%d) -> %s" % [ input.name, input.data_type, node_type] )
-	var settings := InputNodeSettings.new()
-	settings.name = input.name
-	settings.data_type = input.data_type
-	return addNode( node_type, settings )
+	return _nodes.add_parameter_node(id, true)
 
+## Adds an Output node for graph output [param id] (index into out_params).
 func _on_outputs_menu_id_pressed(id: int):
-	var output = current_resource.out_params[id]
-	var node_type = "output_%s" % output.name
-	print( "Creating an output node: %s (%d) -> %s" % [ output.name, output.data_type, node_type] )
-	var settings := OutputNodeSettings.new()
-	settings.name = output.name
-	settings.data_type = output.data_type
-	return addNode( node_type, settings )
+	return _nodes.add_parameter_node(id, false)
 
 
+## Moves the selected nodes into a new subgraph resource and replaces them
+## with a Subgraph node (one undo step); see loom_editor_collapse.gd.
 func collapse_selected_to_subgraph():
-	var selected_nodes = getSelectedNodes()
-	if selected_nodes.is_empty():
-		return
+	_collapse.collapse()
 
-	# Determine unique path in same folder as current resource
-	var base_dir = "res://"
-	if current_resource and current_resource.resource_path != "":
-		base_dir = current_resource.resource_path.get_base_dir()
-
-	var path = base_dir.path_join("subgraph_collapsed.tres")
-	var counter = 1
-	while ResourceLoader.exists(path):
-		path = base_dir.path_join("subgraph_collapsed_%d.tres" % counter)
-		counter += 1
-
-	var before_state = get_graph_snapshot()
-
-	var selected_node_names = {}
-	for node in selected_nodes:
-		selected_node_names[node.name] = true
-
-	var internal_links = []
-	var input_boundary_list = []
-	var output_boundary_list = []
-
-	for conn in gedit.connections:
-		var from_sel = selected_node_names.has(conn.from_node)
-		var to_sel = selected_node_names.has(conn.to_node)
-
-		if from_sel and to_sel:
-			internal_links.append(conn)
-		elif not from_sel and to_sel:
-			var found = false
-			for item in input_boundary_list:
-				if item.from_node == conn.from_node and item.from_port == conn.from_port:
-					item.targets.append({"to_node": conn.to_node, "to_port": conn.to_port})
-					found = true
-					break
-			if not found:
-				input_boundary_list.append({
-					"from_node": conn.from_node,
-					"from_port": conn.from_port,
-					"targets": [{"to_node": conn.to_node, "to_port": conn.to_port}]
-				})
-		elif from_sel and not to_sel:
-			var found = false
-			for item in output_boundary_list:
-				if item.from_node == conn.from_node and item.from_port == conn.from_port:
-					item.targets.append({"to_node": conn.to_node, "to_port": conn.to_port})
-					found = true
-					break
-			if not found:
-				output_boundary_list.append({
-					"from_node": conn.from_node,
-					"from_port": conn.from_port,
-					"targets": [{"to_node": conn.to_node, "to_port": conn.to_port}]
-				})
-
-	# Calculate positions
-	var min_pos = Vector2(INF, INF)
-	var max_pos = Vector2(-INF, -INF)
-	var avg_pos = Vector2.ZERO
-	for node in selected_nodes:
-		var pos = node.position_offset / ui_scale
-		min_pos.x = minf(min_pos.x, pos.x)
-		min_pos.y = minf(min_pos.y, pos.y)
-		max_pos.x = maxf(max_pos.x, pos.x + node.size.x / ui_scale)
-		max_pos.y = maxf(max_pos.y, pos.y + node.size.y / ui_scale)
-		avg_pos += node.position_offset
-	avg_pos /= selected_nodes.size()
-
-	# Serialize selected nodes relative to min_pos
-	var subgraph_data = LoomNodeIO.nodes_as_dict(selected_nodes, [], self)
-	var parsed_min_pos = LoomNodeIO._parse_vector2(subgraph_data.get("min_pos", Vector2.ZERO))
-
-	var links_clean = []
-	for link in internal_links:
-		links_clean.append({
-			"from_node": link.from_node,
-			"from_port": link.from_port,
-			"to_node": link.to_node,
-			"to_port": link.to_port
-		})
-	subgraph_data["links"] = links_clean
-
-	var nodes_clean = subgraph_data.get("nodes", [])
-
-	# Create input parameters and input nodes in the subgraph
-	var subgraph_in_params : Array[LoomGraphParameter] = []
-	var input_idx = 0
-	for item in input_boundary_list:
-		var first_target = item.targets[0]
-		var target_node = gedit_nodes_by_name.get(first_target.to_node)
-		var port_label = "in"
-		var data_type = LoomData.DataType.Float
-		if target_node:
-			var target_meta = target_node.getMeta()
-			if first_target.to_port < target_meta.ins.size():
-				port_label = target_meta.ins[first_target.to_port].get("label", "in")
-				data_type = target_meta.ins[first_target.to_port].get("data_type", LoomData.DataType.Float)
-
-		var param_name = "in_" + target_node.name + "_" + port_label
-
-		var param = LoomGraphParameter.new()
-		param.name = param_name
-		param.data_type = data_type
-		subgraph_in_params.append(param)
-
-		var input_node_name = "input_" + param_name
-		nodes_clean.append({
-			"position": Vector2(-250.0, input_idx * 150.0),
-			"name": input_node_name,
-			"template": "input_" + param_name,
-			"show_disconnected_inputs": false,
-			"args_port": {},
-			"settings": {
-				"name": param_name,
-				"data_type": data_type
-			}
-		})
-
-		for target in item.targets:
-			subgraph_data["links"].append({
-				"from_node": input_node_name,
-				"from_port": 0,
-				"to_node": target.to_node,
-				"to_port": target.to_port
-			})
-
-		item["param_name"] = param_name
-		item["param_idx"] = input_idx
-		input_idx += 1
-
-	# Create output nodes in the subgraph
-	var output_idx = 0
-	for item in output_boundary_list:
-		var source_node = gedit_nodes_by_name.get(item.from_node)
-		var port_label = "out"
-		var data_type = LoomData.DataType.Float
-		if source_node:
-			var source_meta = source_node.getMeta()
-			if item.from_port < source_meta.outs.size():
-				port_label = source_meta.outs[item.from_port].get("label", "out")
-				data_type = source_meta.outs[item.from_port].get("data_type", LoomData.DataType.Float)
-
-		var out_name = "out_" + source_node.name + "_" + port_label
-		var output_node_name = "output_" + out_name
-		nodes_clean.append({
-			"position": Vector2((max_pos.x - parsed_min_pos.x) + 100.0, output_idx * 150.0),
-			"name": output_node_name,
-			"template": "output",
-			"show_disconnected_inputs": false,
-			"args_port": {},
-			"settings": {
-				"name": out_name,
-				"data_type": data_type
-			}
-		})
-
-		subgraph_data["links"].append({
-			"from_node": item.from_node,
-			"from_port": item.from_port,
-			"to_node": output_node_name,
-			"to_port": 0
-		})
-
-		item["out_name"] = out_name
-		item["out_idx"] = output_idx
-		output_idx += 1
-
-	subgraph_data["nodes"] = nodes_clean
-
-	# Build output params from the output boundary (mirrors how in_params are built)
-	var subgraph_out_params : Array[LoomGraphParameter] = []
-	for item in output_boundary_list:
-		var param = LoomGraphParameter.new()
-		param.name = item["out_name"]
-		var source_node = gedit_nodes_by_name.get(item.from_node)
-		if source_node:
-			var source_meta = source_node.getMeta()
-			if item.from_port < source_meta.outs.size():
-				param.data_type = source_meta.outs[item.from_port].get("data_type", LoomData.DataType.Float)
-		subgraph_out_params.append(param)
-
-	# Save subgraph resource
-	var subgraph_res = LoomGraphResource.new()
-	subgraph_res.data = subgraph_data
-	subgraph_res.in_params = subgraph_in_params
-	subgraph_res.out_params = subgraph_out_params
-	var save_err = ResourceSaver.save(subgraph_res, path)
-	if save_err != OK:
-		push_error("Failed to save collapsed subgraph to %s" % path)
-		return
-
-	# Load the resource fresh from disk (bypass cache) to ensure we get the just-saved version
-	var loaded_subgraph = ResourceLoader.load(path, "Resource", ResourceLoader.CACHE_MODE_REPLACE)
-
-	# Prepare parent graph state change
-	var after_nodes = []
-	for node in before_state.nodes:
-		if not selected_node_names.has(node.name):
-			after_nodes.append(node)
-
-	var subgraph_node_name = getNewName("subgraph")
-	var before_min_pos = LoomNodeIO._parse_vector2(before_state.min_pos)
-	var subgraph_node_dict = {
-		"position": Vector2((avg_pos.x / ui_scale) - before_min_pos.x, (avg_pos.y / ui_scale) - before_min_pos.y),
-		"name": subgraph_node_name,
-		"template": "subgraph",
-		"show_disconnected_inputs": false,
-		"args_port": {},
-		"settings": {
-			"graph": loaded_subgraph
-		}
-	}
-	after_nodes.append(subgraph_node_dict)
-
-	var after_links = []
-	for link in before_state.links:
-		if not selected_node_names.has(link.from_node) and not selected_node_names.has(link.to_node):
-			after_links.append(link)
-
-	# Connect external inputs to the subgraph node
-	for item in input_boundary_list:
-		after_links.append({
-			"from_node": item.from_node,
-			"from_port": item.from_port,
-			"to_node": subgraph_node_name,
-			"to_port": item.param_idx
-		})
-
-	# Connect subgraph node to external outputs
-	for item in output_boundary_list:
-		for target in item.targets:
-			after_links.append({
-				"from_node": subgraph_node_name,
-				"from_port": item.out_idx,
-				"to_node": target.to_node,
-				"to_port": target.to_port
-			})
-
-	var after_frames = []
-	for before_frame in before_state.frames:
-		if not before_frame.name in before_state.selected_names:
-			var attached : Array[StringName] = []
-			for node_name in before_frame.attached:
-				if not selected_node_names.has(node_name):
-					attached.append(node_name)
-			# A copy: before_state is the undo state and keeps its attachments.
-			var frame : Dictionary = before_frame.duplicate()
-			frame.attached = attached
-			after_frames.append(frame)
-
-	var after_absolute_positions = {}
-	for node in after_nodes:
-		if node.name == subgraph_node_name:
-			after_absolute_positions[node.name] = [avg_pos.x, avg_pos.y]
-		else:
-			if before_state.absolute_positions.has(node.name):
-				after_absolute_positions[node.name] = before_state.absolute_positions[node.name]
-
-	for frame in after_frames:
-		if before_state.absolute_positions.has(frame.name):
-			after_absolute_positions[frame.name] = before_state.absolute_positions[frame.name]
-
-	var after_state = {
-		"type": "flow_graph_nodes",
-		"version": 1,
-		"min_pos": before_state.min_pos,
-		"zoom": before_state.zoom,
-		"scroll_offset": before_state.scroll_offset,
-		"new_name_counter": new_name_counter,
-		"absolute_positions": after_absolute_positions,
-		"selected_names": [subgraph_node_name],
-		"inspected_node_name": subgraph_node_name,
-		"nodes": after_nodes,
-		"links": after_links,
-		"frames": after_frames
-	}
-
-	load_graph_state(after_state)
-	record_undo_action("Collapse to Subgraph", before_state)
-
+## Whether a node named [param node_name] is on the canvas.
 func _has_graph_node(node_name: StringName) -> bool:
 	if String(node_name).is_empty():
 		return false
-	var node: GraphNode = gedit.get_node_or_null(NodePath(node_name)) as GraphNode
-	if node == null or not is_instance_valid(node):
-		return false
-	return node.get_parent() == gedit
+	var node := gedit.get_node_or_null(NodePath(node_name)) as GraphNode
+	return node != null and node.get_parent() == gedit
 
 
 func _rebuild_gedit_nodes_by_name() -> void:
 	gedit_nodes_by_name.clear()
-	for child in gedit.get_children():
-		if child is GraphNode:
-			gedit_nodes_by_name[child.name] = child
+	for element in _history.live_elements():
+		if element is GraphNode:
+			gedit_nodes_by_name[element.name] = element
 
 
 func _resource_paste_offset() -> Vector2:
@@ -3130,301 +2158,68 @@ func _resource_paste_offset() -> Vector2:
 	return LoomNodeIO._parse_vector2(current_resource.data.get("min_pos", Vector2.ZERO))
 
 
-func _has_graph_frame(frame_name: StringName) -> bool:
-	if String(frame_name).is_empty():
-		return false
-	var frame: GraphFrame = gedit.get_node_or_null(NodePath(frame_name)) as GraphFrame
-	if frame == null or not is_instance_valid(frame):
-		return false
-	return frame.get_parent() == gedit and not _is_retired_graph_frame(frame)
-
-
 func _is_retired_graph_frame(node: Node) -> bool:
-	return node is GraphFrame and node.has_meta("flow_retired")
+	return _Frames.is_retired(node)
 
 
-func _graph_node_is_attached_to_frame(node_name: StringName, frame: GraphFrame) -> bool:
-	if not _has_graph_node(node_name) or frame == null:
-		return false
-	return gedit.get_element_frame(node_name) == frame
-
-
+## Used by LoomNodeIO when it rebuilds frames: attaches a free-standing node.
 func _attach_graph_node_to_frame_if_available(
 	node_name: StringName,
 	frame_name: StringName,
 	attached_names: Dictionary
 ) -> bool:
-	if not _has_graph_node(node_name) or not _has_graph_frame(frame_name):
-		return false
-	if attached_names.has(node_name):
-		return false
-	if gedit.get_element_frame(node_name) != null:
-		return false
-	gedit.attach_graph_element_to_frame(node_name, frame_name)
-	attached_names[node_name] = true
-	return true
-
-
-func _move_graph_node_to_frame(node_name: StringName, frame_name: StringName) -> bool:
-	if not _has_graph_node(node_name) or not _has_graph_frame(frame_name):
-		return false
-	var target_frame := gedit.get_node_or_null(NodePath(frame_name)) as GraphFrame
-	var current_frame := gedit.get_element_frame(node_name)
-	if current_frame == target_frame:
-		return false
-	if current_frame != null:
-		gedit.detach_graph_element_from_frame(node_name)
-	var attached_names := {}
-	return _attach_graph_node_to_frame_if_available(node_name, frame_name, attached_names)
+	return _frames.attach_if_free(node_name, frame_name, attached_names)
 
 
 func _collect_stale_frame_attachments() -> Array:
-	var stale: Array = []
-	for child in gedit.get_children():
-		if child is not GraphFrame or _is_retired_graph_frame(child):
-			continue
-		var frame := child as GraphFrame
-		for node_name in gedit.get_attached_nodes_of_frame(frame.name):
-			if not _graph_node_is_attached_to_frame(node_name, frame):
-				stale.append({"frame": String(frame.name), "node": String(node_name)})
-	return stale
+	return _frames.stale_attachments()
 
 
-func _purge_invalid_frame_attachments() -> int:
-	return _collect_stale_frame_attachments().size()
-
-
+## A read-only report of what repair_graph_integrity() would fix.
 func audit_graph_health() -> Dictionary:
-	var connection_orphans: Array[String] = []
-	for conn in gedit.connections:
-		if not _has_graph_node(conn.from_node):
-			connection_orphans.append(String(conn.from_node))
-		if not _has_graph_node(conn.to_node):
-			connection_orphans.append(String(conn.to_node))
-	var frame_stale := _collect_stale_frame_attachments()
-	var missing_nodes := _count_missing_resource_graph_nodes()
-	return {
-		"ok": connection_orphans.is_empty() and frame_stale.is_empty() and missing_nodes == 0,
-		"connection_orphan_count": connection_orphans.size(),
-		"connection_orphans_sample": connection_orphans.slice(0, 16),
-		"frame_stale_attachment_count": frame_stale.size(),
-		"frame_stale_attachments_sample": frame_stale.slice(0, 16),
-		"missing_resource_nodes": missing_nodes,
-		"graph_node_count": getAllNodes().size(),
-	}
+	return _integrity.health()
 
 
+## Rebuilds the comment frames from the resource; returns how many it describes.
 func resync_comment_frames_from_resource() -> int:
-	if current_resource == null or current_resource.data.is_empty():
-		return 0
-	var frames_data: Array = current_resource.data.get("frames", [])
-	var existing_frames: Array[GraphFrame] = []
-	for child in gedit.get_children():
-		if child is GraphFrame and not _is_retired_graph_frame(child):
-			existing_frames.append(child as GraphFrame)
-	if frames_data.is_empty() and existing_frames.is_empty():
-		return 0
-	var paste_offset := _resource_paste_offset()
-	for frame in existing_frames:
-		_retire_graph_frame(frame)
-	var attached_names := {}
-	for frame_data in frames_data:
-		var frame := GraphFrame.new()
-		frame.name = frame_data.get("name", "CommentFrame")
-		frame.title = frame_data.get("title", "")
-		var in_pos := LoomNodeIO._parse_vector2(frame_data.get("position", Vector2.ZERO))
-		frame.position_offset = (in_pos + paste_offset) * ui_scale
-		frame.size = LoomNodeIO._parse_vector2(frame_data.get("size", Vector2(320, 200)))
-		frame.tint_color = LoomNodeIO._parse_color(frame_data.get("tint_color", Color(1, 1, 1, 0.12)))
-		frame.tint_color_enabled = true
-		gedit.add_child(frame)
-		for old_name in frame_data.get("attached", []):
-			var attach_name := StringName(old_name)
-			_attach_graph_node_to_frame_if_available(attach_name, frame.name, attached_names)
-	return frames_data.size()
+	return _frames.rebuild_from_resource()
 
 
 func _detach_node_from_comment_frames(node_name: StringName) -> void:
-	if String(node_name).is_empty():
-		return
-	for child in gedit.get_children():
-		if child is not GraphFrame or _is_retired_graph_frame(child):
-			continue
-		var frame := child as GraphFrame
-		for attached_name in gedit.get_attached_nodes_of_frame(frame.name):
-			if attached_name != node_name:
-				continue
-			gedit.detach_graph_element_from_frame(attached_name)
-
-
-func _detach_graph_frame_attached_nodes(frame: GraphFrame) -> void:
-	if frame == null or not is_instance_valid(frame) or frame.get_parent() != gedit:
-		return
-	var attached_names := gedit.get_attached_nodes_of_frame(frame.name)
-	for attached_name in attached_names:
-		if not _has_graph_node(attached_name):
-			continue
-		if gedit.get_element_frame(attached_name) != frame:
-			continue
-		gedit.detach_graph_element_from_frame(attached_name)
+	_frames.detach_node_everywhere(node_name)
 
 
 func _retire_graph_frame(frame: GraphFrame) -> void:
-	if frame == null or not is_instance_valid(frame):
-		return
-	if frame.get_parent() != gedit:
-		frame.queue_free()
-		return
-	_detach_graph_frame_attached_nodes(frame)
-	retired_graph_frame_counter += 1
-	frame.selected = false
-	frame.visible = false
-	frame.set_meta("flow_retired", true)
-	frame.name = StringName("__retired_flow_frame_%d" % retired_graph_frame_counter)
-	call_deferred("_free_retired_graph_frame_after_deferred_sort", frame)
-
-
-func _free_retired_graph_frame_after_deferred_sort(frame: GraphFrame) -> void:
-	if get_tree() != null:
-		await get_tree().create_timer(1.0).timeout
-	if not is_instance_valid(frame):
-		return
-	if frame.get_parent() == gedit:
-		gedit.remove_child(frame)
-	frame.queue_free()
+	_frames.retire(frame)
 
 
 func _count_orphan_graph_connections() -> int:
-	var count := 0
-	for conn in gedit.connections:
-		if not _has_graph_node(conn.from_node) or not _has_graph_node(conn.to_node):
-			count += 1
-	return count
+	return _integrity.orphan_wires().size()
 
 
-func _count_missing_resource_graph_nodes() -> int:
-	if current_resource == null or current_resource.data.is_empty():
-		return 0
-	var missing := 0
-	for in_node in current_resource.data.get("nodes", []):
-		if not _has_graph_node(StringName(in_node.get("name", ""))):
-			missing += 1
-	return missing
-
-
+## Removes wires whose source or target node is gone; returns how many.
 func prune_invalid_graph_connections() -> int:
-	var to_disconnect: Array = []
-	for conn in gedit.connections:
-		if not _has_graph_node(conn.from_node) or not _has_graph_node(conn.to_node):
-			to_disconnect.append(conn)
-	for conn in to_disconnect:
-		disconnect_nodes(conn.from_node, conn.from_port, conn.to_node, conn.to_port)
-	return to_disconnect.size()
+	return _integrity.prune_orphans()
 
 
 func ensure_missing_resource_nodes_loaded() -> int:
-	if current_resource == null or current_resource.data.is_empty():
-		return 0
-	var paste_offset := _resource_paste_offset()
-	var added := 0
-	for in_node in current_resource.data.get("nodes", []):
-		var in_name := StringName(in_node.get("name", ""))
-		if in_name.is_empty() or _has_graph_node(in_name):
-			continue
-		var node_template := LoomNodeIO._template_for_load(in_node, self)
-		var node: GraphNode = addNodeFromTemplate(node_template, in_name, null, false)
-		if node == null:
-			push_warning("Flow: failed to restore missing graph node '%s'" % in_name)
-			continue
-		var in_pos := LoomNodeIO._parse_vector2(in_node.get("position", Vector2.ZERO))
-		node.position_offset = (in_pos + paste_offset) * ui_scale
-		node.show_disconnected_inputs = in_node.get("show_disconnected_inputs", false)
-		node.args_ports_by_name = in_node.get("args_port", {})
-		LoomNodeIO.dict_to_resource(in_node.get("settings", {}), node.settings)
-		LoomNodeIO._normalize_loaded_node_template(node, self)
-		LoomNodeIO._ensure_unique_set_variable_name(node, self, {})
-		node.settings.inspect_enabled = false
-		node.initFromScript()
-		node.refreshFromSettings()
-		refreshSignalsInputArgs(node)
-		added += 1
-	if added > 0:
-		refreshVariableNodes()
-		_rebuild_gedit_nodes_by_name()
-		_mark_status_counts_dirty()
-	return added
+	return _integrity.restore_missing_nodes()
 
 
 func ensure_resource_links_connected() -> int:
-	if current_resource == null or current_resource.data.is_empty():
-		return 0
-	var added := 0
-	for link in current_resource.data.get("links", []):
-		var from_node := StringName(link.get("from_node", ""))
-		var to_node := StringName(link.get("to_node", ""))
-		if not _has_graph_node(from_node) or not _has_graph_node(to_node):
-			continue
-		var connection := {
-			"from_node": from_node,
-			"from_port": int(link.get("from_port", 0)),
-			"to_node": to_node,
-			"to_port": int(link.get("to_port", 0)),
-		}
-		if _wires.is_drawn(connection):
-			continue
-		connect_nodes(from_node, connection.from_port, to_node, connection.to_port)
-		added += 1
-	return added
+	return _integrity.restore_missing_wires()
 
 
+## Brings the canvas in line with the resource before the user acts on it
+## (called on clicks and selection).
 func prepare_graph_for_interaction() -> void:
-	_purge_invalid_frame_attachments()
-	# repair_graph_integrity() restores nodes and links from the resource. An
-	# edit still waiting for the debounced save (a delete, an add-node undo) is
-	# newer than the resource: write it first, or a click within the debounce
-	# brings the removed nodes back.
-	if save_pending and current_resource and not graph_reload_in_progress:
-		saveResource()
-	repair_graph_integrity()
+	_integrity.before_interaction()
 
 
+## Restores nodes and wires the resource has and the canvas lacks, drops wires
+## to missing nodes and rebuilds stale comment frames. Returns what it did.
 func repair_graph_integrity() -> Dictionary:
-	var orphans_before := _count_orphan_graph_connections()
-	var missing_before := _count_missing_resource_graph_nodes()
-	var frame_stale_before := _collect_stale_frame_attachments()
-	var nodes_added := 0
-	var links_added := 0
-	var frames_resynced := 0
-	var purged_attachments := _purge_invalid_frame_attachments()
-	if missing_before > 0:
-		nodes_added = ensure_missing_resource_nodes_loaded()
-	var missing_after := _count_missing_resource_graph_nodes()
-	var needs_frame_resync := (
-		nodes_added > 0
-		or not frame_stale_before.is_empty()
-		or purged_attachments > 0
-	)
-	if missing_after == 0 and needs_frame_resync:
-		frames_resynced = resync_comment_frames_from_resource()
-	if orphans_before > 0 or missing_before > 0:
-		links_added = ensure_resource_links_connected()
-	var orphans_removed := prune_invalid_graph_connections()
-	if nodes_added > 0 or links_added > 0 or orphans_removed > 0 or frames_resynced > 0:
-		_rebuild_gedit_nodes_by_name()
-	var frame_stale_after := _collect_stale_frame_attachments()
-	return {
-		"ok": _count_orphan_graph_connections() == 0 and frame_stale_after.is_empty(),
-		"orphans_before": orphans_before,
-		"orphans_removed": orphans_removed,
-		"missing_before": missing_before,
-		"missing_after": missing_after,
-		"nodes_added": nodes_added,
-		"links_added": links_added,
-		"frame_stale_before": frame_stale_before.size(),
-		"frames_resynced": frames_resynced,
-		"frame_stale_after": frame_stale_after.size(),
-		"purged_attachments": purged_attachments,
-	}
+	return _integrity.repair()
 
 
 ## Removes a wire (no undo step); its consumer is marked dirty.
@@ -3468,13 +2263,12 @@ func _on_graph_edit_connection_from_empty(to_node: StringName, to_port: int, rel
 	_on_graph_edit_popup_request(release_position)
 
 
+## Every node widget on the canvas, in canvas order.
 func getAllNodes() -> Array[ LoomNodeWidget ]:
-	var nodes : Array[ LoomNodeWidget ] = []
+	var nodes: Array[LoomNodeWidget] = []
 	for child in gedit.get_children():
-		var node = child as LoomNodeWidget
-		if not node:
-			continue
-		nodes.append( node )
+		if child is LoomNodeWidget:
+			nodes.append(child)
 	return nodes
 
 func getSetVariableNodes(variable_name: String = "", exclude_node: LoomNodeWidget = null) -> Array[LoomNodeWidget]:
@@ -3867,197 +2661,37 @@ func create_node_network(net_description: Dictionary) -> Dictionary:
 	queueRegen()
 	return created_nodes
 
+## The whole canvas as an undo state; see loom_editor_history.gd.
 func get_graph_snapshot() -> Dictionary:
-	var all_nodes = gedit.get_children().filter(func(n): return n is GraphNode)
-	var all_frames = gedit.get_children().filter(func(n): return n is GraphFrame and not _is_retired_graph_frame(n))
-	var state = LoomNodeIO.nodes_as_dict(all_nodes, all_frames, self)
-	state["zoom"] = gedit.zoom
-	state["scroll_offset"] = [gedit.scroll_offset.x, gedit.scroll_offset.y]
-	state["new_name_counter"] = new_name_counter
-
-	# Save absolute positions of all nodes and frames
-	var absolute_positions = {}
-	for node in all_nodes:
-		absolute_positions[node.name] = [node.position_offset.x, node.position_offset.y]
-	for frame in all_frames:
-		absolute_positions[frame.name] = [frame.position_offset.x, frame.position_offset.y]
-	state["absolute_positions"] = absolute_positions
-
-	# Save selection
-	var selected_names = []
-	for node in getSelectedNodes():
-		selected_names.append(node.name)
-	for frame in getSelectedFrames():
-		selected_names.append(frame.name)
-	state["selected_names"] = selected_names
-
-	# Save inspected node
-	if inspected_node:
-		state["inspected_node_name"] = inspected_node.name
-
-	return state
+	return _history.snapshot()
 
 func get_graph_element_positions() -> Dictionary:
-	var positions := {}
-	for child in gedit.get_children():
-		if child is GraphNode or (child is GraphFrame and not _is_retired_graph_frame(child)):
-			positions[child.name] = [child.position_offset.x, child.position_offset.y]
-	return positions
+	return _history.positions()
 
+## Empties the canvas (no undo step).
 func clear_graph():
-	_evaluation.cancel()
-	_clear_active_nodes()
-	_mark_status_counts_dirty()
-	gedit.clear_connections()
-	input_sources.clear()
-	var nodes_to_remove: Array[GraphNode] = []
-	var frames_to_retire: Array[GraphFrame] = []
-	for child in gedit.get_children():
-		if child is GraphNode:
-			nodes_to_remove.append(child as GraphNode)
-		elif child is GraphFrame and not _is_retired_graph_frame(child):
-			frames_to_retire.append(child as GraphFrame)
-	for frame in frames_to_retire:
-		_retire_graph_frame(frame)
-	for node in nodes_to_remove:
-		gedit_nodes_by_name.erase(node.name)
-		gedit.remove_child(node)
-		node.queue_free()
-	gedit_nodes_by_name.clear()
-	inspected_node = null
-	if data_inspector:
-		data_inspector.setNode(null)
-	_set_analyze_panel_visible(false)
-	current_analyzed_node = null
+	_history.clear()
 
-func _clear_active_nodes() -> void:
-	active_intensity = 0.0
-	active_nodes.clear()
 
+## Undo/redo target of snapshot actions: replaces the canvas with [param state].
 func load_graph_state(state: Dictionary):
-	clear_graph()
-	# The restored state becomes the graph. Write it to the resource before
-	# rebuilding: repair_graph_integrity() (run at the end of the rebuild and on
-	# every click) restores nodes and links the resource holds but the dock
-	# lacks, and the resource still holds the state of the last debounced save.
-	# Undo then brought back the reroute it removed, and a collapse kept the
-	# nodes it replaced.
-	if current_resource and state.has("nodes"):
-		current_resource.data = {
-			"type": state.get("type", "flow_graph_nodes"),
-			"version": state.get("version", LoomGraphMigrations.CURRENT_VERSION),
-			"min_pos": state.get("min_pos", Vector2.ZERO),
-			"nodes": state.nodes,
-			"links": state.get("links", []),
-			"frames": state.get("frames", []),
-		}.duplicate(true)
-	if state.has("new_name_counter"):
-		new_name_counter = state.new_name_counter
-	if state.has("min_pos"):
-		var paste_offset = LoomNodeIO._parse_vector2(state.min_pos)
-		LoomNodeIO.create_nodes_from_dict(state, self, paste_offset)
+	_history.restore(state)
 
-	# Restore absolute positions exactly if present
-	if state.has("absolute_positions"):
-		var abs_pos = state.absolute_positions
-		for name in abs_pos:
-			var node = gedit.get_node_or_null(NodePath(name))
-			if node:
-				var pos_arr = abs_pos[name]
-				node.position_offset = Vector2(pos_arr[0], pos_arr[1])
 
-	# Restore selection
-	if state.has("selected_names"):
-		for name in state.selected_names:
-			var node = gedit.get_node_or_null(NodePath(name))
-			if node:
-				if node is GraphNode or node is GraphFrame:
-					node.selected = true
-
-	# Restore inspected node
-	if state.has("inspected_node_name"):
-		var node = gedit.get_node_or_null(NodePath(state.inspected_node_name))
-		if node:
-			inspected_node = node
-			if node is GraphNode:
-				_inspect_graph_element(node)
-				if data_inspector:
-					data_inspector.setNode(node)
-					_set_analyze_panel_visible(true)
-					current_analyzed_node = node
-			elif node is GraphFrame:
-				_inspect_graph_element(node)
-
-	queueSave()
-	queueRegen()
-
-## {name, before, after} of the last snapshot action recorded by
-## record_undo_action (also without an undo manager, for headless tests): its
-## do and undo methods are load_graph_state(after) and load_graph_state(before).
-var last_recorded_undo_action : Dictionary = {}
-
+## Records an action already applied as one undo step that swaps the canvas
+## between [param before_state] and its current state.
 func record_undo_action(action_name: String, before_state: Dictionary):
-	if not current_resource:
-		return
-	var after_state = get_graph_snapshot()
-	last_recorded_undo_action = {"name": action_name, "before": before_state, "after": after_state}
-	var ur = undo_redo
-	if ur:
-		var context = EditorInterface.get_edited_scene_root()
-		if not context:
-			context = current_resource
-		ur.create_action(action_name, 0, context)
-		ur.add_do_method(self, "load_graph_state", after_state)
-		ur.add_undo_method(self, "load_graph_state", before_state)
+	_history.record(action_name, before_state)
 
-		# Also record new_name_counter
-		current_resource.new_name_counter += 1
-		ur.add_do_property(current_resource, "new_name_counter", current_resource.new_name_counter)
-		ur.add_undo_property(current_resource, "new_name_counter", current_resource.new_name_counter - 1)
-
-		ur.commit_action(false) # already executed
-		queueSave()
-
+## Undo/redo target of "Move Nodes".
 func set_nodes_positions(positions: Dictionary):
-	_suppress_next_editor_scene_changed()
-	for name in positions:
-		var node = gedit.get_node_or_null(NodePath(name))
-		if node:
-			var pos_arr = positions[name]
-			node.position_offset = Vector2(pos_arr[0], pos_arr[1])
-	queueSave()
+	_history.place(positions)
 
 func _on_graph_edit_begin_node_move():
-	drag_start_snapshot = get_graph_element_positions()
+	_history.begin_move()
 
 func _on_graph_edit_end_node_move():
-	var moved_nodes_before = {}
-	var moved_nodes_after = {}
-	if not drag_start_snapshot.is_empty():
-		var start_positions = drag_start_snapshot
-		for child in gedit.get_children():
-			if child is GraphNode or child is GraphFrame:
-				var start_pos_arr = start_positions.get(child.name, null)
-				if start_pos_arr:
-					var start_pos = Vector2(start_pos_arr[0], start_pos_arr[1])
-					if (child.position_offset - start_pos).length() > 0.01:
-						moved_nodes_before[child.name] = [start_pos.x, start_pos.y]
-						moved_nodes_after[child.name] = [child.position_offset.x, child.position_offset.y]
-
-	if not moved_nodes_before.is_empty():
-		var ur = undo_redo
-		if ur and current_resource:
-			var context = EditorInterface.get_edited_scene_root()
-			if not context:
-				context = current_resource
-			ur.create_action("Move Nodes", 0, context)
-			ur.add_do_method(self, "set_nodes_positions", moved_nodes_after)
-			ur.add_undo_method(self, "set_nodes_positions", moved_nodes_before)
-			_suppress_next_editor_scene_changed()
-			ur.commit_action(false) # already executed
-			queueSave()
-
-	drag_start_snapshot = {}
+	_history.end_move()
 
 func _on_color_nodes_toggled(toggled_on: bool) -> void:
 	color_nodes = toggled_on
