@@ -1,6 +1,9 @@
 @tool
 extends LoomNodeBase
 
+## Sets, grows or scales the box of every point: either its bounds_min /
+## bounds_max pair, or (legacy output) only its size.
+
 func _init():
 	meta_node = {
 		"title" : "Bounds Modifier",
@@ -16,87 +19,79 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
-
 	var out_data : LoomData.Data = in_data.duplicate()
-
-	var mode = settings.mode
-	var b_min = settings.bounds_min
-	var b_max = settings.bounds_max
-	var output_mode = settings.output_mode if "output_mode" in settings else BoundsModifierNodeSettings.eOutput.SymmetricSize
-
-	if output_mode == BoundsModifierNodeSettings.eOutput.PerPointBounds:
-		_write_per_point_bounds(out_data, ctx, mode, b_min, b_max)
-		return
-
-	# Legacy default: collapse |max-min| into the symmetric `size` stream.
-	if not out_data.hasStream(LoomData.AttrSize):
-		if is_ownerless_preview(ctx):
-			set_output(0, LoomData.Data.new())
-			return
-		setError("Input must provide a size stream")
-		return
-	var ssizes = out_data.cloneStream(LoomData.AttrSize)
-	if ssizes == null:
-		if is_ownerless_preview(ctx):
-			set_output(0, LoomData.Data.new())
-			return
-		setError("Input must provide a size stream")
-		return
-
-	var size_val = (b_max - b_min).abs()
-
-	for i in ssizes.size():
-		if mode == BoundsModifierNodeSettings.eMode.Set:
-			ssizes[i] = size_val
-		elif mode == BoundsModifierNodeSettings.eMode.Add:
-			ssizes[i] += size_val
-		elif mode == BoundsModifierNodeSettings.eMode.Multiply:
-			ssizes[i] = ssizes[i] * size_val
-
-	var err = out_data.registerStream(LoomData.AttrSize, ssizes, LoomData.DataType.Vector)
-	if err:
-		setError(err)
-		return
-	set_output(0, out_data)
-
-# Writes asymmetric per-point `bounds_min`/`bounds_max` streams. Existing bounds
-# (resolved from explicit bounds streams, or symmetrically from `size`) provide
-# the base for Add/Multiply; Set replaces them outright. `size` is left untouched.
-func _write_per_point_bounds(out_data : LoomData.Data, ctx : LoomData.EvaluationContext, mode : int, b_min : Vector3, b_max : Vector3) -> void:
-	var n := out_data.size()
-	if n == 0:
-		if is_ownerless_preview(ctx):
-			set_output(0, LoomData.Data.new())
-			return
+	# Settings saved before the output choice existed only knew the size output.
+	var per_point : bool = "output_mode" in settings and settings.output_mode == BoundsModifierNodeSettings.eOutput.PerPointBounds
+	var ready : bool = _edit_bounds(ctx, out_data) if per_point else _edit_size(ctx, out_data)
+	if ready:
 		set_output(0, out_data)
-		return
 
-	var bounds := out_data.getEffectiveBounds()
-	var base_min : PackedVector3Array = bounds.min
-	var base_max : PackedVector3Array = bounds.max
+## Combines every vector of `values` with `operand` in place, as the mode says.
+## Any mode other than Set, Add or Multiply leaves the values alone.
+static func _combine(values : PackedVector3Array, operand : Vector3, mode : int) -> void:
+	match mode:
+		BoundsModifierNodeSettings.eMode.Set:
+			values.fill(operand)
+		BoundsModifierNodeSettings.eMode.Add:
+			for i in values.size():
+				values[i] = values[i] + operand
+		BoundsModifierNodeSettings.eMode.Multiply:
+			for i in values.size():
+				values[i] = values[i] * operand
 
-	var new_min := PackedVector3Array()
-	var new_max := PackedVector3Array()
-	new_min.resize(n)
-	new_max.resize(n)
+## Stops the node over a missing size stream; the owner-less editor preview
+## emits an empty Data instead of an error.
+func _report_missing_size(ctx : LoomData.EvaluationContext) -> void:
+	if is_ownerless_preview(ctx):
+		set_output(0, LoomData.Data.new())
+	else:
+		setError("Input must provide a size stream")
 
-	for i in range(n):
-		if mode == BoundsModifierNodeSettings.eMode.Set:
-			new_min[i] = b_min
-			new_max[i] = b_max
-		elif mode == BoundsModifierNodeSettings.eMode.Add:
-			new_min[i] = base_min[i] + b_min
-			new_max[i] = base_max[i] + b_max
-		elif mode == BoundsModifierNodeSettings.eMode.Multiply:
-			new_min[i] = base_min[i] * b_min
-			new_max[i] = base_max[i] * b_max
+## Legacy output: applies the extent |bounds_max - bounds_min| to `size`.
+## Returns false when it already emitted something or reported an error.
+func _edit_size(ctx : LoomData.EvaluationContext, out_data : LoomData.Data) -> bool:
+	# out_data is a private copy, so its size container can be edited in place.
+	var sizes = out_data.getContainerChecked(LoomData.AttrSize, LoomData.DataType.Vector)
+	if sizes == null:
+		_report_missing_size(ctx)
+		return false
+	var extent : Vector3 = (settings.bounds_max - settings.bounds_min).abs()
+	_combine(sizes, extent, settings.mode)
+	var refusal = out_data.registerStream(LoomData.AttrSize, sizes, LoomData.DataType.Vector)
+	if refusal:
+		setError(refusal)
+		return false
+	return true
 
-	var err = out_data.registerStream(LoomData.AttrBoundsMin, new_min, LoomData.DataType.Vector)
-	if err:
-		setError(err)
-		return
-	err = out_data.registerStream(LoomData.AttrBoundsMax, new_max, LoomData.DataType.Vector)
-	if err:
-		setError(err)
-		return
-	set_output(0, out_data)
+## Default output: writes bounds_min / bounds_max per point, relative to the
+## point. Add and Multiply start from the bounds the point already has (its own
+## bounds streams, or a box of its size centred on it). `size` is not touched.
+## Returns false when it already emitted something or reported an error.
+func _edit_bounds(ctx : LoomData.EvaluationContext, out_data : LoomData.Data) -> bool:
+	var count : int = out_data.size()
+	if count == 0:
+		if is_ownerless_preview(ctx):
+			set_output(0, LoomData.Data.new())
+			return false
+		return true
+
+	var mode : int = settings.mode
+	var lows := PackedVector3Array()
+	var highs := PackedVector3Array()
+	if mode == BoundsModifierNodeSettings.eMode.Add or mode == BoundsModifierNodeSettings.eMode.Multiply:
+		var current := out_data.getEffectiveBounds()
+		lows = current.min
+		highs = current.max
+	else:
+		lows.resize(count)
+		highs.resize(count)
+	_combine(lows, settings.bounds_min, mode)
+	_combine(highs, settings.bounds_max, mode)
+
+	var refusal = out_data.registerStream(LoomData.AttrBoundsMin, lows, LoomData.DataType.Vector)
+	if not refusal:
+		refusal = out_data.registerStream(LoomData.AttrBoundsMax, highs, LoomData.DataType.Vector)
+	if refusal:
+		setError(refusal)
+		return false
+	return true
