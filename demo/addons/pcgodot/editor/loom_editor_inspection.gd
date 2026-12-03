@@ -208,7 +208,10 @@ func _show(node: LoomNodeWidget, shown_before) -> void:
 	_quietly(func() -> void:
 		_e.data_inspector.setNode(null)	# rebind, so analyzing the same node again stays active
 		_e.data_inspector.setNode(node)
-		_e.markAllNodesAsDirty()
+		# Only this node must run again (now with inspect_enabled, so it keeps its
+		# data for the panel); the run spreads that to what depends on it. Nodes
+		# upstream keep their outputs, and nodes that never ran are still dirty.
+		node.dirty = true
 		node.refreshFromSettings()
 		set_panel_visible(true)
 		_e.current_analyzed_node = node)
