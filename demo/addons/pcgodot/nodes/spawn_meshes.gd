@@ -201,6 +201,9 @@ func _spawn_from_mesh_sources( ctx : LoomData.EvaluationContext, points : LoomDa
 	for variant in settings.mesh_variants:
 		if variant != null:
 			choices.append( variant )
+	if choices.is_empty() and not settings.mesh_variants.is_empty():
+		setError( "Mesh variants has only empty slots; assign a mesh to at least one or clear the list" )
+		return
 	var thresholds : PackedFloat64Array = _variant_thresholds()
 
 	var poses := points.getTransformsStream()
@@ -211,17 +214,11 @@ func _spawn_from_mesh_sources( ctx : LoomData.EvaluationContext, points : LoomDa
 	if host == null:
 		return
 
-	var default_parent : Node3D = LoomSpawnUtil.resolve_path_parent( self, host, settings.spawn_parent_path )
-	var point_parents = _parents_from_attribute( points, host, default_parent )
-	if point_parents == null:
-		return
-	var pool : LoomSpawnPool = _retire_previous( ctx, point_parents, default_parent )
-
+	# Everything that can stop the node is checked before the previous output
+	# is cleared, so a misconfigured run leaves the scene as it was.
 	if not host.get_tree():
-		_release_pool( pool )
 		setError( "Invalid current scene" )
 		return
-	var scene_owner : Node = LoomSpawnUtil.scene_owner_for( host )
 
 	# Without variants the single mesh of the settings (or of its port) is the
 	# only choice.
@@ -229,9 +226,23 @@ func _spawn_from_mesh_sources( ctx : LoomData.EvaluationContext, points : LoomDa
 	if single_mesh != null and choices.is_empty():
 		choices.append( single_mesh )
 	if choices.is_empty() and listed_meshes == null:
-		_release_pool( pool )
 		setError( "No mesh source configured. Provide mesh, mesh_attribute, or mesh_variants." )
 		return
+
+	var colors = null
+	var color_stream = points.findStream( settings.color_attribute )
+	if settings.use_vertex_colors and color_stream != null and color_stream.data_type == LoomData.DataType.Color:
+		colors = color_stream.container
+		if not _color_count_fits( colors, point_count ):
+			return
+	var colored : bool = colors != null
+
+	var default_parent : Node3D = LoomSpawnUtil.resolve_path_parent( self, host, settings.spawn_parent_path )
+	var point_parents = _parents_from_attribute( points, host, default_parent )
+	if point_parents == null:
+		return
+	var scene_owner : Node = LoomSpawnUtil.scene_owner_for( host )
+	var pool : LoomSpawnPool = _retire_previous( ctx, point_parents, default_parent )
 
 	# Random picks follow the points' own seeds when every point has one.
 	var seeds = points.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
@@ -248,15 +259,6 @@ func _spawn_from_mesh_sources( ctx : LoomData.EvaluationContext, points : LoomDa
 		if not batches.has( batch_key ):
 			batches[batch_key] = PackedInt32Array()
 		batches[batch_key].append( point )
-
-	var colors = null
-	var color_stream = points.findStream( settings.color_attribute )
-	if settings.use_vertex_colors and color_stream != null and color_stream.data_type == LoomData.DataType.Color:
-		colors = color_stream.container
-		if not _color_count_fits( colors, point_count ):
-			_release_pool( pool )
-			return
-	var colored : bool = colors != null
 
 	for batch_key in batches:
 		var mesh : Mesh = batch_key[0]
@@ -281,25 +283,28 @@ func _spawn_from_mesh_sources( ctx : LoomData.EvaluationContext, points : LoomDa
 	_release_pool( pool )
 	_finish( points )
 
-## Running totals of the variant weights, one per slot of the variant list as
-## the user filled it in (empty slots included). A slot without a weight counts
-## 1, a negative weight 0, and if nothing is left every slot counts 1.
+## Running totals of the weights of the filled variant slots, in list order.
+## An empty slot is dropped together with its weight, so the totals line up
+## with the list of usable variants. A slot without a weight counts 1, a
+## negative weight 0, and if nothing is left every slot counts 1.
 func _variant_thresholds() -> PackedFloat64Array:
-	var slot_count : int = settings.mesh_variants.size()
+	var slots : Array = settings.mesh_variants
 	var given : Array = settings.mesh_variant_weights
 	var weights := PackedFloat64Array()
-	weights.resize( slot_count )
 	var sum : float = 0.0
-	for slot in slot_count:
-		weights[slot] = maxf( 0.0, float( given[slot] ) ) if slot < given.size() else 1.0
-		sum += weights[slot]
+	for slot in slots.size():
+		if slots[slot] == null:
+			continue
+		var weight : float = maxf( 0.0, float( given[slot] ) ) if slot < given.size() else 1.0
+		weights.append( weight )
+		sum += weight
 	if sum <= 0.0:
 		weights.fill( 1.0 )
 
 	var thresholds := PackedFloat64Array()
-	thresholds.resize( slot_count )
+	thresholds.resize( weights.size() )
 	var running : float = 0.0
-	for slot in slot_count:
+	for slot in weights.size():
 		running += weights[slot]
 		thresholds[slot] = running
 	return thresholds

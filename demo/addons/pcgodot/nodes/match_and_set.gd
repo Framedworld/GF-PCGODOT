@@ -39,9 +39,8 @@ func execute( ctx : LoomData.EvaluationContext ):
 		set_output( 0, hollow )
 		return
 
-	var seed_entry = points.streams.get( LoomData.AttrSeed, null )
 	var draw := {
-		"seeds": seed_entry.container if seed_entry != null else null,
+		"seeds": _usable_seeds( points ),
 		"positions": null,
 		"node_seed": effective_seed(),
 		"legacy": bool( getSettingValue( ctx, "legacy_global_rng" ) ),
@@ -104,33 +103,49 @@ func _add_table_columns( target : LoomData.Data, table : LoomData.Data ) -> Arra
 
 # --- Random source -----------------------------------------------------------
 
+## The input's seed stream when points can draw from it: an Int stream with
+## one seed per point, or a single seed shared by all. Any other seed stream is
+## reported and ignored, and the points are seeded as if there were none.
+func _usable_seeds( points : LoomData.Data ):
+	var entry = points.streams.get( LoomData.AttrSeed, null )
+	if entry == null:
+		return null
+	var held : int = entry.container.size()
+	if entry.data_type == LoomData.DataType.Int and ( held == points.size() or held == 1 ):
+		return entry.container
+	push_warning( "Match And Set: the '%s' stream is ignored, it must be an Int stream with one value per point (%d) or a single value" % [ LoomData.AttrSeed, points.size() ] )
+	return null
+
 ## The generator point `point` draws from. A seed stream gives each point its
-## own sequence (points past its end share the node generator). Without one the
-## seed is derived from the position, or from the index when there is none;
-## the legacy switch draws everything from the node generator in point order.
+## own sequence. Without one the seed is derived from the position, or from the
+## index when there is none; the legacy switch draws everything from the node
+## generator in point order.
 func _generator_for( point : int, draw : Dictionary ) -> RandomNumberGenerator:
 	var seeds = draw.seeds
 	if seeds == null and draw.legacy:
 		return rng
-	if seeds != null and point >= seeds.size():
-		return rng
 	var scratch : RandomNumberGenerator = draw.scratch
 	if seeds != null:
-		scratch.seed = ( int( seeds[point] ) ^ int( draw.node_seed ) ) & 0x7fffffff
+		scratch.seed = ( int( seeds[ LoomData.bcast_idx( seeds.size(), point ) ] ) ^ int( draw.node_seed ) ) & 0x7fffffff
 	else:
 		scratch.seed = LoomData.resolve_seed( null, draw.positions, point, draw.node_seed )
 	return scratch
 
-## One weighted draw: the first slot whose running total reaches the drawn
-## value, or _NO_ROW when rounding lets the value slip past the last slot.
-static func _weighted_slot( generator : RandomNumberGenerator, slot_weights : PackedFloat64Array, total : float ) -> int:
-	var target : float = generator.randf() * total
+## The slot a weighted draw lands on: the first one whose running total reaches
+## `fraction` (0..1) of the total weight. Should rounding leave the mark past
+## the end, the last slot that has any weight is taken.
+static func _weighted_slot( fraction : float, slot_weights : PackedFloat64Array, total : float ) -> int:
+	var mark : float = fraction * total
 	var running : float = 0.0
+	var last_weighted : int = slot_weights.size() - 1
 	for slot in slot_weights.size():
-		running += slot_weights[slot]
-		if target <= running:
-			return slot
-	return _NO_ROW
+		var weight : float = slot_weights[slot]
+		running += weight
+		if weight > 0.0:
+			last_weighted = slot
+			if mark <= running:
+				return slot
+	return last_weighted
 
 ## Weights of `rows` (every row when `rows` is null) with negatives clamped to
 ## zero. Returns [ weights, sum ].
@@ -164,13 +179,10 @@ func _choose_any_rows( point_count : int, row_count : int, row_weights, draw : D
 
 	for point in point_count:
 		var generator := _generator_for( point, draw )
-		var row : int = _NO_ROW
 		if weighted:
-			row = _weighted_slot( generator, weights, total )
-		# Also the fallback of a weighted draw that found no slot.
-		if row == _NO_ROW:
-			row = generator.randi_range( 0, row_count - 1 )
-		chosen[point] = row
+			chosen[point] = _weighted_slot( generator.randf(), weights, total )
+		else:
+			chosen[point] = generator.randi_range( 0, row_count - 1 )
 	return chosen
 
 # --- Choosing among rows with the same key -----------------------------------
@@ -246,9 +258,7 @@ func _choose_matching_rows( point_count : int, point_keys, groups : Dictionary, 
 				group.weights = summed[0]
 				group.total = summed[1]
 			if group.total > 0.0:
-				# Unlike the unmatched mode, a draw that finds no slot settles
-				# on the first row without drawing again.
-				slot = maxi( _weighted_slot( generator, group.weights, group.total ), 0 )
+				slot = _weighted_slot( generator.randf(), group.weights, group.total )
 		if slot == _NO_ROW:
 			slot = generator.randi_range( 0, rows.size() - 1 )
 		chosen[point] = rows[slot]

@@ -439,3 +439,54 @@ func test_stream_a_not_found() -> void:
 	var in_dataA = _create_data_with_stream("A", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run_math_op(in_dataA, null, MathOpSettings.eOperation.Negate, "NonExistent")
 	assert_str(node.err).contains("Input A NonExistent not found")
+
+# An operation the operand types do not support reports the error and emits
+# nothing, like a division by zero.
+func test_unsupported_operation_emits_nothing() -> void:
+	var a = _create_data_with_stream("A", PackedVector3Array([Vector3(1, 2, 3)]), LoomDataScript.DataType.Vector)
+	var b = _create_data_with_stream("B", PackedVector3Array([Vector3(2, 2, 2)]), LoomDataScript.DataType.Vector)
+	var node = _run_math_op(a, b, MathOpSettings.eOperation.Pow)
+	assert_str(node.err).contains("Vector3 vs Vector3 operation not supported yet")
+	assert_object(_get_output_data(node)).is_null()
+
+	var ia = _create_data_with_stream("A", PackedInt32Array([4]), LoomDataScript.DataType.Int)
+	var ib = _create_data_with_stream("B", PackedInt32Array([2]), LoomDataScript.DataType.Int)
+	node = _run_math_op(ia, ib, MathOpSettings.eOperation.Pow)
+	assert_str(node.err).contains("Int vs Int operation not supported yet")
+	assert_object(_get_output_data(node)).is_null()
+
+# A numeric constant is repeated for every value of A, whatever input B holds.
+func test_constant_b_ignores_the_point_count_of_input_b() -> void:
+	var a = _create_data_with_stream("A", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
+	var other = _create_data_with_stream("unrelated", PackedFloat32Array([9.0, 9.0, 9.0, 9.0, 9.0]), LoomDataScript.DataType.Float)
+	var node = _run_math_op(a, other, MathOpSettings.eOperation.Multiply, "A", "", "Result", "2.0")
+	assert_str(node.err).is_empty()
+	assert_array(_get_output_data(node).findStream("Result").container).is_equal(PackedFloat32Array([2.0, 4.0, 6.0]))
+
+# A one-element operand A (a per-data attribute here) applies to every value of B.
+func test_single_element_operand_a_broadcasts() -> void:
+	var a = _create_data_with_stream("A", PackedFloat32Array([0.0, 0.0, 0.0]), LoomDataScript.DataType.Float)
+	a.set_data_attr("k", 10.0)
+	var b = _create_data_with_stream("B", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
+	var node = _run_math_op(a, b, MathOpSettings.eOperation.Add, "@data.k")
+	assert_str(node.err).is_empty()
+	assert_array(_get_output_data(node).findStream("Result").container).is_equal(PackedFloat32Array([11.0, 12.0, 13.0]))
+	# One-operand operations accept it as well.
+	node = _run_math_op(a, null, MathOpSettings.eOperation.Negate, "@data.k")
+	assert_str(node.err).is_empty()
+	assert_array(_get_output_data(node).findStream("Result").container).is_equal(PackedFloat32Array([-10.0]))
+
+# A one-element Int operand B is broadcast like the other types.
+func test_single_element_int_operand_b_broadcasts() -> void:
+	var a = _create_data_with_stream("A", PackedInt32Array([1, 2, 3]), LoomDataScript.DataType.Int)
+	var b = _create_data_with_stream("B", PackedInt32Array([5]), LoomDataScript.DataType.Int)
+	var node = _run_math_op(a, b, MathOpSettings.eOperation.Add)
+	assert_str(node.err).is_empty()
+	assert_array(_get_output_data(node).findStream("Result").container).is_equal(PackedInt32Array([6, 7, 8]))
+
+func test_operands_of_different_lengths_error() -> void:
+	var a = _create_data_with_stream("A", PackedFloat32Array([1.0, 2.0, 3.0]), LoomDataScript.DataType.Float)
+	var b = _create_data_with_stream("B", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
+	var node = _run_math_op(a, b, MathOpSettings.eOperation.Add)
+	assert_str(node.err).is_equal("Operands have different lengths: A 'A' has 3 values, B 'B' has 2")
+	assert_object(_get_output_data(node)).is_null()

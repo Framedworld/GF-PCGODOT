@@ -421,6 +421,48 @@ func test_seed_stream_path_unchanged_by_legacy_flag() -> void:
 	assert_array(outputs[0]).is_equal(expected)
 	assert_array(outputs[1]).is_equal(expected)
 
+func _run_with_seed_stream(seeds, seed_type : int) -> MatchAndSetNode:
+	var s = MatchAndSetSettings.new()
+	s.random_seed = 99
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream(LoomData.AttrPosition, PackedVector3Array(_RNG_POSITIONS), LoomDataScript.DataType.Vector)
+	in_data.streams[LoomData.AttrSeed] = { "name": LoomData.AttrSeed, "data_type": seed_type, "container": seeds }
+	var attrs_data := LoomDataScript.Data.new()
+	attrs_data.registerStream("score", PackedFloat32Array(_SCORES), LoomDataScript.DataType.Float)
+	return _run([in_data, attrs_data], s)
+
+# A seed stream that is not Int, or has neither one value per point nor a single
+# value, is ignored: the points are seeded from their positions, as without one.
+func test_unusable_seed_stream_is_ignored() -> void:
+	var without = Array(_output(_run_random_pick(_RNG_POSITIONS, false)).findStream("score").container)
+	var as_float = _run_with_seed_stream(PackedFloat32Array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]), LoomDataScript.DataType.Float)
+	assert_str(as_float.err).is_empty()
+	assert_array(Array(_output(as_float).findStream("score").container)).is_equal(without)
+	var too_short = _run_with_seed_stream(PackedInt32Array([11, 22, 33]), LoomDataScript.DataType.Int)
+	assert_str(too_short.err).is_empty()
+	assert_array(Array(_output(too_short).findStream("score").container)).is_equal(without)
+
+# A one-value Int seed stream is a broadcast: every point draws from that seed.
+func test_single_value_seed_stream_is_broadcast() -> void:
+	var node = _run_with_seed_stream(PackedInt32Array([42]), LoomDataScript.DataType.Int)
+	assert_str(node.err).is_empty()
+	var prng := RandomNumberGenerator.new()
+	prng.seed = (42 ^ 99) & 0x7fffffff
+	var pick = _SCORES[prng.randi_range(0, 4)]
+	var expected := []
+	for i in _RNG_POSITIONS.size():
+		expected.append(pick)
+	assert_array(Array(_output(node).findStream("score").container)).is_equal(expected)
+
+# A weighted draw that rounding carries past the last running total lands on
+# the last row that has a weight, with and without a match attribute (both use
+# this helper for their single draw).
+func test_weighted_draw_past_the_end_takes_the_last_weighted_row() -> void:
+	var weights := PackedFloat64Array([1.0, 2.0, 0.0])
+	assert_int(MatchAndSetNode._weighted_slot(1.0000001, weights, 3.0)).is_equal(1)
+	assert_int(MatchAndSetNode._weighted_slot(0.5, weights, 3.0)).is_equal(1)
+	assert_int(MatchAndSetNode._weighted_slot(0.0, PackedFloat64Array([0.0, 4.0]), 4.0)).is_equal(1)
+
 # ---------------------------------------------------------------------------
 # Empty In keeps the Attributes table's schema: downstream expressions name the
 # table columns, so an empty result must still carry them (typed, zero-length).

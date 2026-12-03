@@ -58,6 +58,14 @@ func execute( ctx : LoomData.EvaluationContext ):
 				setError( "Scene selector attribute '%s' must have %d values or 1 value (got %d)" % [ selector_name, point_count, selector_count ] )
 				return
 
+	var choices : Array[PackedScene] = []
+	for variant in settings.scene_variants:
+		if variant != null:
+			choices.append( variant )
+	if choices.is_empty() and not settings.scene_variants.is_empty():
+		setError( "Scene variants has only empty slots; assign a scene to at least one or clear the list" )
+		return
+
 	var host = ctx.owner
 	if not host:
 		# Only an editor preview gets here without an owner.
@@ -98,10 +106,6 @@ func execute( ctx : LoomData.EvaluationContext ):
 		if assigned:
 			assignments.append( [ property_name, assigned.container ] )
 
-	var choices : Array[PackedScene] = []
-	for variant in settings.scene_variants:
-		if variant != null:
-			choices.append( variant )
 	if choices.is_empty() and settings.scene != null:
 		choices.append( settings.scene )
 	var thresholds : PackedFloat64Array = _variant_thresholds()
@@ -196,25 +200,28 @@ func _release_pool( pool : LoomSpawnPool ) -> void:
 	if pool != null:
 		pool.release_unused()
 
-## Running totals of the variant weights, one per slot of the variant list as
-## the user filled it in (empty slots included). A slot without a weight counts
-## 1, a negative weight 0, and if nothing is left every slot counts 1.
+## Running totals of the weights of the filled variant slots, in list order.
+## An empty slot is dropped together with its weight, so the totals line up
+## with the list of usable variants. A slot without a weight counts 1, a
+## negative weight 0, and if nothing is left every slot counts 1.
 func _variant_thresholds() -> PackedFloat64Array:
-	var slot_count : int = settings.scene_variants.size()
+	var slots : Array = settings.scene_variants
 	var given : Array = settings.scene_variant_weights
 	var weights := PackedFloat64Array()
-	weights.resize( slot_count )
 	var sum : float = 0.0
-	for slot in slot_count:
-		weights[slot] = maxf( 0.0, float( given[slot] ) ) if slot < given.size() else 1.0
-		sum += weights[slot]
+	for slot in slots.size():
+		if slots[slot] == null:
+			continue
+		var weight : float = maxf( 0.0, float( given[slot] ) ) if slot < given.size() else 1.0
+		weights.append( weight )
+		sum += weight
 	if sum <= 0.0:
 		weights.fill( 1.0 )
 
 	var thresholds := PackedFloat64Array()
-	thresholds.resize( slot_count )
+	thresholds.resize( weights.size() )
 	var running : float = 0.0
-	for slot in slot_count:
+	for slot in weights.size():
 		running += weights[slot]
 		thresholds[slot] = running
 	return thresholds

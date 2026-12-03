@@ -115,20 +115,23 @@ func execute( ctx : LoomData.EvaluationContext ):
 	symbols.append_array( settings.args.keys() )
 	var source_text : String = _resolve_dollar_names( settings.expression, symbols + stream_names )
 
-	# Binding a stream costs a copy per point, so normally only the streams
-	# whose name appears in the text are bound. Everything is bound when
-	# tracing, and when a stream is too short to be read for every point: that
-	# read has always failed the node, whether the expression uses it or not.
-	var bind_everything : bool = tracing or ( per_point and _has_short_column( columns ) )
-	if not bind_everything:
-		var used_names := []
-		var used_columns := []
-		for at in stream_names.size():
-			if source_text.contains( str( stream_names[at] ) ):
-				used_names.append( stream_names[at] )
-				used_columns.append( columns[at] )
-		stream_names = used_names
-		columns = used_columns
+	# Only the streams whose name appears in the text are bound: binding costs
+	# a copy per point, and a stream the expression never reads cannot matter.
+	var used_names := []
+	var used_columns := []
+	for at in stream_names.size():
+		if not source_text.contains( str( stream_names[at] ) ):
+			continue
+		# Read per point, a stream needs a value for each one, or a single
+		# value that stands for all of them.
+		var held : int = columns[at].size()
+		if per_point and held != _point_count and held != 1:
+			setError( "Stream '%s' has %d values but the input has %d points" % [ stream_names[at], held, _point_count ] )
+			return
+		used_names.append( stream_names[at] )
+		used_columns.append( columns[at] )
+	stream_names = used_names
+	columns = used_columns
 	symbols.append_array( stream_names )
 
 	if _program.parse( source_text, symbols ) != OK:
@@ -143,17 +146,14 @@ func execute( ctx : LoomData.EvaluationContext ):
 		slots.append( fallback if supplied == null else supplied )
 
 	var first_column_slot : int = slots.size()
-	if not per_point:
+	if per_point:
+		slots.resize( first_column_slot + columns.size() )
+	else:
 		slots.append_array( columns )
 		columns = []
-	elif bind_everything:
-		for column in columns:
-			slots.append( _first_element( column ) )
-	else:
-		slots.resize( first_column_slot + columns.size() )
 
-	# Anything but `true` means a stream read failed part-way: no output.
-	if _evaluate_points( slots, columns, first_column_slot, tracing ) != true:
+	# A point that cannot be evaluated fails the node: no partial stream.
+	if not _evaluate_points( slots, columns, first_column_slot, tracing ):
 		return
 
 	if _sink != null:
@@ -169,21 +169,9 @@ func execute( ctx : LoomData.EvaluationContext ):
 			setError( failure )
 	set_output( 0, _target )
 
-## True when some stream has fewer elements than there are points.
-func _has_short_column( columns : Array ) -> bool:
-	for column in columns:
-		if column.size() < _point_count:
-			return true
-	return false
-
-## Seeds a stream's slot before the loop. On an empty stream the read fails and
-## is logged here, once per such stream; the slot then starts out null.
-static func _first_element( column ):
-	return column[0]
-
 ## The evaluation loop. `columns` are the streams copied into `slots` for each
 ## point, starting at slot `base` (none when whole arrays are exposed).
-## Returns true when the loop ran or stopped on a reported error.
+## Returns false, with the error reported, as soon as a point fails.
 func _evaluate_points( slots : Array, columns : Array, base : int, tracing : bool ) -> bool:
 	var total : int = _point_count
 	var program : Expression = _program
@@ -227,11 +215,11 @@ func _evaluate_points( slots : Array, columns : Array, base : int, tracing : boo
 		var value = program.execute( slots )
 		if program.has_execute_failed():
 			setError( program.get_error_text() )
-			break
+			return false
 
 		if sink == null:
 			if not _open_sink( point, value ):
-				break
+				return false
 			sink = _sink
 			sink_type = _sink_type
 			plain_type = _PLAIN_RESULT_OF.get( sink_type, -1 )

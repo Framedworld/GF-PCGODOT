@@ -210,3 +210,23 @@ func test_null_owner_sets_error_without_crashing() -> void:
 	_run_with_owner(node, _points(2), null)
 	assert_str(node.err).is_not_empty()
 	assert_int(_spawned().size()).is_equal(0)
+
+# An empty variant slot is dropped together with its weight: the weights of the
+# remaining slots still belong to their scenes.
+func test_empty_variant_slot_is_dropped_with_its_weight() -> void:
+	var s = _settings()
+	s.scene_variants = [_scene_with_marker("a"), null, _scene_with_marker("b")] as Array[PackedScene]
+	s.scene_variant_weights = [0.0, 0.0, 1.0] as Array[float]
+	s.randomize_scene_variants = true
+	var node = _make(s)
+	_run(node, _points(6))
+	assert_str(node.err).is_empty()
+	assert_array(_spawned().map(_variant_of)).is_equal(["b", "b", "b", "b", "b", "b"])
+
+func test_variant_list_with_only_empty_slots_is_an_error() -> void:
+	var s = _settings(_scene("Crate"))
+	s.scene_variants = [null] as Array[PackedScene]
+	var node = _make(s)
+	_run(node, _points(2))
+	assert_str(node.err).contains("Scene variants has only empty slots")
+	assert_int(_spawned().size()).is_equal(0)

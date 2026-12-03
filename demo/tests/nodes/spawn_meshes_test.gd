@@ -331,3 +331,48 @@ func test_null_owner_sets_error_without_crashing() -> void:
 	_run_with_owner(node, _points(3), null)
 	assert_str(node.err).is_not_empty()
 	assert_int(_spawned().size()).is_equal(0)
+
+# An empty variant slot is dropped together with its weight: the weights of the
+# remaining slots still belong to their meshes.
+func test_empty_variant_slot_is_dropped_with_its_weight() -> void:
+	var s = _settings()
+	var a := BoxMesh.new()
+	var b := SphereMesh.new()
+	s.mesh_variants = [a, null, b] as Array[Mesh]
+	s.mesh_variant_weights = [0.0, 0.0, 1.0] as Array[float]
+	s.randomize_mesh_variants = true
+	var node = _make(s)
+	_run(node, _points(10))
+	assert_str(node.err).is_empty()
+	var counts = _count_by_mesh(_spawned())
+	assert_int(counts.size()).is_equal(1)
+	assert_int(counts.get(b, 0)).is_equal(10)
+
+func test_variant_list_with_only_empty_slots_is_an_error() -> void:
+	var s = _settings()
+	s.mesh_variants = [null, null] as Array[Mesh]
+	var node = _make(s)
+	_run(node, _points(3))
+	assert_str(node.err).contains("Mesh variants has only empty slots")
+	assert_int(_spawned().size()).is_equal(0)
+	assert_object(_out(node)).is_null()
+
+# A run that fails validation leaves the previous output in the scene.
+func test_failed_validation_keeps_previous_output() -> void:
+	var s = _settings()
+	var node = _make(s)
+	_run(node, _points(4))
+	assert_int(_spawned().size()).is_equal(1)
+	var kept = _spawned()[0]
+	s.mesh = null
+	_run(node, _points(4))
+	assert_str(node.err).contains("No mesh source")
+	assert_array(_spawned()).is_equal([kept])
+
+	s.mesh = BoxMesh.new()
+	s.color_attribute = "tint"
+	var input = _points(4)
+	input.streams["tint"] = { "name": "tint", "data_type": LoomData.DataType.Color, "container": PackedColorArray([Color.RED, Color.BLUE]) }
+	_run(node, input)
+	assert_str(node.err).contains("Color attribute 'tint'")
+	assert_array(_spawned()).is_equal([kept])
