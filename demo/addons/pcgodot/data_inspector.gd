@@ -79,11 +79,14 @@ func _ready() -> void:
 	set_process( false )
 	refresh_localized_text()
 
-func _exit_tree() -> void:
-	_drop_query()
-	for query in _retired_queries:
-		query.collect_abandoned( true )
-	_retired_queries.clear()
+# A sort may still run on a worker thread for this inspector: wait for it
+# before the queries go away. (Leaving the tree only pauses _process().)
+func _notification( what : int ) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_drop_query()
+		for query in _retired_queries:
+			query.collect_abandoned( true )
+		_retired_queries.clear()
 
 func set_flow_editor( editor : LoomEditor ) -> void:
 	_flow_editor = editor
