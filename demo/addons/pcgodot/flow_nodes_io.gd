@@ -1,8 +1,12 @@
 extends Node
 class_name LoomNodeIO
 
-# Here are all functions related to read/write the resources, including
-# serialization to/from json for the clipboard
+## Graph persistence and evaluation entry points.
+##
+## Three areas live here: turning the dock's nodes, links and frames into the
+## saved graph dictionary and back (the same dictionary, as JSON, is the
+## clipboard format); the per-instance overrides and $param bindings applied to
+## node settings; and the public evaluation API on top of LoomExecutor.
 
 const LOAD_PROGRESS_CHUNK_SIZE := 8
 const FAST_GRAPH_LOAD_NODE_THRESHOLD := 24
@@ -11,74 +15,181 @@ const FAST_GRAPH_LOAD_NODE_THRESHOLD := 24
 # feature serialise exactly as before (no new key on every node).
 const OMIT_WHEN_EMPTY_PROPS := { "bindings": true }
 
+## Value of the "type" key that marks a dictionary as a saved graph / clipboard payload.
+const GRAPH_DICT_TYPE := "flow_graph_nodes"
+
+# What a frame gets when its saved entry lacks a size or a tint.
+const _DEFAULT_FRAME_SIZE := Vector2(320, 200)
+const _DEFAULT_FRAME_TINT := Color(1, 1, 1, 0.12)
+
+# Prefixes of the per-parameter node templates ("input_<param>", "output_<param>").
+const _DYNAMIC_TEMPLATE_PREFIXES: Array[String] = ["input_", "output_"]
+
+
+# ---------------------------------------------------------------------------
+# Settings <-> dictionary
+# ---------------------------------------------------------------------------
+
+## The stored properties of `resource` as a name -> value dictionary, in
+## property-list order. Editor-only properties (LoomNodeAssets.discarded_props)
+## are left out, and so is an empty value of a key in OMIT_WHEN_EMPTY_PROPS.
+## Containers are returned by reference, not copied.
 static func resource_to_dict(resource: Resource) -> Dictionary:
-	var dict := {}
-	for prop in resource.get_property_list():
-		if prop.name in LoomNodeAssets.discarded_props:
+	var saved := {}
+	if resource == null:
+		return saved
+	var editor_only: Dictionary = LoomNodeAssets.discarded_props
+	for info in resource.get_property_list():
+		if (info.usage & PROPERTY_USAGE_STORAGE) == 0:
 			continue
-		if prop.usage & PROPERTY_USAGE_STORAGE != 0:
-			var name = prop.name
-			var value = resource.get(name)
-			if OMIT_WHEN_EMPTY_PROPS.has(name) and value is Dictionary and value.is_empty():
-				continue
-			dict[name] = value
-	return dict
+		var key = info.name
+		if editor_only.has(key):
+			continue
+		var stored = resource.get(key)
+		if stored is Dictionary and stored.is_empty() and OMIT_WHEN_EMPTY_PROPS.has(key):
+			continue
+		saved[key] = stored
+	return saved
 
+## The numbers of a "(a, b, c)" string, as written by str() for vectors and
+## colours and therefore found in clipboard JSON.
 static func split_floats(in_str : String) -> Array:
-	var parts = in_str.lstrip("(").rstrip(")").split(",")
-	var vfloats = []
-	for part in parts:
-		vfloats.append( part.to_float() )
-	return vfloats
+	var numbers := []
+	for token in in_str.lstrip("(").rstrip(")").split(","):
+		numbers.append(token.to_float())
+	return numbers
 
+# The float components of a saved vector/colour string when it holds at least
+# `minimum` of them; an empty array otherwise.
+static func _components_of(text: String, minimum: int) -> Array:
+	var numbers := split_floats(text)
+	return numbers if numbers.size() >= minimum else []
+
+# Decodes a saved value into the builtin `type` (TYPE_VECTOR2, TYPE_VECTOR3 or
+# TYPE_COLOR). Returns [decoded] or, when the value cannot be read as that
+# type, [].
+static func _decode_builtin(value, type: int) -> Array:
+	var value_type := typeof(value)
+	if value_type == type:
+		return [value]
+	var numbers := []
+	if value_type == TYPE_STRING or value_type == TYPE_STRING_NAME:
+		numbers = _components_of(String(value), 3 if type == TYPE_COLOR else (2 if type == TYPE_VECTOR2 else 3))
+		if numbers.is_empty():
+			return []
+	match type:
+		TYPE_VECTOR2:
+			if not numbers.is_empty():
+				return [Vector2(numbers[0], numbers[1])]
+			if value_type == TYPE_VECTOR2I:
+				return [Vector2(value)]
+		TYPE_VECTOR3:
+			if not numbers.is_empty():
+				return [Vector3(numbers[0], numbers[1], numbers[2])]
+			if value_type == TYPE_VECTOR3I:
+				return [Vector3(value)]
+		TYPE_COLOR:
+			# A colour saved without alpha is opaque.
+			if numbers.size() >= 4:
+				return [Color(numbers[0], numbers[1], numbers[2], numbers[3])]
+			if numbers.size() == 3:
+				return [Color(numbers[0], numbers[1], numbers[2])]
+	return []
+
+static func _decode_or(value, type: int, fallback):
+	var decoded := _decode_builtin(value, type)
+	if decoded.is_empty():
+		push_warning("PCGODOT: cannot read %s as a %s; using %s." % [var_to_str(value), type_string(type), str(fallback)])
+		return fallback
+	return decoded[0]
+
+## A saved colour (a Color, or its "(r, g, b, a)" clipboard string) as a Color.
+## Anything else warns and yields opaque white.
 static func _parse_color(value) -> Color:
-	if typeof(value) == TYPE_STRING:
-		var parts = split_floats(value)
-		return Color(parts[0], parts[1], parts[2], parts[3])
-	return value
+	if value is Color:
+		return value
+	return _decode_or(value, TYPE_COLOR, Color.WHITE)
 
+## A saved position or size (a Vector2, or its "(x, y)" clipboard string) as a
+## Vector2. A missing value (null) is the origin; anything else warns and
+## yields the origin too.
 static func _parse_vector2(value) -> Vector2:
-	if typeof(value) == TYPE_STRING:
-		var parts = split_floats(value)
-		return Vector2(parts[0], parts[1])
+	if value is Vector2:
+		return value
 	if value == null:
-		return Vector2(0,0)
-	#print( "returning...", value)
-	return value
+		return Vector2.ZERO
+	return _decode_or(value, TYPE_VECTOR2, Vector2.ZERO)
 
-static  func _parse_vector3(value) -> Vector3:
-	if typeof(value) == TYPE_STRING:
-		var parts = split_floats(value)
-		return Vector3(parts[0], parts[1], parts[2])
-	return value
+static func _parse_vector3(value) -> Vector3:
+	if value is Vector3:
+		return value
+	return _decode_or(value, TYPE_VECTOR3, Vector3.ZERO)
 
+# Items for a typed array of vectors or colours, with clipboard strings decoded
+# to the element type. Returns `items` itself when there is nothing to decode.
+static func _decode_typed_items(items: Array, element_type: int) -> Array:
+	if element_type != TYPE_VECTOR2 and element_type != TYPE_VECTOR3 and element_type != TYPE_COLOR:
+		return items
+	var has_text := false
+	for item in items:
+		if item is String:
+			has_text = true
+			break
+	if not has_text:
+		return items
+	var decoded_items := []
+	for item in items:
+		var decoded := _decode_builtin(item, element_type)
+		# An unreadable entry is passed on as is: the typed array rejects it loudly.
+		decoded_items.append(item if decoded.is_empty() else decoded[0])
+	return decoded_items
+
+# How one saved value reaches property `info` of `resource`:
+# [property, value, is_typed_array], or [] when the value is unusable and the
+# property keeps what it has. A typed array entry means "clear the property's
+# own array and append these items", which keeps the array's element type.
+static func _plan_assignment(resource: Resource, info: Dictionary, value) -> Array:
+	var type: int = info.type
+	if type == TYPE_COLOR or type == TYPE_VECTOR2 or type == TYPE_VECTOR3:
+		if type == TYPE_VECTOR2 and value == null:
+			return [info.name, Vector2.ZERO, false]
+		var decoded := _decode_builtin(value, type)
+		if decoded.is_empty():
+			push_warning("PCGODOT: saved value %s of setting '%s' is not a %s; keeping the current value." % [var_to_str(value), info.name, type_string(type)])
+			return []
+		return [info.name, decoded[0], false]
+	if type == TYPE_ARRAY and value is Array:
+		var own_array = resource.get(info.name)
+		if own_array != null and own_array.is_typed():
+			return [info.name, _decode_typed_items(value, own_array.get_typed_builtin()), true]
+	return [info.name, value, false]
+
+## Writes the saved values in `data` (as produced by resource_to_dict, possibly
+## after a JSON round trip) into the properties of `resource` that have the
+## same name. Vector and colour strings are decoded; typed arrays are refilled
+## in place so they keep their element type. Keys without a matching property
+## are ignored, and so are editor-only properties.
 static func dict_to_resource(data: Dictionary, resource: Resource) -> void:
-	for prop in resource.get_property_list():
-		var name = prop.name
-		if name in LoomNodeAssets.discarded_props:
+	if resource == null or data.is_empty():
+		return
+	var editor_only: Dictionary = LoomNodeAssets.discarded_props
+	for info in resource.get_property_list():
+		var key = info.name
+		if not data.has(key) or editor_only.has(key):
 			continue
-		if not data.has(name):
+		var step := _plan_assignment(resource, info, data[key])
+		if step.is_empty():
 			continue
-		var value = data[name]
-		var type = prop.type
-		match type:
-			TYPE_COLOR:
-				resource.set(name, _parse_color(value))
-			TYPE_VECTOR2:
-				resource.set(name, _parse_vector2(value))
-			TYPE_VECTOR3:
-				resource.set(name, _parse_vector3(value))
-			_:
-				if type == TYPE_ARRAY and typeof(value) == TYPE_ARRAY:
-					var target_arr = resource.get(name)
-					if target_arr != null and target_arr.is_typed():
-						target_arr.clear()
-						for item in value:
-							target_arr.append(item)
-					else:
-						resource.set(name, value)
-				else:
-					resource.set(name, value)
+		if step[2]:
+			var own_array: Array = resource.get(key)
+			# Refilling an array from itself would only empty it.
+			if is_same(own_array, step[1]):
+				continue
+			own_array.clear()
+			for item in step[1]:
+				own_array.append(item)
+		else:
+			resource.set(key, step[1])
 
 ## The writes dict_to_resource(data, resource) makes, as a list to replay on
 ## fresh instances of the same settings class (LoomCompiledGraph): one
@@ -87,30 +198,15 @@ static func dict_to_resource(data: Dictionary, resource: Resource) -> void:
 ## means "clear the instance's own typed array and append these items".
 static func settings_assignments(data: Dictionary, resource: Resource) -> Array:
 	var assignments := []
-	for prop in resource.get_property_list():
-		var name = prop.name
-		if name in LoomNodeAssets.discarded_props:
+	if resource == null or data.is_empty():
+		return assignments
+	var editor_only: Dictionary = LoomNodeAssets.discarded_props
+	for info in resource.get_property_list():
+		if not data.has(info.name) or editor_only.has(info.name):
 			continue
-		if not data.has(name):
-			continue
-		var value = data[name]
-		var type = prop.type
-		match type:
-			TYPE_COLOR:
-				assignments.append([name, _parse_color(value), false])
-			TYPE_VECTOR2:
-				assignments.append([name, _parse_vector2(value), false])
-			TYPE_VECTOR3:
-				assignments.append([name, _parse_vector3(value), false])
-			_:
-				if type == TYPE_ARRAY and typeof(value) == TYPE_ARRAY:
-					var target_arr = resource.get(name)
-					if target_arr != null and target_arr.is_typed():
-						assignments.append([name, value, true])
-					else:
-						assignments.append([name, value, false])
-				else:
-					assignments.append([name, value, false])
+		var step := _plan_assignment(resource, info, data[info.name])
+		if not step.is_empty():
+			assignments.append(step)
 	return assignments
 
 static func _stabilize_missing_seed(settings_res: Resource, node_name: String, template: String, serialized_settings: Dictionary) -> void:
@@ -128,11 +224,10 @@ static func _stabilize_missing_seed(settings_res: Resource, node_name: String, t
 		stable_seed = 1
 	settings_res.set("random_seed", stable_seed)
 
-static func _serialize_args_ports(node, editor: Control) -> Dictionary:
-	var args_ports: Dictionary = node.args_ports_by_name.duplicate(true)
-	for arg_name in args_ports:
-		args_ports[arg_name].connected = editor.is_node_port_connected(node.name, args_ports[arg_name].port)
-	return args_ports
+
+# ---------------------------------------------------------------------------
+# Node templates of graph parameters
+# ---------------------------------------------------------------------------
 
 static func _settings_name(settings) -> String:
 	if settings == null:
@@ -143,14 +238,15 @@ static func _settings_name(settings) -> String:
 		return str(settings.name)
 	return ""
 
+# An input/output parameter node is saved under the template of the parameter
+# its settings name ("input_<name>"), whatever template it was created from.
 static func _canonical_dynamic_node_template(node_template: String, settings) -> String:
 	var param_name := _settings_name(settings)
 	if param_name.is_empty():
 		return node_template
-	if node_template.begins_with("input_"):
-		return "input_%s" % param_name
-	if node_template.begins_with("output_"):
-		return "output_%s" % param_name
+	for prefix in _DYNAMIC_TEMPLATE_PREFIXES:
+		if node_template.begins_with(prefix):
+			return prefix + param_name
 	return node_template
 
 static func _serialized_node_template(node) -> String:
@@ -172,75 +268,233 @@ static func _normalize_loaded_node_template(node, editor: Control) -> void:
 	if editor.has_method("normalizeDynamicNodeTemplate"):
 		editor.normalizeDynamicNodeTemplate(node)
 
+
+# ---------------------------------------------------------------------------
+# Dock -> dictionary (save, copy, undo snapshots)
+# ---------------------------------------------------------------------------
+
+# Top-left corner of `elements` in unscaled graph coordinates, or null when
+# there are none.
+static func _top_left_of(elements, ui_scale):
+	var corner = null
+	for element in elements:
+		var pos: Vector2 = element.position_offset / ui_scale
+		corner = pos if corner == null else Vector2(minf(corner.x, pos.x), minf(corner.y, pos.y))
+	return corner
+
+# The node's parameter-port table with every "connected" flag brought up to
+# date from the editor's link bookkeeping. A copy: the node's own table is
+# left alone.
+static func _args_ports_snapshot(node, editor: Control) -> Dictionary:
+	var ports: Dictionary = node.args_ports_by_name.duplicate(true)
+	for arg_name in ports:
+		var entry = ports[arg_name]
+		entry.connected = editor.is_node_port_connected(node.name, entry.port)
+	return ports
+
+## The saved form of `nodes` and `frames` of the dock `editor`: the `data`
+## dictionary of a LoomGraphResource and, as JSON, the clipboard payload.
+## Positions are relative to the top-left node ("min_pos", in unscaled graph
+## coordinates; the top-left frame when there are no nodes, null when there is
+## nothing). Only links between two of the given nodes are included.
 static func nodes_as_dict( nodes, frames, editor : Control ):
-	var exported_node_names = {}
+	var ui_scale = editor.ui_scale
+	var gedit: GraphEdit = editor.gedit
+	var origin = _top_left_of(nodes, ui_scale)
 
-	# Find the top-left coord of all nodes
-	var min_pos = null
+	var included := {}
+	var saved_nodes := []
 	for node in nodes:
-		var pos = node.position_offset / editor.ui_scale
-		if min_pos == null:
-			min_pos = pos
-		else:
-			min_pos.x = minf( min_pos.x, pos.x )
-			min_pos.y = minf( min_pos.y, pos.y )
-
-	var nodes_clean = nodes.map( func( node ):
-		exported_node_names[ node.name ] = 1
-
-		return {
-			"position" : ( node.position_offset / editor.ui_scale ) - min_pos,
+		included[node.name] = true
+		saved_nodes.append({
+			"position" : ( node.position_offset / ui_scale ) - origin,
 			"name" : node.name,
 			"template" : _serialized_node_template(node),
 			"show_disconnected_inputs" : node.show_disconnected_inputs,
-			"args_port" : _serialize_args_ports(node, editor),
+			"args_port" : _args_ports_snapshot(node, editor),
 			"settings" : resource_to_dict( node.settings ),
-		}
-	)
+		})
 
-	var links = []
-	for connection in editor.gedit.connections:
-		if connection.from_node in exported_node_names and connection.to_node in exported_node_names:
-			links.append( connection )
+	var saved_links := []
+	if not included.is_empty():
+		for link in gedit.connections:
+			if included.has(link.from_node) and included.has(link.to_node):
+				saved_links.append(link)
 
-	var frames_clean = frames.map( func( node ):
-		var attached : Array[StringName] = editor.gedit.get_attached_nodes_of_frame(node.name)
-		return {
-			"position" : ( node.position_offset / editor.ui_scale ) - min_pos,
-			"size" : node.size,
-			"name" : node.name,
-			"tint_color" : node.tint_color,
-			"title" : node.title,
+	# Frames on their own (nothing else selected, or a graph of notes only)
+	# are placed relative to the top-left frame.
+	var frame_origin = origin if origin != null else _top_left_of(frames, ui_scale)
+	var saved_frames := []
+	for frame in frames:
+		var attached : Array[StringName] = gedit.get_attached_nodes_of_frame(frame.name)
+		saved_frames.append({
+			"position" : ( frame.position_offset / ui_scale ) - frame_origin,
+			"size" : frame.size,
+			"name" : frame.name,
+			"tint_color" : frame.tint_color,
+			"title" : frame.title,
 			"attached" : attached,
-		}
-	)
+		})
 
-	var data := {
-		"type" : "flow_graph_nodes",
+	return {
+		"type" : GRAPH_DICT_TYPE,
 		"version" : LoomGraphMigrations.CURRENT_VERSION,
-		"min_pos" : min_pos,
-		"nodes" : nodes_clean,
-		"links" : links,
-		"frames" : frames_clean,
+		"min_pos" : frame_origin,
+		"nodes" : saved_nodes,
+		"links" : saved_links,
+		"frames" : saved_frames,
 	}
-	return data
 
-static func _paste_nodes_from_dict( dict, editor : Control, at_graph_coords = null):
-	if typeof(dict) != TYPE_DICTIONARY:
-		return []
-	# Read paste coords from mouse
-	var mouse_pos = editor.get_local_mouse_position()
-	var graph_coords : Vector2 = editor.localToGraphCoords( mouse_pos )
-	if at_graph_coords:
-		graph_coords = at_graph_coords
 
-	var new_nodes = create_nodes_from_dict( dict, editor, graph_coords )
+# ---------------------------------------------------------------------------
+# Dictionary -> dock (load, paste, undo restore)
+# ---------------------------------------------------------------------------
 
-	# Update selection
-	for node in editor.getSelectedNodes():
-		node.selected = false
-	for node in new_nodes:
-		node.selected = true
+# Bookkeeping of one create_nodes_from_dict run.
+class _LoadSession:
+	extends RefCounted
+
+	var editor: Control
+	## Added to every saved position (unscaled graph coordinates).
+	var offset := Vector2.ZERO
+	## Widgets created so far, in saved order.
+	var created: Array = []
+	## Saved node name -> name the node got in the dock.
+	var live_names := {}
+	## Renamed set_variable names (saved -> unique), for the get_variable nodes.
+	var variable_renames := {}
+	## Nodes already attached to a frame during this run.
+	var framed := {}
+	## The widget being built and its saved entry, between the build phases.
+	var pending_node = null
+	var pending_entry: Dictionary = {}
+	var pending_live_name := ""
+	var pending_template := ""
+
+
+# Checks a payload and brings it to the current graph format. Returns {} (after
+# reporting) when it is not a saved graph.
+static func _usable_graph_dict(dict) -> Dictionary:
+	if not (dict is Dictionary) or dict.get("type", null) != GRAPH_DICT_TYPE:
+		push_error("Invalid dict to paste nodes from")
+		return {}
+	# Clipboard JSON (and resources loaded outside loadFromResource) may predate the
+	# current graph format. No-op when already current.
+	return LoomGraphMigrations.migrate(dict)
+
+# The array stored under `key`, or an empty one (with a warning) when the key
+# holds something else. A missing key is simply empty.
+static func _saved_list(dict: Dictionary, key: String) -> Array:
+	var value = dict.get(key, null)
+	if value is Array:
+		return value
+	if value != null:
+		push_warning("PCGODOT: graph data key '%s' should be an Array, got %s; ignored." % [key, type_string(typeof(value))])
+	return []
+
+static func _begin_load(editor: Control, paste_offset) -> _LoadSession:
+	var session := _LoadSession.new()
+	session.editor = editor
+	session.offset = _parse_vector2(paste_offset)
+	return session
+
+# Phase 1 of a node: create the widget under the saved name (or a fresh name
+# when that one is taken) and place it. Returns false, after reporting, when
+# the entry cannot become a node.
+static func _spawn_saved_node(session: _LoadSession, entry) -> bool:
+	session.pending_node = null
+	if not (entry is Dictionary) or not entry.has("name"):
+		push_error("PCGODOT: skipped a saved node without a name: %s" % str(entry).left(120))
+		return false
+	var editor := session.editor
+	var saved_name = entry.name
+	var template := _template_for_load(entry, editor)
+	var live_name = saved_name
+	if editor.gedit_nodes_by_name.has(saved_name):
+		live_name = editor.getNewName(template)
+	# Built without its ports: they are built once, in phase 3, from the saved settings.
+	var node = editor.addNodeFromTemplate(template, live_name, null, false)
+	if not node:
+		push_error("PCGODOT: node '%s' (template '%s') could not be created and was skipped." % [saved_name, template])
+		return false
+	node.position_offset = (_parse_vector2(entry.get("position")) + session.offset) * editor.ui_scale
+	node.show_disconnected_inputs = entry.get("show_disconnected_inputs", false)
+	var saved_ports = entry.get("args_port", null)
+	# A copy: the widget updates this table in place, and the saved entry may be
+	# the resource's own data or an undo snapshot.
+	node.args_ports_by_name = saved_ports.duplicate(true) if saved_ports is Dictionary else {}
+	session.pending_node = node
+	session.pending_entry = entry
+	session.pending_live_name = String(live_name)
+	session.pending_template = template
+	session.live_names[saved_name] = live_name
+	return true
+
+# Phase 2: the saved settings.
+static func _restore_saved_settings(session: _LoadSession) -> void:
+	var node = session.pending_node
+	var entry := session.pending_entry
+	var editor := session.editor
+	var saved_settings = entry.get("settings", null)
+	if not (saved_settings is Dictionary):
+		if saved_settings != null:
+			push_warning("PCGODOT: settings of node '%s' are not a Dictionary; defaults used." % str(entry.name))
+		saved_settings = {}
+	dict_to_resource(saved_settings, node.settings)
+	# Same per-node fallback seed the runtime evaluator uses, so the dock
+	# previews what a LoomGraphNode3D generates for graphs saved without it.
+	_stabilize_missing_seed(node.settings, session.pending_live_name, session.pending_template, saved_settings)
+	_normalize_loaded_node_template(node, editor)
+	_ensure_unique_set_variable_name(node, editor, session.variable_renames)
+	# The inspected node is a property of the session, never of the saved graph.
+	node.settings.inspect_enabled = false
+
+# Phase 3: build the ports and the settings-driven UI.
+static func _finish_saved_node(session: _LoadSession) -> void:
+	var node = session.pending_node
+	node.initFromScript()
+	node.refreshFromSettings()
+	session.editor.refreshSignalsInputArgs(node)
+	session.created.append(node)
+	session.pending_node = null
+
+static func _restore_saved_link(session: _LoadSession, link) -> void:
+	if not (link is Dictionary) or not link.has_all(["from_node", "from_port", "to_node", "to_port"]):
+		push_error("Failed to identify params links", link)
+		return
+	var from_name = session.live_names.get(link.from_node, null)
+	var to_name = session.live_names.get(link.to_node, null)
+	if from_name == null or to_name == null:
+		push_error("Failed to identify params links", link)
+		return
+	session.editor.connect_nodes(from_name, link.from_port, to_name, link.to_port)
+
+static func _restore_saved_frame(session: _LoadSession, entry) -> void:
+	if not (entry is Dictionary):
+		push_error("PCGODOT: skipped a saved frame that is not a Dictionary: %s" % str(entry).left(120))
+		return
+	var editor := session.editor
+	var frame := GraphFrame.new()
+	if entry.has("name"):
+		frame.name = entry.name
+	frame.title = str(entry.get("title", ""))
+	frame.position_offset = (_parse_vector2(entry.get("position")) + session.offset) * editor.ui_scale
+	frame.size = _parse_vector2(entry.get("size", _DEFAULT_FRAME_SIZE))
+	frame.tint_color = _parse_color(entry.get("tint_color", _DEFAULT_FRAME_TINT))
+	frame.tint_color_enabled = true
+	editor.gedit.add_child(frame)
+	var members = entry.get("attached", null)
+	if members is Array:
+		for saved_name in members:
+			_attach_graph_node_to_frame_if_available(editor, session.live_names.get(saved_name, null), frame.name, session.framed)
+
+static func _end_load(session: _LoadSession) -> Array:
+	var editor := session.editor
+	if editor.has_method("refreshVariableNodes"):
+		editor.refreshVariableNodes()
+	if editor.has_method("repair_graph_integrity"):
+		editor.repair_graph_integrity()
+	return session.created
 
 static func _ensure_unique_set_variable_name(node, editor: Control, variable_name_remaps: Dictionary) -> void:
 	if node == null or node.node_template != "set_variable" or node.settings == null or not ("variable_name" in node.settings):
@@ -264,178 +518,78 @@ static func _remap_get_variable_names(nodes: Array, variable_name_remaps: Dictio
 		node.settings.variable_name = variable_name_remaps[variable_name]
 		node.refreshFromSettings()
 
+## Adds the nodes, links and frames of a saved graph dictionary to the dock
+## `editor`, `paste_offset` (unscaled graph coordinates, default the origin)
+## away from their saved positions. A node whose name is taken gets a new one;
+## links and frame membership follow the rename. An entry that cannot be
+## restored (unknown node type, missing keys) is reported and skipped; the rest
+## still loads. Returns the created node widgets, in saved order.
 static func create_nodes_from_dict( dict, editor : Control, paste_offset = null):
-	if dict.get( "type", null) != "flow_graph_nodes":
-		push_error( "Invalid dict to paste nodes from" )
+	var graph := _usable_graph_dict(dict)
+	if graph.is_empty():
 		return []
-	# Clipboard JSON (and resources loaded outside loadFromResource) may predate the
-	# current graph format. No-op when already current.
-	dict = LoomGraphMigrations.migrate(dict)
-	var new_nodes = []
-	var old_to_new_names = {}
-	var variable_name_remaps := {}
-	for in_node in dict.nodes:
-		var in_name = in_node.name
-		var node_template = _template_for_load(in_node, editor)
-		var new_name = in_name
-		if editor.gedit_nodes_by_name.has( in_name ):
-			new_name = editor.getNewName(node_template)
-		var node = editor.addNodeFromTemplate( node_template, new_name )
-		if not node:
-			return null
-		var in_pos = _parse_vector2( in_node.position )
-		node.position_offset = ( in_pos + paste_offset ) * editor.ui_scale
-		node.show_disconnected_inputs = in_node.get("show_disconnected_inputs", false)
-		node.args_ports_by_name = in_node.get("args_port", {})
+	var session := _begin_load(editor, paste_offset)
+	for entry in _saved_list(graph, "nodes"):
+		if _spawn_saved_node(session, entry):
+			_restore_saved_settings(session)
+			_finish_saved_node(session)
+	_remap_get_variable_names(session.created, session.variable_renames)
+	for link in _saved_list(graph, "links"):
+		_restore_saved_link(session, link)
+	for entry in _saved_list(graph, "frames"):
+		_restore_saved_frame(session, entry)
+	return _end_load(session)
 
-		# Apply saved settings...
-		dict_to_resource( in_node.settings, node.settings )
-		# Same per-node fallback seed the runtime evaluator uses, so the dock
-		# previews what a LoomGraphNode3D generates for graphs saved without it.
-		_stabilize_missing_seed( node.settings, String( new_name ), node_template, in_node.settings )
-		_normalize_loaded_node_template(node, editor)
-		_ensure_unique_set_variable_name(node, editor, variable_name_remaps)
-
-		# Never inport the inspect_enabled
-		node.settings.inspect_enabled = false
-
-		node.initFromScript();
-
-		node.refreshFromSettings()
-
-		# Update relation old -> new for the links
-		old_to_new_names[ in_name ] = new_name
-		new_nodes.append( node )
-
-	_remap_get_variable_names(new_nodes, variable_name_remaps)
-
-	# Recreate the links
-	for link in dict.links:
-		var new_from = old_to_new_names.get( link.from_node, null )
-		var new_to = old_to_new_names.get( link.to_node, null )
-		if new_from == null or new_to == null:
-			push_error( "Failed to identify params links", link)
-			continue
-		editor.connect_nodes(new_from, link.from_port, new_to, link.to_port )
-
-	var attached_names := {}
-	for frame_data in dict.get( "frames", [] ):
-		var frame := GraphFrame.new()
-		frame.name = frame_data.name
-		frame.title = frame_data.title
-		var in_pos = _parse_vector2( frame_data.position )
-		frame.position_offset = (in_pos + paste_offset ) * editor.ui_scale
-		frame.size = _parse_vector2( frame_data.size )
-		frame.tint_color = _parse_color( frame_data.tint_color )
-		frame.tint_color_enabled = true
-		editor.gedit.add_child(frame)
-		for old_name in frame_data.attached:
-			var new_name = old_to_new_names.get( old_name, null )
-			if _attach_graph_node_to_frame_if_available(editor, new_name, frame.name, attached_names):
-				continue
-
-	if editor.has_method("refreshVariableNodes"):
-		editor.refreshVariableNodes()
-	if editor.has_method("repair_graph_integrity"):
-		editor.repair_graph_integrity()
-	return new_nodes
-
+## create_nodes_from_dict() for big graphs: the same result, built across
+## frames, with `progress_callback(message: String, percent: float)` awaited
+## as it advances from `start_progress` to `end_progress`. Graphs of up to
+## FAST_GRAPH_LOAD_NODE_THRESHOLD nodes are built in one go without callbacks.
 static func create_nodes_from_dict_with_progress(dict, editor: Control, paste_offset = null, progress_callback: Callable = Callable(), start_progress := 45.0, end_progress := 92.0) -> Array:
-	if dict.get("type", null) != "flow_graph_nodes":
-		push_error("Invalid dict to paste nodes from")
+	var graph := _usable_graph_dict(dict)
+	if graph.is_empty():
 		return []
-	dict = LoomGraphMigrations.migrate(dict)
+	var saved_nodes := _saved_list(graph, "nodes")
+	if saved_nodes.size() <= FAST_GRAPH_LOAD_NODE_THRESHOLD:
+		return create_nodes_from_dict(graph, editor, paste_offset)
+	var saved_links := _saved_list(graph, "links")
+	var saved_frames := _saved_list(graph, "frames")
 
-	var source_nodes: Array = dict.get("nodes", [])
-	if source_nodes.size() <= FAST_GRAPH_LOAD_NODE_THRESHOLD:
-		return create_nodes_from_dict(dict, editor, paste_offset)
-	var source_links: Array = dict.get("links", [])
-	var source_frames: Array = dict.get("frames", [])
-	var total_steps = maxi(source_nodes.size() * 4 + source_links.size() + source_frames.size(), 1)
-	var completed_steps := 0
-	var new_nodes := []
-	var old_to_new_names := {}
-	var variable_name_remaps := {}
+	# Four steps per node (announce, create, settings, ports), one per link and frame.
+	var total := maxi(saved_nodes.size() * 4 + saved_links.size() + saved_frames.size(), 1)
+	var done := 0
+	var session := _begin_load(editor, paste_offset)
 
-	for in_node in source_nodes:
-		completed_steps += 1
-		if _should_report_load_progress(completed_steps, total_steps):
-			await _report_load_progress(progress_callback, "Building Graph...", completed_steps, total_steps, start_progress, end_progress)
+	for entry in saved_nodes:
+		for phase in 4:
+			match phase:
+				1:
+					if not _spawn_saved_node(session, entry):
+						# Account for the phases this entry will not go through.
+						done += 3
+						break
+				2:
+					_restore_saved_settings(session)
+				3:
+					_finish_saved_node(session)
+			done += 1
+			if _should_report_load_progress(done, total):
+				await _report_load_progress(progress_callback, "Building Graph...", done, total, start_progress, end_progress)
 
-		var in_name = in_node.name
-		var node_template = _template_for_load(in_node, editor)
-		var new_name = in_name
-		if editor.gedit_nodes_by_name.has(in_name):
-			new_name = editor.getNewName(node_template)
-		var node = editor.addNodeFromTemplate(node_template, new_name, null, false)
-		if not node:
-			return []
-		var in_pos = _parse_vector2(in_node.position)
-		node.position_offset = (in_pos + paste_offset) * editor.ui_scale
-		node.show_disconnected_inputs = in_node.get("show_disconnected_inputs", false)
-		node.args_ports_by_name = in_node.get("args_port", {})
+	_remap_get_variable_names(session.created, session.variable_renames)
 
-		completed_steps += 1
-		if _should_report_load_progress(completed_steps, total_steps):
-			await _report_load_progress(progress_callback, "Building Graph...", completed_steps, total_steps, start_progress, end_progress)
+	for link in saved_links:
+		_restore_saved_link(session, link)
+		done += 1
+		if _should_report_load_progress(done, total):
+			await _report_load_progress(progress_callback, "Connecting Nodes...", done, total, start_progress, end_progress)
 
-		dict_to_resource(in_node.settings, node.settings)
-		_stabilize_missing_seed(node.settings, String(new_name), node_template, in_node.settings)
-		_normalize_loaded_node_template(node, editor)
-		_ensure_unique_set_variable_name(node, editor, variable_name_remaps)
-		node.settings.inspect_enabled = false
+	for entry in saved_frames:
+		_restore_saved_frame(session, entry)
+		done += 1
+		if _should_report_load_progress(done, total):
+			await _report_load_progress(progress_callback, "Restoring Frames...", done, total, start_progress, end_progress)
 
-		completed_steps += 1
-		if _should_report_load_progress(completed_steps, total_steps):
-			await _report_load_progress(progress_callback, "Building Graph...", completed_steps, total_steps, start_progress, end_progress)
-
-		node.initFromScript()
-		node.refreshFromSettings()
-		editor.refreshSignalsInputArgs(node)
-
-		old_to_new_names[in_name] = new_name
-		new_nodes.append(node)
-		completed_steps += 1
-		if _should_report_load_progress(completed_steps, total_steps):
-			await _report_load_progress(progress_callback, "Building Graph...", completed_steps, total_steps, start_progress, end_progress)
-
-	_remap_get_variable_names(new_nodes, variable_name_remaps)
-
-	for link in source_links:
-		var new_from = old_to_new_names.get(link.from_node, null)
-		var new_to = old_to_new_names.get(link.to_node, null)
-		if new_from == null or new_to == null:
-			push_error("Failed to identify params links", link)
-		else:
-			editor.connect_nodes(new_from, link.from_port, new_to, link.to_port)
-		completed_steps += 1
-		if _should_report_load_progress(completed_steps, total_steps):
-			await _report_load_progress(progress_callback, "Connecting Nodes...", completed_steps, total_steps, start_progress, end_progress)
-
-	var attached_names := {}
-	for frame_data in source_frames:
-		var frame := GraphFrame.new()
-		frame.name = frame_data.name
-		frame.title = frame_data.title
-		var in_pos = _parse_vector2(frame_data.position)
-		frame.position_offset = (in_pos + paste_offset) * editor.ui_scale
-		frame.size = _parse_vector2(frame_data.size)
-		frame.tint_color = _parse_color(frame_data.tint_color)
-		frame.tint_color_enabled = true
-		editor.gedit.add_child(frame)
-		for old_name in frame_data.attached:
-			var new_name = old_to_new_names.get(old_name, null)
-			if _attach_graph_node_to_frame_if_available(editor, new_name, frame.name, attached_names):
-				continue
-		completed_steps += 1
-		if _should_report_load_progress(completed_steps, total_steps):
-			await _report_load_progress(progress_callback, "Restoring Frames...", completed_steps, total_steps, start_progress, end_progress)
-
-	if editor.has_method("refreshVariableNodes"):
-		editor.refreshVariableNodes()
-	if editor.has_method("repair_graph_integrity"):
-		editor.repair_graph_integrity()
-	return new_nodes
+	return _end_load(session)
 
 static func _can_attach_graph_node(editor: Control, node_name: StringName) -> bool:
 	if String(node_name).is_empty():
@@ -472,38 +626,72 @@ static func _attach_graph_node_to_frame_if_available(
 	attached_names[attach_name] = true
 	return true
 
+
+# ---------------------------------------------------------------------------
+# Clipboard
+# ---------------------------------------------------------------------------
+
+# Adds the payload's nodes at `at_graph_coords` (default: under the mouse) and
+# makes them the selection. Returns the new node widgets.
+static func _paste_nodes_from_dict( dict, editor : Control, at_graph_coords = null):
+	if not (dict is Dictionary):
+		return []
+	var target: Vector2
+	if at_graph_coords is Vector2:
+		target = at_graph_coords
+	else:
+		target = editor.localToGraphCoords(editor.get_local_mouse_position())
+	var pasted: Array = create_nodes_from_dict(dict, editor, target)
+	for node in editor.getSelectedNodes():
+		node.selected = false
+	for node in pasted:
+		node.selected = true
+	return pasted
+
+## Puts the selected nodes and frames on the system clipboard as JSON.
 static func copySelectionToClipboard( editor : Control ):
-	var nodes = editor.getSelectedNodes()
-	var frames = editor.getSelectedFrames()
-	var json_str = JSON.stringify( nodes_as_dict( nodes, frames, editor ), "\t")
-	DisplayServer.clipboard_set( json_str )
+	var payload = nodes_as_dict(editor.getSelectedNodes(), editor.getSelectedFrames(), editor)
+	DisplayServer.clipboard_set(JSON.stringify(payload, "\t"))
 
+## Pastes the clipboard's nodes under the mouse. Clipboard text that is not
+## JSON is ignored.
 static func pasteNodeFromClipboard( editor : Control ):
-	var json_str = DisplayServer.clipboard_get( )
-	var dict = JSON.parse_string(json_str)
-	_paste_nodes_from_dict( dict, editor )
-
-static func duplicateSelecteddNodes( editor : Control ):
-	var nodes = editor.getSelectedNodes()
-	var frames = editor.getSelectedFrames()
-	var dict = nodes_as_dict(nodes, frames, editor )
-	_paste_nodes_from_dict( dict, editor )
-
-static func saveToResource( editor : Control ):
-	var current_resource = editor.current_resource
-	if current_resource == null:
+	var text := DisplayServer.clipboard_get()
+	if text.strip_edges().is_empty():
 		return
-	var gedit = editor.gedit
-	var all_nodes = gedit.get_children().filter( func( n ):
-		return n is GraphNode
-	)
-	var all_frames = gedit.get_children().filter( func( n ):
-		return n is GraphFrame and not n.has_meta("flow_retired")
-	)
-	current_resource.data = nodes_as_dict( all_nodes, all_frames, editor )
-	current_resource.view_zoom = gedit.zoom
-	current_resource.view_offset = gedit.scroll_offset
-	current_resource.new_name_counter = editor.new_name_counter
+	# JSON.parse_string() logs an engine error for ordinary, non-graph clipboard text.
+	var parser := JSON.new()
+	if parser.parse(text) != OK:
+		return
+	_paste_nodes_from_dict(parser.data, editor)
+
+## Copies the selected nodes and frames next to the mouse, without touching
+## the clipboard.
+static func duplicateSelecteddNodes( editor : Control ):
+	_paste_nodes_from_dict(nodes_as_dict(editor.getSelectedNodes(), editor.getSelectedFrames(), editor), editor)
+
+
+# ---------------------------------------------------------------------------
+# Graph resource <-> dock
+# ---------------------------------------------------------------------------
+
+## Writes the dock's graph, view and name counter into its current resource.
+static func saveToResource( editor : Control ):
+	var target = editor.current_resource
+	if target == null:
+		return
+	var gedit: GraphEdit = editor.gedit
+	var nodes := []
+	var frames := []
+	for child in gedit.get_children():
+		if child is GraphNode:
+			nodes.append(child)
+		elif child is GraphFrame and not child.has_meta("flow_retired"):
+			frames.append(child)
+	target.data = nodes_as_dict(nodes, frames, editor)
+	target.view_zoom = gedit.zoom
+	target.view_offset = gedit.scroll_offset
+	target.new_name_counter = editor.new_name_counter
 
 ## Editor load: upgrades an old graph resource in memory to the current format and,
 ## when a migration changed its nodes, marks it dirty so the next save writes them.
@@ -530,58 +718,57 @@ static func _same_except_version(a: Dictionary, b: Dictionary) -> bool:
 	b_rest.erase("version")
 	return a_rest == b_rest
 
-static func loadFromResource( editor : Control ):
-	var current_resource = editor.current_resource
-	if current_resource == null:
-		return
-	migrate_resource_for_editor(editor, current_resource)
+# The input_* / output_* node types of the graph's parameters must exist
+# before its nodes are created.
+static func _register_parameter_node_types(editor: Control, resource) -> void:
+	for param in resource.in_params:
+		editor.registerInputNodeType(param)
+	if "out_params" in resource:
+		for param in resource.out_params:
+			editor.registerOutputNodeType(param)
 
-	# Register the input_* and output_* nodes before trying to load the nodes
-	for input in current_resource.in_params:
-		editor.registerInputNodeType( input )
-	if "out_params" in current_resource:
-		for output in current_resource.out_params:
-			editor.registerOutputNodeType( output )
+static func _has_graph_data(resource) -> bool:
+	return resource.data is Dictionary and not resource.data.is_empty()
 
-	if current_resource.data and not current_resource.data.is_empty():
-		var paste_offset = _parse_vector2( current_resource.data.min_pos )
-		create_nodes_from_dict( current_resource.data, editor, paste_offset )
-
-	editor.gedit.zoom = current_resource.view_zoom
-	editor.gedit.scroll_offset = current_resource.view_offset
-	editor.new_name_counter = current_resource.new_name_counter
-	editor.data_inspector.setNode( null )
-	if editor.has_method("repair_graph_integrity"):
-		editor.repair_graph_integrity()
-
-static func loadFromResourceWithProgress(editor: Control, progress_callback: Callable = Callable()) -> void:
-	var current_resource = editor.current_resource
-	if current_resource == null:
-		return
-
-	if editor.has_method("_should_use_fast_graph_load") and editor._should_use_fast_graph_load(current_resource):
-		loadFromResource(editor)
-		return
-	migrate_resource_for_editor(editor, current_resource)
-
-	await _call_load_progress(progress_callback, "Registering Parameters...", 45.0)
-	for input in current_resource.in_params:
-		editor.registerInputNodeType(input)
-	if "out_params" in current_resource:
-		for output in current_resource.out_params:
-			editor.registerOutputNodeType(output)
-
-	if current_resource.data and not current_resource.data.is_empty():
-		var paste_offset = _parse_vector2(current_resource.data.min_pos)
-		await create_nodes_from_dict_with_progress(current_resource.data, editor, paste_offset, progress_callback, 48.0, 90.0)
-
-	await _call_load_progress(progress_callback, "Restoring View...", 92.0)
-	editor.gedit.zoom = current_resource.view_zoom
-	editor.gedit.scroll_offset = current_resource.view_offset
-	editor.new_name_counter = current_resource.new_name_counter
+# The saved view and name counter, and a clean inspector: the last step of a load.
+static func _restore_view_state(editor: Control, resource) -> void:
+	editor.gedit.zoom = resource.view_zoom
+	editor.gedit.scroll_offset = resource.view_offset
+	editor.new_name_counter = resource.new_name_counter
 	editor.data_inspector.setNode(null)
 	if editor.has_method("repair_graph_integrity"):
 		editor.repair_graph_integrity()
+
+## Fills the (empty) dock from its current resource: migrates old data,
+## registers the parameter node types, builds the graph and restores the view.
+static func loadFromResource( editor : Control ):
+	var source = editor.current_resource
+	if source == null:
+		return
+	migrate_resource_for_editor(editor, source)
+	_register_parameter_node_types(editor, source)
+	if _has_graph_data(source):
+		create_nodes_from_dict(source.data, editor, _parse_vector2(source.data.get("min_pos")))
+	_restore_view_state(editor, source)
+
+## loadFromResource() with progress reporting for big graphs; see
+## create_nodes_from_dict_with_progress(). Small graphs load in one go.
+static func loadFromResourceWithProgress(editor: Control, progress_callback: Callable = Callable()) -> void:
+	var source = editor.current_resource
+	if source == null:
+		return
+	if editor.has_method("_should_use_fast_graph_load") and editor._should_use_fast_graph_load(source):
+		loadFromResource(editor)
+		return
+	migrate_resource_for_editor(editor, source)
+
+	await _call_load_progress(progress_callback, "Registering Parameters...", 45.0)
+	_register_parameter_node_types(editor, source)
+	if _has_graph_data(source):
+		await create_nodes_from_dict_with_progress(source.data, editor, _parse_vector2(source.data.get("min_pos")), progress_callback, 48.0, 90.0)
+
+	await _call_load_progress(progress_callback, "Restoring View...", 92.0)
+	_restore_view_state(editor, source)
 
 static func _should_report_load_progress(completed_steps: int, total_steps: int) -> bool:
 	if completed_steps == total_steps:
@@ -758,36 +945,42 @@ static func _add_virtual_variable_dependencies(node_list: Array) -> void:
 			node.deps.append(conn)
 
 
-## Shared execution order for evaluate_graph() and the editor's evalGraph().
+## Shared execution order for evaluate_graph() and the editor's evalGraph():
+## every enabled root (outputs, inspected/debugged nodes, final nodes) preceded
+## by everything it depends on, depth first in `node_list` order, each node once.
+## A dependency cycle is reported and cut where it closes.
 ## node_list entries must already have physical deps; call _add_virtual_variable_dependencies first when needed.
 static func build_execution_order(node_list: Array, instances_by_name: Dictionary) -> Array:
 	var ordered_nodes: Array = []
-	var visited: Dictionary = {}
-	var visit_node = func(node, on_stack: Dictionary, this_func) -> void:
-		if visited.has(node.name):
-			return
-		if on_stack.has(node.name):
-			push_warning("Circular dependency detected involving node: " + node.name)
-			return
-		on_stack[node.name] = true
-		for conn in node.deps:
-			var dep_node = instances_by_name.get(conn.from_node)
-			if dep_node:
-				this_func.call(dep_node, on_stack, this_func)
-		on_stack.erase(node.name)
-		visited[node.name] = true
-		ordered_nodes.append(node)
-
-	var finals = node_list.filter(func(node):
+	var placed: Dictionary = {}
+	for node in node_list:
 		if node.settings != null and node.settings.disabled:
-			return false
-		return _is_topo_final_root(node)
-	)
-	for node in finals:
-		visit_node.call(node, {}, visit_node)
+			continue
+		if _is_topo_final_root(node):
+			_append_with_dependencies(node, instances_by_name, placed, {}, ordered_nodes)
 	_stabilize_variable_execution_order(ordered_nodes)
 	_stabilize_consumer_input_order(ordered_nodes)
 	return ordered_nodes
+
+
+# Post-order walk behind build_execution_order(). `placed` holds the names
+# already in `ordered_nodes`, `open_path` the names on the current dependency
+# path (per root).
+static func _append_with_dependencies(node, instances_by_name: Dictionary, placed: Dictionary, open_path: Dictionary, ordered_nodes: Array) -> void:
+	var node_name = node.name
+	if placed.has(node_name):
+		return
+	if open_path.has(node_name):
+		push_warning("Circular dependency detected involving node: " + node_name)
+		return
+	open_path[node_name] = true
+	for conn in node.deps:
+		var source = instances_by_name.get(conn.from_node)
+		if source:
+			_append_with_dependencies(source, instances_by_name, placed, open_path, ordered_nodes)
+	open_path.erase(node_name)
+	placed[node_name] = true
+	ordered_nodes.append(node)
 
 
 # Runtime args (e.g. LoomGraphNode3D.args) may hold raw primitives instead of
