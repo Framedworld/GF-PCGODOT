@@ -27,18 +27,21 @@ enum eDistribution {
 ## points along an axis is the extent of the input point divided by this.
 ## 'UniformGrid' only.
 @export var sampling_distance : float = 0.2
-## Upper limit for the number of grid points along X. 'UniformGrid' only.
+## Upper limit for the number of grid points along X; zero or less gives no
+## points. 'UniformGrid' only.
 @export var max_x : int = 32
-## Upper limit for the number of grid points along Y. 'UniformGrid' only.
+## Upper limit for the number of grid points along Y; zero or less gives no
+## points. 'UniformGrid' only.
 @export var max_y : int = 32
-## Upper limit for the number of grid points along Z. 'UniformGrid' only.
+## Upper limit for the number of grid points along Z; zero or less gives no
+## points. 'UniformGrid' only.
 @export var max_z : int = 32
 ## Extent recorded for each grid point, as a multiple of 'sampling_distance'.
 ## 'UniformGrid' only.
 @export var new_size_factor : float = 1.0
 
 ## Shifts the quasi-random sequence; values between 0.0 and 1.0 cover every
-## possible shift. Quasi-random layouts only.
+## possible shift. Quasi-random layouts only: the blue-noise layout ignores it.
 @export var phase : float = 0.0
 ## Uniform scale of the generated points. Quasi-random and blue-noise layouts.
 @export var size : float = 1.0

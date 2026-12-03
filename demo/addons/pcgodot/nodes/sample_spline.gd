@@ -33,15 +33,19 @@ func _init():
 # ---------------------------------------------------------------------------
 # Input
 
-## Stand-in for a Path3D when the spline arrives as spatial data: it offers the
-## two members the samplers read. The curve is a copy of the shape's, because
-## sampling changes the bake interval for a moment and shapes must not change.
-class _ShapeSpline:
+## What the samplers work on: a curve and the transform that takes it to where
+## the points belong.
+class _PlacedCurve:
 	var curve : Curve3D
 	var transform : Transform3D
-	func _init( shape : LoomSplineShape ) -> void:
-		curve = shape.curve.duplicate( true )
-		transform = shape.transform
+	func _init( placed_curve : Curve3D, placement : Transform3D ) -> void:
+		curve = placed_curve
+		transform = placement
+
+## The curve of a Path3D with its place in the world. A path that is not in the
+## scene tree has no world transform, so its own transform has to do.
+static func _placed_path( path : Path3D ) -> _PlacedCurve:
+	return _PlacedCurve.new( path.curve, path.global_transform if path.is_inside_tree() else path.transform )
 
 ## The usable Path3D nodes of the 'node' stream, in stream order. Entries that
 ## are gone, are not a Path3D or have no curve are dropped, with one warning
@@ -80,11 +84,19 @@ func _splines_of( source : LoomData.Data ):
 			if not ( part is LoomSplineShape ):
 				setError( "Sample Spline needs spline data; input shape is %s" % source.shape.get_type_name() )
 				return null
-			from_shape.append( _ShapeSpline.new( part ) )
+			# A copy of the curve: sampling changes the bake interval for a
+			# moment and shapes must not change.
+			from_shape.append( _PlacedCurve.new( part.curve.duplicate( true ), part.transform ) )
 		return from_shape
 	if source.kind == LoomData.Kind.Spline and not source.streams.has( "node" ):
 		return []
-	return _paths_from_stream( source )
+	var paths = _paths_from_stream( source )
+	if paths == null:
+		return null
+	var from_paths : Array = []
+	for path in paths:
+		from_paths.append( _placed_path( path ) )
+	return from_paths
 
 # ---------------------------------------------------------------------------
 # Outlines
@@ -140,8 +152,7 @@ func _grid_fill( curve : Curve3D, spacing : float ) -> PackedVector2Array:
 		var previous := outline[ outline.size() - 1 ]
 		for corner in outline:
 			var cut = Geometry2D.segment_intersects_segment( previous, corner, line_from, line_to )
-			# A cut that lands exactly on the origin is not counted.
-			if cut != null and cut != Vector2.ZERO:
+			if cut != null:
 				cuts.append( cut.x )
 			previous = corner
 		# An odd number of cuts means the line grazed a corner; inside and
@@ -239,29 +250,32 @@ static func _poisson_fill( outline : PackedVector2Array, clearance : float, gene
 			open.remove_at( pick )
 	return filled
 
-## Writes, for every point made so far, the distance to the nearest of
-## `border` into the float attribute `attribute_name`.
-func _write_border_distance( result : LoomData.Data, border : PackedVector3Array, attribute_name : String ) -> void:
-	var positions := result.getVector3Container( LoomData.AttrPosition )
-	var distances : PackedFloat32Array = result.addStream( attribute_name, LoomData.DataType.Float )
-	distances.resize( result.size() )
-
+## Writes into `distances`, for the points from index `first` on, how far each
+## is from the nearest of `border`. Those are the points of one spline, measured
+## against the outline of that same spline.
+func _write_border_distance( positions : PackedVector3Array, first : int, border : PackedVector3Array, distances : PackedFloat32Array ) -> void:
+	distances.resize( positions.size() )
+	if border.is_empty() or first >= positions.size():
+		return
 	var started := Time.get_ticks_usec()
 	var lookup = LoomAccel.point_index()
 	lookup.build( border )
 	if settings.trace: print( "spline.kdtree: %f (%d)" % [ Time.get_ticks_usec() - started, border.size() ] )
 
 	started = Time.get_ticks_usec()
-	var nearest : PackedInt32Array = lookup.nearest_many( positions )
+	var nearest : PackedInt32Array = lookup.nearest_many( positions.slice( first ) )
 	for at in nearest.size():
-		distances[at] = ( positions[at] - border[ nearest[at] ] ).length()
+		distances[first + at] = ( positions[first + at] - border[ nearest[at] ] ).length()
 	if settings.trace: print( "spline.dist: %f" % [ Time.get_ticks_usec() - started ] )
 
 func _fill_outlines( ctx : LoomData.EvaluationContext, splines : Array, spacing : float, result : LoomData.Data ) -> void:
 	var positions := result.getVector3Container( LoomData.AttrPosition )
 	var rotations := result.getVector3Container( LoomData.AttrRotation )
+	# Created when the first spline is done, so that it follows the point streams.
+	var distances = null
 	for spline in splines:
 		var curve : Curve3D = spline.curve
+		var first_of_spline := positions.size()
 		var pattern : int = getSettingValue( ctx, "fill_mode" )
 		var flat_points : PackedVector2Array
 		if pattern == SampleSplineNodeSettings.eFillMode.Grid:
@@ -291,7 +305,9 @@ func _fill_outlines( ctx : LoomData.EvaluationContext, splines : Array, spacing 
 			curve.bake_interval = spacing * 2.0
 			var border : PackedVector3Array = to_parent * curve.get_baked_points()
 			curve.bake_interval = bake_before
-			_write_border_distance( result, border, settings.distance_attribute )
+			if distances == null:
+				distances = result.addStream( settings.distance_attribute, LoomData.DataType.Float )
+			_write_border_distance( positions, first_of_spline, border, distances )
 
 	# Filled points all get the spacing as their extent.
 	var extents := result.getVector3Container( LoomData.AttrSize )
@@ -350,9 +366,8 @@ func _sample_evenly( ctx : LoomData.EvaluationContext, splines : Array, spacing 
 
 		if point_count > 0:
 			if getSettingValue( ctx, "sample_segments_centers" ):
-				# One point per stretch between two neighbouring samples, so a
-				# curve needs at least three samples to produce anything.
-				if point_count > 2:
+				# One point per stretch between two neighbouring samples.
+				if point_count >= 2:
 					var stretches := point_count - 1
 					var from := Vector3.ZERO
 					for mark in stretches + 1:
@@ -375,9 +390,14 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var source : LoomData.Data = require_input( 0, ctx, "Input 'Splines'" )
 	if source == null:
 		return
-	var splines = _splines_of( source )
-	if splines == null:
+	var given = _splines_of( source )
+	if given == null:
 		return
+	# A curve needs two points before there is anything to sample or enclose.
+	var splines : Array = []
+	for spline in given:
+		if spline.curve.point_count >= 2:
+			splines.append( spline )
 
 	var result := LoomData.Data.new()
 	result.addCommonStreams( 0 )
@@ -402,6 +422,8 @@ func execute( ctx : LoomData.EvaluationContext ):
 	# the extent in `size` and no bounds streams at all.
 	var positions := result.getVector3Container( LoomData.AttrPosition )
 	var extents := result.getVector3Container( LoomData.AttrSize )
+	if positions.is_empty() and splines.size() < given.size():
+		setError( "Input 'Splines' has no curve with at least two points" )
 	if not getSettingValue( ctx, "legacy_scale_from_extent" ):
 		result.setSymmetricBounds( extents )
 		extents.fill( Vector3.ONE )

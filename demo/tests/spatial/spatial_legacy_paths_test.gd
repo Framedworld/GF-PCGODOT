@@ -125,7 +125,9 @@ func test_sample_spline_path_input_all_modes() -> void:
 		{"adjust_to_borders": false},
 		{"sample_segments_centers": true, "uniform_interval": 1.5},
 		{"sampling_mode": SampleSplineSettings.eSamplingMode.Random, "num_random_samples": 13},
-		{"fill_curve": true},
+		# Grid fill is compared without the distance attribute: the legacy node measured every
+		# point against the last spline, the current one against the spline the point came from.
+		{"fill_curve": true, "distance_attribute": ""},
 		{"fill_curve": true, "fill_mode": SampleSplineSettings.eFillMode.Random, "num_random_samples": 30},
 		{"fill_curve": true, "fill_mode": SampleSplineSettings.eFillMode.Poisson, "uniform_interval": 0.7},
 		{"legacy_scale_from_extent": true},

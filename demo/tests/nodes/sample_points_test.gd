@@ -243,3 +243,49 @@ func test_legacy_scale_from_extent_writes_no_bounds_streams() -> void:
 	var node_b = _run_sample_points(in_data, SamplePointsSettings.eDistribution.UniformGrid)
 	var out_b = _get_output_data(node_b)
 	assert_bool(out_b.hasStream(LoomDataScript.AttrBoundsMin)).is_true()
+
+# ---------------------------------------------------------------------------
+# Behaviour fixes
+
+func _one_region(size: Vector3) -> LoomData.Data:
+	var in_data := LoomDataScript.Data.new()
+	in_data.registerStream(LoomDataScript.AttrPosition, PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
+	in_data.registerStream(LoomDataScript.AttrRotation, PackedVector3Array([Vector3.ZERO]), LoomDataScript.DataType.Vector)
+	in_data.registerStream(LoomDataScript.AttrSize, PackedVector3Array([size]), LoomDataScript.DataType.Vector)
+	return in_data
+
+func test_uniform_grid_negative_caps_give_no_points() -> void:
+	for caps in [Vector3i(-1, -1, 4), Vector3i(-2, 3, -5), Vector3i(0, 4, 4), Vector3i(-1, -1, -1)]:
+		var node = _run_sample_points(_one_region(Vector3(2, 2, 2)), SamplePointsSettings.eDistribution.UniformGrid, func(s):
+			s.sampling_distance = 1.0
+			s.max_x = caps.x
+			s.max_y = caps.y
+			s.max_z = caps.z
+			s.inherit_attributes = true
+		)
+		assert_str(node.err).is_empty()
+		var out = _get_output_data(node)
+		assert_int(out.getVector3Container(LoomDataScript.AttrPosition).size()).is_equal(0)
+		assert_int(out.getVector3Container(LoomDataScript.AttrSize).size()).is_equal(0)
+
+func test_rotation_quat_orients_the_samples() -> void:
+	# A quarter turn about Y, while the Euler stream says no rotation at all.
+	var turned := Quaternion(Vector3.UP, PI * 0.5)
+	for distribution in [SamplePointsSettings.eDistribution.UniformGrid, SamplePointsSettings.eDistribution.QuasiRandom2D, SamplePointsSettings.eDistribution.QuasiRandom3D, SamplePointsSettings.eDistribution.BlueNoise2D]:
+		var in_data := _one_region(Vector3(8, 1, 1))
+		in_data.registerStream(LoomDataScript.AttrRotationQuat, PackedVector4Array([Vector4(turned.x, turned.y, turned.z, turned.w)]), LoomDataScript.DataType.Quaternion)
+		var node = _run_sample_points(in_data, distribution, func(s):
+			s.sampling_distance = 1.0
+			s.num_samples = 4000
+		)
+		assert_str(node.err).is_empty()
+		var positions = _get_output_data(node).getVector3Container(LoomDataScript.AttrPosition)
+		assert_int(positions.size()).is_greater(3)
+		var reach_x := 0.0
+		var reach_z := 0.0
+		for p in positions:
+			reach_x = maxf(reach_x, absf(p.x))
+			reach_z = maxf(reach_z, absf(p.z))
+		# The long side of the region now lies along world Z.
+		assert_float(reach_x).is_less(0.6)
+		assert_float(reach_z).is_greater(2.0)

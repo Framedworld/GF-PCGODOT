@@ -418,3 +418,141 @@ func test_legacy_scale_from_extent_writes_no_bounds_streams() -> void:
 	assert_bool(out_b.hasStream(LoomDataScript.AttrBoundsMin)).is_true()
 	assert_bool(out_b.getVector3Container(LoomDataScript.AttrSize)[0].is_equal_approx(Vector3.ONE)).is_true()
 	path_b.free()
+
+# ---------------------------------------------------------------------------
+# Behaviour fixes
+
+func _closed_path(corners: Array) -> Path3D:
+	var path_3d = Path3D.new()
+	path_3d.curve = Curve3D.new()
+	for corner in corners:
+		path_3d.curve.add_point(corner)
+	path_3d.curve.add_point(corners[0])
+	return path_3d
+
+func _square_path(side: float) -> Path3D:
+	return _closed_path([Vector3(0, 0, 0), Vector3(side, 0, 0), Vector3(side, 0, side), Vector3(0, 0, side)])
+
+func test_fill_distance_is_measured_to_the_points_own_spline() -> void:
+	var near = _square_path(4.0)
+	var far = _square_path(4.0)
+	far.position = Vector3(100, 0, 0)
+	var entries: Array[Node] = [near, far]
+	var node = _run_with_input(_node_stream_input(entries), func(s):
+		s.fill_curve = true
+		s.fill_mode = SampleSplineSettings.eFillMode.Grid
+		s.uniform_interval = 1.0
+		s.distance_attribute = "distance"
+	)
+	assert_str(node.err).is_empty()
+	var out = _get_output_data(node)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
+	var distances: PackedFloat32Array = out.findStream("distance").container
+	assert_int(distances.size()).is_equal(positions.size())
+	var near_points := 0
+	for i in positions.size():
+		if positions[i].x < 50.0:
+			near_points += 1
+		# No point of a 4 x 4 square is further than 2 from its outline.
+		assert_float(distances[i]).is_less(2.5)
+	assert_int(near_points).is_greater(0)
+	assert_int(positions.size() - near_points).is_greater(0)
+	near.free()
+	far.free()
+
+func test_grid_fill_counts_a_crossing_at_the_origin() -> void:
+	# The grid line z = 0 enters this outline exactly at the origin.
+	var path_3d = _closed_path([Vector3(0, 0, -1.9), Vector3(4, 0, -1.9), Vector3(4, 0, 3), Vector3(0, 0, 3)])
+	var node = _run_sample_spline(path_3d, true, func(s):
+		s.fill_mode = SampleSplineSettings.eFillMode.Grid
+		s.uniform_interval = 0.5
+		s.distance_attribute = ""
+	)
+	assert_str(node.err).is_empty()
+	var on_line := 0
+	for p in _get_output_data(node).getVector3Container(LoomDataScript.AttrPosition):
+		if absf(p.z) < 0.01:
+			on_line += 1
+	assert_int(on_line).is_greater(0)
+	path_3d.free()
+
+func test_curve_without_points_is_skipped_and_others_still_sample() -> void:
+	var empty = Path3D.new()
+	empty.curve = Curve3D.new()
+	var single = Path3D.new()
+	single.curve = Curve3D.new()
+	single.curve.add_point(Vector3(1, 2, 3))
+	var line = _line_path()
+	var square = _square_path(4.0)
+	var modes := [
+		func(s): _uniform_settings(s),
+		func(s):
+			s.sampling_mode = SampleSplineSettings.eSamplingMode.Random
+			s.num_random_samples = 5,
+		func(s):
+			s.fill_curve = true,
+		func(s):
+			s.fill_curve = true
+			s.fill_mode = SampleSplineSettings.eFillMode.Poisson,
+	]
+	for mode in modes:
+		var mixed: Array[Node] = [empty, single, square]
+		var only_empty: Array[Node] = [empty, single]
+		var results := []
+		var logged := _log_during(func():
+			results.append(_run_with_input(_node_stream_input(mixed), mode))
+		)
+		# Neither a script error nor a node error while a usable spline is there.
+		assert_array(logged[1]).is_empty()
+		assert_str(results[0].err).is_empty()
+		assert_int(_get_output_data(results[0]).size()).is_greater(0)
+		logged = _log_during(func():
+			results.append(_run_with_input(_node_stream_input(only_empty), mode))
+		)
+		# The node error is the only thing logged.
+		for message in logged[1]:
+			assert_str(message).contains("no curve with at least two points")
+		assert_str(results[1].err).contains("no curve with at least two points")
+		assert_int(_get_output_data(results[1]).size()).is_equal(0)
+	square.free()
+	var node = _run_with_input(_node_stream_input([empty, line] as Array[Node]), func(s): _uniform_settings(s))
+	assert_int(_get_output_data(node).size()).is_equal(7)
+	empty.free()
+	single.free()
+	line.free()
+
+func test_path_in_the_tree_is_sampled_at_its_global_transform() -> void:
+	var parent := Node3D.new()
+	parent.position = Vector3(0, 0, 50)
+	add_child(parent)
+	var path_3d = _line_path()
+	path_3d.position = Vector3(0, 3, 0)
+	parent.add_child(path_3d)
+	var node = _run_sample_spline(path_3d, false, func(s): _uniform_settings(s))
+	assert_str(node.err).is_empty()
+	var positions = _get_output_data(node).getVector3Container(LoomDataScript.AttrPosition)
+	assert_bool(positions[0].is_equal_approx(Vector3(0, 3, 50))).is_true()
+	assert_bool(positions[positions.size() - 1].is_equal_approx(Vector3(10, 3, 50))).is_true()
+	# Outside the tree only the path's own transform is known.
+	parent.remove_child(path_3d)
+	var detached = _run_sample_spline(path_3d, false, func(s): _uniform_settings(s))
+	assert_bool(_get_output_data(detached).getVector3Container(LoomDataScript.AttrPosition)[0].is_equal_approx(Vector3(0, 3, 0))).is_true()
+	path_3d.free()
+	parent.free()
+
+func test_two_samples_give_one_segment_centre() -> void:
+	var path_3d = _line_path()
+	var node = _run_sample_spline(path_3d, false, func(s):
+		s.sampling_mode = SampleSplineSettings.eSamplingMode.Uniform
+		s.uniform_interval = 10.0
+		s.adjust_to_borders = false
+		s.sample_segments_centers = true
+		s.legacy_scale_from_extent = true
+	)
+	assert_str(node.err).is_empty()
+	var out = _get_output_data(node)
+	var positions = out.getVector3Container(LoomDataScript.AttrPosition)
+	assert_int(positions.size()).is_equal(1)
+	assert_bool(positions[0].is_equal_approx(Vector3(5, 0, 0))).is_true()
+	assert_float(out.getVector3Container(LoomDataScript.AttrSize)[0].z).is_equal_approx(10.0, 0.001)
+	path_3d.free()
