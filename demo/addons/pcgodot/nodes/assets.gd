@@ -1,127 +1,105 @@
 @tool
 extends LoomNodeBase
 class_name LoomNodeAssets
+## Source node that turns a list of user resources into a table: one row per
+## list entry and one attribute stream per exported property.
 
 func _init():
 	meta_node = {
-		"title" : "Assets",
-		"settings" : AssetsNodeSettings,
-		"ins" : [],
-		"outs" : [{ "label" : "Out" }],
-		"hide_inputs" : true,
-		"tooltip" :"Generates a list of assets.\nUseful in combination with the Match And Set node, this node generates a list of meshes with some attribute/tag and weight assigned.",
-		"aliases" : ["Asset List", "Weighted Assets", "Mesh Entries"],
-		"category" : "Input",
+		"title": "Assets",
+		"aliases": [ "Asset List", "Weighted Assets", "Mesh Entries" ],
+		"category": "Input",
+		"settings": AssetsNodeSettings,
+		"ins": [],
+		"outs": [ { "label": "Out" } ],
+		"hide_inputs": true,
+		"tooltip": "Outputs a table of assets: one row per entry of the list and one attribute per exported property (a mesh, a tag, a weight...).\nTypically feeds the Match And Set node, which picks an entry for each point.",
 	}
 
+## Resource properties that never become a stream. Other files test names
+## against this table as well, so it stays public.
 const discarded_props = {
-	"resource_local_to_scene" : 1,
-	"resource_name" : 1,
-	"metadata/_custom_type_script" : 1,
-	"script" : 1,
-	"data" : 1,
+	"resource_local_to_scene": 1,
+	"resource_name": 1,
+	"metadata/_custom_type_script": 1,
+	"script": 1,
+	"data": 1,
 }
 
+## Variant type of an exported property -> type of the stream that holds it.
+## Colours are stored as RGB vectors.
+const _STREAM_TYPE_OF := {
+	TYPE_BOOL: LoomData.DataType.Bool,
+	TYPE_INT: LoomData.DataType.Int,
+	TYPE_FLOAT: LoomData.DataType.Float,
+	TYPE_VECTOR3: LoomData.DataType.Vector,
+	TYPE_COLOR: LoomData.DataType.Vector,
+	TYPE_STRING: LoomData.DataType.String,
+	TYPE_OBJECT: LoomData.DataType.Resource,
+}
+
+const _EXPORTED_AND_STORED : int = PROPERTY_USAGE_EDITOR | PROPERTY_USAGE_STORAGE
+
 func execute( _ctx : LoomData.EvaluationContext ):
-	var output := LoomData.Data.new()
-	
-	var new_streams = {}
-	
-	var count = settings.assets.size()
-	for idx in range(count):
-		var asset = settings.assets[idx]
-		if asset == null:
+	var entries : Array = settings.assets
+	var table := LoomData.Data.new()
+	var columns : Dictionary = _collect_columns( entries )
+	for column in columns:
+		var column_type : LoomData.DataType = columns[column]
+		if settings.trace:
+			print( "Stream: Type:%d Name:%s" % [ column_type, column ] )
+		_fill_column( table, entries, column, column_type )
+	set_output( 0, table )
+
+## Property name -> stream type over every entry, in order of first appearance.
+func _collect_columns( entries : Array ) -> Dictionary:
+	var columns := {}
+	for entry in entries:
+		if entry == null:
 			continue
-		# print( "=== %s (x %d)" % [ asset, count ] )
-		for prop in asset.get_property_list():
-			if !(prop.usage & PROPERTY_USAGE_EDITOR) || !(prop.usage & PROPERTY_USAGE_STORAGE):
+		for info in entry.get_property_list():
+			if ( info.usage & _EXPORTED_AND_STORED ) != _EXPORTED_AND_STORED:
 				continue
-			if discarded_props.has( prop.name ):
+			if discarded_props.has( info.name ):
 				continue
 			if settings.trace:
-				print( "Prop: %d Name:%s" % [ prop.type, prop.name ])
-			var new_type = LoomData.DataType.Invalid
-			match prop.type:
-				TYPE_BOOL:
-					new_type = LoomData.DataType.Bool
-				TYPE_INT:
-					new_type = LoomData.DataType.Int
-				TYPE_FLOAT:
-					new_type = LoomData.DataType.Float
-				TYPE_VECTOR3:
-					new_type = LoomData.DataType.Vector
-				TYPE_COLOR:
-					new_type = LoomData.DataType.Vector
-				TYPE_STRING:
-					new_type = LoomData.DataType.String
-				TYPE_OBJECT:
-					new_type = LoomData.DataType.Resource
-				_:
-					push_error("Property %s has unsupported type (%d)" % [ prop.name, prop.type ])
-			if new_type == LoomData.DataType.Invalid:
+				print( "Prop: %d Name:%s" % [ info.type, info.name ] )
+			if not _STREAM_TYPE_OF.has( info.type ):
+				push_error( "Property %s has unsupported type (%d)" % [ info.name, info.type ] )
 				continue
-			if new_streams.has( prop.name ) and new_streams[ prop.name ] != new_type:
-				push_warning("Assets: property '%s' is exposed with different types across assets — the last type wins" % prop.name)
-			new_streams[ prop.name ] = new_type
+			var stream_type : LoomData.DataType = _STREAM_TYPE_OF[ info.type ]
+			if columns.get( info.name, stream_type ) != stream_type:
+				push_warning( "Assets: property '%s' is exposed with different types across assets — the last type wins" % info.name )
+			columns[ info.name ] = stream_type
+	return columns
 
-	for prop_name in new_streams.keys():
-		var prop_type = new_streams[ prop_name ]
-		if settings.trace:
-			print( "Stream: Type:%d Name:%s" % [ prop_type, prop_name ])
-		match prop_type:
+## Adds the stream `column` to `table` and writes one value per entry.
+func _fill_column( table : LoomData.Data, entries : Array, column : String, column_type : LoomData.DataType ) -> void:
+	var cells = table.addStream( column, column_type )
+	var row_count : int = entries.size()
+	cells.resize( row_count )
+	for row in row_count:
+		var entry = entries[row]
+		var held = entry.get( column ) if entry != null else null
+		cells[row] = _to_cell( held, column_type )
 
-			LoomData.DataType.Bool:
-				var container : PackedByteArray = output.addStream( prop_name, prop_type )
-				container.resize( count )
-				for idx in range(count):
-					container[idx] = 1 if _asset_value( idx, prop_name, false ) else 0
-
-			LoomData.DataType.Int:
-				var container : PackedInt32Array = output.addStream( prop_name, prop_type )
-				container.resize( count )
-				for idx in range(count):
-					container[idx] = int(_asset_value( idx, prop_name, 0 ))
-
-			LoomData.DataType.Float:
-				var container : PackedFloat32Array = output.addStream( prop_name, prop_type )
-				container.resize( count )
-				for idx in range(count):
-					container[idx] = float(_asset_value( idx, prop_name, 0.0 ))
-
-			LoomData.DataType.String:
-				var container : PackedStringArray = output.addStream( prop_name, prop_type )
-				container.resize( count )
-				for idx in range(count):
-					container[idx] = str(_asset_value( idx, prop_name, "" ))
-
-			LoomData.DataType.Vector:
-				var container : PackedVector3Array = output.addStream( prop_name, prop_type )
-				container.resize( count )
-				for idx in range(count):
-					var value = _asset_value( idx, prop_name, Vector3.ZERO )
-					if typeof( value ) == TYPE_COLOR:
-						container[idx] = Vector3( value.r, value.g, value.b )
-					elif typeof( value ) == TYPE_VECTOR3:
-						container[idx] = value
-					else:
-						container[idx] = Vector3.ZERO
-
-			_:
-				var container : Array = output.addStream( prop_name, prop_type )
-				container.resize( count )
-				for idx in range(count):
-					container[idx] = _asset_value( idx, prop_name, null )
-					#print( "%s[%d] = %s" % [ prop_name, idx, container[idx]])
-	set_output( 0, output )
-
-# Heterogeneous asset lists may miss a property on some entries (and entries
-# may be null) — fall back to a per-type default instead of writing null into
-# a Packed container (runtime error).
-func _asset_value( idx : int, prop_name : String, default_value ):
-	var asset = settings.assets[idx]
-	if asset == null:
-		return default_value
-	var value = asset.get( prop_name )
-	if value == null:
-		return default_value
-	return value
+## Converts a property value to what the stream stores. A null `held` means the
+## entry is missing or does not have the property (lists may mix resource
+## types): packed containers cannot hold null, so each type has a fallback.
+static func _to_cell( held, column_type : LoomData.DataType ):
+	match column_type:
+		LoomData.DataType.Bool:
+			return 1 if held != null and held else 0
+		LoomData.DataType.Int:
+			return 0 if held == null else int( held )
+		LoomData.DataType.Float:
+			return 0.0 if held == null else float( held )
+		LoomData.DataType.String:
+			return "" if held == null else str( held )
+		LoomData.DataType.Vector:
+			if held is Color:
+				return Vector3( held.r, held.g, held.b )
+			if held is Vector3:
+				return held
+			return Vector3.ZERO
+	return held

@@ -1,59 +1,70 @@
 @tool
 class_name SpawnScenesNodeSettings
 extends LoomNodeSettings
+## Settings of the Spawn Scenes node.
 
 @export_group("Spawn Scenes")
 
-## PackedScene resource to instantiate at point positions.
+## Scene instantiated on every point when nothing below picks another one.
 @export var scene : PackedScene
-## Input attribute name specifying custom scenes per point.
+## Resource attribute holding the PackedScene of each point. Points without a
+## scene there fall back to the variants or to `scene`.
 @export var scene_attribute : String
-## Array of variant PackedScene resources.
+## Scenes to alternate between. Without a selector or randomizing, points take
+## them in turn.
 @export var scene_variants : Array[PackedScene] = []
-## Selection weights assigned to variant scenes.
+## Relative weight of each variant, in the same order. Missing weights count 1.
 @export var scene_variant_weights : Array[float] = []
-## Custom scene variant index selector attribute name.
+## Attribute choosing the variant of each point: an Int is the variant index,
+## a Float in 0..1 a position along the weights.
 @export var scene_selector_attribute : String = ""
-## If enabled, picks variants randomly per point.
+## Pick the variant of each point at random, by weight.
 @export var randomize_scene_variants : bool = false
-## Scene tree parent path under which spawned scenes are grouped.
+## Node path, relative to the owner, of the node the instances are added to.
+## Empty: the owner itself.
 @export var spawn_parent_path : String = ""
-## If enabled, deletes previously spawned scene instances.
+## Remove what this node spawned in the previous generation before spawning.
 @export var clear_previous_instances : bool = true
-## If enabled, outputs path reference to spawned scenes in streams.
+## Node inside each instance that receives assign_attributes. Empty: the
+## instance root.
 @export var assign_target_path : String = ""
-## Map of point attributes to set as properties on spawned scene root nodes.
+## Property name -> point attribute. Each property is set to the point's value
+## of the attribute, as is.
 @export var assign_attributes: Dictionary
 
 @export_subgroup("Attribute Overrides")
-## Point attribute name -> property path on each spawned instance, applied after
-## instancing (and after assign_attributes), with type coercion. Paths:
-## "light_energy", "position:x" (nested), "Child/Light:light_energy",
-## "%Mesh:material_override:albedo_color" (unique name, nested). A leading ':'
-## forces the instance root. Unreal's Spawn Actor property overrides.
+## Point attribute -> property path on the instance, the counterpart of
+## Unreal's Spawn Actor property overrides. Applied after assign_attributes,
+## converting the value to the property's type. Paths may be plain
+## ("light_energy"), nested ("position:x"), on a child
+## ("Child/Light:light_energy") or on a unique-name node
+## ("%Mesh:material_override:albedo_color"); a leading ':' means the instance
+## root.
 @export var property_overrides : Dictionary = {}
 
 @export_subgroup("Placement")
-## Attribute holding the spawn parent per point (or per data, e.g. "@data.target"
-## from Create Target Node): a Node3D reference, or a NodePath/String relative to
-## the owner. Empty: spawn_parent_path is used.
+## Attribute giving the parent node per point, or one for the whole data (for
+## example "@data.target" written by Create Target Node). Its value is a Node3D
+## or a node path relative to the owner. Empty: spawn_parent_path decides.
 @export var spawn_parent_attribute : String = ""
-## Reuse this node's spawned scene roots from the previous generation (same
-## component, same PackedScene) instead of freeing and re-instancing them: the
-## transform, name, assigned attributes and property overrides are re-applied,
-## other runtime state of a reused instance is kept. Needs
-## clear_previous_instances. Off by default.
+## Keep the instances of the previous generation that come from the same
+## PackedScene instead of freeing and instantiating them again. A kept instance
+## gets its transform, name, assigned attributes and overrides again; any other
+## state it picked up at runtime stays. Only with clear_previous_instances.
 @export var reuse_instances : bool = false
 
 func _init():
 	super._init()
 	resource_name = "Spawn Scenes Settings"
 
+## Hides the variant options that have no effect with the current choices.
 func exposeParam(name : String) -> bool:
-	if name == "scene_variant_weights":
-		return scene_variants.size() > 0
-	if name == "scene_selector_attribute":
-		return scene_variants.size() > 0 and not randomize_scene_variants
+	var has_variants : bool = not scene_variants.is_empty()
+	match name:
+		"scene_variant_weights":
+			return has_variants
+		"scene_selector_attribute":
+			return has_variants and not randomize_scene_variants
 	return true
 
 func _get_attribute_selector_props() -> Array[Dictionary]:

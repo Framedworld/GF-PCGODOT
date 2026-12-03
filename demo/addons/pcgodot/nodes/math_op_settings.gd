@@ -1,83 +1,88 @@
 @tool
 class_name MathOpNodeSettings
 extends LoomNodeSettings
+## Settings of the Math node.
 
 @export_group("Math Op")
 
+# Saved as numbers: new operations go at the end.
 enum eOperation {
-	## Adds Operand A to Operand B.
+	## A + B.
 	Add,
-	## Subtracts Operand B from Operand A.
+	## A - B.
 	Substract,
-	## Multiplies Operand A by Operand B.
+	## A * B.
 	Multiply,
-	## Divides Operand A by Operand B.
+	## A / B. Dividing by zero is an error.
 	Divide,
+	## -A.
 	Negate,
-	# 4
-	## Computes the absolute value of Operand A.
+	## A without its sign.
 	Absolute,
-	## Clamps Operand A to the [0.0, 1.0] range.
+	## A limited to the range 0..1.
 	Saturate,
-	## Floors Operand A to the nearest integer float.
+	## A rounded down, still a float.
 	Floor,
-	## Floors Operand A and casts the result to an integer.
+	## A rounded down, as an integer.
 	FloorAsInt,
-	## Computes Operand A modulo Operand B.
+	## Floating-point remainder of A / B.
 	Modulo,
-	## Computes integer modulo A % B.
+	## Remainder of A / B after both are truncated to integers.
 	ModuloInt,
-	## Extracts the fractional part of Operand A.
+	## The part of A after the decimal point.
 	Frac,
-	## Returns the maximum of Operand A and Operand B.
+	## The larger of A and B.
 	Max,
-	## Returns the minimum of Operand A and Operand B.
+	## The smaller of A and B.
 	Min,
-	## Computes 1.0 minus Operand A.
+	## 1 - A.
 	OneMinus,
-	## Computes Operand A raised to the power of Operand B.
+	## A to the power of B.
 	Pow,
-	## Rounds Operand A to the nearest integer value.
+	## A rounded to the nearest whole number.
 	Round,
-	## Returns the sign of Operand A (-1, 0, or 1).
+	## -1, 0 or 1 according to the sign of A.
 	Sign,
-	## Computes the square root of Operand A.
+	## Square root of A (0 for negative A).
 	Sqrt,
 }
 
-## The mathematical operation to perform.
+## Operations computed from A alone.
+const _ONE_OPERAND : Array[int] = [
+	eOperation.Negate,
+	eOperation.Absolute,
+	eOperation.Saturate,
+	eOperation.Floor,
+	eOperation.FloorAsInt,
+	eOperation.Frac,
+	eOperation.OneMinus,
+	eOperation.Round,
+	eOperation.Sign,
+	eOperation.Sqrt,
+]
+
+## What to compute.
 @export var operation : eOperation = eOperation.Add:
 	set(value):
 		if operation != value:
 			operation = value
-			# This triggers the refresh of the property list in the property editor
+			# The inspector hides operand B for one-operand operations.
 			notify_property_list_changed()
 
-## The first input attribute stream or value.
+## Operand A: an attribute of input A. A component such as position.x works.
 @export var in_nameA : String = "@last"
-## The second input attribute stream or value.
+## Operand B: an attribute of input B, or a plain number such as 2.5.
 @export var in_nameB : String = "@last"
-## The output attribute stream name in which to store the math result.
+## Attribute that receives the result. May name a component (position.y).
 @export var out_name : String
 
 func _init():
 	super._init()
 	resource_name = "Math Op"
 
+## True when the chosen operation ignores operand B.
 func isSingleArgument( ) -> bool:
-	return operation == eOperation.Absolute or \
-	   operation == eOperation.Floor or \
-	   operation == eOperation.FloorAsInt or \
-	   operation == eOperation.Negate or \
-	   operation == eOperation.Saturate or \
-	   operation == eOperation.OneMinus or \
-	   operation == eOperation.Sign or \
-	   operation == eOperation.Sqrt or \
-	   operation == eOperation.Frac or \
-	   operation == eOperation.Round or \
-	   false
+	return _ONE_OPERAND.has( int( operation ) )
 
 func exposeParam( name : String ) -> bool:
-	if name == "in_nameB":
-		return not isSingleArgument()
-	return true
+	return name != "in_nameB" or not isSingleArgument()

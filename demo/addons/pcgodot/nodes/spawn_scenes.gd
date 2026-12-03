@@ -1,269 +1,263 @@
 @tool
 extends LoomNodeBase
+## Instantiates a PackedScene at every input point: one real node tree per
+## point, placed with the point's transform. Point attributes can be copied to
+## properties of each instance.
+
+## Seed spacing between neighbouring points when no seed stream exists.
+const _INDEX_SEED_STRIDE := 1237
 
 func _init():
 	meta_node = {
-		"title" : "Spawn Scenes",
-		"settings" : SpawnScenesNodeSettings,
-		"aliases" : ["Spawn Actor", "Scene Spawner"],
-		"category" : "Spawner",
-		"ins" : [{ "label" : "In" }],
-		"outs" : [{ "label" : "Out" }],
-		"is_final" : true,
-		"tooltip" : "Similar to spawn meshes but a full scene is instantiated on each node.\nA set of properties can be transfered from the nodes to each instanced scene.\nproperty_overrides maps point attributes to (nested) property paths of the instance.",
+		"title": "Spawn Scenes",
+		"aliases": [ "Spawn Actor", "Scene Spawner" ],
+		"category": "Spawner",
+		"settings": SpawnScenesNodeSettings,
+		"ins": [ { "label": "In" } ],
+		"outs": [ { "label": "Out" } ],
+		"is_final": true,
+		"tooltip": "Instantiates a whole scene on every point, where Spawn Meshes would draw a mesh.\nPoint attributes can be copied to properties of each instance.\nproperty_overrides maps a point attribute to a property path of the instance; the path may be nested.",
 	}
 
-func removeInstancedNodes( root : Node3D, ctx : LoomData.EvaluationContext = null ):
-	removeOwnFlowContent( root, ctx )
-
-func _resolve_spawn_parent(root : Node3D) -> Node3D:
-	var path = settings.spawn_parent_path.strip_edges()
-	if path == "":
-		return root
-	var n = root.get_node_or_null(path)
-	if n is Node3D:
-		return n
-	setError("Spawn parent path '%s' is invalid or not a Node3D" % path)
-	return root
-
-func _build_variant_weights() -> Array[float]:
-	var variants = settings.scene_variants
-	if variants.is_empty():
-		return []
-	var weights : Array[float] = []
-	weights.resize(variants.size())
-	for i in range(variants.size()):
-		var w = 1.0
-		if i < settings.scene_variant_weights.size():
-			w = maxf(0.0, float(settings.scene_variant_weights[i]))
-		weights[i] = w
-	var total = 0.0
-	for w in weights:
-		total += w
-	if total <= 0.0:
-		for i in range(weights.size()):
-			weights[i] = 1.0
-	return weights
-
-func _pick_weighted_variant(weights : Array[float], rnd : float) -> int:
-	var total = 0.0
-	for w in weights:
-		total += w
-	if total <= 0.0:
-		return 0
-	var t = rnd * total
-	var accum = 0.0
-	for i in range(weights.size()):
-		accum += weights[i]
-		if t <= accum:
-			return i
-	return weights.size() - 1
-
-func _resolve_scene_for_point(idx : int, scenes_stream, variants : Array[PackedScene], variant_weights : Array[float], selector_stream, point_seeds):
-	if scenes_stream != null:
-		var read_idx = LoomData.bcast_idx( scenes_stream.size(), idx )
-		var scene_val = scenes_stream[read_idx] as PackedScene
-		if scene_val != null:
-			return scene_val
-	if variants.is_empty():
-		return settings.scene
-	if settings.randomize_scene_variants:
-		var local_rng := RandomNumberGenerator.new()
-		if point_seeds != null:
-			# Per-point seed stream present: derive the pick from it (UE parity)
-			local_rng.seed = int(point_seeds[idx]) ^ effective_seed()
-		else:
-			local_rng.seed = effective_seed() + idx * 1237
-		var ridx = _pick_weighted_variant(variant_weights, local_rng.randf())
-		return variants[ridx]
-	if selector_stream != null:
-		var read_idx = LoomData.bcast_idx( selector_stream.container.size(), idx )
-		if selector_stream.data_type == LoomData.DataType.Int:
-			var int_idx = clampi(int(selector_stream.container[read_idx]), 0, variants.size() - 1)
-			return variants[int_idx]
-		var selector_value = float(selector_stream.container[read_idx])
-		var sval = clampf(selector_value, 0.0, 1.0)
-		var ridx = _pick_weighted_variant(variant_weights, sval)
-		return variants[ridx]
-	return variants[idx % variants.size()]
-		
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input( 0, ctx )
-	if in_data == null:
+	var points : LoomData.Data = require_input( 0, ctx )
+	if points == null:
 		return
 	if handleMissingOwner( ctx ):
 		return
-
-	if in_data.size() == 0:
-		set_output(0, in_data)
+	var point_count : int = points.size()
+	if point_count == 0:
+		set_output( 0, points )
 		return
 
-	var scenes = null
-	if settings.scene_attribute:
-		var stream_scenes = in_data.findStream( settings.scene_attribute )
-		if stream_scenes == null:
-			setError( "Input does not have attribute '%s'" % settings.scene_attribute)
+	var listed_scenes = null
+	var scene_attribute : String = settings.scene_attribute
+	if scene_attribute:
+		var listed = points.findStream( scene_attribute )
+		if listed == null:
+			setError( "Input does not have attribute '%s'" % scene_attribute )
 			return
-		if stream_scenes.data_type != LoomData.DataType.Resource:
-			setError( "Attribute '%s' should be of type Resource Packed Scene" % settings.scene_attribute)
+		if listed.data_type != LoomData.DataType.Resource:
+			setError( "Attribute '%s' should be of type Resource Packed Scene" % scene_attribute )
 			return
-		scenes = stream_scenes.container
-		if scenes.size() != in_data.size() and scenes.size() != 1:
-			setError("Scene attribute '%s' must have %d values or 1 value (got %d)" % [settings.scene_attribute, in_data.size(), scenes.size()])
+		listed_scenes = listed.container
+		if listed_scenes.size() != point_count and listed_scenes.size() != 1:
+			setError( "Scene attribute '%s' must have %d values or 1 value (got %d)" % [ scene_attribute, point_count, listed_scenes.size() ] )
 			return
 
-	var selector_stream = null
-	if settings.scene_selector_attribute.strip_edges() != "":
-		selector_stream = in_data.findStream(settings.scene_selector_attribute)
-		if selector_stream != null and selector_stream.data_type != LoomData.DataType.Int and selector_stream.data_type != LoomData.DataType.Float:
-			setError("Scene selector attribute '%s' must be Int or Float" % settings.scene_selector_attribute)
-			return
-		if selector_stream != null:
-			var sel_size = selector_stream.container.size()
-			if sel_size != in_data.size() and sel_size != 1:
-				setError("Scene selector attribute '%s' must have %d values or 1 value (got %d)" % [settings.scene_selector_attribute, in_data.size(), sel_size])
+	var selector = null
+	var selector_name : String = settings.scene_selector_attribute
+	if selector_name.strip_edges() != "":
+		selector = points.findStream( selector_name )
+		if selector != null:
+			if selector.data_type != LoomData.DataType.Int and selector.data_type != LoomData.DataType.Float:
+				setError( "Scene selector attribute '%s' must be Int or Float" % selector_name )
+				return
+			var selector_count : int = selector.container.size()
+			if selector_count != point_count and selector_count != 1:
+				setError( "Scene selector attribute '%s' must have %d values or 1 value (got %d)" % [ selector_name, point_count, selector_count ] )
 				return
 
-	var root = ctx.owner
-	if not root:
+	var host = ctx.owner
+	if not host:
+		# Only an editor preview gets here without an owner.
 		if Engine.is_editor_hint():
-			set_output(0, in_data)
-			return
-		setError("Failed to find root")
+			set_output( 0, points )
+		else:
+			setError( "Failed to find root" )
 		return
 
-	var transforms = in_data.getTransformsStream()
-	if transforms == null:
-		if is_ownerless_preview(ctx):
-			set_output(0, in_data)
-			return
-		setError("Missing required streams %s/%s" % [ LoomData.AttrPosition, LoomData.AttrRotation ])
+	var poses = points.getTransformsStream()
+	if poses == null:
+		if is_ownerless_preview( ctx ):
+			set_output( 0, points )
+		else:
+			setError( "Missing required streams %s/%s" % [ LoomData.AttrPosition, LoomData.AttrRotation ] )
 		return
-		
-	var spawn_parent = _resolve_spawn_parent(root)
-	var in_size = in_data.size()
-	# Optional per-point / per-data parents (Create Target Node). Empty = today.
+
+	var default_parent : Node3D = LoomSpawnUtil.resolve_path_parent( self, host, settings.spawn_parent_path )
 	var point_parents : Array = []
 	if settings.spawn_parent_attribute.strip_edges() != "":
-		var parents_res := LoomSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
-		if not parents_res.ok:
+		var resolved : Dictionary = LoomSpawnUtil.resolve_attribute_parents( self, points, settings.spawn_parent_attribute, host, default_parent )
+		if not resolved.ok:
 			return
-		point_parents = parents_res.parents
-	var clear_parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
-	var pool : LoomSpawnPool = null
-	if settings.clear_previous_instances:
-		if settings.reuse_instances:
-			pool = LoomSpawnPool.collect( self, clear_parents, ctx )
-		else:
-			for parent in clear_parents:
-				removeInstancedNodes( parent, ctx )
+		point_parents = resolved.parents
 
-	# Find who is going to be the owner of the new nodes
-	# (shoulw be the parent root of the scene, not the parent)
-	var node_tree = root.get_tree()
-	if not node_tree:
+	var pool : LoomSpawnPool = _retire_previous( ctx, point_parents, default_parent )
+
+	if not host.get_tree():
 		_release_pool( pool )
-		setError("Invalid current scene")
+		setError( "Invalid current scene" )
 		return
-		
-	var scene_root = node_tree.current_scene
-	if not root.get_tree():
-		setError("Invalid scene_root scene")
-		return
-		
-	var owner_of_spawned_nodes : Node
-	if scene_root:
-		owner_of_spawned_nodes = scene_root
-	else:
-		# Fallback: find the top-most node with an owner
-		owner_of_spawned_nodes = root
-		while owner_of_spawned_nodes.get_parent() and owner_of_spawned_nodes.owner:
-			owner_of_spawned_nodes = owner_of_spawned_nodes.get_parent()
+	var scene_owner : Node = LoomSpawnUtil.scene_owner_for( host )
 
-	var streams_to_assign = []
-	for node_property in settings.assign_attributes:
-		var stream_name = settings.assign_attributes[ node_property ]
-		var stream = in_data.findStream( stream_name )
-		if stream:
-			streams_to_assign.append( { "node_property" : node_property, "container" : stream.container } )
+	# [ property name, container ] for every assigned attribute the input has.
+	var assignments := []
+	for property_name in settings.assign_attributes:
+		var assigned = points.findStream( settings.assign_attributes[property_name] )
+		if assigned:
+			assignments.append( [ property_name, assigned.container ] )
 
-	var variants : Array[PackedScene] = []
-	for v in settings.scene_variants:
-		if v != null:
-			variants.append(v)
-	if variants.is_empty() and settings.scene != null:
-		variants = [settings.scene]
-	var variant_weights = _build_variant_weights()
-	if variants.is_empty() and scenes == null:
+	var choices : Array[PackedScene] = []
+	for variant in settings.scene_variants:
+		if variant != null:
+			choices.append( variant )
+	if choices.is_empty() and settings.scene != null:
+		choices.append( settings.scene )
+	var thresholds : PackedFloat64Array = _variant_thresholds()
+	if choices.is_empty() and listed_scenes == null:
 		_release_pool( pool )
-		setError("No scene source configured. Provide scene, scene_attribute, or scene_variants.")
+		setError( "No scene source configured. Provide scene, scene_attribute, or scene_variants." )
 		return
 
 	var overrides : Array = []
 	if not settings.property_overrides.is_empty():
-		var prepared = LoomSpawnUtil.prepare_property_overrides( self, in_data, settings.property_overrides )
+		var prepared = LoomSpawnUtil.prepare_property_overrides( self, points, settings.property_overrides )
 		if prepared == null:
 			_release_pool( pool )
 			return
 		overrides = prepared
+	# Collected per property path so each problem is reported once.
 	var override_problems := {}
 
-	# Per-point seed stream (UE parity): present when a sampler emitted AttrSeed
-	var point_seeds = null
-	var seed_stream = in_data.findStream( LoomData.AttrSeed )
-	if seed_stream != null and seed_stream.data_type == LoomData.DataType.Int and seed_stream.container.size() == in_size:
-		point_seeds = seed_stream.container
+	# Random picks follow the points' own seeds when every point has one.
+	var seeds = null
+	var seed_stream = points.findStream( LoomData.AttrSeed )
+	if seed_stream != null and seed_stream.data_type == LoomData.DataType.Int and seed_stream.container.size() == point_count:
+		seeds = seed_stream.container
 
-	# Collect which indices use the same by resource type
-	for idx in range( in_size ):
-		var packed_scene : PackedScene = _resolve_scene_for_point(idx, scenes, variants, variant_weights, selector_stream, point_seeds)
-		if not packed_scene:
+	var target_path : String = settings.assign_target_path.strip_edges()
+	for point in point_count:
+		var scene : PackedScene = _scene_for_point( point, listed_scenes, choices, thresholds, selector, seeds )
+		if not scene:
 			continue
-		var parent : Node3D = spawn_parent if point_parents.is_empty() else point_parents[idx]
+		var parent : Node3D = default_parent if point_parents.is_empty() else point_parents[point]
+
 		var pool_key := ""
-		var node : Node3D = null
+		var instance : Node3D = null
 		if pool != null:
-			pool_key = "scene|" + LoomSpawnPool.resource_key( packed_scene )
-			node = pool.take( pool_key, parent ) as Node3D
-		var reused := node != null
-		if not reused:
-			var created = packed_scene.instantiate()
-			node = created as Node3D
-			if node == null:
-				if created:
-					created.queue_free()
+			pool_key = "scene|" + LoomSpawnPool.resource_key( scene )
+			instance = pool.take( pool_key, parent ) as Node3D
+		var pooled : bool = instance != null
+		if not pooled:
+			var made = scene.instantiate()
+			instance = made as Node3D
+			if instance == null:
+				if made:
+					made.queue_free()
 				_release_pool( pool )
-				setError("Instanced scene is not a Node3D at index %d" % idx)
+				setError( "Instanced scene is not a Node3D at index %d" % point )
 				return
-		node.transform = transforms.atIndex( idx )
-		LoomSpawnUtil.set_spawned_name( node, "Scene_%04d" % idx )
-		if reused:
-			LoomSpawnUtil.claim_spawned( self, node, owner_of_spawned_nodes, ctx )
+
+		instance.transform = poses.atIndex( point )
+		LoomSpawnUtil.set_spawned_name( instance, "Scene_%04d" % point )
+		if pooled:
+			LoomSpawnUtil.claim_spawned( self, instance, scene_owner, ctx )
 		else:
-			LoomSpawnUtil.add_spawned_child( parent, node )
-			assignSpawnOwner( node, owner_of_spawned_nodes, ctx )
-			tagFlowContent( node, ctx )
+			LoomSpawnUtil.add_spawned_child( parent, instance )
+			assignSpawnOwner( instance, scene_owner, ctx )
+			tagFlowContent( instance, ctx )
 			if pool != null:
-				LoomSpawnPool.tag( node, pool_key )
-		var assign_target : Node = node
-		var assign_target_path = settings.assign_target_path.strip_edges()
-		if assign_target_path != "":
-			var target_node = node.get_node_or_null(assign_target_path)
-			if target_node:
-				assign_target = target_node
-		for s in streams_to_assign:
-			var read_idx = idx if s.container.size() > 1 else 0
-			assign_target.set( s.node_property, s.container[ read_idx ])
+				LoomSpawnPool.tag( instance, pool_key )
+
+		# Attributes go to the instance root unless a node inside it is named.
+		var receiver : Node = instance
+		if target_path != "":
+			var inner = instance.get_node_or_null( target_path )
+			if inner:
+				receiver = inner
+		for assignment in assignments:
+			var values = assignment[1]
+			receiver.set( assignment[0], values[ point if values.size() > 1 else 0 ] )
 		if not overrides.is_empty():
-			LoomSpawnUtil.apply_property_overrides( node, overrides, idx, override_problems )
+			LoomSpawnUtil.apply_property_overrides( instance, overrides, point, override_problems )
+
 	_release_pool( pool )
 	LoomSpawnUtil.report_override_problems( self, override_problems )
-
 	if Engine.is_editor_hint():
 		editor_mark_scene_unsaved()
+	set_output( 0, points )
 
-	set_output(0, in_data)
+## Deals with what this node spawned in earlier generations, under the parents
+## in use now and the ones used last time. Either frees it, or, when instances
+## are reused, gathers it in a pool that is returned (null otherwise).
+func _retire_previous( ctx : LoomData.EvaluationContext, point_parents : Array, default_parent : Node3D ) -> LoomSpawnPool:
+	var parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), default_parent )
+	if not settings.clear_previous_instances:
+		return null
+	if settings.reuse_instances:
+		return LoomSpawnPool.collect( self, parents, ctx )
+	for parent in parents:
+		removeOwnFlowContent( parent, ctx )
+	return null
 
+## Frees the pooled instances no point claimed.
 func _release_pool( pool : LoomSpawnPool ) -> void:
 	if pool != null:
 		pool.release_unused()
+
+## Running totals of the variant weights, one per slot of the variant list as
+## the user filled it in (empty slots included). A slot without a weight counts
+## 1, a negative weight 0, and if nothing is left every slot counts 1.
+func _variant_thresholds() -> PackedFloat64Array:
+	var slot_count : int = settings.scene_variants.size()
+	var given : Array = settings.scene_variant_weights
+	var weights := PackedFloat64Array()
+	weights.resize( slot_count )
+	var sum : float = 0.0
+	for slot in slot_count:
+		weights[slot] = maxf( 0.0, float( given[slot] ) ) if slot < given.size() else 1.0
+		sum += weights[slot]
+	if sum <= 0.0:
+		weights.fill( 1.0 )
+
+	var thresholds := PackedFloat64Array()
+	thresholds.resize( slot_count )
+	var running : float = 0.0
+	for slot in slot_count:
+		running += weights[slot]
+		thresholds[slot] = running
+	return thresholds
+
+## Slot selected by `fraction` (0..1) of the total weight; the last slot when
+## rounding leaves the fraction past the end, slot 0 when there are no weights.
+static func _slot_at( thresholds : PackedFloat64Array, fraction : float ) -> int:
+	var slot_count : int = thresholds.size()
+	if slot_count == 0:
+		return 0
+	var total : float = thresholds[slot_count - 1]
+	if total <= 0.0:
+		return 0
+	var mark : float = fraction * total
+	for slot in slot_count:
+		if mark <= thresholds[slot]:
+			return slot
+	return slot_count - 1
+
+## The scene of one point. A scene listed for the point wins; then the
+## variants: at random, by the selector attribute (an Int is the variant index,
+## a Float a position along the weights), or in turn by point index.
+func _scene_for_point( point : int, listed_scenes, choices : Array[PackedScene], thresholds : PackedFloat64Array, selector, seeds ):
+	if listed_scenes != null:
+		var listed := listed_scenes[ LoomData.bcast_idx( listed_scenes.size(), point ) ] as PackedScene
+		if listed != null:
+			return listed
+	if choices.is_empty():
+		return settings.scene
+
+	if settings.randomize_scene_variants:
+		var dice := RandomNumberGenerator.new()
+		if seeds != null:
+			dice.seed = int( seeds[point] ) ^ effective_seed()
+		else:
+			dice.seed = effective_seed() + point * _INDEX_SEED_STRIDE
+		var drawn = _slot_at( thresholds, dice.randf() )
+		return choices[drawn]
+
+	if selector == null:
+		return choices[ point % choices.size() ]
+	var chosen = selector.container[ LoomData.bcast_idx( selector.container.size(), point ) ]
+	if selector.data_type == LoomData.DataType.Int:
+		return choices[ clampi( int( chosen ), 0, choices.size() - 1 ) ]
+	var along = _slot_at( thresholds, clampf( float( chosen ), 0.0, 1.0 ) )
+	return choices[along]

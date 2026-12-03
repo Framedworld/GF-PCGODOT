@@ -1,0 +1,4 @@
+{
+	"new": "Instantiates a whole scene on every point, where Spawn Meshes would draw a mesh.\nPoint attributes can be copied to properties of each instance.\nproperty_overrides maps a point attribute to a property path of the instance; the path may be nested.",
+	"old": "Similar to spawn meshes but a full scene is instantiated on each node.\nA set of properties can be transfered from the nodes to each instanced scene.\nproperty_overrides maps point attributes to (nested) property paths of the instance."
+}

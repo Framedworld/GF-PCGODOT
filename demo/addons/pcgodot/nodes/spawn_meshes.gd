@@ -1,448 +1,458 @@
 @tool
 extends LoomNodeBase
+## Draws a mesh at every input point. Points that end up with the same mesh
+## (and the same render settings and parent) share one MultiMeshInstance3D, so
+## thousands of points cost a handful of nodes. The mesh comes from the mesh
+## entries when there are any, otherwise from a per-point attribute, the
+## variant list or the single mesh of the settings.
+
+## Seed spacing between neighbouring points when no seed stream exists.
+const _INDEX_SEED_STRIDE := 19937
+const _VERTEX_COLOR_ROUGHNESS := 0.3
 
 func _init():
 	meta_node = {
-		"title" : "Spawn Meshes",
-		"settings" : SpawnMeshesNodeSettings,
-		"aliases" : ["Static Mesh Spawner"],
-		"category" : "Spawner",
-		"ins" : [{ "label" : "In" }],
-		"outs" : [{ "label" : "Out" }],
-		"is_final" : true,
-		"tooltip" : "Spawns a Mesh Instance on each point, applying the translation, rotation and scale.\nThe instanced mesh can be specified by point if a stream contains the mesh resource to be spawned.\nThe generates meshes are MultiMeshInstance3D.\nMesh entries (LoomMeshSpawnEntry) add per-entry weight, material, shadows, visibility range, layers, GI, custom data and collision.",
+		"title": "Spawn Meshes",
+		"aliases": [ "Static Mesh Spawner" ],
+		"category": "Spawner",
+		"settings": SpawnMeshesNodeSettings,
+		"ins": [ { "label": "In" } ],
+		"outs": [ { "label": "Out" } ],
+		"is_final": true,
+		"tooltip": "Places a mesh on every point, using the point's position, rotation and scale.\nA Resource attribute can name the mesh of each point; otherwise the mesh, the variants or the mesh entries decide.\nThe result is one MultiMeshInstance3D per distinct mesh, not one node per point.\nMesh entries (LoomMeshSpawnEntry) carry a weight, material, shadow mode, visibility range, render layers, GI mode, custom data and collision of their own.",
 	}
 
-func removeInstancedComponents( root : Node3D, ctx : LoomData.EvaluationContext = null ):
-	removeOwnFlowContent( root, ctx, func( child ): return child is MultiMeshInstance3D )
-
-func spawnNode( class_to_spawn, ctx : LoomData.EvaluationContext = null ):
-	var new_node = class_to_spawn.new()
-	tagFlowContent( new_node, ctx )
-	return new_node
-
-func _resolve_spawn_parent(root : Node3D) -> Node3D:
-	var path = settings.spawn_parent_path.strip_edges()
-	if path == "":
-		return root
-	var n = root.get_node_or_null(path)
-	if n is Node3D:
-		return n
-	setError("Spawn parent path '%s' is invalid or not a Node3D" % path)
-	return root
-
-func _build_variant_weights() -> Array[float]:
-	var variants = settings.mesh_variants
-	if variants.is_empty():
-		return []
-	var weights : Array[float] = []
-	weights.resize(variants.size())
-	for i in range(variants.size()):
-		var w = 1.0
-		if i < settings.mesh_variant_weights.size():
-			w = maxf(0.0, float(settings.mesh_variant_weights[i]))
-		weights[i] = w
-	var total = 0.0
-	for w in weights:
-		total += w
-	if total <= 0.0:
-		for i in range(weights.size()):
-			weights[i] = 1.0
-	return weights
-
-func _pick_weighted_variant(weights : Array[float], rnd : float) -> int:
-	var total = 0.0
-	for w in weights:
-		total += w
-	if total <= 0.0:
-		return 0
-	var t = rnd * total
-	var accum = 0.0
-	for i in range(weights.size()):
-		accum += weights[i]
-		if t <= accum:
-			return i
-	return weights.size() - 1
-
-func _resolve_mesh_for_point(idx : int, meshes_stream, variants : Array[Mesh], variant_weights : Array[float], selector_stream, point_seeds) -> Mesh:
-	if meshes_stream != null:
-		var read_idx = LoomData.bcast_idx( meshes_stream.size(), idx )
-		var m = meshes_stream[read_idx] as Mesh
-		if m != null:
-			return m
-
-	if variants.is_empty():
-		return settings.mesh
-
-	if settings.randomize_mesh_variants:
-		var local_rng := RandomNumberGenerator.new()
-		if point_seeds != null:
-			# Per-point seed stream present: derive the pick from it (UE parity)
-			local_rng.seed = int(point_seeds[idx]) ^ effective_seed()
-		else:
-			local_rng.seed = effective_seed() + idx * 19937
-		var ridx = _pick_weighted_variant(variant_weights, local_rng.randf())
-		return variants[ridx]
-
-	if selector_stream != null:
-		var read_idx = LoomData.bcast_idx( selector_stream.container.size(), idx )
-		if selector_stream.data_type == LoomData.DataType.Int:
-			# Int selectors are direct variant indices (consistent with Spawn Scenes)
-			var int_idx = clampi(int(selector_stream.container[read_idx]), 0, variants.size() - 1)
-			return variants[int_idx]
-		var selector_value = float(selector_stream.container[read_idx])
-		var sval = clampf(selector_value, 0.0, 1.0)
-		var ridx = _pick_weighted_variant(variant_weights, sval)
-		return variants[ridx]
-
-	var cycle_idx = idx % variants.size()
-	return variants[cycle_idx]
-
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input( 0, ctx )
-	if in_data == null:
+	var points : LoomData.Data = require_input( 0, ctx )
+	if points == null:
 		return
 	if handleMissingOwner( ctx ):
 		return
-
-	if in_data.size() == 0:
-		set_output(0, in_data)
+	if points.size() == 0:
+		set_output( 0, points )
 		return
 
-	if not settings.mesh_entries.is_empty():
-		_execute_entries( ctx, in_data )
-		return
-
-	var meshes = null
-	if settings.mesh_attribute:
-		var stream_meshes = in_data.findStream( settings.mesh_attribute )
-		if stream_meshes == null:
-			setError( "Input does not have attribute '%s'" % settings.mesh_attribute)
-			return
-		if stream_meshes.data_type != LoomData.DataType.Resource:
-			setError( "Attribute '%s' should be of type Resource" % settings.mesh_attribute)
-			return
-		meshes = stream_meshes.container
-		if meshes.size() != in_data.size() and meshes.size() != 1:
-			setError("Mesh attribute '%s' must have %d values or 1 value (got %d)" % [settings.mesh_attribute, in_data.size(), meshes.size()])
-			return
-
-	var selector_stream = null
-	if settings.mesh_selector_attribute.strip_edges() != "":
-		selector_stream = in_data.findStream(settings.mesh_selector_attribute)
-		if selector_stream != null and selector_stream.data_type != LoomData.DataType.Int and selector_stream.data_type != LoomData.DataType.Float:
-			setError("Mesh selector attribute '%s' must be Int or Float" % settings.mesh_selector_attribute)
-			return
-		if selector_stream != null:
-			var sel_size = selector_stream.container.size()
-			if sel_size != in_data.size() and sel_size != 1:
-				setError("Mesh selector attribute '%s' must have %d values or 1 value (got %d)" % [settings.mesh_selector_attribute, in_data.size(), sel_size])
-				return
-
-	var variants : Array[Mesh] = []
-	for v in settings.mesh_variants:
-		if v != null:
-			variants.append(v)
-	var variant_weights = _build_variant_weights()
-	
-	var transforms := in_data.getTransformsStream()
-	if transforms == null:
-		setError("Missing transforms information")
-		return
-
-	var root = ctx.owner
-	if not root:
-		if Engine.is_editor_hint():
-			set_output(0, in_data)
-			return
-		setError("Failed to find root")
-		return
-		
-	var spawn_parent = _resolve_spawn_parent(root)
-	var in_size = in_data.size()
-	# Optional per-point / per-data parents (Create Target Node). Empty = today.
-	var point_parents : Array = []
-	if settings.spawn_parent_attribute.strip_edges() != "":
-		var parents_res := LoomSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
-		if not parents_res.ok:
-			return
-		point_parents = parents_res.parents
-	var clear_parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
-	var pool : LoomSpawnPool = null
-	if settings.clear_previous_instances:
-		if settings.reuse_instances:
-			pool = LoomSpawnPool.collect( self, clear_parents, ctx, func( child ): return child is MultiMeshInstance3D )
-		else:
-			for parent in clear_parents:
-				removeInstancedComponents( parent, ctx )
-
-	# Find who is going to be the owner of the new nodes
-	# (should be the parent root of the scene, not the parent)
-	var node_tree = root.get_tree()
-	if not node_tree:
-		_release_pool( pool )
-		setError("Invalid current scene")
-		return
-
-	var scene_root = node_tree.current_scene
-
-	var owner_of_mmis : Node
-	if scene_root:
-		owner_of_mmis = scene_root
+	if settings.mesh_entries.is_empty():
+		_spawn_from_mesh_sources( ctx, points )
 	else:
-		# Fallback: find the top-most node with an owner
-		owner_of_mmis = root
-		while owner_of_mmis.get_parent() and owner_of_mmis.owner:
-			owner_of_mmis = owner_of_mmis.get_parent()
+		_spawn_from_entries( ctx, points )
 
-	var default_mesh = getSettingValue(ctx, "mesh")
-	if default_mesh != null and variants.is_empty():
-		variants = [default_mesh]
-	if variants.is_empty() and meshes == null:
-		_release_pool( pool )
-		setError("No mesh source configured. Provide mesh, mesh_attribute, or mesh_variants.")
-		return
+# --- Pieces shared by both spawn paths ---------------------------------------
 
-	# Per-point seed stream (UE parity): when present, randomized variant picks
-	# derive from it instead of the index-based fallback
-	var point_seeds = in_data.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
-	if point_seeds != null and point_seeds.size() != in_size:
-		point_seeds = null
-
-	# Collect which indices use the same resource.
-	var mmis := {}
-	for idx in range( in_size ):
-		var mesh = _resolve_mesh_for_point(idx, meshes, variants, variant_weights, selector_stream, point_seeds)
-		if mesh == null:
-			continue
-		var key = mesh if point_parents.is_empty() else [ mesh, point_parents[idx] ]
-		var mmi = mmis.get( key, null )
-		if mmi == null:
-			mmis[ key ] = []
-		mmis[ key ].append( idx )
-	
-	var color_stream = in_data.findStream(settings.color_attribute)
-	var has_colors = settings.use_vertex_colors and color_stream != null and color_stream.data_type == LoomData.DataType.Color
-	if has_colors:
-		var color_size = color_stream.container.size()
-		if color_size != in_size and color_size != 1:
-			_release_pool( pool )
-			setError("Color attribute '%s' must have %d values or 1 value (got %d)" % [settings.color_attribute, in_size, color_size])
-			return
-
-	for group_key in mmis.keys():
-		var res = group_key if point_parents.is_empty() else group_key[0]
-		var group_parent : Node3D = spawn_parent if point_parents.is_empty() else group_key[1]
-		var pool_key := ""
-		var mmi : MultiMeshInstance3D = null
-		if pool != null:
-			pool_key = "mesh|%s|%d" % [ LoomSpawnPool.resource_key( res ), int( has_colors ) ]
-			mmi = pool.take( pool_key, group_parent ) as MultiMeshInstance3D
-		var reused := mmi != null
-		if not reused:
-			mmi = spawnNode( MultiMeshInstance3D, ctx )
-		
-		var multimesh := MultiMesh.new()
-		if reused and mmi.multimesh != null:
-			multimesh = mmi.multimesh
-			multimesh.instance_count = 0
-			multimesh.use_colors = false
-			# Godot keeps visible_instance_count across count changes.
-			multimesh.visible_instance_count = -1
-		if reused:
-			LoomSpawnUtil.reset_reused_instance( mmi )
-		multimesh.mesh = res
-		multimesh.transform_format = MultiMesh.TransformFormat.TRANSFORM_3D
-		if has_colors:
-			multimesh.use_colors = true
-		var ids = mmis[group_key]
-		multimesh.instance_count = ids.size()
-		
-		# We could also create a large buffer and perform a single update
-		var idx := 0
-		for id in ids:
-			multimesh.set_instance_transform( idx, transforms.atIndex( id ) )
-			if has_colors:
-				var cidx = LoomData.bcast_idx( color_stream.container.size(), id )
-				multimesh.set_instance_color( idx, color_stream.container[cidx] )
-			idx += 1
-			
-		mmi.multimesh = multimesh
-		if reused:
-			mmi.material_override = null
-		if has_colors:
-			var mat = StandardMaterial3D.new()
-			mat.vertex_color_use_as_albedo = true
-			mat.roughness = 0.3
-			mmi.material_override = mat
-		if reused:
-			LoomSpawnUtil.claim_spawned( self, mmi, owner_of_mmis, ctx )
-			continue
-		LoomSpawnUtil.add_spawned_child( group_parent, mmi )
-		assignSpawnOwner( mmi, owner_of_mmis, ctx )
-		if pool != null:
-			LoomSpawnPool.tag( mmi, pool_key )
-	_release_pool( pool )
-
+## The node everything is spawned for. Without one the node cannot spawn: the
+## editor preview passes its input on, anything else is an error. Returns null
+## in both of those cases.
+func _host_or_stop( ctx : LoomData.EvaluationContext, points : LoomData.Data ) -> Node3D:
+	var host = ctx.owner
+	if host:
+		return host
 	if Engine.is_editor_hint():
-		editor_mark_scene_unsaved()
+		set_output( 0, points )
+	else:
+		setError( "Failed to find root" )
+	return null
 
-	set_output(0, in_data)
+## One parent per point read from spawn_parent_attribute: [] when the setting
+## is unused, null when the attribute could not be resolved (already reported).
+func _parents_from_attribute( points : LoomData.Data, host : Node3D, default_parent : Node3D ):
+	if settings.spawn_parent_attribute.strip_edges() == "":
+		return []
+	var resolved : Dictionary = LoomSpawnUtil.resolve_attribute_parents( self, points, settings.spawn_parent_attribute, host, default_parent )
+	if not resolved.ok:
+		return null
+	return resolved.parents
 
+static func _is_multimesh_instance( node : Node ) -> bool:
+	return node is MultiMeshInstance3D
+
+## Deals with what this node spawned in earlier generations, under the parents
+## in use now and the ones used last time. Either frees it, or, when instances
+## are reused, gathers it in a pool that is returned (null otherwise).
+func _retire_previous( ctx : LoomData.EvaluationContext, point_parents : Array, default_parent : Node3D ) -> LoomSpawnPool:
+	var parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), default_parent )
+	if not settings.clear_previous_instances:
+		return null
+	if settings.reuse_instances:
+		return LoomSpawnPool.collect( self, parents, ctx, _is_multimesh_instance )
+	for parent in parents:
+		removeOwnFlowContent( parent, ctx, _is_multimesh_instance )
+	return null
+
+## Frees the pooled instances no batch claimed.
 func _release_pool( pool : LoomSpawnPool ) -> void:
 	if pool != null:
 		pool.release_unused()
 
-const _VERTEX_COLOR_ROUGHNESS := 0.3
+## Checks that a colour stream can be read per point (or holds one colour for
+## all). Reports the problem and returns false otherwise.
+func _color_count_fits( colors, point_count : int ) -> bool:
+	var color_count : int = colors.size()
+	if color_count == point_count or color_count == 1:
+		return true
+	setError( "Color attribute '%s' must have %d values or 1 value (got %d)" % [ settings.color_attribute, point_count, color_count ] )
+	return false
 
-## Spawn path for settings.mesh_entries (LoomMeshSpawnEntry descriptors).
-## Points pick an entry (LoomSpawnUtil.select_entries); points whose entries
-## share a group key (LoomSpawnUtil.entry_group_key: mesh, material, shadow,
-## visibility range, layers, GI, custom data and collision settings) and spawn
-## parent go into one MultiMeshInstance3D. Configuration errors are reported
-## before anything is cleared.
-func _execute_entries( ctx : LoomData.EvaluationContext, in_data : LoomData.Data ) -> void:
-	var transforms := in_data.getTransformsStream()
-	if transforms == null:
-		setError("Missing transforms information")
+## A pooled instance matching `pool_key` under `parent`, or null.
+func _take_pooled( pool : LoomSpawnPool, pool_key : String, parent : Node3D ) -> MultiMeshInstance3D:
+	if pool == null:
+		return null
+	return pool.take( pool_key, parent ) as MultiMeshInstance3D
+
+## Creates the instance node of a batch and marks it as this node's output.
+func _new_instance( ctx : LoomData.EvaluationContext ) -> MultiMeshInstance3D:
+	var created := MultiMeshInstance3D.new()
+	tagFlowContent( created, ctx )
+	return created
+
+## The MultiMesh to fill for `instance`: its own one emptied when it comes from
+## the pool, else a new one. Returned with no instances, so the format can
+## still be changed.
+func _empty_multimesh( instance : MultiMeshInstance3D, pooled : bool ) -> MultiMesh:
+	if not pooled:
+		return MultiMesh.new()
+	# A pooled node draws relative to itself: undo whatever moved or hid it.
+	LoomSpawnUtil.reset_reused_instance( instance )
+	var kept : MultiMesh = instance.multimesh
+	if kept == null:
+		return MultiMesh.new()
+	kept.instance_count = 0
+	# The engine keeps a visible count across changes of the instance count.
+	kept.visible_instance_count = -1
+	return kept
+
+## Writes the transform (and colour, and custom data) of every point of a batch
+## and returns the transforms in instance order.
+func _write_instances( multimesh : MultiMesh, members : PackedInt32Array, poses : LoomData.TransformsStream, colors, custom ) -> Array[Transform3D]:
+	var placed : Array[Transform3D] = []
+	placed.resize( members.size() )
+	multimesh.instance_count = members.size()
+	for slot in members.size():
+		var point : int = members[slot]
+		var pose : Transform3D = poses.atIndex( point )
+		placed[slot] = pose
+		multimesh.set_instance_transform( slot, pose )
+		if colors != null:
+			multimesh.set_instance_color( slot, colors[ LoomData.bcast_idx( colors.size(), point ) ] )
+		if custom != null:
+			multimesh.set_instance_custom_data( slot, LoomSpawnUtil.custom_data_at( custom, point ) )
+	return placed
+
+## Replaces the override material: instance colours only show through a
+## material that reads vertex colour, so one is supplied when asked for.
+func _set_color_material( instance : MultiMeshInstance3D, show_colors : bool ) -> void:
+	instance.material_override = null
+	if not show_colors:
 		return
-	var root = ctx.owner
-	if not root:
-		if Engine.is_editor_hint():
-			set_output(0, in_data)
-			return
-		setError("Failed to find root")
+	var tinted := StandardMaterial3D.new()
+	tinted.vertex_color_use_as_albedo = true
+	tinted.roughness = _VERTEX_COLOR_ROUGHNESS
+	instance.material_override = tinted
+
+## Puts a filled instance in the scene (a pooled one is already there) and
+## records who owns it.
+func _place_instance( instance : MultiMeshInstance3D, pooled : bool, parent : Node3D, scene_owner : Node, pool : LoomSpawnPool, pool_key : String, ctx : LoomData.EvaluationContext ) -> void:
+	if pooled:
+		LoomSpawnUtil.claim_spawned( self, instance, scene_owner, ctx )
 		return
-	if root.get_tree() == null:
-		setError("Invalid current scene")
-		return
-	var in_size := in_data.size()
-	var entries : Array = settings.mesh_entries
-	var picks = LoomSpawnUtil.select_entries( self, in_data, entries, settings.entry_selection, settings.entry_attribute, effective_seed() )
-	if picks == null:
-		return
+	LoomSpawnUtil.add_spawned_child( parent, instance )
+	assignSpawnOwner( instance, scene_owner, ctx )
+	if pool != null:
+		LoomSpawnPool.tag( instance, pool_key )
 
-	var color_stream = null
-	if settings.use_vertex_colors and in_data.container( settings.color_attribute ) != null:
-		color_stream = in_data.findStream( settings.color_attribute )
-	var has_colors : bool = color_stream != null and color_stream.data_type == LoomData.DataType.Color
-	if has_colors:
-		var color_size : int = color_stream.container.size()
-		if color_size != in_size and color_size != 1:
-			setError("Color attribute '%s' must have %d values or 1 value (got %d)" % [settings.color_attribute, in_size, color_size])
-			return
-
-	# Per-entry group keys and custom data, validated before anything is cleared.
-	var group_keys := {}
-	var custom_by_entry := {}
-	for e in range( entries.size() ):
-		var entry = entries[e]
-		if entry == null or entry.mesh == null:
-			continue
-		group_keys[e] = LoomSpawnUtil.entry_group_key( entry )
-		var custom = LoomSpawnUtil.prepare_custom_data( self, in_data, entry.custom_data_attributes )
-		if custom == null:
-			return
-		custom_by_entry[e] = custom
-
-	var spawn_parent = _resolve_spawn_parent(root)
-	var point_parents : Array = []
-	if settings.spawn_parent_attribute.strip_edges() != "":
-		var parents_res := LoomSpawnUtil.resolve_attribute_parents( self, in_data, settings.spawn_parent_attribute, root, spawn_parent )
-		if not parents_res.ok:
-			return
-		point_parents = parents_res.parents
-	var scene_owner := LoomSpawnUtil.scene_owner_for( root )
-
-	var clear_parents : Array = LoomSpawnUtil.unique_parents( point_parents + previousContentParents( ctx ), spawn_parent )
-	var pool : LoomSpawnPool = null
-	if settings.clear_previous_instances:
-		if settings.reuse_instances:
-			pool = LoomSpawnPool.collect( self, clear_parents, ctx, func( child ): return child is MultiMeshInstance3D )
-		else:
-			for parent in clear_parents:
-				removeInstancedComponents( parent, ctx )
-
-	# group key (entry key + parent) -> { entry index, parent, ids }
-	var groups := {}
-	for idx in range( in_size ):
-		var e : int = picks[idx]
-		if e < 0 or not group_keys.has( e ):
-			continue
-		var parent : Node3D = spawn_parent if point_parents.is_empty() else point_parents[idx]
-		var key : Array = group_keys[e] + [ parent ]
-		var group = groups.get( key, null )
-		if group == null:
-			group = { "entry": e, "parent": parent, "ids": PackedInt32Array() }
-			groups[key] = group
-		group.ids.append( idx )
-
-	var shapes := {}
-	for key in groups.keys():
-		var group : Dictionary = groups[key]
-		var entry = entries[group.entry]
-		var parent : Node3D = group.parent
-		var ids : PackedInt32Array = group.ids
-		var custom : Array = custom_by_entry[group.entry]
-		var has_custom := not custom.is_empty()
-
-		var pool_key := ""
-		var mmi : MultiMeshInstance3D = null
-		if pool != null:
-			pool_key = LoomSpawnUtil.group_pool_key( key.slice( 0, key.size() - 1 ), "colors=%d" % int( has_colors ) )
-			mmi = pool.take( pool_key, parent ) as MultiMeshInstance3D
-		var reused := mmi != null
-		if not reused:
-			mmi = spawnNode( MultiMeshInstance3D, ctx )
-
-		var multimesh : MultiMesh = mmi.multimesh if reused and mmi.multimesh != null else MultiMesh.new()
-		multimesh.instance_count = 0
-		# Godot keeps visible_instance_count across count changes.
-		multimesh.visible_instance_count = -1
-		if reused:
-			LoomSpawnUtil.reset_reused_instance( mmi )
-		multimesh.mesh = entry.mesh
-		multimesh.transform_format = MultiMesh.TransformFormat.TRANSFORM_3D
-		multimesh.use_colors = has_colors
-		multimesh.use_custom_data = has_custom
-		multimesh.instance_count = ids.size()
-		var local_transforms : Array[Transform3D] = []
-		local_transforms.resize( ids.size() )
-		for i in range( ids.size() ):
-			var id : int = ids[i]
-			var xf := transforms.atIndex( id )
-			local_transforms[i] = xf
-			multimesh.set_instance_transform( i, xf )
-			if has_colors:
-				multimesh.set_instance_color( i, color_stream.container[ LoomData.bcast_idx( color_stream.container.size(), id ) ] )
-			if has_custom:
-				multimesh.set_instance_custom_data( i, LoomSpawnUtil.custom_data_at( custom, id ) )
-		mmi.multimesh = multimesh
-
-		mmi.material_override = null
-		if has_colors and entry.material_override == null:
-			var mat = StandardMaterial3D.new()
-			mat.vertex_color_use_as_albedo = true
-			mat.roughness = _VERTEX_COLOR_ROUGHNESS
-			mmi.material_override = mat
-		LoomSpawnUtil.apply_render_settings( mmi, entry )
-
-		if reused:
-			LoomSpawnUtil.clear_collision( mmi )
-			LoomSpawnUtil.claim_spawned( self, mmi, scene_owner, ctx )
-		else:
-			LoomSpawnUtil.add_spawned_child( parent, mmi )
-			assignSpawnOwner( mmi, scene_owner, ctx )
-			if pool != null:
-				LoomSpawnPool.tag( mmi, pool_key )
-
-		if entry.has_collision():
-			var shape_key := [ entry.mesh, int( entry.collision_mode ) ]
-			if not shapes.has( shape_key ):
-				shapes[shape_key] = LoomSpawnUtil.build_collision_shape( entry.mesh, entry.collision_mode )
-			LoomSpawnUtil.build_collision( self, mmi, entry, shapes[shape_key], local_transforms, scene_owner, ctx )
-	_release_pool( pool )
-
+func _finish( points : LoomData.Data ) -> void:
 	if Engine.is_editor_hint():
 		editor_mark_scene_unsaved()
-	set_output(0, in_data)
+	set_output( 0, points )
+
+# --- Mesh, attribute and variants --------------------------------------------
+
+func _spawn_from_mesh_sources( ctx : LoomData.EvaluationContext, points : LoomData.Data ) -> void:
+	var point_count : int = points.size()
+
+	var listed_meshes = null
+	var mesh_attribute : String = settings.mesh_attribute
+	if mesh_attribute:
+		var listed = points.findStream( mesh_attribute )
+		if listed == null:
+			setError( "Input does not have attribute '%s'" % mesh_attribute )
+			return
+		if listed.data_type != LoomData.DataType.Resource:
+			setError( "Attribute '%s' should be of type Resource" % mesh_attribute )
+			return
+		listed_meshes = listed.container
+		if listed_meshes.size() != point_count and listed_meshes.size() != 1:
+			setError( "Mesh attribute '%s' must have %d values or 1 value (got %d)" % [ mesh_attribute, point_count, listed_meshes.size() ] )
+			return
+
+	var selector = null
+	var selector_name : String = settings.mesh_selector_attribute
+	if selector_name.strip_edges() != "":
+		selector = points.findStream( selector_name )
+		if selector != null:
+			if selector.data_type != LoomData.DataType.Int and selector.data_type != LoomData.DataType.Float:
+				setError( "Mesh selector attribute '%s' must be Int or Float" % selector_name )
+				return
+			var selector_count : int = selector.container.size()
+			if selector_count != point_count and selector_count != 1:
+				setError( "Mesh selector attribute '%s' must have %d values or 1 value (got %d)" % [ selector_name, point_count, selector_count ] )
+				return
+
+	var choices : Array[Mesh] = []
+	for variant in settings.mesh_variants:
+		if variant != null:
+			choices.append( variant )
+	var thresholds : PackedFloat64Array = _variant_thresholds()
+
+	var poses := points.getTransformsStream()
+	if poses == null:
+		setError( "Missing transforms information" )
+		return
+	var host : Node3D = _host_or_stop( ctx, points )
+	if host == null:
+		return
+
+	var default_parent : Node3D = LoomSpawnUtil.resolve_path_parent( self, host, settings.spawn_parent_path )
+	var point_parents = _parents_from_attribute( points, host, default_parent )
+	if point_parents == null:
+		return
+	var pool : LoomSpawnPool = _retire_previous( ctx, point_parents, default_parent )
+
+	if not host.get_tree():
+		_release_pool( pool )
+		setError( "Invalid current scene" )
+		return
+	var scene_owner : Node = LoomSpawnUtil.scene_owner_for( host )
+
+	# Without variants the single mesh of the settings (or of its port) is the
+	# only choice.
+	var single_mesh = getSettingValue( ctx, "mesh" )
+	if single_mesh != null and choices.is_empty():
+		choices.append( single_mesh )
+	if choices.is_empty() and listed_meshes == null:
+		_release_pool( pool )
+		setError( "No mesh source configured. Provide mesh, mesh_attribute, or mesh_variants." )
+		return
+
+	# Random picks follow the points' own seeds when every point has one.
+	var seeds = points.getContainerChecked( LoomData.AttrSeed, LoomData.DataType.Int )
+	if seeds != null and seeds.size() != point_count:
+		seeds = null
+
+	# Batches in order of first appearance: [ mesh, parent ] -> point indices.
+	var batches := {}
+	for point in point_count:
+		var mesh : Mesh = _mesh_for_point( point, listed_meshes, choices, thresholds, selector, seeds )
+		if mesh == null:
+			continue
+		var batch_key : Array = [ mesh, default_parent if point_parents.is_empty() else point_parents[point] ]
+		if not batches.has( batch_key ):
+			batches[batch_key] = PackedInt32Array()
+		batches[batch_key].append( point )
+
+	var colors = null
+	var color_stream = points.findStream( settings.color_attribute )
+	if settings.use_vertex_colors and color_stream != null and color_stream.data_type == LoomData.DataType.Color:
+		colors = color_stream.container
+		if not _color_count_fits( colors, point_count ):
+			_release_pool( pool )
+			return
+	var colored : bool = colors != null
+
+	for batch_key in batches:
+		var mesh : Mesh = batch_key[0]
+		var parent : Node3D = batch_key[1]
+		var pool_key := ""
+		if pool != null:
+			pool_key = "mesh|%s|%d" % [ LoomSpawnPool.resource_key( mesh ), int( colored ) ]
+		var instance : MultiMeshInstance3D = _take_pooled( pool, pool_key, parent )
+		var pooled : bool = instance != null
+		if not pooled:
+			instance = _new_instance( ctx )
+
+		var multimesh : MultiMesh = _empty_multimesh( instance, pooled )
+		multimesh.mesh = mesh
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = colored
+		_write_instances( multimesh, batches[batch_key], poses, colors, null )
+		instance.multimesh = multimesh
+		_set_color_material( instance, colored )
+		_place_instance( instance, pooled, parent, scene_owner, pool, pool_key, ctx )
+
+	_release_pool( pool )
+	_finish( points )
+
+## Running totals of the variant weights, one per slot of the variant list as
+## the user filled it in (empty slots included). A slot without a weight counts
+## 1, a negative weight 0, and if nothing is left every slot counts 1.
+func _variant_thresholds() -> PackedFloat64Array:
+	var slot_count : int = settings.mesh_variants.size()
+	var given : Array = settings.mesh_variant_weights
+	var weights := PackedFloat64Array()
+	weights.resize( slot_count )
+	var sum : float = 0.0
+	for slot in slot_count:
+		weights[slot] = maxf( 0.0, float( given[slot] ) ) if slot < given.size() else 1.0
+		sum += weights[slot]
+	if sum <= 0.0:
+		weights.fill( 1.0 )
+
+	var thresholds := PackedFloat64Array()
+	thresholds.resize( slot_count )
+	var running : float = 0.0
+	for slot in slot_count:
+		running += weights[slot]
+		thresholds[slot] = running
+	return thresholds
+
+## Slot selected by `fraction` (0..1) of the total weight; the last slot when
+## rounding leaves the fraction past the end, slot 0 when there are no weights.
+static func _slot_at( thresholds : PackedFloat64Array, fraction : float ) -> int:
+	var slot_count : int = thresholds.size()
+	if slot_count == 0:
+		return 0
+	var total : float = thresholds[slot_count - 1]
+	if total <= 0.0:
+		return 0
+	var mark : float = fraction * total
+	for slot in slot_count:
+		if mark <= thresholds[slot]:
+			return slot
+	return slot_count - 1
+
+## The mesh of one point. A mesh listed for the point wins; then the variants:
+## at random, by the selector attribute (an Int is the variant index, a Float a
+## position along the weights), or in turn by point index.
+func _mesh_for_point( point : int, listed_meshes, choices : Array[Mesh], thresholds : PackedFloat64Array, selector, seeds ) -> Mesh:
+	if listed_meshes != null:
+		var listed := listed_meshes[ LoomData.bcast_idx( listed_meshes.size(), point ) ] as Mesh
+		if listed != null:
+			return listed
+	if choices.is_empty():
+		return settings.mesh
+
+	if settings.randomize_mesh_variants:
+		var dice := RandomNumberGenerator.new()
+		if seeds != null:
+			dice.seed = int( seeds[point] ) ^ effective_seed()
+		else:
+			dice.seed = effective_seed() + point * _INDEX_SEED_STRIDE
+		var drawn = _slot_at( thresholds, dice.randf() )
+		return choices[drawn]
+
+	if selector == null:
+		return choices[ point % choices.size() ]
+	var chosen = selector.container[ LoomData.bcast_idx( selector.container.size(), point ) ]
+	if selector.data_type == LoomData.DataType.Int:
+		return choices[ clampi( int( chosen ), 0, choices.size() - 1 ) ]
+	var along = _slot_at( thresholds, clampf( float( chosen ), 0.0, 1.0 ) )
+	return choices[along]
+
+# --- Mesh entries ------------------------------------------------------------
+
+## Every point picks one LoomMeshSpawnEntry. Entries that agree on everything
+## that shapes the drawn instance (see LoomSpawnUtil.entry_group_key) are
+## batched together per parent. All settings are validated before any earlier
+## output is touched.
+func _spawn_from_entries( ctx : LoomData.EvaluationContext, points : LoomData.Data ) -> void:
+	var poses := points.getTransformsStream()
+	if poses == null:
+		setError( "Missing transforms information" )
+		return
+	var host : Node3D = _host_or_stop( ctx, points )
+	if host == null:
+		return
+	if host.get_tree() == null:
+		setError( "Invalid current scene" )
+		return
+
+	var point_count : int = points.size()
+	var entries : Array = settings.mesh_entries
+	var entry_of_point = LoomSpawnUtil.select_entries( self, points, entries, settings.entry_selection, settings.entry_attribute, effective_seed() )
+	if entry_of_point == null:
+		return
+
+	var colors = null
+	if settings.use_vertex_colors and points.container( settings.color_attribute ) != null:
+		var color_stream = points.findStream( settings.color_attribute )
+		if color_stream != null and color_stream.data_type == LoomData.DataType.Color:
+			colors = color_stream.container
+			if not _color_count_fits( colors, point_count ):
+				return
+	var colored : bool = colors != null
+
+	# Usable entries only: index -> batching key, index -> custom data plan.
+	var key_of_entry := {}
+	var custom_of_entry := {}
+	for index in entries.size():
+		var candidate = entries[index]
+		if candidate == null or candidate.mesh == null:
+			continue
+		key_of_entry[index] = LoomSpawnUtil.entry_group_key( candidate )
+		var plan = LoomSpawnUtil.prepare_custom_data( self, points, candidate.custom_data_attributes )
+		if plan == null:
+			return
+		custom_of_entry[index] = plan
+
+	var default_parent : Node3D = LoomSpawnUtil.resolve_path_parent( self, host, settings.spawn_parent_path )
+	var point_parents = _parents_from_attribute( points, host, default_parent )
+	if point_parents == null:
+		return
+	var scene_owner : Node = LoomSpawnUtil.scene_owner_for( host )
+	var pool : LoomSpawnPool = _retire_previous( ctx, point_parents, default_parent )
+
+	# Batches in order of first appearance. The key is the entry key followed
+	# by the parent; the value remembers the first entry that produced it.
+	var batches := {}
+	for point in point_count:
+		var index : int = entry_of_point[point]
+		if index < 0 or not key_of_entry.has( index ):
+			continue
+		var parent : Node3D = default_parent if point_parents.is_empty() else point_parents[point]
+		var batch_key : Array = key_of_entry[index] + [ parent ]
+		var batch = batches.get( batch_key )
+		if batch == null:
+			batch = { "entry": index, "parent": parent, "members": PackedInt32Array() }
+			batches[batch_key] = batch
+		batch.members.append( point )
+
+	# Collision shapes are built once per mesh and mode, however many batches use them.
+	var shape_cache := {}
+	for batch_key in batches:
+		var batch : Dictionary = batches[batch_key]
+		var entry = entries[ batch.entry ]
+		var parent : Node3D = batch.parent
+		var plan : Array = custom_of_entry[ batch.entry ]
+
+		var pool_key := ""
+		if pool != null:
+			var entry_key : Array = batch_key.slice( 0, batch_key.size() - 1 )
+			pool_key = LoomSpawnUtil.group_pool_key( entry_key, "colors=%d" % int( colored ) )
+		var instance : MultiMeshInstance3D = _take_pooled( pool, pool_key, parent )
+		var pooled : bool = instance != null
+		if not pooled:
+			instance = _new_instance( ctx )
+
+		var multimesh : MultiMesh = _empty_multimesh( instance, pooled )
+		multimesh.mesh = entry.mesh
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = colored
+		multimesh.use_custom_data = not plan.is_empty()
+		var placed : Array[Transform3D] = _write_instances( multimesh, batch.members, poses, colors, null if plan.is_empty() else plan )
+		instance.multimesh = multimesh
+
+		# An entry's own material takes precedence over the colour material.
+		_set_color_material( instance, colored and entry.material_override == null )
+		LoomSpawnUtil.apply_render_settings( instance, entry )
+
+		if pooled:
+			LoomSpawnUtil.clear_collision( instance )
+		_place_instance( instance, pooled, parent, scene_owner, pool, pool_key, ctx )
+
+		if entry.has_collision():
+			var shape_key : Array = [ entry.mesh, int( entry.collision_mode ) ]
+			if not shape_cache.has( shape_key ):
+				shape_cache[shape_key] = LoomSpawnUtil.build_collision_shape( entry.mesh, entry.collision_mode )
+			LoomSpawnUtil.build_collision( self, instance, entry, shape_cache[shape_key], placed, scene_owner, ctx )
+
+	_release_pool( pool )
+	_finish( points )

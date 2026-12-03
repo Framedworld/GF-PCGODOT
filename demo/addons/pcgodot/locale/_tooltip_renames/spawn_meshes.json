@@ -1,0 +1,4 @@
+{
+	"new": "Places a mesh on every point, using the point's position, rotation and scale.\nA Resource attribute can name the mesh of each point; otherwise the mesh, the variants or the mesh entries decide.\nThe result is one MultiMeshInstance3D per distinct mesh, not one node per point.\nMesh entries (LoomMeshSpawnEntry) carry a weight, material, shadow mode, visibility range, render layers, GI mode, custom data and collision of their own.",
+	"old": "Spawns a Mesh Instance on each point, applying the translation, rotation and scale.\nThe instanced mesh can be specified by point if a stream contains the mesh resource to be spawned.\nThe generates meshes are MultiMeshInstance3D.\nMesh entries (LoomMeshSpawnEntry) add per-entry weight, material, shadows, visibility range, layers, GI, custom data and collision."
+}

@@ -1,41 +1,55 @@
 @tool
 extends LoomNodeBase
+## Guard node: stops the graph with an error when a numeric attribute holds a
+## value outside the configured range, otherwise forwards the input as is.
+
+const _CHECKABLE_TYPES : Array = [
+	LoomData.DataType.Int,
+	LoomData.DataType.Float,
+	LoomData.DataType.Bool,
+]
 
 func _init():
 	meta_node = {
-		"title" : "Sanity Check Point Data",
-		"settings" : SanityCheckNodeSettings,
-		"aliases" : ["Sanity Check Point Data", "Assert", "Validate"],
-		"category" : "Debug",
-		"ins" : [{ "label": "In" }],
-		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Validates that the input data point(s) have a value in the given range.\nOnly numeric (Int/Float/Bool) attributes can be checked.\nAn empty attribute name disables the check (pure pass-through).",
+		"title": "Sanity Check Point Data",
+		"aliases": [ "Sanity Check Point Data", "Assert", "Validate" ],
+		"category": "Debug",
+		"settings": SanityCheckNodeSettings,
+		"ins": [ { "label": "In" } ],
+		"outs": [ { "label": "Out" } ],
+		"tooltip": "Reports an error when any point's value of the chosen attribute lies outside the given range.\nThe attribute must be numeric (Int, Float or Bool).\nLeave the attribute name empty to turn the check off and pass the data straight through.",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
-	if in_data == null:
+	var data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )
+	if data == null:
 		return
 
-	var attr_name = settings.attribute_name
-	if attr_name != "":
-		var stream = in_data.findStream(attr_name)
-		if stream == null:
-			setError("Sanity check failed: Attribute '%s' not found" % attr_name)
-			return
-		if stream.data_type != LoomData.DataType.Int and stream.data_type != LoomData.DataType.Float and stream.data_type != LoomData.DataType.Bool:
-			setError("Sanity check failed: Attribute '%s' is not numeric (Int/Float/Bool), nothing can be validated" % attr_name)
-			return
+	var problem : String = _find_problem( data, settings.attribute_name )
+	if problem != "":
+		setError( problem )
+		return
+	set_output( 0, data )
 
-		var container = stream.container
-		var min_val = settings.min_value
-		var max_val = settings.max_value
-		for i in container.size():
-			var val = container[i]
-			if val is int or val is float:
-				var f_val = float(val)
-				if f_val < min_val or f_val > max_val:
-					setError("Sanity check failed: Element %d has value %f, which is outside range [%f, %f]" % [i, f_val, min_val, max_val])
-					return
+## Returns the error text for the first violation, or "" when `data` passes.
+func _find_problem( data : LoomData.Data, attribute : String ) -> String:
+	if attribute == "":
+		return ""
 
-	set_output(0, in_data)
+	var checked = data.findStream( attribute )
+	if checked == null:
+		return "Sanity check failed: Attribute '%s' not found" % attribute
+	if not _CHECKABLE_TYPES.has( checked.data_type ):
+		return "Sanity check failed: Attribute '%s' is not numeric (Int/Float/Bool), nothing can be validated" % attribute
+
+	var lowest : float = settings.min_value
+	var highest : float = settings.max_value
+	var values = checked.container
+	for element in values.size():
+		var raw = values[element]
+		if not ( raw is int or raw is float ):
+			continue
+		var number := float( raw )
+		if number < lowest or number > highest:
+			return "Sanity check failed: Element %d has value %f, which is outside range [%f, %f]" % [ element, number, lowest, highest ]
+	return ""

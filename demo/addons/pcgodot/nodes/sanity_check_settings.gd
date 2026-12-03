@@ -1,14 +1,15 @@
 @tool
 class_name SanityCheckNodeSettings
 extends LoomNodeSettings
+## Settings of the Sanity Check Point Data node.
 
 @export_group("Sanity Check")
 
-## Attribute stream name to validate.
+## Numeric attribute to check. Empty: nothing is checked.
 @export var attribute_name: String = "density"
-## Lower limit for validation range check.
+## Smallest value that passes.
 @export var min_value: float = 0.0
-## Upper limit for validation range check.
+## Largest value that passes.
 @export var max_value: float = 1.0
 
 func _init():
