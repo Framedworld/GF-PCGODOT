@@ -1,43 +1,40 @@
 @tool
 extends LoomNodeBase
 
-var blue_noise_image : Image = preload("res://addons/pcgodot/resources/bluenoise256.png" )
+## Replaces every input point by a set of points spread over the box that point
+## covers (its bounds, or its size when it has no bounds). Three layouts exist:
+## a regular grid, a low-discrepancy sequence in two or three dimensions, and a
+## blue-noise pattern in the XZ plane read from a precomputed texture.
+##
+## Volume Sampler builds on this script.
 
-class BNSample:
-	var key : int
-	var u : float
-	var v : float
+const _NOISE_IMAGE : Image = preload("res://addons/pcgodot/resources/bluenoise256.png")
 
-static var blue_noise_samples : Array[BNSample] = []
-# Serializes the one-time table build: LoomExecutor's threaded mode may run
-# several sample_points nodes at once (docs/PARITY_ROUND2.md WP1). The table is
-# built into a local array and published whole, so readers see it empty or full.
-static var _blue_noise_mutex := Mutex.new()
+# Blue-noise positions, two entries (u, v in 0..1) per texel, ordered by the rank
+# stored in the texel. Any prefix of the order is itself evenly spread, which is
+# what lets a node take just the first N entries.
+# Nodes may run on several worker threads at once: the table is only ever read
+# or built with the lock held, and it is assigned in one piece when complete.
+static var _noise_positions := PackedFloat64Array()
+static var _noise_lock := Mutex.new()
 
-## Streams the sampler generates itself; never inherited from the input points.
-const GENERATED_STREAMS := [
+# Streams this node writes itself. With 'inherit_attributes' on they are not
+# taken over from the input.
+const _OWN_STREAMS := [
 	LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrRotationQuat,
 	LoomData.AttrSize, LoomData.AttrBoundsMin, LoomData.AttrBoundsMax,
 	LoomData.AttrDensity, LoomData.AttrSeed,
 ]
 
-# Parent (input point) index of every generated sample. Filled by the samplers
-# only while _track_parents is on (inherit_attributes), so the default path does
-# no extra work.
-var _track_parents : bool = false
-var _sample_parents := PackedInt32Array()
+# Plastic-number steps of the two-dimensional low-discrepancy sequence.
+const _PLASTIC := 1.32471795724474602596
+const _STEP_U := 1.0 / _PLASTIC
+const _STEP_V := 1.0 / ( _PLASTIC * _PLASTIC )
 
-## Marks every sample emitted so far beyond the recorded ones as a child of
-## input point `parent_idx`. Called at the end of each input point's iteration.
-func _record_parent( parent_idx : int, total_samples : int ) -> void:
-	if not _track_parents:
-		return
-	var from := _sample_parents.size()
-	if total_samples <= from:
-		return
-	_sample_parents.resize( total_samples )
-	for k in range( from, total_samples ):
-		_sample_parents[k] = parent_idx
+# For every output point the index of the input point it was made from. Only
+# maintained while attributes are inherited.
+var _remember_origin : bool = false
+var _origin_of_point := PackedInt32Array()
 
 func _init():
 	meta_node = {
@@ -47,363 +44,336 @@ func _init():
 		"category" : "Sampler",
 		"ins" : [{ "label" : "In" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Subdivides each input point into a subgrid of regular points with the specified sampling distance.\nSupports uniform grid, quasi-random (golden ratio) and blue-noise distributions.\nEnable 'Inherit Attributes' to copy each input point's other attributes onto its samples.",
+		"tooltip" : "Fills the volume of each input point with new points.\nChoose between a regular grid with a fixed spacing, a quasi-random (golden ratio) sequence and a blue-noise pattern.\n'Inherit Attributes' gives every new point the other attributes of the input point it came from.",
 	}
-	
-func isUniformGridParam( prop ) -> bool:
-	return (prop.name as String).begins_with("max") or prop.name == "sampling_distance" or prop.name == "new_size_factor"
-	
+
+# ---------------------------------------------------------------------------
+# Editor hooks
+
+## Only the parameters of the active layout get an input port.
 func exposedAsInputNode( prop ):
-	if settings.distribution == SamplePointsNodeSettings.eDistribution.UniformGrid:
-		return isUniformGridParam( prop )
-	return prop.name == "phase"
+	if settings.distribution != SamplePointsNodeSettings.eDistribution.UniformGrid:
+		return prop.name == "phase"
+	var prop_name : String = prop.name
+	return prop_name.begins_with( "max" ) or prop_name in [ "sampling_distance", "new_size_factor" ]
 
 func onPropChanged( prop_name : String ):
 	super.onPropChanged( prop_name )
+	# Another layout means another set of ports.
 	if prop_name == "distribution":
 		initFromScript()
 
-func uniformSampling( ctx : LoomData.EvaluationContext, in_trs : LoomData.TransformsStream, output : LoomData.Data ):
-		
-	var max_samples_x : int = getSettingValue( ctx, "max_x" )
-	var max_samples_y : int = getSettingValue( ctx, "max_y" )
-	var max_samples_z : int = getSettingValue( ctx, "max_z" )
-	var new_size_factor : float = getSettingValue( ctx, "new_size_factor")
-	var sampling_distance : float = getSettingValue( ctx, "sampling_distance")
-	if sampling_distance <= 0.0:
+# ---------------------------------------------------------------------------
+# Bookkeeping shared by the layouts
+
+## Notes that the output points not yet attributed, up to `point_count`, were
+## made from input point `origin`.
+func _attribute_new_points( origin : int, point_count : int ) -> void:
+	if not _remember_origin:
+		return
+	var known := _origin_of_point.size()
+	if point_count <= known:
+		return
+	_origin_of_point.resize( point_count )
+	for at in range( known, point_count ):
+		_origin_of_point[at] = origin
+
+# ---------------------------------------------------------------------------
+# Regular grid
+
+func _grid_layout( ctx : LoomData.EvaluationContext, regions : LoomData.TransformsStream, result : LoomData.Data ) -> void:
+	var cap_x : int = getSettingValue( ctx, "max_x" )
+	var cap_y : int = getSettingValue( ctx, "max_y" )
+	var cap_z : int = getSettingValue( ctx, "max_z" )
+	var extent_factor : float = getSettingValue( ctx, "new_size_factor" )
+	var spacing : float = getSettingValue( ctx, "sampling_distance" )
+	if spacing <= 0.0:
 		setError( "Sampling distance must be greater than zero" )
 		return
 
-	var spos := output.getVector3Container( LoomData.AttrPosition )
-	var srot := output.getVector3Container( LoomData.AttrRotation )
-	var ssize := output.getVector3Container( LoomData.AttrSize )
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var rotations := result.getVector3Container( LoomData.AttrRotation )
+	var scales := result.getVector3Container( LoomData.AttrSize )
+	# The room one grid point stands for. It is stored as bounds; only graphs
+	# made before bounds existed still want it written into the scale.
+	var as_scale : bool = settings.legacy_scale_from_extent
+	var cell : Vector3 = Vector3.ONE * spacing * extent_factor
+	var point_scale : Vector3 = cell if as_scale else Vector3.ONE
+	var pitch : Vector3 = Vector3.ONE * spacing
 
-	# Grid cell extent (spacing * factor) — recorded as bounds; also written to
-	# scale when the opt-in legacy bridge is on (restores old size-as-scale).
-	var legacy : bool = settings.legacy_scale_from_extent
-	var cell_extent : Vector3 = Vector3.ONE * sampling_distance * new_size_factor
+	for region in regions.size():
+		var room := regions.sizes[region]
+		var columns : int = mini( max( 1, int( room.x / spacing ) ), cap_x )
+		var layers : int = mini( max( 1, int( room.y / spacing ) ), cap_y )
+		var rows : int = mini( max( 1, int( room.z / spacing ) ), cap_z )
 
-	var num_points : int = in_trs.size()
-	for i in num_points:
-		var in_size := in_trs.sizes[ i ]
-		
-		var nx : int = max(1, int(in_size.x / sampling_distance))
-		var ny : int = max(1, int(in_size.y / sampling_distance))
-		var nz : int = max(1, int(in_size.z / sampling_distance))
-		
-		nx = mini( nx, max_samples_x )
-		ny = mini( ny, max_samples_y )
-		nz = mini( nz, max_samples_z )
-		
-		var nsamples : int = nx * ny * nz
-		
-		var idx := spos.size()
-		var new_size := idx + nsamples
-		spos.resize( new_size )
-		srot.resize( new_size )
-		ssize.resize( new_size )
+		var cursor := positions.size()
+		var grown := cursor + columns * layers * rows
+		positions.resize( grown )
+		rotations.resize( grown )
+		scales.resize( grown )
 
-		var origin : Vector3 = in_trs.positions[ i ]
-		var rotation : Vector3 = in_trs.eulers[ i ]
-		var step : Vector3 = Vector3.ONE * sampling_distance
-		var transform = Transform3D( LoomData.eulerToBasis(rotation), origin )
-		# Center the grid symmetrically around the origin (even counts included)
-		var hx := (nx - 1) * 0.5
-		var hy := (ny - 1) * 0.5
-		var hz := (nz - 1) * 0.5
-		for iz in range( 0, nz ):
-			for iy in range( 0, ny ):
-				for ix in range( 0, nx ):
-					var p := Vector3( ix - hx, iy - hy, iz - hz ) * step
-					spos[idx] = transform * p
-					srot[idx] = rotation
-					# UE parity: unit scale; the cell extent goes to bounds below.
-					ssize[idx] = cell_extent if legacy else Vector3.ONE
-					idx += 1
-		_record_parent( i, idx )
+		var euler : Vector3 = regions.eulers[region]
+		var frame := Transform3D( LoomData.eulerToBasis( euler ), regions.positions[region] )
+		# Counting from the middle keeps the grid centred for even counts too.
+		var middle := Vector3( ( columns - 1 ) * 0.5, ( layers - 1 ) * 0.5, ( rows - 1 ) * 0.5 )
+		for row in rows:
+			for layer in layers:
+				for column in columns:
+					positions[cursor] = frame * ( Vector3( column - middle.x, layer - middle.y, row - middle.z ) * pitch )
+					rotations[cursor] = euler
+					scales[cursor] = point_scale
+					cursor += 1
+		_attribute_new_points( region, cursor )
 
-	# Record each cell's extent as bounds, not scale, so spawned meshes are
-	# placed at natural size instead of stretched to the cell.
-	var npts := spos.size()
-	if npts > 0:
-		var extents := PackedVector3Array()
-		extents.resize( npts )
-		extents.fill( cell_extent )
-		# Legacy bridge: no bounds streams, exactly as before the size->bounds change.
-		if not legacy:
-			output.setSymmetricBounds( extents )
-	
+	var total := positions.size()
+	if total > 0 and not as_scale:
+		var cells := PackedVector3Array()
+		cells.resize( total )
+		cells.fill( cell )
+		result.setSymmetricBounds( cells )
 
-func uniformDistributedSample1D( n : int, base : float) -> float:
-	const g := 1.6180339887498948482
-	const a1 : float = 1.0 / g
-	var v : float = (base + a1 * n)
-	return v - floor(v);
-	
-# The seed is the base, which should be a number between 0 and 1
-# the n is a seq number, starting at zero.
-func uniformDistributedSample2D( n : int, base: float) -> Vector2:
-	const g := 1.32471795724474602596
-	const a1 := 1.0 / g
-	const a2 := 1.0 / (g * g)
-	var t := Vector2(base + a1 * n, base + a2 * n)
-	t.x = t.x - floor(t.x)
-	t.y = t.y - floor(t.y)
-	return t
+# ---------------------------------------------------------------------------
+# Low-discrepancy sequence
 
-func uniformDistributedSample2Das3D( n : int, base: float) -> Vector3:
-	var p := uniformDistributedSample2D( n, base )
-	return Vector3( p.x, 0, p.y )
-	
-func uniformDistributedSample3D( n : int, base : float) -> Vector3:
-	var q = uniformDistributedSample2D( n, base )
-	return Vector3(q.x, rng.randf(), q.y)
+## Entry `number` of the two-dimensional sequence shifted by `shift`, laid out
+## in the XZ plane of the unit cube.
+static func _sequence_entry( number : int, shift : float ) -> Vector3:
+	var raw := Vector2( shift + _STEP_U * number, shift + _STEP_V * number )
+	var wrapped := Vector2( raw.x - floor( raw.x ), raw.y - floor( raw.y ) )
+	return Vector3( wrapped.x, 0, wrapped.y )
 
-func quasiRandomSampling( ctx : LoomData.EvaluationContext, in_trs : LoomData.TransformsStream, output : LoomData.Data ):
-	
-	var is_2d : bool = settings.distribution == SamplePointsNodeSettings.eDistribution.QuasiRandom2D
-		
-	var spos := output.getVector3Container( LoomData.AttrPosition )
-	var srot := output.getVector3Container( LoomData.AttrRotation )
-	var ssize := output.getVector3Container( LoomData.AttrSize )
-	var phase : float = getSettingValue( ctx, "phase" )
-	var point_size : Vector3 = Vector3.ONE * getSettingValue( ctx, "size")
-	
-	if settings.groups.size() < 1:
+func _sequence_layout( ctx : LoomData.EvaluationContext, regions : LoomData.TransformsStream, result : LoomData.Data ) -> void:
+	var flat : bool = settings.distribution == SamplePointsNodeSettings.eDistribution.QuasiRandom2D
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var rotations := result.getVector3Container( LoomData.AttrRotation )
+	var scales := result.getVector3Container( LoomData.AttrSize )
+	var shift : float = getSettingValue( ctx, "phase" )
+	var point_scale : Vector3 = Vector3.ONE * getSettingValue( ctx, "size" )
+
+	var group_sizes : Array[int] = settings.groups
+	if group_sizes.is_empty():
 		setError( "Define number of points in the group array")
 		return
-		
-	var save_group_id : bool = true if settings.out_group_id else false
-	var out_group_container := PackedInt32Array()
-	if save_group_id:
-		out_group_container = output.addStream( settings.out_group_id, LoomData.DataType.Int )
 
-	var qs_num_samples := 0
-	for val : int in settings.groups:
-		qs_num_samples += val
-		
-	if qs_num_samples < 0:
-		qs_num_samples = 0
+	var write_groups : bool = settings.out_group_id != ""
+	var group_of_point := PackedInt32Array()
+	if write_groups:
+		group_of_point = result.addStream( settings.out_group_id, LoomData.DataType.Int )
 
-	# The 2D sequence depends only on the sample number and the phase, so it is
-	# computed once and reused for every input point (the 3D one draws from rng
-	# per sample and stays per sample, in the same order).
-	var samples_2d := PackedVector3Array()
-	if is_2d:
-		samples_2d.resize( qs_num_samples )
-		for j : int in qs_num_samples:
-			samples_2d[j] = uniformDistributedSample2Das3D( j, phase )
-	
-	for i : int in in_trs.size():
-		
-		# Alloc num_samples
-		var idx := spos.size()
-		var new_size := idx + qs_num_samples
-		spos.resize( new_size )
-		srot.resize( new_size )
-		ssize.resize( new_size )
-		if save_group_id:
-			out_group_container.resize( new_size )
-		
-		var origin : Vector3 = in_trs.positions[ i ]
-		var rotation : Vector3 = in_trs.eulers[ i ] 
-		var size : Vector3 = in_trs.sizes[i]
-		var transform := Transform3D( LoomData.eulerToBasis(rotation), origin )
-		
-		var offset := -size * 0.5
-		if is_2d:
-			offset.y = 0.0
-			
-		var color_idx := 0
-		var max_j : int = settings.groups[color_idx]
-	
-		#print( "num_samples is %d. Max_j starts at %d " % [ qs_num_samples, max_j ] )
-		for j : int in qs_num_samples:
-			var p : Vector3 = ( samples_2d[j] if is_2d else uniformDistributedSample3D( j, phase ) ) * size + offset
-			spos[idx] = transform * p
-			srot[idx] = rotation
-			ssize[idx] = point_size
-			if save_group_id:
-				# Advance the group cursor, guarded against degenerate group
-				# arrays (zero/negative counts or sums below qs_num_samples)
-				while j >= max_j and color_idx + 1 < settings.groups.size():
-					color_idx += 1
-					max_j += settings.groups[ color_idx ]
-				out_group_container[idx] = color_idx
-			idx += 1
-		_record_parent( i, idx )
+	var per_region := 0
+	for group_size in group_sizes:
+		per_region += group_size
+	per_region = maxi( per_region, 0 )
 
-func precomputeBlueNoiseSamples():
-	_blue_noise_mutex.lock()
-	if blue_noise_samples.is_empty():
-		_build_blue_noise_samples()
-	_blue_noise_mutex.unlock()
+	# The flat sequence is the same for every region. The 3D one takes its
+	# height from the node's random generator, one draw per point, so it has to
+	# be produced point by point in output order.
+	var flat_entries := PackedVector3Array()
+	if flat:
+		flat_entries.resize( per_region )
+		for number in per_region:
+			flat_entries[number] = _sequence_entry( number, shift )
 
-func _build_blue_noise_samples():
-	var samples : Array[BNSample] = []
-	# Normalize to RGBA8 so the 4-bytes-per-pixel layout below always holds
-	var img : Image = blue_noise_image
-	if img.get_format() != Image.FORMAT_RGBA8:
-		img = blue_noise_image.duplicate()
-		img.convert( Image.FORMAT_RGBA8 )
-	var w : int = img.get_width()
-	var h : int = img.get_height()
-	var data : PackedByteArray = img.get_data()
-	var grid_scale_x : float = 1.0 / float(w)
-	var grid_scale_z : float = 1.0 / float(h)
-	samples.resize( w * h )
-	var idx : int = 0
-	for z : int in range(h):
-		for x : int in range(w):
-			var offset = ( z * w + x ) * 4
-			var tex_value = data[ offset ]
-			var g : int = data[ offset + 1 ]
-			var b : int = data[ offset + 2 ]
-			var hash : int = g * 256 + b;
-			var bns : BNSample = BNSample.new()
-			bns.u = x * grid_scale_x
-			bns.v = z * grid_scale_z
-			bns.key = (tex_value << 16) + hash
-			samples[idx] = bns
-			idx += 1
-	samples.sort_custom( func( a: BNSample, b : BNSample) -> bool:
-		return a.key < b.key )
-	blue_noise_samples = samples
+	for region in regions.size():
+		var cursor := positions.size()
+		var grown := cursor + per_region
+		positions.resize( grown )
+		rotations.resize( grown )
+		scales.resize( grown )
+		if write_groups:
+			group_of_point.resize( grown )
 
-func blueNoiseSampling( ctx : LoomData.EvaluationContext, in_trs : LoomData.TransformsStream, output : LoomData.Data ):
+		var euler : Vector3 = regions.eulers[region]
+		var room : Vector3 = regions.sizes[region]
+		var frame := Transform3D( LoomData.eulerToBasis( euler ), regions.positions[region] )
+		# Unit cube coordinates run from 0 to 1; the region is centred on its
+		# point, except in height for the flat layout, which stays on the plane.
+		var corner := -room * 0.5
+		if flat:
+			corner.y = 0.0
 
-	var spos := output.getVector3Container( LoomData.AttrPosition )
-	var srot := output.getVector3Container( LoomData.AttrRotation )
-	var ssize := output.getVector3Container( LoomData.AttrSize )
-	var phase : float = getSettingValue( ctx, "phase" )
-	var point_size : Vector3 = Vector3.ONE * getSettingValue( ctx, "size")
-	var num_samples : int = getSettingValue( ctx, "num_samples" )
-	num_samples = maxi( 0, num_samples )
+		var group := 0
+		var group_end : int = group_sizes[0]
+		for number in per_region:
+			var in_cube : Vector3
+			if flat:
+				in_cube = flat_entries[number]
+			else:
+				in_cube = _sequence_entry( number, shift )
+				in_cube.y = rng.randf()
+			positions[cursor] = frame * ( in_cube * room + corner )
+			rotations[cursor] = euler
+			scales[cursor] = point_scale
+			if write_groups:
+				# Empty and negative group sizes simply never receive a point;
+				# the last group takes whatever is left over.
+				while number >= group_end and group + 1 < group_sizes.size():
+					group += 1
+					group_end += group_sizes[group]
+				group_of_point[cursor] = group
+			cursor += 1
+		_attribute_new_points( region, cursor )
 
-	if blue_noise_samples.size() == 0:
-		precomputeBlueNoiseSamples()
-	if blue_noise_samples.is_empty():
+# ---------------------------------------------------------------------------
+# Blue noise
+
+## The shared blue-noise table, built on first use. Empty only if the texture
+## could not be read.
+static func _noise_table() -> PackedFloat64Array:
+	_noise_lock.lock()
+	if _noise_positions.is_empty():
+		_noise_positions = _read_noise_texture()
+	var table := _noise_positions
+	_noise_lock.unlock()
+	return table
+
+## Texel positions of the noise texture sorted by texel rank. The rank is spread
+## over the red (high), green and blue (low) channels.
+static func _read_noise_texture() -> PackedFloat64Array:
+	var image : Image = _NOISE_IMAGE
+	if image.get_format() != Image.FORMAT_RGBA8:
+		# The loop below relies on four bytes per texel.
+		image = image.duplicate()
+		image.convert( Image.FORMAT_RGBA8 )
+	var width := image.get_width()
+	var height := image.get_height()
+	var texel_count := width * height
+	var bytes := image.get_data()
+	# Rank and texel number are packed into one integer, so a plain numeric
+	# sort orders the texels by rank.
+	var ranked := PackedInt64Array()
+	ranked.resize( texel_count )
+	for texel in texel_count:
+		var red : int = bytes[texel * 4]
+		var green : int = bytes[texel * 4 + 1]
+		var blue : int = bytes[texel * 4 + 2]
+		ranked[texel] = ( ( red << 16 ) + green * 256 + blue ) * texel_count + texel
+	ranked.sort()
+
+	var texel_u := 1.0 / float( width )
+	var texel_v := 1.0 / float( height )
+	var table := PackedFloat64Array()
+	table.resize( texel_count * 2 )
+	for at in texel_count:
+		var texel := ranked[at] % texel_count
+		table[at * 2] = ( texel % width ) * texel_u
+		table[at * 2 + 1] = ( texel / width ) * texel_v
+	return table
+
+func _noise_layout( ctx : LoomData.EvaluationContext, regions : LoomData.TransformsStream, result : LoomData.Data ) -> void:
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var rotations := result.getVector3Container( LoomData.AttrRotation )
+	var scales := result.getVector3Container( LoomData.AttrSize )
+	# The phase has no effect on this layout, but a value wired to its port is
+	# still read like the others.
+	var _shift : float = getSettingValue( ctx, "phase" )
+	var point_scale : Vector3 = Vector3.ONE * getSettingValue( ctx, "size" )
+	var requested : int = getSettingValue( ctx, "num_samples" )
+	var tries := maxi( 0, requested )
+
+	var table := _noise_table()
+	if table.is_empty():
 		setError( "Blue noise samples could not be loaded" )
 		return
-
-	var num_bn : int = blue_noise_samples.size()
-	for i : int in in_trs.size():
-
-		# Alloc output num_samples
-		var idx := spos.size()
-		var new_size := idx + num_samples
-		spos.resize( new_size )
-		srot.resize( new_size )
-		ssize.resize( new_size )
-
-		var origin : Vector3 = in_trs.positions[ i ]
-		var rotation : Vector3 = in_trs.eulers[ i ]
-		var size : Vector3 = in_trs.sizes[i]
-		var transform = Transform3D( LoomData.eulerToBasis(rotation), origin )
-
-		var max_size : float = maxf( size.x, size.z )
-		var cell_size : Vector3 = Vector3( max_size, 1.0, max_size )
-
-		# Add i + 256 so each point has a potentially different distribution
-		var base_j : int = posmod( effective_seed() + i * 256, num_bn )
-		var max_x = min( size.x, max_size ) * 0.5
-		var max_z = min( size.z, max_size ) * 0.5
-		if blue_noise_samples.is_empty():
-			return
-		for j in range( num_samples ):
-			var bn_idx : int = ( j + base_j ) % num_bn
-			var bns : BNSample = blue_noise_samples[bn_idx]
-			var p := Vector3(bns.u - 0.5, 0, bns.v - 0.5) * cell_size
-			if absf( p.x ) > max_x or absf( p.z ) > max_z:
-				continue
-			spos[idx] = transform * p
-			srot[idx] = ( rotation )
-			# UE parity: point scale is the configured point_size, independent of
-			# the sampling region. Legacy bridge restores the old region multiply.
-			ssize[idx] = (point_size * size) if settings.legacy_scale_from_extent else point_size
-			idx += 1
-			
-		spos.resize( idx )
-		srot.resize( idx )
-		ssize.resize( idx )
-		_record_parent( i, idx )
-		
-# Sampler convention (UE parity): outputs carry a density stream (1.0) and a
-# per-point deterministic seed stream derived from the position + node seed.
-func registerDensityAndSeedStreams( out_data : LoomData.Data ):
-	var sdensity : PackedFloat32Array = out_data.addStream( LoomData.AttrDensity, LoomData.DataType.Float )
-	sdensity.fill( 1.0 )
-	var sseed : PackedInt32Array = out_data.addStream( LoomData.AttrSeed, LoomData.DataType.Int )
-	var spos := out_data.getVector3Container( LoomData.AttrPosition )
-	# effective_seed() is constant during the loop. The seed stream is as long
-	# as the position stream (addStream sizes it by size(), the first stream).
+	var entry_count : int = table.size() / 2
 	var node_seed : int = effective_seed()
-	if spos.size() == sseed.size():
-		var seeds := LoomData.point_seed_stream( spos, node_seed )
-		for i in sseed.size():
-			sseed[i] = seeds[i]
-	else:
-		for i in sseed.size():
-			sseed[i] = LoomData.point_seed( spos[i], node_seed )
+	var scale_with_region : bool = settings.legacy_scale_from_extent
 
-## Copies every non-generated input stream onto the samples, gathering each
-## sample's value from its parent input point (see _sample_parents).
-func inheritInputAttributes( in_data : LoomData.Data, out_data : LoomData.Data ):
-	for stream_name in in_data.streams:
-		if GENERATED_STREAMS.has( StringName( stream_name ) ) or out_data.streams.has( stream_name ):
+	for region in regions.size():
+		var euler : Vector3 = regions.eulers[region]
+		var room : Vector3 = regions.sizes[region]
+		var frame := Transform3D( LoomData.eulerToBasis( euler ), regions.positions[region] )
+		# The square pattern is stretched over the longer side of the region
+		# and whatever falls outside the shorter side is dropped, so a narrow
+		# region yields fewer points than were asked for.
+		var side : float = maxf( room.x, room.z )
+		var stretch := Vector3( side, 1.0, side )
+		var reach_x : float = min( room.x, side ) * 0.5
+		var reach_z : float = min( room.z, side ) * 0.5
+		var region_scale : Vector3 = point_scale * room if scale_with_region else point_scale
+		# Each region starts at its own place in the table, 256 entries apart,
+		# so neighbouring regions do not repeat one pattern.
+		var first_entry : int = posmod( node_seed + region * 256, entry_count )
+		for number in tries:
+			var entry : int = ( number + first_entry ) % entry_count
+			var spot := Vector3( table[entry * 2] - 0.5, 0, table[entry * 2 + 1] - 0.5 ) * stretch
+			if absf( spot.x ) > reach_x or absf( spot.z ) > reach_z:
+				continue
+			positions.append( frame * spot )
+			rotations.append( euler )
+			scales.append( region_scale )
+		_attribute_new_points( region, positions.size() )
+
+# ---------------------------------------------------------------------------
+# Finishing the output
+
+## Every sampler output carries a density of one and a seed derived from the
+## point position and the node seed.
+func _add_density_and_seed( result : LoomData.Data ) -> void:
+	var densities : PackedFloat32Array = result.addStream( LoomData.AttrDensity, LoomData.DataType.Float )
+	densities.fill( 1.0 )
+	var positions := result.getVector3Container( LoomData.AttrPosition )
+	var seeds := LoomData.point_seed_stream( positions, effective_seed() )
+	result.registerStream( LoomData.AttrSeed, seeds, LoomData.DataType.Int )
+
+## Gives each output point the input attributes of the point it was made from.
+## Streams the node writes itself, and names already present in the output, are
+## left alone. A one-element (broadcast) stream is copied as it is.
+func _inherit_attributes( source : LoomData.Data, result : LoomData.Data ) -> void:
+	for stream_name in source.streams:
+		if _OWN_STREAMS.has( StringName( stream_name ) ) or result.streams.has( stream_name ):
 			continue
-		var istream = in_data.streams[ stream_name ]
-		var container
-		if istream.container.size() == 1:
-			# Broadcast stays broadcast (also covers a single input point).
-			container = istream.container.duplicate()
+		var stream = source.streams[stream_name]
+		var values
+		if stream.container.size() == 1:
+			values = stream.container.duplicate()
 		else:
-			container = in_data.filteredStream( istream, _sample_parents )
-		if container == null:
-			continue
-		out_data.registerStream( stream_name, container, istream.data_type )
+			values = source.filteredStream( stream, _origin_of_point )
+		if values != null:
+			result.registerStream( stream_name, values, stream.data_type )
+
+func _finish( source : LoomData.Data, result : LoomData.Data ) -> void:
+	_add_density_and_seed( result )
+	if _remember_origin:
+		_inherit_attributes( source, result )
+	set_output( 0, result )
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input( 0, ctx )
-	if in_data == null:
+	var source : LoomData.Data = require_input( 0, ctx )
+	if source == null:
 		return
-	var out_data := LoomData.Data.new()
-	out_data.addCommonStreams( 0 )
-	_track_parents = settings.inherit_attributes
-	_sample_parents = PackedInt32Array()
-	if in_data.size() == 0:
-		# Keep the output shape consistent with the non-empty case
-		registerDensityAndSeedStreams( out_data )
-		if _track_parents:
-			inheritInputAttributes( in_data, out_data )
-		set_output( 0, out_data )
+	var result := LoomData.Data.new()
+	result.addCommonStreams( 0 )
+	_remember_origin = settings.inherit_attributes
+	_origin_of_point = PackedInt32Array()
+	if source.size() == 0:
+		# No points in, no points out, but with the same streams as usual.
+		_finish( source, result )
 		return
-	var in_trs : LoomData.TransformsStream = in_data.getTransformsStream()
-	if in_trs == null:
+	var regions : LoomData.TransformsStream = source.getTransformsStream()
+	if regions == null:
 		setError( "Input does not provide position, rotation or scale streams" )
 		return
 
-	# The region each input point is subdivided over = its bounds extent (UE
-	# parity). getEffectiveBounds falls back to size when no bounds stream exists,
-	# so legacy graphs that encoded the region in `size` still work unchanged,
-	# while inputs that now carry unit scale + bounds subdivide the real region.
-	var _eb := in_data.getEffectiveBounds()
-	var _region := PackedVector3Array()
-	_region.resize( in_trs.sizes.size() )
-	for _i in _region.size():
-		_region[_i] = _eb.max[_i] - _eb.min[_i]
-	in_trs.sizes = _region
+	# A point covers its bounds box. Points without bounds streams fall back to
+	# their size, which is where older graphs kept the extent.
+	var boxes := source.getEffectiveBounds()
+	var lows : PackedVector3Array = boxes.min
+	var highs : PackedVector3Array = boxes.max
+	var rooms := PackedVector3Array()
+	rooms.resize( regions.sizes.size() )
+	for at in rooms.size():
+		rooms[at] = highs[at] - lows[at]
+	regions.sizes = rooms
 
-	if settings.distribution == SamplePointsNodeSettings.eDistribution.BlueNoise2D:
-		blueNoiseSampling( ctx, in_trs, out_data )
-	else:
-		if settings.distribution == SamplePointsNodeSettings.eDistribution.UniformGrid:
-			uniformSampling( ctx, in_trs, out_data )
-		else:
-			quasiRandomSampling( ctx, in_trs, out_data )
+	match settings.distribution:
+		SamplePointsNodeSettings.eDistribution.UniformGrid:
+			_grid_layout( ctx, regions, result )
+		SamplePointsNodeSettings.eDistribution.BlueNoise2D:
+			_noise_layout( ctx, regions, result )
+		_:
+			_sequence_layout( ctx, regions, result )
 
-	registerDensityAndSeedStreams( out_data )
-	if _track_parents:
-		inheritInputAttributes( in_data, out_data )
-	_track_parents = false
-	set_output( 0, out_data )
+	_finish( source, result )
+	_remember_origin = false

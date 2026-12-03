@@ -1,0 +1,4 @@
+{
+ "old": "Samples points on a mesh surface. Alias of Sample Mesh.",
+ "new": "Scatters points over the surface of the input meshes. Same node as Sample Mesh under another name."
+}

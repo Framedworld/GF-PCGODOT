@@ -5,53 +5,53 @@ extends LoomNodeSettings
 @export_group("Sample Mesh")
 
 enum eMode {
-	## Distributes points randomly based on mesh surface density.
+	## Random points; their number follows from the surface area and 'density'.
 	UseDensity,
-	## Distributes a specific count of points randomly.
+	## Random points; exactly 'num_samples' of them per mesh.
 	UseNumSamples,
-	## Emits exactly one point at each vertex.
+	## A point on every vertex position of the mesh.
 	OnePerVertex,
-	## Emits exactly one point at each face center.
+	## A point in the middle of every triangle.
 	FaceCenters,
 }
 
-## Selects the sampling method used to generate points on the input meshes:
+## How points are placed on each input mesh.
 @export var mode : eMode = eMode.UseDensity
-## The density of points per unit of surface area in world space.
-## Total number of points generated is: round(total_surface_area * density).
-## Only used when 'mode' is set to 'UseDensity'.
+## Points per square unit of surface, measured in world space, so a scaled-up
+## mesh receives more points. The count is rounded to the nearest whole number.
+## Used by the 'UseDensity' mode only.
 @export var density : float = 0.5
-## The exact number of points to generate/sample across the mesh surface.
-## Points are distributed uniformly using area-weighted random barycentric sampling.
-## Only used when 'mode' is set to 'UseNumSamples'.
+## Number of points scattered over each mesh. Larger triangles receive
+## proportionally more of them. Used by the 'UseNumSamples' mode only.
 @export var num_samples : int = 100
-## The size scale assigned to each generated point.
-## Sets a uniform scale (Vector3.ONE * point_size) for the output points.
+## Scale given to every point, the same on all three axes.
 @export var point_size : float = 1.0
 
 @export_group("Hard Edges")
-## If enabled, filters out generated points that are within a certain distance from 'hard edges'.
-## Hard edges include boundary edges, non-manifold edges, and edges where the angle between
-## adjacent face normals meets or exceeds 'hard_edge_angle_threshold'.
+## Removes the points that lie close to a hard edge of their mesh. Hard edges
+## are open borders, edges shared by more than two triangles, and creases at
+## least as sharp as 'hard_edge_angle_threshold'.
 @export var discard_hard_edges : bool = false:
 	set( new_value ):
 		discard_hard_edges = new_value
 		notify_property_list_changed()
-## The threshold angle (in degrees) between adjacent face normals to classify an edge as a hard edge.
+## Angle in degrees between the normals of two neighbouring triangles from
+## which their shared edge counts as hard.
 @export var hard_edge_angle_threshold : float = 45.0
-## The minimum distance (in world units) a generated point must keep from any hard edge.
-## Points closer than this threshold are discarded.
+## Points nearer than this to a hard edge, in world units, are removed.
 @export var hard_edge_distance_threshold : float = 0.1
 
 func _init():
 	super._init()
 	resource_name = "Sample Mesh Settings"
 
+## Hides the parameters the current mode and switches do not use.
 func exposeParam( name : String ) -> bool:
-	if name == "hard_edge_angle_threshold" or name == "hard_edge_distance_threshold":
-		return discard_hard_edges
-	if name == "density":
-		return mode == eMode.UseDensity
-	if name == "num_samples":
-		return mode == eMode.UseNumSamples
+	match name:
+		"density":
+			return mode == eMode.UseDensity
+		"num_samples":
+			return mode == eMode.UseNumSamples
+		"hard_edge_angle_threshold", "hard_edge_distance_threshold":
+			return discard_hard_edges
 	return true

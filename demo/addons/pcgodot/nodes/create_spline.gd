@@ -1,66 +1,72 @@
 @tool
 extends LoomNodeBase
 
+## Builds one Path3D under the owner whose curve passes through every input
+## point in order, and outputs that node. Interior points get symmetric handles
+## that follow the direction between their two neighbours.
+
+## Length of each bezier handle of an interior point.
+const _HANDLE_LENGTH := 0.5
+
 func _init():
 	meta_node = {
 		"title" : "Create Spline",
 		"settings" : CreateSplineNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Splines", "data_type": LoomData.DataType.NodePath }],
-		"tooltip" : "Generates a spline from all the input points.",
+		"tooltip" : "Creates a single spline (Path3D) that runs through the input points in their order.",
 		"aliases" : ["Create Spline"],
 		"category" : "Spatial",
 	}
 
-func removeInstancedNodes( root : Node, ctx : LoomData.EvaluationContext = null ):
-	removeOwnFlowContent( root, ctx )
+## A curve through `anchors`. The two end points keep zero handles, so the
+## curve starts and ends without overshoot.
+static func _curve_through( anchors : PackedVector3Array ) -> Curve3D:
+	var curve := Curve3D.new()
+	var last := anchors.size() - 1
+	for at in anchors.size():
+		if at == 0 or at == last:
+			curve.add_point( anchors[at] )
+			continue
+		var handle := ( anchors[at + 1] - anchors[at - 1] ).normalized() * _HANDLE_LENGTH
+		curve.add_point( anchors[at], -handle, handle )
+	return curve
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_data : LoomData.Data = require_input(0, ctx)
-	if in_data == null:
+	var source : LoomData.Data = require_input( 0, ctx )
+	if source == null:
 		return
 	if handleMissingOwner( ctx ):
 		return
-	var in_trs := in_data.getTransformsStream()
-	if in_trs == null:
-		setError( "Invalid input. Missing required attributes %s/%s/%s" % [ LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrSize ])
+	var transforms := source.getTransformsStream()
+	if transforms == null:
+		setError( "Invalid input. Missing required attributes %s/%s/%s" % [ LoomData.AttrPosition, LoomData.AttrRotation, LoomData.AttrSize ] )
 		return
 
-	var root = ctx.owner
-	if root == null or root.get_tree() == null:
+	var parent = ctx.owner
+	if parent == null or parent.get_tree() == null:
+		# An editor preview without a scene has nowhere to put the node; that
+		# is not worth an error while a graph is being edited.
 		if Engine.is_editor_hint():
 			set_output( 0, LoomData.Data.new() )
-			return
-		setError( "Create Spline needs a scene owner to spawn the Path3D under" )
+		else:
+			setError( "Create Spline needs a scene owner to spawn the Path3D under" )
 		return
 
-	# Clean up splines spawned by previous evaluations of this node
-	removeInstancedNodes( root, ctx )
+	# The spline of the previous evaluation of this node is replaced, not kept.
+	removeOwnFlowContent( parent, ctx )
 
-	var scene_root = root.get_tree().current_scene
-	var owner_of_spawned_nodes : Node = scene_root if scene_root else root
+	var edited_scene = parent.get_tree().current_scene
+	var spline := Path3D.new()
+	spline.name = "Spline"
+	# Asking for a readable name makes a second spline "Spline2" straight away,
+	# instead of an "@Path3D@N" name that would have to be fixed afterwards.
+	parent.add_child( spline, true )
+	# Ownership only sticks once the node is inside the tree.
+	assignSpawnOwner( spline, edited_scene if edited_scene else parent, ctx )
+	tagFlowContent( spline, ctx )
+	spline.curve = _curve_through( transforms.positions )
 
-	var path := Path3D.new()
-	path.name = "Spline"
-	# Readable add: a taken name becomes "Spline2", as the rename after
-	# add_child() always gave, without a transient "@Path3D@N" auto-name.
-	root.add_child( path, true )
-	# Owner must be set AFTER the node is inside the tree or it never persists
-	assignSpawnOwner( path, owner_of_spawned_nodes, ctx )
-	tagFlowContent( path, ctx )
-	path.curve = Curve3D.new()
-	var num_idxs : int = in_trs.size()
-	for idx in range( num_idxs ):
-		var pos : Vector3 = in_trs.positions[idx]
-		var in_tan : Vector3 = Vector3.ZERO
-		var out_tan : Vector3 = Vector3.ZERO
-		if idx > 0 and idx < num_idxs - 1:
-			var dir = in_trs.positions[idx+1] - in_trs.positions[idx-1]
-			var ndir = dir.normalized() * 0.5
-			in_tan = -ndir
-			out_tan = ndir
-		path.curve.add_point( pos, in_tan, out_tan )
-		#print( "  pos[%d]: = %s" % [idx, pos ] )
-	var output := LoomData.Data.new()
-	output.registerStream( "node", [path], LoomData.DataType.NodePath )
-	set_output( 0, output )
+	var result := LoomData.Data.new()
+	result.registerStream( "node", [ spline ], LoomData.DataType.NodePath )
+	set_output( 0, result )

@@ -4,11 +4,11 @@ extends LoomNodeSettings
 
 @export_group("Sequence Sample")
 
-## Starting value of sequence.
+## Index of the first element taken. Negative values count back from the end.
 @export var start : int = 0
-## Number of sequence items to generate.
+## How many elements to take at most. Zero or less means no limit.
 @export var count : int = 0
-## Difference spacing step between adjacent items.
+## Index distance between two taken elements. Negative walks backwards; zero takes nothing.
 @export var step : int = 1
 
 func _init():

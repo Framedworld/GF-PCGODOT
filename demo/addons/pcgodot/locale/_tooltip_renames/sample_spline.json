@@ -1,0 +1,4 @@
+{
+ "old": "Samples points along Path3D curves or spline data (uniform or random), or fills the\nclosed XZ polygon of the curve (grid/random/Poisson).",
+ "new": "Places points on Path3D curves or spline data, evenly spaced or at random. With 'fill curve' on,\nthe points cover the area enclosed by the curve in the XZ plane instead (grid, random or Poisson)."
+}
