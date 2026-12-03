@@ -1,7 +1,15 @@
 @tool
 extends LoomNodeBase
 
+## Builds a Vector3 (or Vector2 / Vector4) attribute out of scalar attributes,
+## one per component; a component without an attribute takes a default value.
+
 const ComposeVectorNodeSettings = preload("res://addons/pcgodot/nodes/compose_vector_settings.gd")
+
+const _SCALAR_TYPES := [
+	LoomData.DataType.Float, LoomData.DataType.Int, LoomData.DataType.Bool,
+	LoomData.DataType.Int64, LoomData.DataType.Double,
+]
 
 func _init():
 	meta_node = {
@@ -14,87 +22,87 @@ func _init():
 		"category" : "Metadata",
 	}
 
-func _resolve_component_stream(in_data : LoomData.Data, attr_name : String, num_points : int, label : String) -> Dictionary:
-	if attr_name == "":
-		return { "ok": true, "stream": null, "size": 0 }
-	var stream = in_data.findStream(attr_name)
+## The values of one component for `count` points, as doubles: read from the
+## scalar attribute `attr_name` (a single value is shared by every point), or
+## `fallback` when no attribute is named or the named one does not exist.
+## Returns null after reporting an attribute that cannot be used.
+func _component_values(in_data : LoomData.Data, attr_name : String, count : int, axis : String, fallback : float) -> Variant:
+	var values := PackedFloat64Array()
+	values.resize(count)
+	var stream = in_data.findStream(attr_name) if attr_name != "" else null
 	if stream == null:
-		# Keep the default-component fallback (back-compat), but surface possible typos
-		push_warning("Compose Vector: %s attribute '%s' not found — using the default component value" % [label, attr_name])
-		return { "ok": true, "stream": null, "size": 0 }
-	if stream.data_type != LoomData.DataType.Float and stream.data_type != LoomData.DataType.Int and stream.data_type != LoomData.DataType.Bool \
-			and stream.data_type != LoomData.DataType.Int64 and stream.data_type != LoomData.DataType.Double:
-		return { "ok": false, "error": "%s attribute '%s' must be a Float/Int/Bool/Int64/Double stream" % [label, attr_name] }
-	var size : int = stream.container.size()
-	if size != num_points and size != 1:
-		return { "ok": false, "error": "%s attribute '%s' has %d values but input has %d points (expected %d or 1)" % [label, attr_name, size, num_points, num_points] }
-	return { "ok": true, "stream": stream, "size": size }
+		if attr_name != "":
+			# A missing attribute is tolerated, but it is most often a typo.
+			push_warning("Compose Vector: %s attribute '%s' not found — using the default component value" % [axis, attr_name])
+		values.fill(fallback)
+		return values
+	if not _SCALAR_TYPES.has(stream.data_type):
+		setError("%s attribute '%s' must be a Float/Int/Bool/Int64/Double stream" % [axis, attr_name])
+		return null
+	var source = stream.container
+	var held : int = source.size()
+	if held != count and held != 1:
+		setError("%s attribute '%s' has %d values but input has %d points (expected %d or 1)" % [axis, attr_name, held, count, count])
+		return null
+	if held == 1:
+		values.fill(float(source[0]))
+	else:
+		for i in count:
+			values[i] = source[i]
+	return values
 
 func execute( ctx : LoomData.EvaluationContext ):
 	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
+	var count : int = in_data.size()
+	var defaults : Vector3 = settings.default_value
+
+	var found_x = _component_values(in_data, settings.x_attribute, count, "X", defaults.x)
+	if found_x == null:
+		return
+	var found_y = _component_values(in_data, settings.y_attribute, count, "Y", defaults.y)
+	if found_y == null:
+		return
+	var found_z = _component_values(in_data, settings.z_attribute, count, "Z", defaults.z)
+	if found_z == null:
+		return
+	var xs : PackedFloat64Array = found_x
+	var ys : PackedFloat64Array = found_y
+	var zs : PackedFloat64Array = found_z
+
+	var composed
+	var composed_type : int
+	match settings.output_type:
+		ComposeVectorNodeSettings.eOutputType.Vector:
+			var vectors := PackedVector3Array()
+			vectors.resize(count)
+			for i in count:
+				vectors[i] = Vector3(xs[i], ys[i], zs[i])
+			composed = vectors
+			composed_type = LoomData.DataType.Vector
+		ComposeVectorNodeSettings.eOutputType.Vector4:
+			var found_w = _component_values(in_data, settings.w_attribute, count, "W", settings.default_w)
+			if found_w == null:
+				return
+			var ws : PackedFloat64Array = found_w
+			var vectors := PackedVector4Array()
+			vectors.resize(count)
+			for i in count:
+				vectors[i] = Vector4(xs[i], ys[i], zs[i], ws[i])
+			composed = vectors
+			composed_type = LoomData.DataType.Vector4
+		_:
+			var vectors := PackedVector2Array()
+			vectors.resize(count)
+			for i in count:
+				vectors[i] = Vector2(xs[i], ys[i])
+			composed = vectors
+			composed_type = LoomData.DataType.Vector2
 
 	var out_data : LoomData.Data = in_data.duplicate()
-	var size = in_data.size()
-
-	var rx = _resolve_component_stream(in_data, settings.x_attribute, size, "X")
-	if not rx.ok:
-		setError(rx.error)
-		return
-	var ry = _resolve_component_stream(in_data, settings.y_attribute, size, "Y")
-	if not ry.ok:
-		setError(ry.error)
-		return
-	var rz = _resolve_component_stream(in_data, settings.z_attribute, size, "Z")
-	if not rz.ok:
-		setError(rz.error)
-		return
-
-	var output_type : int = settings.output_type
-	if output_type != ComposeVectorNodeSettings.eOutputType.Vector:
-		_compose_other(in_data, out_data, size, rx, ry, rz, output_type)
-		return
-
-	var out_vec := PackedVector3Array()
-	out_vec.resize(size)
-
-	for i in range(size):
-		var vx = float(rx.stream.container[LoomData.bcast_idx(rx.size, i)]) if rx.stream else settings.default_value.x
-		var vy = float(ry.stream.container[LoomData.bcast_idx(ry.size, i)]) if ry.stream else settings.default_value.y
-		var vz = float(rz.stream.container[LoomData.bcast_idx(rz.size, i)]) if rz.stream else settings.default_value.z
-		out_vec[i] = Vector3(vx, vy, vz)
-
-	var err = out_data.registerStream(settings.out_attribute, out_vec, LoomData.DataType.Vector)
-	if err:
-		setError(err)
-		return
-
-	set_output(0, out_data)
-
-# Vector2 / Vector4 outputs (output_type); the Vector path above is unchanged.
-func _compose_other(in_data : LoomData.Data, out_data : LoomData.Data, size : int, rx : Dictionary, ry : Dictionary, rz : Dictionary, output_type : int) -> void:
-	var as_v4 : bool = output_type == ComposeVectorNodeSettings.eOutputType.Vector4
-	var rw := { "ok": true, "stream": null, "size": 0 }
-	if as_v4:
-		rw = _resolve_component_stream(in_data, settings.w_attribute, size, "W")
-		if not rw.ok:
-			setError(rw.error)
-			return
-	var out_vec = PackedVector4Array() if as_v4 else PackedVector2Array()
-	out_vec.resize(size)
-	for i in range(size):
-		var vx = float(rx.stream.container[LoomData.bcast_idx(rx.size, i)]) if rx.stream else settings.default_value.x
-		var vy = float(ry.stream.container[LoomData.bcast_idx(ry.size, i)]) if ry.stream else settings.default_value.y
-		if as_v4:
-			var vz = float(rz.stream.container[LoomData.bcast_idx(rz.size, i)]) if rz.stream else settings.default_value.z
-			var vw = float(rw.stream.container[LoomData.bcast_idx(rw.size, i)]) if rw.stream else settings.default_w
-			out_vec[i] = Vector4(vx, vy, vz, vw)
-		else:
-			out_vec[i] = Vector2(vx, vy)
-	var data_type := LoomData.DataType.Vector4 if as_v4 else LoomData.DataType.Vector2
-	var err = out_data.registerStream(settings.out_attribute, out_vec, data_type)
-	if err:
-		setError(err)
+	var refusal = out_data.registerStream(settings.out_attribute, composed, composed_type)
+	if refusal:
+		setError(refusal)
 		return
 	set_output(0, out_data)

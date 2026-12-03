@@ -1,0 +1,4 @@
+{
+ "old": "Evaluates a nested graph inside this node",
+ "new": "Runs another graph as one node: its parameters become the inputs, its outputs the outputs."
+}

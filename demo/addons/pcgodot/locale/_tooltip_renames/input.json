@@ -1,0 +1,4 @@
+{
+ "old": "Exposes an input of the Flow Graph Node into the Graph",
+ "new": "Makes a parameter of the graph available inside it: the value its owner node (or the calling graph) supplies, or the parameter's default."
+}

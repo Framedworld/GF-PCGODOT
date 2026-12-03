@@ -1,6 +1,9 @@
 @tool
 extends LoomNodeBase
 
+## Splits the points of input A in two sets by comparing an attribute against a
+## second attribute or a constant.
+
 func _init():
 	meta_node = {
 		"title" : "Filter",
@@ -12,6 +15,9 @@ func _init():
 		"category" : "Filter",
 		"tooltip" : "Filter inputs based on some condition.\nThis node splits the input stream in two substreams.",
 	}
+
+
+const _RAGGED_STREAM := "Stream %s has %d values, but %d points are filtered (one value per point or a single value is needed)"
 
 
 func _is_numeric_stream_type(data_type : LoomData.DataType) -> bool:
@@ -166,115 +172,135 @@ static func _split_float64(a : PackedFloat64Array, b : PackedFloat64Array, count
 				outside.append(i)
 
 
+## `container` as doubles, one per point: _as_float64, except that a single
+## value is repeated for every point. Empty when the values cannot be read as
+## doubles exactly.
+static func _per_point_float64(container, data_type : int, count : int) -> PackedFloat64Array:
+	if container == null or container.size() != 1 or count <= 1:
+		return _as_float64(container, data_type, count)
+	var single := _as_float64(container, data_type, 1)
+	if single.is_empty():
+		return single
+	var spread := PackedFloat64Array()
+	spread.resize(count)
+	spread.fill(single[0])
+	return spread
+
+
+## The number `text` spells when operand B is given as a literal ("2.5", "true",
+## "false"), or null when it is not one.
+static func _literal_operand(text : String) -> Variant:
+	if text.is_valid_float():
+		return text.to_float()
+	match text.to_lower():
+		"true":
+			return 1.0
+		"false":
+			return 0.0
+	return null
+
+
+## Stops the node because of `message`. The owner-less editor preview stays
+## quiet instead and emits one empty Data on both outputs.
+func _give_up(ctx : LoomData.EvaluationContext, message : String) -> void:
+	if not is_ownerless_preview(ctx):
+		setError(message)
+		return
+	var nothing := LoomData.Data.new()
+	set_output(0, nothing)
+	set_output(1, nothing)
+
+
+## True when `stream` can be read for `count` points: one value per point, or a
+## single value shared by all of them.
+static func _covers(stream, count : int) -> bool:
+	var held : int = stream.container.size()
+	return held == 1 or held >= count
+
+
+## Resolves operand B for `count` points of A: the In B stream, or the literal
+## the name spells. Returns null after giving up.
+func _operand_b(ctx : LoomData.EvaluationContext, count : int) -> Variant:
+	var b_name : String = settings.in_nameB
+	var in_b = get_optional_input(1)
+	var b_points : int = count
+	var operand = null
+	if in_b:
+		b_points = in_b.size()
+		operand = in_b.findStream(b_name)
+	if operand == null:
+		var literal = _literal_operand(b_name)
+		if literal == null:
+			_give_up(ctx, "Input B %s not found, and can't be interpreted as a constant number (Op:%d)" % [b_name, settings.condition])
+			return null
+		operand = { "data_type": LoomData.DataType.Float, "container": PackedFloat32Array([literal]), "name": "Constant %s" % b_name }
+	if b_points == count:
+		return operand
+	if b_points != 1:
+		_give_up(ctx, "Num elements from A and B do not match (%d vs %d)" % [count, b_points])
+		return null
+	# A one-point B applies its first value to every point of A.
+	return { "data_type": operand.data_type, "container": operand.container.slice(0, 1), "name": operand.name }
+
+
 func execute( ctx : LoomData.EvaluationContext ):
-	var in_dataA : LoomData.Data = require_input(0, ctx, "Input A")
-	if in_dataA == null:
+	var in_a : LoomData.Data = require_input(0, ctx, "Input A")
+	if in_a == null:
 		return
-	if in_dataA.size() == 0:
-		set_output( 0, in_dataA )
-		set_output( 1, in_dataA.duplicate() )
+	var count : int = in_a.size()
+	if count == 0:
+		set_output(0, in_a)
+		set_output(1, in_a.duplicate())
 		return
-	var sA = in_dataA.findStream( settings.in_nameA )
-	if sA == null:
-		if is_ownerless_preview(ctx):
-			var empty_out = LoomData.Data.new()
-			set_output( 0, empty_out )
-			set_output( 1, empty_out )
+	var operand_a = in_a.findStream(settings.in_nameA)
+	if operand_a == null:
+		_give_up(ctx, "Input A stream %s not found" % [settings.in_nameA])
+		return
+
+	var condition : int = settings.condition
+	var passing := PackedInt32Array()
+	var failing := PackedInt32Array()
+	var values_a = operand_a.container
+
+	if condition == FilterNodeSettings.eCondition.IsNull:
+		if not _covers(operand_a, count):
+			_give_up(ctx, _RAGGED_STREAM % [settings.in_nameA, values_a.size(), count])
 			return
-		setError( "Input A stream %s not found" % [settings.in_nameA])
-		return
-	var num_elemsA := in_dataA.size()
-
-	# B is optional, can be replaced by a cte
-	var in_dataB = get_optional_input(1)
-	var num_elemsB := num_elemsA
-	var sB = null
-	if in_dataB:
-		num_elemsB = in_dataB.size()
-		sB = in_dataB.findStream( settings.in_nameB )
-		
-	var requires_two_operands = settings.condition != FilterNodeSettings.eCondition.IsNull
-
-	# if B is not connected, we might have a constant
-	if sB == null:
-		# Check if the name looks like a float
-		if settings.in_nameB.is_valid_float():
-			var v = settings.in_nameB.to_float()
-			sB = newFloatStream( in_dataA.size(), "Constant %s" % settings.in_nameB, v )
-		elif settings.in_nameB.to_lower() == "true":
-			sB = newFloatStream( in_dataA.size(), "Constant %s" % settings.in_nameB, 1.0 )
-		elif settings.in_nameB.to_lower() == "false":
-			sB = newFloatStream( in_dataA.size(), "Constant %s" % settings.in_nameB, 0.0 )
-		else:
-			if requires_two_operands:
-				if is_ownerless_preview(ctx):
-					var empty_out = LoomData.Data.new()
-					set_output( 0, empty_out )
-					set_output( 1, empty_out )
-					return
-				setError( "Input B %s not found, and can't be interpreted as a constant number (Op:%d)" % [settings.in_nameB, settings.condition])
-				return
-
-	# The number of elements should match, unless the B channel has just 1 element
-	# in which case we will expand it.
-	if requires_two_operands and num_elemsA != num_elemsB:
-		if num_elemsB == 1 and num_elemsA > 0:
-			sB = newStream( num_elemsA, sB.name, sB.container[0], sB.data_type )
-			num_elemsB = num_elemsA
-		else:
-			if is_ownerless_preview(ctx):
-				var empty_out = LoomData.Data.new()
-				set_output( 0, empty_out )
-				set_output( 1, empty_out )
-				return
-			setError( "Num elements from A and B do not match (%d vs %d)" % [num_elemsA, num_elemsB])
-			return
-	var num_elems := num_elemsA
-
-	# This will store the indices that pass the test
-	var indices_true = PackedInt32Array( )
-	var indices_false = PackedInt32Array( )
-		
-	if (
-		requires_two_operands
-		and _is_numeric_stream_type(sA.data_type)
-		and _is_numeric_stream_type(sB.data_type)
-	):
-		var inA = sA.container
-		var inB = sB.container
-		var threshold : float = getSettingValue( ctx, "threshold" )
-		var condition : int = settings.condition
-		var fA := _as_float64(inA, sA.data_type, num_elems)
-		var fB := _as_float64(inB, sB.data_type, num_elems)
-		if not fA.is_empty() and not fB.is_empty():
-			_split_float64(fA, fB, num_elems, condition, threshold, indices_true, indices_false)
-		else:
-			# Broadcast (length-1) streams apply their one value to every point.
-			for i in num_elems:
-				if _passes_numeric_condition(inA[LoomData.bcast_idx(inA.size(), i)], inB[LoomData.bcast_idx(inB.size(), i)], condition, threshold):
-					indices_true.append(i)
-				else:
-					indices_false.append(i)
-
-	elif not requires_two_operands:
-		var inA = sA.container
-		match settings.condition:
-			FilterNodeSettings.eCondition.IsNull:
-				for i in num_elems:
-					if !inA[LoomData.bcast_idx(inA.size(), i)]:
-						indices_true.append(i)
-					else:
-						indices_false.append(i)
+		var shared_a : bool = values_a.size() == 1
+		for i in count:
+			if not values_a[0 if shared_a else i]:
+				passing.append(i)
+			else:
+				failing.append(i)
 	else:
-		if is_ownerless_preview(ctx):
-			var empty_out = LoomData.Data.new()
-			set_output( 0, empty_out )
-			set_output( 1, empty_out )
+		var operand_b = _operand_b(ctx, count)
+		if operand_b == null:
 			return
-		setError( "Input A and B must have int/float type" )
-		return
+		if not (_is_numeric_stream_type(operand_a.data_type) and _is_numeric_stream_type(operand_b.data_type)):
+			_give_up(ctx, "Input A and B must have int/float type")
+			return
+		if not _covers(operand_a, count):
+			_give_up(ctx, _RAGGED_STREAM % [settings.in_nameA, values_a.size(), count])
+			return
+		if not _covers(operand_b, count):
+			_give_up(ctx, _RAGGED_STREAM % [settings.in_nameB, operand_b.container.size(), count])
+			return
+		var values_b = operand_b.container
+		var threshold : float = getSettingValue(ctx, "threshold")
+		var doubles_a := _per_point_float64(values_a, operand_a.data_type, count)
+		var doubles_b := _per_point_float64(values_b, operand_b.data_type, count)
+		if not doubles_a.is_empty() and not doubles_b.is_empty():
+			_split_float64(doubles_a, doubles_b, count, condition, threshold, passing, failing)
+		else:
+			# Int64 values (and containers that do not match their declared
+			# type) are compared one by one, on the values themselves.
+			var shared_a : bool = values_a.size() == 1
+			var shared_b : bool = values_b.size() == 1
+			for i in count:
+				if _passes_numeric_condition(values_a[0 if shared_a else i], values_b[0 if shared_b else i], condition, threshold):
+					passing.append(i)
+				else:
+					failing.append(i)
 
-	var out_data_true = in_dataA.filter( indices_true )
-	var out_data_false = in_dataA.filter( indices_false )
-	set_output( 0, out_data_true )
-	set_output( 1, out_data_false )
+	set_output(0, in_a.filter(passing))
+	set_output(1, in_a.filter(failing))

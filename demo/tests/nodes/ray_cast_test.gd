@@ -103,3 +103,30 @@ func test_missing_position_stream_sets_error() -> void:
 	var d = _make_data("color", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = await _run_against_floor(d, s)
 	assert_str(node.err).is_not_empty()
+
+# An empty point set is not an error: it passes through with empty output streams.
+func test_empty_source_stream_passes_through() -> void:
+	var s = _settings()
+	var d = _make_data("position", PackedVector3Array(), LoomDataScript.DataType.Vector)
+	var node = await _run_against_floor(d, s)
+	assert_str(node.err).is_empty()
+	var out = _output(node)
+	assert_object(out).is_not_null()
+	assert_int(out.size()).is_equal(0)
+	assert_bool(out.hasStream("hit")).is_true()
+
+# A direction attribute of the wrong type or length reports that, not the
+# generic "missing or invalid" message.
+func test_direction_attribute_errors_are_specific() -> void:
+	var s = _settings()
+	s.direction_mode = RayCastSettings.eDirectionMode.FromAttribute
+	s.direction_attribute = "aim"
+	var d = _make_data("position", PackedVector3Array([Vector3(0, 5, 0)]), LoomDataScript.DataType.Vector)
+	d.registerStream("aim", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
+	var node = await _run_against_floor(d, s)
+	assert_str(node.err).is_equal("Direction attribute 'aim' must be Vector")
+
+	var d2 = _make_data("position", PackedVector3Array([Vector3(0, 5, 0), Vector3(1, 5, 0), Vector3(2, 5, 0)]), LoomDataScript.DataType.Vector)
+	d2.registerStream("aim", PackedVector3Array([Vector3.DOWN, Vector3.DOWN]), LoomDataScript.DataType.Vector)
+	var node2 = await _run_against_floor(d2, s)
+	assert_str(node2.err).is_equal("Direction attribute 'aim' must have 3 values or 1 value (got 2)")

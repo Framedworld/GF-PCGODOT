@@ -1,6 +1,9 @@
 @tool
 extends LoomNodeBase
 
+## Runs a nested graph. Wired inputs and per-instance overrides are passed to
+## it by parameter name; with graph_attribute the graph is chosen per entry.
+
 ## Label of the extra input pin a dynamic subgraph (graph_attribute) reads.
 const GRAPH_PIN_LABEL := "Graph"
 
@@ -18,7 +21,7 @@ func _init():
 		"ins" : [],
 		"outs" : [],
 		"is_final" : true,
-		"tooltip" : "Evaluates a nested graph inside this node",
+		"tooltip" : "Runs another graph as one node: its parameters become the inputs, its outputs the outputs.",
 	}
 
 # --- Widget hooks (see node.gd) -----------------------------------------------
@@ -49,33 +52,40 @@ func _connect_graph(graph: LoomGraphResource):
 func _on_graph_params_changed():
 	initFromScript()
 
+## One port description per (non-null) graph parameter.
+static func _ports_for( params : Array ) -> Array:
+	var ports : Array = []
+	for param in params:
+		if param:
+			ports.append({ "label": param.name, "data_type": param.data_type })
+	return ports
+
+## Output ports of a graph saved before graphs declared out_params: one per
+## Output node stored in it.
+static func _ports_from_output_nodes( graph : LoomGraphResource ) -> Array:
+	var ports : Array = []
+	if not graph.data or not graph.data.has("nodes"):
+		return ports
+	for saved in graph.data["nodes"]:
+		if saved.get("template") != "output":
+			continue
+		var saved_settings = saved.get("settings", {})
+		ports.append({
+			"label": saved_settings.get("name", "out_val"),
+			"data_type": saved_settings.get("data_type", LoomData.DataType.Float)
+		})
+	return ports
+
 func getMeta() -> Dictionary:
-	var ins = []
-	var outs = []
-	if settings and settings.graph:
-		for param in settings.graph.in_params:
-			if param:
-				ins.append({
-					"label": param.name,
-					"data_type": param.data_type
-				})
-		if "out_params" in settings.graph and settings.graph.out_params.size() > 0:
-			for param in settings.graph.out_params:
-				if param:
-					outs.append({
-						"label": param.name,
-						"data_type": param.data_type
-					})
-		elif settings.graph.data and settings.graph.data.has("nodes"):
-			for n_data in settings.graph.data["nodes"]:
-				if n_data.get("template") == "output":
-					var node_settings = n_data.get("settings", {})
-					var out_name = node_settings.get("name", "out_val")
-					var out_type = node_settings.get("data_type", LoomData.DataType.Float)
-					outs.append({
-						"label": out_name,
-						"data_type": out_type
-					})
+	var ins : Array = []
+	var outs : Array = []
+	var nested : LoomGraphResource = settings.graph if settings else null
+	if nested:
+		ins = _ports_for(nested.in_params)
+		if "out_params" in nested and nested.out_params.size() > 0:
+			outs = _ports_for(nested.out_params)
+		else:
+			outs = _ports_from_output_nodes(nested)
 	if settings and settings.graph_attribute != "":
 		# Dynamic subgraph: the data whose graph_attribute names the graph.
 		ins.append({ "label": GRAPH_PIN_LABEL, "data_type": LoomData.DataType.Invalid })
@@ -203,20 +213,23 @@ func execute( ctx : LoomData.EvaluationContext ):
 	if missing_outputs.size() > 0:
 		setError("Missing outputs: %s" % ", ".join(missing_outputs))
 
+## Double-click opens the nested graph in the editor. The data last fed to this
+## node is left on the owner, so the opened graph previews with real inputs.
 func widget_gui_input(widget, event: InputEvent) -> bool:
-	if event is InputEventMouseButton and event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
-		var editor = getEditor()
-		if editor and settings and settings.graph:
-			var owner = editor.resource_owner
-			if owner:
-				var debug_inputs := _debug_input_data_map()
-				owner.set_meta("flow_debug_graph", settings.graph)
-				owner.set_meta("flow_debug_graph_path", settings.graph.resource_path)
-				owner.set_meta("flow_debug_input_data_map", debug_inputs)
-			editor.setResourceToEdit(settings.graph, owner)
-			widget.accept_event()
-			return true
-	return false
+	var click := event as InputEventMouseButton
+	if click == null or not click.double_click or click.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	var editor = getEditor()
+	if not (editor and settings and settings.graph):
+		return false
+	var host = editor.resource_owner
+	if host:
+		host.set_meta("flow_debug_graph", settings.graph)
+		host.set_meta("flow_debug_graph_path", settings.graph.resource_path)
+		host.set_meta("flow_debug_input_data_map", _debug_input_data_map())
+	editor.setResourceToEdit(settings.graph, host)
+	widget.accept_event()
+	return true
 
 func _debug_input_data_map() -> Dictionary:
 	var data_map: Dictionary = {}

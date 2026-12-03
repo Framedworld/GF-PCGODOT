@@ -8,6 +8,7 @@ class_name FilterTypedLoopTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const R = preload("res://tests/nodes/support/reference_compare.gd")
+const H = preload("res://tests/nodes/support/point_node_harness.gd")
 const NodeScript = preload("res://addons/pcgodot/nodes/filter.gd")
 const ReferenceScript = preload("res://tests/nodes/support/filter_reference.gd")
 const SettingsScript = preload("res://addons/pcgodot/nodes/filter_settings.gd")
@@ -105,6 +106,15 @@ func test_malformed_streams_match_the_reference() -> void:
 	d.streams["short"] = { "name": "short", "data_type": T.Float, "container": PackedFloat32Array([1.0, 2.0]) }
 	d.streams["wrong"] = { "name": "wrong", "data_type": T.Float, "container": PackedFloat64Array([1, 2, 3, 4, 5, 6]) }
 	d.streams["wrong_i"] = { "name": "wrong_i", "data_type": T.Int, "container": PackedFloat32Array([1, 2, 3, 4, 5, 6]) }
-	for name in ["short", "wrong", "wrong_i"]:
+	for name in ["wrong", "wrong_i"]:
 		_assert_same(name, 2, "f", [d, d])
 		_assert_same("f", 2, name, [d, d])
+	# A stream with neither one value per point nor a single value used to stop
+	# the node with a script error (kept in the reference); it is reported now.
+	var wanted := "Stream short has 2 values, but 6 points are filtered (one value per point or a single value is needed)"
+	for operands in [["short", "f"], ["f", "short"]]:
+		var result := H.exec(NodeScript, _settings(operands[0], 2, operands[1]), [d, d])
+		assert_str(result.err).is_equal(wanted)
+		assert_int(result.bulks.size()).is_equal(0)
+	var is_null := H.exec(NodeScript, _settings("short", SettingsScript.eCondition.IsNull, "f"), [d, d])
+	assert_str(is_null.err).is_equal(wanted)
