@@ -5,7 +5,7 @@ extends LoomNodeSettings
 
 @export_group("Filter Data By Attribute")
 
-## Stream to look for. A data that has a stream with this name goes to 'Inside'.
+## Attribute to look for: a stream, a per-data attribute or a component such as position.x. A data that has it goes to 'Inside'.
 @export var attribute_name: String = ""
 
 func _init():

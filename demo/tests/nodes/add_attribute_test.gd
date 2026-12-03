@@ -214,3 +214,84 @@ func test_empty_input_stays_empty_not_schema_row() -> void:
 	var out = _output(node)
 	assert_int(out.size()).is_equal(0)
 	assert_int(out.findStream("tier").container.size()).is_equal(0)
+
+# --- data type Invalid ---
+
+func test_invalid_data_type_reports_an_error_without_script_errors() -> void:
+	var s = AddAttributeSettings.new()
+	s.name = "thing"
+	s.data_type = LoomDataScript.DataType.Invalid
+	var node = _run([], s)
+	assert_str(node.err).contains("choose a data type")
+	assert_str(node.err).contains("thing")
+	assert_object(_output(node)).is_null()
+	assert_str(node.getTitle()).is_equal("thing - Invalid")
+	assert_bool(node.exposedAsInputNode({ "name": "cte_float" })).is_false()
+	assert_bool(node.exposedAsInputNode({ "name": "data_type" })).is_false()
+
+func test_invalid_data_type_keeps_the_data_type_property_visible() -> void:
+	var s = AddAttributeSettings.new()
+	s.data_type = LoomDataScript.DataType.Invalid
+	assert_bool(s.exposeParam("data_type")).is_true()
+	assert_bool(s.exposeParam("name")).is_true()
+	assert_bool(s.exposeParam("cte_float")).is_false()
+	s.data_type = LoomDataScript.DataType.Float
+	assert_bool(s.exposeParam("cte_float")).is_true()
+	assert_bool(s.exposeParam("cte_int")).is_false()
+
+# --- constant wired through its port ---
+
+func _run_wired(settings, wired_container, wired_type: int) -> AddAttributeNode:
+	var node = AddAttributeNode.new()
+	node.name = "test_add_attribute"
+	node.settings = settings
+	var key : String = "cte_" + LoomDataScript.DataType.find_key(settings.data_type).to_lower()
+	var ctx = LoomDataScript.EvaluationContext.new()
+	var dummy = LoomGraphNode3D.new()
+	ctx.owner = dummy
+	node.preExecute(ctx)
+	node.args_ports_by_name = { key: { "port": 1 } }
+	node.inputs = [null, _make_data("value", wired_container, wired_type)]
+	node.execute(ctx)
+	dummy.free()
+	return node
+
+func test_wired_int_is_converted_for_a_float_attribute() -> void:
+	var s = AddAttributeSettings.new()
+	s.name = "f"
+	s.data_type = LoomDataScript.DataType.Float
+	var node = _run_wired(s, PackedInt32Array([3]), LoomDataScript.DataType.Int)
+	assert_str(node.err).is_empty()
+	assert_array(_output(node).streams["f"].container).is_equal(PackedFloat32Array([3.0]))
+
+func test_wired_float_is_converted_for_int_int64_and_double_attributes() -> void:
+	var s = AddAttributeSettings.new()
+	s.name = "n"
+	s.data_type = LoomDataScript.DataType.Int
+	var node = _run_wired(s, PackedFloat32Array([4.0]), LoomDataScript.DataType.Float)
+	assert_str(node.err).is_empty()
+	assert_array(_output(node).streams["n"].container).is_equal(PackedInt32Array([4]))
+	s.data_type = LoomDataScript.DataType.Double
+	node = _run_wired(s, PackedFloat32Array([0.5]), LoomDataScript.DataType.Float)
+	assert_str(node.err).is_empty()
+	assert_array(_output(node).streams["n"].container).is_equal(PackedFloat64Array([0.5]))
+	s.data_type = LoomDataScript.DataType.Int64
+	node = _run_wired(s, PackedInt32Array([12]), LoomDataScript.DataType.Int)
+	assert_str(node.err).is_empty()
+	assert_array(_output(node).streams["n"].container).is_equal(PackedInt64Array([12]))
+
+func test_wired_value_of_an_unconvertible_type_sets_error() -> void:
+	var s = AddAttributeSettings.new()
+	s.name = "q"
+	for row in [
+		[LoomDataScript.DataType.Quaternion, PackedFloat32Array([1.0]), LoomDataScript.DataType.Float, "Quaternion", "float"],
+		[LoomDataScript.DataType.Float, PackedStringArray(["12"]), LoomDataScript.DataType.String, "Float", "String"],
+		[LoomDataScript.DataType.Int64, PackedVector3Array([Vector3.ONE]), LoomDataScript.DataType.Vector, "Int64", "Vector3"],
+		[LoomDataScript.DataType.Vector, PackedFloat32Array([1.0]), LoomDataScript.DataType.Float, "Vector", "float"],
+	]:
+		s.data_type = row[0]
+		var node = _run_wired(s, row[1], row[2])
+		assert_str(node.err).contains("'q'")
+		assert_str(node.err).contains(row[3])
+		assert_str(node.err).contains(row[4])
+		assert_object(_output(node)).is_null()

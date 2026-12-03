@@ -1,0 +1,4 @@
+{
+ "old": "Passes input A or input B on to the output, chosen by a Boolean setting or attribute.\nThe choice is made once per evaluation, not per point: in attribute mode only the first value of the attribute is used,\nread from input A when it is connected and from input B otherwise.",
+ "new": "Passes input A or input B on to the output, chosen by a Boolean setting or attribute.\nThe choice is made once per evaluation, not per point: in attribute mode only the first value of the attribute is used,\nread from input A, or from input B when A is not connected or does not have the attribute."
+}

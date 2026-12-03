@@ -34,14 +34,13 @@ func _init():
 	}
 
 func getTitle() -> String:
-	return "%s - %s" % [ settings.name, LoomData.DataType.keys()[ settings.data_type ] ]
+	return "%s - %s" % [ settings.name, LoomData._data_type_label( settings.data_type ) ]
 
 ## Only the constant of the selected data type can be driven from a port.
 func exposedAsInputNode( prop ):
 	if not prop.name.begins_with( "cte_" ):
 		return false
-	var type_label : String = LoomData.DataType.keys()[ settings.data_type ]
-	return prop.name == "cte_" + type_label.to_lower()
+	return _TYPES_WITH_CONSTANT.has( settings.data_type ) and prop.name == _constant_property()
 
 func onPropChanged( prop_name : String ):
 	super.onPropChanged( prop_name )
@@ -53,24 +52,23 @@ func execute( ctx : LoomData.EvaluationContext ):
 	if settings.name.strip_edges() == "":
 		setError( "Attribute name can't be empty" )
 		return
-	var type_label : String = LoomData.DataType.keys()[ settings.data_type ]
+	var type_label : String = LoomData._data_type_label( settings.data_type )
+	if LoomData.DataType.find_key( settings.data_type ) == null or settings.data_type == LoomData.DataType.Invalid:
+		setError( "Attribute '%s' has no valid data type: choose a data type" % settings.name )
+		return
 	if not _TYPES_WITH_CONSTANT.has( settings.data_type ):
 		setError( "Data type %s is not supported by Add Attribute" % type_label )
 		return
 
 	# The constant comes from its port when one is connected and from the
-	# settings otherwise; a few types are stored in another form than they
-	# are edited in.
-	var constant = getSettingValue( ctx, "cte_" + type_label.to_lower() )
-	match settings.data_type:
-		LoomData.DataType.Bool:
-			constant = 1 if constant else 0
-		LoomData.DataType.Quaternion:
-			constant = LoomData.quatToVec4( constant )
-		LoomData.DataType.Int64:
-			constant = int( constant )
-		LoomData.DataType.Double:
-			constant = float( constant )
+	# settings otherwise. A wired value can be of any type, so it is checked
+	# (and converted where that is harmless) before it is written.
+	var raw = getSettingValue( ctx, _constant_property() )
+	var stored : Array = _to_stored_form( raw )
+	if stored.is_empty():
+		setError( "Attribute '%s' expects a %s constant but received a %s" % [ settings.name, type_label, _value_type_name( raw ) ] )
+		return
+	var constant = stored[ 0 ]
 
 	var values = LoomData.Data.newContainerOfType( settings.data_type )
 	if values == null:
@@ -97,3 +95,46 @@ func execute( ctx : LoomData.EvaluationContext ):
 		setError( refusal )
 		return
 	set_output( 0, result )
+
+## Settings property holding the constant of the selected data type. Only
+## meaningful for the types listed in _TYPES_WITH_CONSTANT.
+func _constant_property() -> String:
+	return "cte_" + LoomData._data_type_label( settings.data_type ).to_lower()
+
+## `value` as the stream container of the selected type stores it, wrapped in
+## a one-element array; an empty array when the value cannot stand for that
+## type. Numbers convert between each other (Bool, Int, Int64, Float, Double);
+## every other type must arrive as itself.
+func _to_stored_form( value ) -> Array:
+	var is_number : bool = value is bool or value is int or value is float
+	match settings.data_type:
+		LoomData.DataType.Bool:
+			# Bool streams are byte arrays.
+			return [ 1 if value else 0 ] if is_number else []
+		LoomData.DataType.Int, LoomData.DataType.Int64:
+			return [ int( value ) ] if is_number else []
+		LoomData.DataType.Float, LoomData.DataType.Double:
+			return [ float( value ) ] if is_number else []
+		LoomData.DataType.Vector:
+			return [ Vector3( value ) ] if value is Vector3 or value is Vector3i else []
+		LoomData.DataType.Vector2:
+			return [ Vector2( value ) ] if value is Vector2 or value is Vector2i else []
+		LoomData.DataType.Vector4:
+			return [ Vector4( value ) ] if value is Vector4 or value is Vector4i else []
+		LoomData.DataType.Color:
+			return [ value ] if value is Color else []
+		LoomData.DataType.String:
+			return [ String( value ) ] if value is String or value is StringName else []
+		LoomData.DataType.Quaternion:
+			return [ LoomData.quatToVec4( value ) ] if value is Quaternion else []
+		LoomData.DataType.Transform:
+			return [ value ] if value is Transform3D else []
+		LoomData.DataType.Resource:
+			return [ value ] if value == null or value is Resource else []
+	return []
+
+## Readable type of `value` for an error message.
+static func _value_type_name( value ) -> String:
+	if value is Object:
+		return value.get_class()
+	return type_string( typeof( value ) )

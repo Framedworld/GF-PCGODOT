@@ -146,3 +146,20 @@ func test_all_streams_reordered() -> void:
 	assert_array(out.findStream("priority").container).is_equal(PackedInt32Array([1, 2, 3]))
 	assert_array(out.findStream("label").container).is_equal(PackedStringArray(["a", "b", "c"]))
 	assert_array(out.findStream("weight").container).is_equal(PackedFloat32Array([10.0, 20.0, 30.0]))
+
+# --- descending keeps the input order of equal keys ---
+
+func test_descending_is_stable_for_equal_keys() -> void:
+	var d = _make_data("key", PackedInt32Array([1, 2, 1, 2, 3]), LoomDataScript.DataType.Int)
+	d.registerStream("id", PackedInt32Array([0, 1, 2, 3, 4]), LoomDataScript.DataType.Int)
+	var out = _output(_run(d, "key", true))
+	assert_array(out.streams["key"].container).is_equal(PackedInt32Array([3, 2, 2, 1, 1]))
+	assert_array(out.streams["id"].container).is_equal(PackedInt32Array([4, 1, 3, 0, 2]))
+
+func test_descending_is_stable_for_floats_and_strings() -> void:
+	var f = _make_data("key", PackedFloat32Array([0.5, 0.5, 2.0, 0.5]), LoomDataScript.DataType.Float)
+	f.registerStream("id", PackedInt32Array([0, 1, 2, 3]), LoomDataScript.DataType.Int)
+	assert_array(_output(_run(f, "key", true)).streams["id"].container).is_equal(PackedInt32Array([2, 0, 1, 3]))
+	var s = _make_data("key", PackedStringArray(["b", "a", "b", "a"]), LoomDataScript.DataType.String)
+	s.registerStream("id", PackedInt32Array([0, 1, 2, 3]), LoomDataScript.DataType.Int)
+	assert_array(_output(_run(s, "key", true)).streams["id"].container).is_equal(PackedInt32Array([0, 2, 1, 3]))

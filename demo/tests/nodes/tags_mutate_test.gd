@@ -184,4 +184,20 @@ func test_input_not_connected_sets_error() -> void:
 	node.preExecute(ctx)
 	node.execute(ctx)
 	dummy.free()
-	assert_str(node.err).is_not_empty()
+	# Same message as Add Tags / Delete Tags / Replace Tags (require_input).
+	assert_str(node.err).is_equal("Input not connected")
+	assert_array(node.generated_bulks).is_empty()
+
+func test_input_not_connected_is_silent_in_ownerless_preview() -> void:
+	var node := TagsMutateNode.new()
+	node.name = "tags_mutate_test_node"
+	node.settings = _make_settings("grass")
+	node.inputs = [null]
+	var ctx := LoomDataScript.EvaluationContext.new()
+	ctx.preview = true
+	node.preExecute(ctx)
+	node.execute(ctx)
+	assert_str(node.err).is_empty()
+	var out := _output(node)
+	assert_object(out).is_not_null()
+	assert_int(out.size()).is_equal(0)

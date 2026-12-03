@@ -16,10 +16,9 @@ func _init():
 		"tooltip" : "Changes the tags of the data: adds tags, removes tags, or replaces the whole tag list.",
 	}
 
-func execute( _ctx : LoomData.EvaluationContext ):
-	var source : LoomData.Data = get_input( 0 )
+func execute( ctx : LoomData.EvaluationContext ):
+	var source : LoomData.Data = require_input( 0, ctx )
 	if source == null:
-		setError( "Input not found" )
 		return
 
 	var requested : PackedStringArray = _requested_tags()

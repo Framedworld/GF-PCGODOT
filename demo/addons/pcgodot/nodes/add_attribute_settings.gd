@@ -59,9 +59,11 @@ func _init():
 	super._init()
 	resource_name = "Add Attribute"
 
-## Hides every constant except the one that belongs to the selected type.
-func exposeParam( param_name : String ):
-	var type_label : String = LoomData.DataType.keys()[ data_type ]
+## Hides every constant except the one that belongs to the selected type. With
+## a data type that has no constant, all of them are hidden and the other
+## properties (the data type among them) stay visible.
+func exposeParam( param_name : String ) -> bool:
 	if not param_name.begins_with( "cte_" ):
 		return true
-	return param_name == "cte_" + type_label.to_lower()
+	var type_key = LoomData.DataType.find_key( data_type )
+	return type_key != null and param_name == "cte_" + String( type_key ).to_lower()
