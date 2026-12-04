@@ -10,7 +10,7 @@ func _init():
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"category" : "Sampler",
-		"tooltip" : "Loads imported scene/mesh resources and emits one point per mesh instance or mesh asset.\nThe asset is loaded synchronously during graph evaluation — large scenes can stall the editor.",
+		"tooltip" : "Loads imported scene/mesh resources and emits one point per mesh instance or mesh asset.\nThe asset is loaded synchronously during graph evaluation — large scenes can stall the editor.\nuser:// paths load only when the project setting flow_nodes/limits/allow_user_resource_paths is on.",
 	}
 
 ## `tr` is the mesh's transform relative to the instance root's parent, as
@@ -57,6 +57,12 @@ func execute(_ctx : LoomData.EvaluationContext):
 	var path : String = settings.asset_path.strip_edges()
 	if path == "":
 		setError("Asset path is empty — pick a scene or mesh asset to sample")
+		return
+	# Loading a scene can run scripts it carries, and user:// holds files the
+	# project did not ship.
+	var refusal := LoomLimits.user_resource_refusal(path, "Imported scene/mesh asset")
+	if refusal != "":
+		setError(refusal)
 		return
 	if not ResourceLoader.exists(path):
 		setError("Imported scene/mesh asset '%s' was not found" % path)

@@ -167,6 +167,16 @@ func test_file_mode_nonexistent_path_sets_error() -> void:
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
+func test_file_mode_user_path_needs_the_opt_in_setting() -> void:
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
+	var s = _default_settings()
+	s.shader_mode = LoomComputeKernelNodeSettings.eShaderMode.FILE
+	s.shader_file_path = "user://some_kernel.glsl"
+	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
+	var node = _run([d], s)
+	assert_str(node.err).contains("is a user:// path")
+	assert_str(node.err).contains(LoomLimits.SETTING_ALLOW_USER_RESOURCES)
+
 # --- Graceful fallback: input passes through unchanged ----------------------
 # On GPU failure the node calls _fallback which calls set_output(0, in_data).
 # We verify the output is non-null and contains the original stream.

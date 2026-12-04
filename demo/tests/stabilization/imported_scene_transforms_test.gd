@@ -16,6 +16,9 @@ var _pivot_xform := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(30.0)).scaled(Ve
 var _mesh_xform := Transform3D(Basis(Vector3.FORWARD, deg_to_rad(45.0)), Vector3(4, 0, -1))
 
 func before() -> void:
+	# The fixture scene is saved under user://, which the node loads only with
+	# the opt-in project setting.
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, true)
 	# root (Node3D, rotated and offset)
 	#   Pivot (Node3D, rotated, scaled, offset)
 	#     Rock (MeshInstance3D, offset and rotated, BoxMesh 1x2x3)
@@ -58,6 +61,7 @@ func before() -> void:
 	root.free()
 
 func after() -> void:
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCENE_PATH))
 
 func _settings():

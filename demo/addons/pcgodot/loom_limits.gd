@@ -20,7 +20,9 @@ const SETTING_MAX_POINTS := "flow_nodes/limits/max_points"
 ## Spawn Nodes, Spawn Meshes).
 const SETTING_MAX_SPAWNED := "flow_nodes/limits/max_spawned_instances"
 
-## Whether Get Property From Object Path may load user:// resources. Off by
+## Whether Get Property From Object Path, Load PCG Data Asset (resource
+## format), Points From Imported Scene / Load Alembic File and Compute Kernel
+## (shader file) may load user:// resources or absolute file paths. Off by
 ## default: user:// holds files written at runtime (downloads, saves, mods),
 ## and loading a .tres / .res runs any script embedded in it. res:// and
 ## uid:// (the project's own files) are always allowed.
@@ -53,6 +55,18 @@ static func _register( setting : String, default_value : int ) -> void:
 ## True when user:// resource paths may be loaded (see SETTING_ALLOW_USER_RESOURCES).
 static func user_resources_allowed() -> bool:
 	return bool( ProjectSettings.get_setting( SETTING_ALLOW_USER_RESOURCES, false ) )
+
+## "" when the resource at `path` may be loaded, else the error to report.
+## res:// and uid:// paths are always allowed; a user:// path, or an absolute
+## file system path (which load() also accepts), only while
+## SETTING_ALLOW_USER_RESOURCES is on. `subject` names what the path is for,
+## e.g. "Object" or "PCG data asset".
+static func user_resource_refusal( path : String, subject : String ) -> String:
+	if path.begins_with( "res://" ) or path.begins_with( "uid://" ) or user_resources_allowed():
+		return ""
+	if path.begins_with( "user://" ):
+		return "%s '%s' is a user:// path; turn on the project setting %s to load it" % [ subject, path, SETTING_ALLOW_USER_RESOURCES ]
+	return "%s '%s' is outside the project (not res:// or uid://); turn on the project setting %s to load it" % [ subject, path, SETTING_ALLOW_USER_RESOURCES ]
 
 ## The point limit, 0 when unlimited.
 static func max_points() -> int:

@@ -46,6 +46,26 @@ func test_nonexistent_asset_path_sets_error() -> void:
 	var node = _run(s)
 	assert_str(node.err).is_not_empty()
 
+func test_user_and_absolute_paths_need_the_opt_in_setting() -> void:
+	# Loading a scene can run scripts it carries; files outside the project
+	# load only with flow_nodes/limits/allow_user_resource_paths.
+	var user_path := "user://points_from_imported_scene_optin.tres"
+	assert_int(ResourceSaver.save(BoxMesh.new(), user_path)).is_equal(OK)
+	var absolute_path := ProjectSettings.globalize_path(user_path)
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
+	var node = _run(_make_settings(user_path))
+	assert_str(node.err).is_equal("Imported scene/mesh asset '%s' is a user:// path; turn on the project setting %s to load it" % [user_path, LoomLimits.SETTING_ALLOW_USER_RESOURCES])
+	assert_object(_output(node)).is_null()
+	node = _run(_make_settings(absolute_path))
+	assert_str(node.err).contains("is outside the project (not res:// or uid://)")
+	assert_object(_output(node)).is_null()
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, true)
+	node = _run(_make_settings(user_path))
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
+	DirAccess.remove_absolute(absolute_path)
+	assert_str(node.err).is_empty()
+	assert_int(_output(node).size()).is_equal(1)
+
 func test_whitespace_only_path_sets_error() -> void:
 	# strip_edges() collapses whitespace to "" — same error as empty
 	var s = _make_settings("   ")

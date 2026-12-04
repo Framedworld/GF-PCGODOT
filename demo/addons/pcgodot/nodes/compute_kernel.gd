@@ -1,7 +1,7 @@
 @tool
 extends LoomNodeBase
 
-# GPU execution escape hatch (PARITY_ROADMAP "GPU execution").
+# GPU execution escape hatch.
 #
 # Runs a user-supplied GLSL compute shader over the incoming point streams via a
 # local RenderingDevice. This is the pragmatic equivalent of UE's "Custom HLSL"
@@ -14,7 +14,7 @@ extends LoomNodeBase
 # be created, the shader fails to compile, or any binding is malformed, the node
 # calls setError() with a clear message and passes the input through UNCHANGED
 # (graceful fallback) so it never crashes the editor. See
-# docs/_roadmap_notes/gpu_compute_kernel.md for the full contract.
+# docs/COMPUTE_KERNEL.md for the full contract.
 #
 # Trust: this node compiles and runs GLSL that comes from the graph (inline
 # source, or a shader file path the graph names) on the GPU. Shader code cannot
@@ -213,6 +213,13 @@ func execute( ctx : LoomData.EvaluationContext ):
 
 	if output_specs.is_empty():
 		return _fallback( out_data, "No valid output bindings declared; nothing to read back" )
+
+	# Loading a resource can run a script embedded in it; a shader file
+	# outside the project loads only with the opt-in project setting.
+	if settings.shader_mode == LoomComputeKernelNodeSettings.eShaderMode.FILE:
+		var refusal := LoomLimits.user_resource_refusal( String( settings.shader_file_path ), "Shader file" )
+		if not String( settings.shader_file_path ).is_empty() and refusal != "":
+			return _fallback( out_data, refusal )
 
 	# --- Acquire the rendering device --------------------------------------
 	# Untyped so tests can inject a RenderingDevice double.

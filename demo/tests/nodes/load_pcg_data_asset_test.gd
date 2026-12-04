@@ -79,6 +79,44 @@ func test_missing_file_with_explicit_json_format_sets_error() -> void:
 	var node = _run(s)
 	assert_str(node.err).is_not_empty()
 
+func test_user_resource_asset_needs_the_opt_in_setting() -> void:
+	# A resource file can run an embedded script when it loads; outside the
+	# project it loads only with flow_nodes/limits/allow_user_resource_paths.
+	var user_path := "user://load_pcg_data_asset_optin.tres"
+	var asset := Resource.new()
+	asset.set_meta("unused", true)
+	assert_int(ResourceSaver.save(asset, user_path)).is_equal(OK)
+	var s = _make_settings()
+	s.asset_path = user_path
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
+	var node = _run(s)
+	assert_str(node.err).is_equal("PCG data asset '%s' is a user:// path; turn on the project setting %s to load it" % [user_path, LoomLimits.SETTING_ALLOW_USER_RESOURCES])
+	assert_object(_output(node)).is_null()
+	s.asset_path = ProjectSettings.globalize_path(user_path)
+	node = _run(s)
+	assert_str(node.err).contains("is outside the project (not res:// or uid://)")
+	# With the setting on the file is loaded (and then reported for having
+	# no rows, streams or points, which shows it got past the check).
+	s.asset_path = user_path
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, true)
+	node = _run(s)
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(user_path))
+	assert_str(node.err).contains("does not expose")
+
+func test_user_json_asset_is_read_without_the_setting() -> void:
+	# JSON is parsed as data and never runs code, so it is not restricted.
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
+	var f = FileAccess.open("user://load_pcg_data_asset_optin.json", FileAccess.WRITE)
+	f.store_string('[{"a": 1.0}]')
+	f.close()
+	var s = _make_settings()
+	s.asset_path = "user://load_pcg_data_asset_optin.json"
+	var node = _run(s)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://load_pcg_data_asset_optin.json"))
+	assert_str(node.err).is_empty()
+	assert_int(_output(node).size()).is_equal(1)
+
 func test_missing_file_with_explicit_resource_format_sets_error() -> void:
 	var s = _make_settings()
 	s.asset_path = "res://nonexistent_file.tres"

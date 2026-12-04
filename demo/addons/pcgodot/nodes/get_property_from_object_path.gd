@@ -30,9 +30,7 @@ static func is_resource_path( path : String ) -> bool:
 ## because a resource file can embed a script that runs when it loads, and
 ## user:// holds files the project did not ship.
 static func resource_path_refusal( path : String ) -> String:
-	if path.begins_with( "user://" ) and not LoomLimits.user_resources_allowed():
-		return "Object '%s' is a user:// path; turn on the project setting %s to load it" % [ path, LoomLimits.SETTING_ALLOW_USER_RESOURCES ]
-	return ""
+	return LoomLimits.user_resource_refusal( path, "Object" )
 
 ## The object at `path`, or null. Node paths need a valid owner.
 func resolve_object( ctx : LoomData.EvaluationContext, path : String ) -> Object:
