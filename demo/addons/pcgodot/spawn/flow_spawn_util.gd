@@ -39,9 +39,10 @@ static func scene_owner_for( root : Node ) -> Node:
 		top = top.get_parent()
 	return top
 
-## True when the evaluation's component asked for transient output.
+## True when the evaluation's component keeps its output out of the saved
+## scene (LoomNodeBase.is_output_transient).
 static func is_transient( ctx ) -> bool:
-	return ctx != null and ctx.owner != null and is_instance_valid( ctx.owner ) and ctx.owner.get( "transient_output" ) == true
+	return LoomNodeBase.is_output_transient( ctx )
 
 ## (Re)assign the scene owner of a spawned or reused node and its flow_owner meta.
 ## A reused node whose component turned transient loses its owner.

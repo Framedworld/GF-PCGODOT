@@ -87,9 +87,11 @@ func _load_image(texture : Texture2D, layer_name : String):
 	if texture == null:
 		setError("Layer '%s': texture is not assigned" % layer_name)
 		return null
-	var image : Image = texture.get_image()
+	# LoomTextureImage also reads a NoiseTexture2D whose image is still being
+	# generated (a scene's _ready, an exported game).
+	var image : Image = LoomTextureImage.image_of(texture)
 	if image == null:
-		setError("Layer '%s': failed to read texture image data (texture may not be imported yet)" % layer_name)
+		setError("Layer '%s': %s" % [layer_name, LoomTextureImage.missing_reason(texture)])
 		return null
 	if image.is_compressed():
 		# Duplicate first so decompress() never mutates the shared texture asset.

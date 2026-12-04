@@ -115,9 +115,11 @@ func execute(_ctx : LoomData.EvaluationContext):
 		setError("Texture is not assigned")
 		return
 
-	var image = settings.texture.get_image()
+	# LoomTextureImage also reads a NoiseTexture2D whose image is still being
+	# generated (a scene's _ready, an exported game).
+	var image = LoomTextureImage.image_of(settings.texture)
 	if image == null:
-		setError("Failed to read texture image data")
+		setError("Setting 'texture': %s" % LoomTextureImage.missing_reason(settings.texture))
 		return
 	if image.is_compressed():
 		# Imported textures often arrive VRAM-compressed; get_pixel needs raw data.

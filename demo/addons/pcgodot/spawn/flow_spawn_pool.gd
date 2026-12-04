@@ -9,7 +9,7 @@ extends RefCounted
 ## its previous output collects it from the spawn parents at the start of the
 ## run, hands out matching nodes while it spawns, and frees whatever was not
 ## taken at the end. Content is matched exactly like the regular clear step
-## (docs/RUNTIME_API_P0.md §5): `flow_owner` meta naming this node and this
+## (LoomNodeBase.removeOwnFlowContent): `flow_owner` meta naming this node and this
 ## component, legacy String metas and stale component ids included. A reused
 ## node gets a fresh `flow_owner` meta, so stale ids are refreshed.
 ##
@@ -25,8 +25,12 @@ const KEY_META := &"flow_pool_key"
 
 ## parent instance id -> key -> Array[Node] (in child order)
 var _buckets : Dictionary = {}
+## parent instance id -> key -> index of the next node take() looks at
+var _cursors : Dictionary = {}
 ## every collected node, for release_unused
 var _all : Array[Node] = []
+## the same nodes as a set (a parent listed twice is collected once)
+var _collected : Dictionary = {}
 var _taken : Dictionary = {}
 
 ## Collects the content `element` spawned under each of `parents` for the
@@ -52,8 +56,9 @@ static func collect( element, parents : Array, ctx, filter : Callable = Callable
 				continue
 			if filter.is_valid() and not filter.call( child ):
 				continue
-			if pool._all.has( child ):
+			if pool._collected.has( child ):
 				continue
+			pool._collected[ child ] = true
 			pool._all.append( child )
 			var key := String( child.get_meta( KEY_META, "" ) )
 			if key != "":
@@ -73,13 +78,20 @@ func size() -> int:
 func take( key : String, parent : Node ) -> Node:
 	if parent == null:
 		return null
-	var by_key : Dictionary = _buckets.get( parent.get_instance_id(), {} )
+	var parent_id := parent.get_instance_id()
+	var by_key : Dictionary = _buckets.get( parent_id, {} )
 	var bucket : Array = by_key.get( key, [] )
-	while not bucket.is_empty():
-		var node : Node = bucket.pop_front()
+	# A cursor instead of pop_front(): handing out n nodes stays O(n).
+	var cursors : Dictionary = _cursors.get_or_add( parent_id, {} )
+	var next : int = cursors.get( key, 0 )
+	while next < bucket.size():
+		var node : Node = bucket[ next ]
+		next += 1
 		if is_instance_valid( node ) and not node.is_queued_for_deletion() and node.get_parent() == parent:
+			cursors[ key ] = next
 			_taken[ node ] = true
 			return node
+	cursors[ key ] = next
 	return null
 
 ## Detach and free every collected node that was not taken. Returns how many.
@@ -94,7 +106,9 @@ func release_unused() -> int:
 		node.queue_free()
 		released += 1
 	_all.clear()
+	_collected.clear()
 	_buckets.clear()
+	_cursors.clear()
 	return released
 
 ## Stamp `node` with its pool key.

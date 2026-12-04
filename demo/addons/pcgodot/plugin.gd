@@ -39,6 +39,8 @@ var undo_redo: EditorUndoRedoManager
 var selection : EditorSelection = null
 
 var _inspector_plugins: Array[EditorInspectorPlugin] = []
+# Adds data tables / JSON assets named by graphs to exported games.
+var _export_plugin: EditorExportPlugin = null
 
 # The selected LoomGraphNode3D whose graph_node_changed signal is followed.
 var _watched_node: Node = null
@@ -75,7 +77,6 @@ func _enable_plugin() -> void:
 	register_project_settings()
 
 func _enter_tree():
-	print("PCGODOT plugin enabled")
 	register_project_settings()
 	# The dock is handed the undo manager when it is created.
 	undo_redo = get_undo_redo()
@@ -86,6 +87,9 @@ func _enter_tree():
 		var inspector: EditorInspectorPlugin = load(script_path).new()
 		add_inspector_plugin(inspector)
 		_inspector_plugins.append(inspector)
+
+	_export_plugin = load("res://addons/pcgodot/editor/loom_export_plugin.gd").new()
+	add_export_plugin(_export_plugin)
 
 	# Fires whenever the undo/redo history gains or replays a step.
 	_set_connected(undo_redo.history_changed, _on_history_changed, true)
@@ -116,6 +120,9 @@ func _exit_tree():
 	# Removed in reverse order of registration.
 	while not _inspector_plugins.is_empty():
 		remove_inspector_plugin(_inspector_plugins.pop_back())
+	if _export_plugin != null:
+		remove_export_plugin(_export_plugin)
+		_export_plugin = null
 	_remove_graph_dock()
 	if selection:
 		_set_connected(selection.selection_changed, _selection_changed, false)

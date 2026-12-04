@@ -100,7 +100,6 @@ point_count = 4
 [node name="LoomGraphNode3D" type="Node3D" parent="."]
 script = ExtResource("1_0q62l")
 graph = SubResource("Resource_vhsvr")
-refresh_inputs = Callable()
 metadata/_custom_type_script = "uid://d1krtmb1urldl"
 
 [node name="Path3D" type="Path3D" parent="."]

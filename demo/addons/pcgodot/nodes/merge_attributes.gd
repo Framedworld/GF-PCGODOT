@@ -35,9 +35,29 @@ func run( ctx : LoomData.EvaluationContext ):
 	if not result.ok:
 		setError( result.error )
 		return
+	_warn_overridden_once( result.get( "overridden", PackedStringArray() ) )
 	set_output( 0, result.data )
 
-## Merges `entries` (LoomData.Data, in order). Returns { ok, data } or { ok = false, error }.
+# Name clashes in ByIndex mode are documented behaviour (later inputs win), so
+# the hint is given once per node and set of attributes per session, not on
+# every generation.
+static var _warned_overrides : Dictionary = {}
+static var _warned_mutex := Mutex.new()
+
+func _warn_overridden_once( overridden : PackedStringArray ) -> void:
+	if overridden.is_empty():
+		return
+	var key := "%s|%s" % [ name, ",".join( overridden ) ]
+	_warned_mutex.lock()
+	var already : bool = _warned_overrides.has( key )
+	_warned_overrides[ key ] = true
+	_warned_mutex.unlock()
+	if not already:
+		push_warning( "Merge Attributes '%s': later inputs override attributes %s (ByIndex keeps the last input's values); this is reported once" % [ name, ", ".join( overridden ) ] )
+
+## Merges `entries` (LoomData.Data, in order). Returns { ok, data } or
+## { ok = false, error }. In ByIndex mode `overridden` lists the attributes a
+## later input replaced (first-seen order).
 static func merge_entries( entries : Array, mode : int, promote : bool ) -> Dictionary:
 	var out := LoomData.Data.new()
 	out.copy_meta_from( entries[0] )
@@ -108,6 +128,7 @@ static func _merge_by_index( entries : Array, out : LoomData.Data ) -> Dictionar
 		var size : int = e.size()
 		if e.streams.size() > 0 and size != n and size != 1:
 			return { "ok": false, "error": "ByIndex: input %d has %d entries; every input needs %d or 1" % [ k, size, n ] }
+	var overridden := PackedStringArray()
 	for k in range( entries.size() ):
 		var e : LoomData.Data = entries[k]
 		for stream_name in e.streams:
@@ -119,12 +140,13 @@ static func _merge_by_index( entries : Array, out : LoomData.Data ) -> Dictionar
 				for i in range( n ):
 					container[i] = stream.container[ LoomData.bcast_idx( count, i ) ]
 			if out.streams.has( stream_name ):
-				push_warning( "Merge Attributes: input %d overrides attribute '%s'" % [ k, stream_name ] )
+				if not overridden.has( stream_name ):
+					overridden.append( stream_name )
 				out.delStream( stream_name )
 			var err = out.registerStream( stream_name, container, stream.data_type )
 			if err != null:
 				return { "ok": false, "error": str( err ) }
-	return { "ok": true, "data": out }
+	return { "ok": true, "data": out, "overridden": overridden }
 
 static func _default_value( t : int ):
 	# Quaternion storage is zero filled; the type default is the identity.

@@ -224,8 +224,25 @@ static func editor_edited_scene_root() -> Node:
 		return null
 	return ei.call( "get_edited_scene_root" ) as Node
 
-## Marks the scene open in the editor as unsaved; no-op outside the editor.
+# Depth of editor evaluations whose spawned content is a preview that is not
+# saved with the scene (LoomGraphNode3D.is_output_transient()): spawners then
+# leave the scene's unsaved state alone. Main thread only, like spawners.
+static var _transient_preview_depth : int = 0
+
+## Brackets an evaluation whose spawned content is not saved with the scene:
+## until the matching end_transient_preview(), editor_mark_scene_unsaved() does
+## nothing.
+static func begin_transient_preview() -> void:
+	_transient_preview_depth += 1
+
+static func end_transient_preview() -> void:
+	_transient_preview_depth = maxi( 0, _transient_preview_depth - 1 )
+
+## Marks the scene open in the editor as unsaved; no-op outside the editor and
+## during a transient preview (see begin_transient_preview()).
 static func editor_mark_scene_unsaved() -> void:
+	if _transient_preview_depth > 0:
+		return
 	var ei := editor_interface()
 	if ei != null:
 		ei.call( "mark_scene_as_unsaved" )
@@ -438,11 +455,22 @@ func removeOwnFlowContent( parent : Node, ctx, filter : Callable = Callable() ) 
 		parent.remove_child( node )
 		node.queue_free()
 
+## True when the evaluation's component keeps its spawned content out of the
+## saved scene: LoomGraphNode3D.is_output_transient() (transient_output, or an
+## editor preview of a component that generates on ready), or a
+## `transient_output` property set to true on another host.
+static func is_output_transient( ctx ) -> bool:
+	if ctx == null or ctx.owner == null or not is_instance_valid( ctx.owner ):
+		return false
+	if ctx.owner.has_method( "is_output_transient" ):
+		return ctx.owner.is_output_transient()
+	# ctx.owner may be a plain Node3D host without the transient_output export.
+	return ctx.owner.get( "transient_output" ) == true
+
 ## Assign the scene owner of a freshly spawned node, unless the component asked
 ## for transient output (then it stays unowned and is never saved).
 static func assignSpawnOwner( spawned : Node, scene_owner : Node, ctx ) -> void:
-	# ctx.owner may be a plain Node3D host without the transient_output export.
-	if ctx != null and ctx.owner != null and is_instance_valid( ctx.owner ) and ctx.owner.get( "transient_output" ) == true:
+	if is_output_transient( ctx ):
 		return
 	# Only an ancestor can own a node; anything else is an engine error and
 	# leaves the node unowned anyway.

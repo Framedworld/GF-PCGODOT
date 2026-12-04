@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/pcgodot/icons/loom_world_3d.svg")
 class_name LoomWorld3D
 extends Node3D
 

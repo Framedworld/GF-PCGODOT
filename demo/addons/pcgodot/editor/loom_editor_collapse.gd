@@ -9,6 +9,11 @@ extends RefCounted
 ## (with an Input node wired to the same targets inside), every selected output
 ## port that feeds nodes outside becomes a graph output (with an Output node).
 ## The parent graph then wires the Subgraph node's ports in their place.
+##
+## Undoing the collapse deletes the subgraph file again when nothing else uses
+## it (unchanged since the collapse wrote it, and no other resource or scene of
+## the project depends on it); otherwise the file is kept and the editor output
+## says where it is. Redoing writes it back.
 
 const _FALLBACK_TYPE := LoomData.DataType.Float
 ## Spacing of the generated Input / Output nodes inside the subgraph.
@@ -45,7 +50,98 @@ func collapse() -> void:
 	var subgraph = ResourceLoader.load(path, "Resource", ResourceLoader.CACHE_MODE_REPLACE)
 	var after := _parent_after(before, inside, crossing, subgraph, _centre_of(picked))
 	_e.load_graph_state(after)
-	_e.record_undo_action("Collapse to Subgraph", before)
+	_record(before, path, FileAccess.get_file_as_bytes(path))
+
+
+# LoomEditorHistory.record() plus the subgraph file: undo removes it when
+# unused, redo writes it back.
+func _record(before: Dictionary, path: String, file_bytes: PackedByteArray) -> void:
+	if _e.current_resource == null:
+		return
+	var after := _e.get_graph_snapshot()
+	_e.last_recorded_undo_action = {"name": "Collapse to Subgraph", "before": before, "after": after, "subgraph_path": path}
+	var history := _e.undo_redo
+	if history == null:
+		return
+	var own_file := String(_e.current_resource.resource_path).get_slice("::", 0)
+	history.create_action("Collapse to Subgraph", UndoRedo.MERGE_DISABLE, _e._undo_context())
+	history.add_do_method(self, &"restore_subgraph_file", path, file_bytes)
+	history.add_do_method(_e, &"load_graph_state", after)
+	history.add_undo_method(_e, &"load_graph_state", before)
+	history.add_undo_method(self, &"remove_subgraph_file", path, file_bytes, own_file)
+	history.commit_action(false)
+	_e.queueSave()
+
+
+## Undo of a collapse: deletes the subgraph file at [param path] when its
+## content is still [param file_bytes] and no project file other than
+## [param own_file] (the graph or scene the collapse edited) depends on it.
+## Otherwise keeps it and warns where it is. Returns true when deleted.
+func remove_subgraph_file(path: String, file_bytes: PackedByteArray, own_file: String = "") -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var unchanged := FileAccess.get_file_as_bytes(path) == file_bytes
+	var users := referencing_files(path, [own_file]) if unchanged else PackedStringArray()
+	if not unchanged or not users.is_empty():
+		var why := "it was edited since" if not unchanged else "%s uses it" % users[0]
+		push_warning("PCGODOT: Collapse to Subgraph was undone, but %s was kept because %s; delete it by hand if you do not need it" % [path, why])
+		return false
+	if DirAccess.remove_absolute(path) != OK:
+		push_warning("PCGODOT: Collapse to Subgraph was undone, but %s could not be deleted" % path)
+		return false
+	_notify_filesystem(path)
+	return true
+
+
+## Redo of a collapse: writes the subgraph file back when undo deleted it.
+func restore_subgraph_file(path: String, file_bytes: PackedByteArray) -> void:
+	if FileAccess.file_exists(path):
+		return
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not write the collapsed subgraph back to %s" % path)
+		return
+	file.store_buffer(file_bytes)
+	file.close()
+	_notify_filesystem(path)
+
+
+## Resource and scene files under res:// (besides [param ignore]) that list
+## [param path] as a dependency.
+static func referencing_files(path: String, ignore: Array = []) -> PackedStringArray:
+	var users := PackedStringArray()
+	var uid := ResourceLoader.get_resource_uid(path)
+	var uid_text := ResourceUID.id_to_text(uid) if uid != ResourceUID.INVALID_ID else ""
+	for file in _resource_files("res://"):
+		if file == path or ignore.has(file):
+			continue
+		for dependency in ResourceLoader.get_dependencies(file):
+			if dependency.ends_with("::" + path) or dependency == path or (uid_text != "" and dependency.begins_with(uid_text + "::")):
+				users.append(file)
+				break
+	return users
+
+
+static func _resource_files(dir_path: String) -> PackedStringArray:
+	var found := PackedStringArray()
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return found
+	for file in dir.get_files():
+		if file.get_extension().to_lower() in ["tres", "res", "tscn", "scn"]:
+			found.append(dir_path.path_join(file))
+	for sub in dir.get_directories():
+		# Hidden folders hold editor caches, not project files.
+		if not sub.begins_with("."):
+			found.append_array(_resource_files(dir_path.path_join(sub)))
+	return found
+
+
+static func _notify_filesystem(path: String) -> void:
+	if Engine.is_editor_hint() and Engine.has_singleton(&"EditorInterface"):
+		var filesystem = EditorInterface.get_resource_filesystem()
+		if filesystem != null:
+			filesystem.update_file(path)
 
 
 ## subgraph_collapsed.tres next to the open graph (res:// for an unsaved

@@ -313,7 +313,15 @@ func _run_node(node: LoomNodeWidget, plan: Dictionary) -> void:
 	var authored_settings := LoomNodeIO.begin_scratch_setting_bindings( node, _e.current_resource, ctx, {} )
 	# The runtime's per-element core: preExecute, disabled pass-through, variable
 	# fast path or run(), then the debug draw refresh.
+	# The preview of a component that generates on ready is not saved with the
+	# scene (LoomGraphNode3D.is_output_transient): its spawners must not mark
+	# the scene unsaved.
+	var transient_preview := LoomNodeBase.is_output_transient(ctx)
+	if transient_preview:
+		LoomNodeBase.begin_transient_preview()
 	LoomExecutor.execute_element(node.element, ctx, ctx.gedit_nodes_by_name)
+	if transient_preview:
+		LoomNodeBase.end_transient_preview()
 	if node.settings.inspect_enabled and node == _e.current_analyzed_node and _e._analyze_panel_shown():
 		_e.data_inspector_refresh_pending = true
 	node.dirty = false

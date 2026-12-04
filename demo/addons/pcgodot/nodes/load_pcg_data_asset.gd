@@ -25,7 +25,7 @@ static var parse_count : int = 0
 ## Number of evaluations served from the cache. Test/diagnostic aid.
 static var cache_hits : int = 0
 # Guards _cache and the counters: LoomExecutor's threaded mode may run several
-# of these nodes at once (docs/PARITY_ROUND2.md WP1).
+# of these nodes at once.
 static var _cache_mutex := Mutex.new()
 
 ## Drops every cached parse result (and resets the diagnostic counters).
@@ -247,19 +247,31 @@ func _parse_json_asset_cached(path : String, format : int) -> LoomData.Data:
 	_cache_mutex.unlock()
 	return parsed.duplicate()
 
+# A JSON asset is read as a plain file. A resource is looked up through
+# ResourceLoader: in an exported game a .tres is stored as a converted file
+# behind a .remap entry, so FileAccess does not find it under its own path.
+static func _asset_exists(path : String, format : int) -> bool:
+	if format == LoadPCGDataAssetSettings.eAssetFormat.Json:
+		return FileAccess.file_exists(path)
+	return ResourceLoader.exists(path)
+
+static func _missing_asset_message(path : String, format : int) -> String:
+	if format == LoadPCGDataAssetSettings.eAssetFormat.Json and not Engine.is_editor_hint():
+		return "PCG data asset path '%s' was not found. JSON files are only in an exported game when the export preset includes them: add *.json to the preset's \"Filters to export non-resource files\" (Resources tab)" % path
+	return "PCG data asset path '%s' was not found" % path
+
 func execute(ctx : LoomData.EvaluationContext):
 	var path : String = str(getSettingValue(ctx, "asset_path", "")).strip_edges()
 	if path == "":
 		set_output(0, LoomData.Data.new())
 		return
-	if not FileAccess.file_exists(path):
-		setError("PCG data asset path '%s' was not found" % path)
-		return
-
 	var format = settings.asset_format
 	if format == LoadPCGDataAssetSettings.eAssetFormat.Auto:
 		var ext := path.get_extension().to_lower()
 		format = LoadPCGDataAssetSettings.eAssetFormat.Json if ext == "json" else LoadPCGDataAssetSettings.eAssetFormat.Resource
+	if not _asset_exists(path, format):
+		setError(_missing_asset_message(path, format))
+		return
 
 	var out : LoomData.Data = null
 	if format == LoadPCGDataAssetSettings.eAssetFormat.Json:

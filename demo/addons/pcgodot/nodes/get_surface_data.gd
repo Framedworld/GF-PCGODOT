@@ -90,7 +90,8 @@ func _image() -> Image:
 	if settings.heightmap_image != null and not settings.heightmap_image.is_empty():
 		return settings.heightmap_image
 	if settings.heightmap_texture != null:
-		return settings.heightmap_texture.get_image()
+		# Also reads a NoiseTexture2D whose image is still being generated.
+		return LoomTextureImage.image_of( settings.heightmap_texture )
 	return null
 
 func _emit_empty() -> void:
@@ -106,7 +107,10 @@ func execute( ctx : LoomData.EvaluationContext ):
 	if settings.source == GetSurfaceDataSettings.eSource.HeightmapImage:
 		var img := _image()
 		if img == null:
-			setError( "Get Surface Data: no heightmap image (set heightmap_image, or a heightmap_texture with a readable image)" )
+			if settings.heightmap_texture != null:
+				setError( "Get Surface Data: heightmap_texture: %s" % LoomTextureImage.missing_reason( settings.heightmap_texture ) )
+			else:
+				setError( "Get Surface Data: no heightmap image (set heightmap_image, or a heightmap_texture with a readable image)" )
 			_emit_empty()
 			return
 		var image_cell := float( getSettingValue( ctx, "image_cell_size", 1.0 ) )

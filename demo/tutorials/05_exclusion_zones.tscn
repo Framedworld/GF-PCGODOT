@@ -263,4 +263,3 @@ curve = SubResource("Curve3D_kwsbx")
 [node name="PCG" type="Node3D" parent="." unique_id=1768340438]
 script = ExtResource("1_bvs8e")
 graph = SubResource("Resource_o6711")
-refresh_inputs = Callable()
