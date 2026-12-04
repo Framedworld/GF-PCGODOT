@@ -60,11 +60,12 @@ var _bottom_tabs: TabContainer = null
 # ---------------------------------------------------------------------------
 
 ## Registers the addon's project settings (property info is not persisted, so
-## this runs every editor session): flow_nodes/node_directories and
-## flow_nodes/quality_level. The quality nodes also register the latter the
+## this runs every editor session): flow_nodes/node_directories,
+## flow_nodes/quality_level and flow_nodes/limits/*. The quality nodes also register the latter the
 ## first time one is instantiated, which is too late for Project Settings.
 static func register_project_settings() -> void:
 	LoomNodeRegistry.ensure_project_setting()
+	LoomLimits.ensure_project_settings()
 	# Loaded lazily: a node script must not be the first addon script compiled.
 	load("res://addons/pcgodot/nodes/runtime_quality_branch.gd").ensure_project_setting()
 

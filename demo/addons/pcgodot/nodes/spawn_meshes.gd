@@ -31,6 +31,10 @@ func execute( ctx : LoomData.EvaluationContext ):
 	if points.size() == 0:
 		set_output( 0, points )
 		return
+	var too_many := LoomLimits.check_spawned( points.size(), "Spawn Meshes" )
+	if too_many != "":
+		setError( too_many )
+		return
 
 	if settings.mesh_entries.is_empty():
 		_spawn_from_mesh_sources( ctx, points )

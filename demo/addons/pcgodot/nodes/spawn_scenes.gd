@@ -29,6 +29,14 @@ func execute( ctx : LoomData.EvaluationContext ):
 	if point_count == 0:
 		set_output( 0, points )
 		return
+	var too_many := LoomLimits.check_spawned( point_count, "Spawn Scenes" )
+	if too_many != "":
+		setError( too_many )
+		return
+	var unsafe := LoomSpawnUtil.check_assignments( settings.assign_attributes, settings.assign_target_path )
+	if unsafe != "":
+		setError( unsafe )
+		return
 
 	var listed_scenes = null
 	var scene_attribute : String = settings.scene_attribute
@@ -165,11 +173,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 				LoomSpawnPool.tag( instance, pool_key )
 
 		# Attributes go to the instance root unless a node inside it is named.
-		var receiver : Node = instance
-		if target_path != "":
-			var inner = instance.get_node_or_null( target_path )
-			if inner:
-				receiver = inner
+		var receiver : Node = LoomSpawnUtil.inner_receiver( instance, target_path )
 		for assignment in assignments:
 			var values = assignment[1]
 			receiver.set( assignment[0], values[ point if values.size() > 1 else 0 ] )

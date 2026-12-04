@@ -24,6 +24,10 @@ func _linear_copy(ctx : LoomData.EvaluationContext, in_data : LoomData.Data) -> 
 		print("Copy.num_copies %d" % [copies])
 	if copies <= 0:
 		return LoomData.Data.new()
+	var too_many := LoomLimits.check_points(LoomLimits.product([copies, in_data.size()]), "Copy (%d copies of %d points)" % [copies, in_data.size()])
+	if too_many != "":
+		setError(too_many)
+		return null
 
 	var out_data := LoomData.Data.new()
 	for key in in_data.streams:

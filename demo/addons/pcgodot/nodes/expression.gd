@@ -3,6 +3,13 @@ extends LoomNodeBase
 ## Runs a Godot Expression once per point and stores the results as a stream.
 ## The expression sees the point's attributes by name (or whole streams when
 ## arrays are exposed), the user arguments, `Index` and `Size`.
+##
+## Graphs can come from anywhere (a pasted clipboard, a downloaded asset), so
+## the expression is checked before it runs: only the global functions in
+## _ALLOWED_FUNCTIONS and value-type constructors may be called (not
+## str_to_var, instance_from_id, weakref, Object(), Callable() ...), and
+## object values (Resource / Node streams, object arguments) are never handed
+## to it, so no method of an Object can be reached.
 
 const T := LoomData.DataType
 
@@ -24,6 +31,34 @@ const _PLAIN_RESULT_OF := {
 	T.Vector4: TYPE_VECTOR4,
 	T.Color: TYPE_COLOR,
 }
+
+## Global functions an expression may call: math, random numbers, conversion
+## to text and printing. Everything that can make, find or load an Object
+## (str_to_var, bytes_to_var(_with_objects), instance_from_id, weakref, ...)
+## is left out.
+const _ALLOWED_FUNCTIONS : Array[String] = [
+	"sin", "cos", "tan", "sinh", "cosh", "tanh", "asin", "acos", "atan", "atan2", "asinh", "acosh", "atanh",
+	"sqrt", "fmod", "fposmod", "posmod", "floor", "floorf", "floori", "ceil", "ceilf", "ceili",
+	"round", "roundf", "roundi", "abs", "absf", "absi", "sign", "signf", "signi", "snapped", "snappedf", "snappedi",
+	"pow", "log", "exp", "is_nan", "is_inf", "is_equal_approx", "is_zero_approx", "is_finite", "ease",
+	"step_decimals", "lerp", "lerpf", "cubic_interpolate", "cubic_interpolate_angle", "cubic_interpolate_in_time",
+	"cubic_interpolate_angle_in_time", "bezier_interpolate", "bezier_derivative", "angle_difference", "lerp_angle",
+	"inverse_lerp", "remap", "smoothstep", "move_toward", "rotate_toward", "deg_to_rad", "rad_to_deg",
+	"linear_to_db", "db_to_linear", "wrap", "wrapi", "wrapf", "max", "maxi", "maxf", "min", "mini", "minf",
+	"clamp", "clampi", "clampf", "nearest_po2", "pingpong",
+	"randomize", "randi", "randf", "randi_range", "randf_range", "randfn", "seed", "rand_from_seed",
+	"typeof", "type_string", "type_convert", "str", "error_string", "var_to_str", "var_to_bytes", "hash", "is_same",
+	"print", "print_rich", "printerr", "printt", "prints", "printraw", "print_verbose", "push_error", "push_warning",
+]
+
+## Keywords that can stand right before a '(' without being a call.
+const _KEYWORDS : Array[String] = [ "if", "else", "not", "and", "or", "in", "true", "false", "null", "self" ]
+
+## Variant types that are objects or wrap them; their constructors are refused.
+const _OBJECT_VARIANT_TYPES : Array[int] = [ TYPE_OBJECT, TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID ]
+
+## Stream types whose containers hold Objects (Resources or Nodes).
+const _OBJECT_STREAM_TYPES : Array = [ T.Resource, T.NodeMesh, T.NodePath ]
 
 const _DEFAULT_TITLE := "Expression"
 const _TITLE_LENGTH := 32
@@ -108,12 +143,20 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var per_point : bool = not settings.expose_arrays
 	var stream_names : Array = source.streams.keys()
 	var columns : Array = []
+	var stream_types : Array = []
 	for stream in source.streams.values():
 		columns.append( stream.container )
+		stream_types.append( stream.data_type )
 
 	var symbols : Array = [ "Index", "Size" ]
 	symbols.append_array( settings.args.keys() )
 	var source_text : String = _resolve_dollar_names( settings.expression, symbols + stream_names )
+
+	var scan := scan_expression( source_text )
+	if scan.error != "":
+		setError( scan.error )
+		return
+	var identifiers : Dictionary = scan.identifiers
 
 	# Only the streams whose name appears in the text are bound: binding costs
 	# a copy per point, and a stream the expression never reads cannot matter.
@@ -121,6 +164,13 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var used_columns := []
 	for at in stream_names.size():
 		if not source_text.contains( str( stream_names[at] ) ):
+			continue
+		# Objects are never handed to the expression (their methods could do
+		# anything); a stream of them that the text merely contains is skipped.
+		if _OBJECT_STREAM_TYPES.has( stream_types[at] ):
+			if identifiers.has( str( stream_names[at] ) ):
+				setError( "Attribute '%s' holds objects (%s) and can't be read in an expression" % [ stream_names[at], LoomData.DataType.find_key( stream_types[at] ) ] )
+				return
 			continue
 		# Read per point, a stream needs a value for each one, or a single
 		# value that stands for all of them.
@@ -143,7 +193,13 @@ func execute( ctx : LoomData.EvaluationContext ):
 	for argument in settings.args:
 		var fallback = settings.args[argument]
 		var supplied = getSettingValue( ctx, argument, fallback )
-		slots.append( fallback if supplied == null else supplied )
+		var value = fallback if supplied == null else supplied
+		if _holds_object( value ):
+			if identifiers.has( str( argument ) ):
+				setError( "Argument '%s' holds an object and can't be read in an expression" % argument )
+				return
+			value = null
+		slots.append( value )
 
 	var first_column_slot : int = slots.size()
 	if per_point:
@@ -277,6 +333,105 @@ func _stream_type_for( result_type : LoomData.DataType ) -> LoomData.DataType:
 	if current == null or not _NUMBER_TYPES.has( current.data_type ):
 		return result_type
 	return current.data_type
+
+# --- Safety check ------------------------------------------------------------
+
+## Scans expression text (after $Name rewriting) for calls. Returns
+## { error, identifiers }: `error` names the first global function or
+## constructor that is not allowed ("" when the text is fine), `identifiers`
+## holds every name read as a variable (not after a '.', not called).
+static func scan_expression( text : String ) -> Dictionary:
+	var identifiers := {}
+	var length : int = text.length()
+	var cursor : int = 0
+	var after_dot : bool = false
+	while cursor < length:
+		var code : int = text.unicode_at( cursor )
+		if code == 34 or code == 39: # a quoted string, skipped with its escapes
+			cursor += 1
+			while cursor < length and text.unicode_at( cursor ) != code:
+				cursor += 2 if text.unicode_at( cursor ) == 92 else 1
+			cursor += 1
+			after_dot = false
+			continue
+		if code >= 48 and code <= 57:
+			cursor = _skip_number( text, cursor )
+			after_dot = false
+			continue
+		if _is_name_start( code ):
+			var start : int = cursor
+			while cursor < length and _is_name_part( text.unicode_at( cursor ) ):
+				cursor += 1
+			var word : String = text.substr( start, cursor - start )
+			var next : int = cursor
+			while next < length and text.unicode_at( next ) <= 32:
+				next += 1
+			var called : bool = next < length and text.unicode_at( next ) == 40
+			if not after_dot and not _KEYWORDS.has( word ):
+				if called:
+					if not _is_allowed_call( word ):
+						return { "error": "Function '%s' can't be used in an expression" % word, "identifiers": identifiers }
+				else:
+					identifiers[word] = true
+			after_dot = false
+			continue
+		if code > 32:
+			after_dot = code == 46
+		cursor += 1
+	return { "error": "", "identifiers": identifiers }
+
+# End of the number starting at `start`: digits with '_' and '.', an exponent
+# (1e-5), or 0x / 0b digits. Letters after it start a new word, so
+# "1str_to_var(...)" is still seen as a call.
+static func _skip_number( text : String, start : int ) -> int:
+	var length : int = text.length()
+	var cursor : int = start + 1
+	if text.unicode_at( start ) == 48 and cursor < length and "xXbB".contains( text[cursor] ):
+		cursor += 1
+		while cursor < length and ( "0123456789abcdefABCDEF_".contains( text[cursor] ) ):
+			cursor += 1
+		return cursor
+	while cursor < length and "0123456789_.".contains( text[cursor] ):
+		# "1.5.length()": a '.' before a name is member access, not a decimal point.
+		if text[cursor] == "." and cursor + 1 < length and _is_name_start( text.unicode_at( cursor + 1 ) ):
+			break
+		cursor += 1
+	if cursor < length and "eE".contains( text[cursor] ):
+		cursor += 1
+		if cursor < length and "+-".contains( text[cursor] ):
+			cursor += 1
+		while cursor < length and "0123456789".contains( text[cursor] ):
+			cursor += 1
+	return cursor
+
+static func _is_allowed_call( word : String ) -> bool:
+	if _ALLOWED_FUNCTIONS.has( word ):
+		return true
+	for variant_type in TYPE_MAX:
+		if type_string( variant_type ) == word:
+			return not _OBJECT_VARIANT_TYPES.has( variant_type )
+	return false
+
+## True when `value` is an Object or an Array / Dictionary holding one.
+static func _holds_object( value, depth : int = 0 ) -> bool:
+	match typeof( value ):
+		TYPE_OBJECT:
+			return value != null
+		TYPE_CALLABLE, TYPE_SIGNAL:
+			return true
+		TYPE_ARRAY:
+			if depth > 8:
+				return true
+			for item in value:
+				if _holds_object( item, depth + 1 ):
+					return true
+		TYPE_DICTIONARY:
+			if depth > 8:
+				return true
+			for key in value:
+				if _holds_object( key, depth + 1 ) or _holds_object( value[key], depth + 1 ):
+					return true
+	return false
 
 # --- `$Name` references ------------------------------------------------------
 

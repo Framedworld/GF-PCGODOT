@@ -95,6 +95,13 @@ func _tokenize(src : String) -> Array[Tok]:
 var _toks : Array[Tok] = []
 var _pos : int = 0
 var _parse_error : String = ""
+## Expansion budget: most symbols the current span may still produce, and most
+## repeat steps the whole run may take (nested :N repeats multiply, so a short
+## grammar can ask for billions). -1 = unlimited. _over_budget stops the
+## expansion once either runs out.
+var _symbol_budget : int = -1
+var _step_budget : int = -1
+var _over_budget : bool = false
 
 func _peek() -> Tok:
 	return _toks[_pos]
@@ -261,6 +268,11 @@ func _module_size(symbol : String, module_sizes : Dictionary) -> float:
 func _expand_node(node : Dictionary, out : Array[String], remaining_len : float, module_sizes : Dictionary, prng : RandomNumberGenerator) -> float:
 	match node.get("kind", ""):
 		"module":
+			if _over_budget:
+				return 0.0
+			if _symbol_budget >= 0 and out.size() >= _symbol_budget:
+				_over_budget = true
+				return 0.0
 			var sym : String = node.symbol
 			out.append(sym)
 			return _module_size(sym, module_sizes)
@@ -274,7 +286,14 @@ func _expand_node(node : Dictionary, out : Array[String], remaining_len : float,
 			var count : int = node.count
 			var used2 : float = 0.0
 			if count >= 0:
+				# A repeated module adds exactly one symbol per step, so a count
+				# past the budget is refused without walking it.
+				if _symbol_budget >= 0 and child.get("kind", "") == "module" and count > _symbol_budget - out.size():
+					_over_budget = true
+					return used2
 				for _rep in range(count):
+					if _over_budget or not _take_step():
+						break
 					used2 += _expand_node(child, out, remaining_len - used2, module_sizes, prng)
 				return used2
 			# Fill (`*`): repeat until the span is consumed. Bound iterations by
@@ -282,6 +301,8 @@ func _expand_node(node : Dictionary, out : Array[String], remaining_len : float,
 			var guard : int = 0
 			var max_iter : int = _fill_iteration_bound(remaining_len, module_sizes)
 			while used2 < remaining_len - 0.000001 and guard < max_iter:
+				if _over_budget or not _take_step():
+					break
 				var before : int = out.size()
 				used2 += _expand_node(child, out, remaining_len - used2, module_sizes, prng)
 				guard += 1
@@ -307,6 +328,17 @@ func _expand_node(node : Dictionary, out : Array[String], remaining_len : float,
 						break
 			return _expand_node(picked.node, out, remaining_len, module_sizes, prng)
 	return 0.0
+
+# Counts one repeat step against _step_budget; false (and _over_budget set)
+# once it is spent.
+func _take_step() -> bool:
+	if _step_budget < 0:
+		return true
+	if _step_budget == 0:
+		_over_budget = true
+		return false
+	_step_budget -= 1
+	return true
 
 func _fill_iteration_bound(remaining_len : float, module_sizes : Dictionary) -> int:
 	var min_size : float = 1.0
@@ -387,6 +419,11 @@ func execute(ctx : LoomData.EvaluationContext) -> void:
 	var out_meshes : Array = LoomData.Data.newContainerOfType(LoomData.DataType.Resource)
 
 	var stretch : bool = settings.fit_mode == GrammarExpandSettings.eFitMode.STRETCH
+	var max_points : int = LoomLimits.max_points()
+	# Repeat steps are bounded too: an expansion that loops without emitting
+	# symbols (a :N repeat of an empty choice) must still end.
+	_step_budget = max_points * 4 if max_points > 0 else -1
+	_over_budget = false
 
 	for span_idx in range(num_spans):
 		# Span length: prefer the length attribute, else fall back to size.z.
@@ -412,7 +449,11 @@ func execute(ctx : LoomData.EvaluationContext) -> void:
 
 		# Expand the grammar into an ordered symbol list for this span.
 		var symbols : Array[String] = []
+		_symbol_budget = maxi(0, max_points - out_pos.size()) if max_points > 0 else -1
 		_expand_node(ast, symbols, span_len, module_sizes, span_rng)
+		if _over_budget:
+			setError("Grammar '%s' expands to more than %d points (or %d repeat steps), the limit of project setting %s (0 = unlimited)" % [grammar_src.left(40), max_points, max_points * 4, LoomLimits.SETTING_MAX_POINTS])
+			return
 		if symbols.is_empty():
 			continue
 

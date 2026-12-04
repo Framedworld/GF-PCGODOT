@@ -32,7 +32,14 @@ func _init( operation : int = LoomSpatial.Op.Union, shape_a : LoomSpatial = null
 	a = shape_a
 	b = shape_b
 	density_function = fn
-	assert( a != null and b != null, "LoomCompositeShape needs two operands" )
+	# Not assert(): release builds strip it and a null operand would then
+	# crash below. A missing operand counts as an empty volume.
+	if a == null or b == null:
+		push_error( "LoomCompositeShape needs two operands; a missing one counts as an empty volume" )
+		if a == null:
+			a = LoomPointsVolume.new()
+		if b == null:
+			b = LoomPointsVolume.new()
 	_kind = _compute_kind()
 	_bounds = _compute_bounds()
 	_hash = hash( [ "composite", op, density_function, a.get_type_name(), a.content_hash(), b.get_type_name(), b.content_hash() ] )

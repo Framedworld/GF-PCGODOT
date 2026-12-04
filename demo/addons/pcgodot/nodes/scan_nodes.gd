@@ -132,7 +132,11 @@ func _import_metadata( target : LoomData.Data, nodes : Array ) -> void:
 			if not target.hasStream( key ):
 				target.addStream( key, value_type )
 			var attribute = target.findStream( key )
-			assert( attribute )
+			# Not assert(): release builds strip it. A key addStream refused
+			# (an empty name, say) is skipped with an error.
+			if attribute == null:
+				setError( "Metadata '%s' of node %d (%s) can't be stored as an attribute" % [ key, row, node.name ] )
+				continue
 			if attribute.data_type != value_type:
 				push_warning( "Node %d (%s), meta: %s has type %d but the registered stream has type %d" % [ row, node.name, key, value_type, attribute.data_type ] )
 				continue

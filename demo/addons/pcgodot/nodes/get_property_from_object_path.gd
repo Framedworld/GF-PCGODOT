@@ -19,15 +19,26 @@ func _init():
 		"pure" : false,
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Reads properties from the objects listed in 'object_paths' into an attribute set, one row per object.\nNode paths are resolved from the owner node (then its scene root); res://, uid:// and user:// paths load resources and need no owner.\nProperty paths use Scan Nodes' syntax (e.g. mesh:size) and name the attribute after their last segment.\nAn unresolved object is an error and its row is skipped; a property no object has is an error.",
+		"tooltip" : "Reads properties from the objects listed in 'object_paths' into an attribute set, one row per object.\nNode paths are resolved from the owner node (then its scene root); res:// and uid:// paths load resources and need no owner\n(user:// only when the project setting flow_nodes/limits/allow_user_resource_paths is on).\nProperty paths use Scan Nodes' syntax (e.g. mesh:size) and name the attribute after their last segment.\nAn unresolved object is an error and its row is skipped; a property no object has is an error.",
 	}
 
 static func is_resource_path( path : String ) -> bool:
 	return path.begins_with( "res://" ) or path.begins_with( "uid://" ) or path.begins_with( "user://" )
 
+## "" when the resource `path` may be loaded, else why not: user:// paths need
+## the opt-in project setting (LoomLimits.SETTING_ALLOW_USER_RESOURCES),
+## because a resource file can embed a script that runs when it loads, and
+## user:// holds files the project did not ship.
+static func resource_path_refusal( path : String ) -> String:
+	if path.begins_with( "user://" ) and not LoomLimits.user_resources_allowed():
+		return "Object '%s' is a user:// path; turn on the project setting %s to load it" % [ path, LoomLimits.SETTING_ALLOW_USER_RESOURCES ]
+	return ""
+
 ## The object at `path`, or null. Node paths need a valid owner.
 func resolve_object( ctx : LoomData.EvaluationContext, path : String ) -> Object:
 	if is_resource_path( path ):
+		if resource_path_refusal( path ) != "":
+			return null
 		if not ResourceLoader.exists( path ):
 			return null
 		return load( path )
@@ -78,6 +89,10 @@ func execute( ctx : LoomData.EvaluationContext ):
 	for path in paths:
 		if not is_resource_path( path ) and ( ctx == null or ctx.owner == null or not is_instance_valid( ctx.owner ) ):
 			needs_owner = true
+			continue
+		var refusal := resource_path_refusal( path ) if is_resource_path( path ) else ""
+		if refusal != "":
+			errors.append( refusal )
 			continue
 		var obj := resolve_object( ctx, path )
 		if obj == null:

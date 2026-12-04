@@ -20,6 +20,11 @@ func execute(ctx : LoomData.EvaluationContext):
 	var count_x : int = maxi(0, int(getSettingValue(ctx, "x", 3)))
 	var count_y : int = maxi(0, int(getSettingValue(ctx, "y", 1)))
 	var count_z : int = maxi(0, int(getSettingValue(ctx, "z", 3)))
+	# Checked as a float product first: x * y * z can overflow an int.
+	var too_many := LoomLimits.check_points(LoomLimits.product([count_x, count_y, count_z]), "Grid %d x %d x %d" % [count_x, count_y, count_z])
+	if too_many != "":
+		setError(too_many)
+		return
 	var total : int = count_x * count_y * count_z
 
 	var grid := LoomData.Data.new()
