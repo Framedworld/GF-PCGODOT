@@ -27,6 +27,8 @@ extends LoomNodeSettings
 @export var use_vertex_colors : bool = true
 ## Node path, relative to the owner, of the node the instances are added to.
 ## Empty: the owner itself.
+## The path may lead outside the owner ("../Props", "/root/Main/Props"):
+## instances can be added anywhere in the scene the graph runs in.
 @export var spawn_parent_path : String = ""
 ## Remove what this node spawned in the previous generation before spawning.
 @export var clear_previous_instances : bool = true

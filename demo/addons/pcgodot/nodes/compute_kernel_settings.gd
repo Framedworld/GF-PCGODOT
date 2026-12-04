@@ -43,7 +43,8 @@ enum eVec3Packing {
 
 ## The inline GLSL compute shader source code.[br]
 ## - Must begin with a `#version` directive (e.g. `#version 450`).[br]
-## - Do not include the `#[compute]` tag as it is sent directly to the Godot RenderingDevice compilation API.
+## - Do not include the `#[compute]` tag as it is sent directly to the Godot RenderingDevice compilation API.[br]
+## - The graph's GLSL is compiled and run on the GPU as is: only use graphs (and shader files) you trust.
 @export_multiline var shader_source : String = """#version 450
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;

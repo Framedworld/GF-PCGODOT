@@ -12,11 +12,16 @@ extends LoomNodeSettings
 @export var node_selector_attribute : String = ""
 ## If enabled, picks class variants randomly per point.
 @export var randomize_node_variants : bool = false
-## Scene tree parent path under which spawned nodes are grouped.
+## Scene tree parent path under which spawned nodes are grouped, relative to
+## the owner. Empty: the owner itself.
+## The path may lead outside the owner ("../Props", "/root/Main/Props"):
+## instances can be added anywhere in the scene the graph runs in.
 @export var spawn_parent_path : String = ""
 ## If enabled, deletes previously spawned node instances.
 @export var clear_previous_instances : bool = true
-## If enabled, outputs path reference to spawned nodes in streams.
+## Node inside each spawned node that receives assign_attributes. Empty, or a
+## path that does not resolve: the spawned node itself. The path must stay
+## inside the spawned node ("../" and absolute paths are an error).
 @export var assign_target_path : String = ""
 ## Map of point attributes to set as properties on spawned nodes.
 @export var assign_attributes: Dictionary
@@ -25,7 +30,9 @@ extends LoomNodeSettings
 ## Point attribute name -> property path on each spawned node, applied after
 ## instancing (and after assign_attributes), with type coercion. Paths:
 ## "light_energy", "position:x" (nested), "Child:visible". A leading ':' forces
-## the spawned node itself.
+## the spawned node itself. Paths only reach nodes inside the spawned node
+## ("../Player:position" does not resolve), and script, owner,
+## scene_file_path and the flow_owner metadata can't be set.
 @export var property_overrides : Dictionary = {}
 
 @export_subgroup("Placement")

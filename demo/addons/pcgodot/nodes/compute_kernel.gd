@@ -15,6 +15,12 @@ extends LoomNodeBase
 # calls setError() with a clear message and passes the input through UNCHANGED
 # (graceful fallback) so it never crashes the editor. See
 # docs/_roadmap_notes/gpu_compute_kernel.md for the full contract.
+#
+# Trust: this node compiles and runs GLSL that comes from the graph (inline
+# source, or a shader file path the graph names) on the GPU. Shader code cannot
+# call into the engine, but a malicious or broken kernel can hang or crash the
+# GPU driver and read any buffer it is bound to. Only run graphs that contain a
+# Compute Kernel when you trust where the graph (and its shader file) came from.
 
 func _init():
 	meta_node = {

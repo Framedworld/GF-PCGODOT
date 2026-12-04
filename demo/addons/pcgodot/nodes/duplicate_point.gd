@@ -24,6 +24,10 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var in_size = in_data.size()
 	var iters = clampi(getSettingValue(ctx, "iterations", 1), 1, 100)
 	var new_size = in_size * (iters + 1)
+	var too_many := LoomLimits.check_points(float(new_size), "Duplicate Point (%d points x %d)" % [in_size, iters + 1])
+	if too_many != "":
+		setError(too_many)
+		return
 	
 	for name in in_data.streams:
 		var stream = in_data.streams[name]

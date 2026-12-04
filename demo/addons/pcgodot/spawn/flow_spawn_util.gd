@@ -142,6 +142,10 @@ static func _auto_name_counter() -> int:
 # --- Spawn parents -------------------------------------------------------------
 
 ## Node path string relative to the owner (spawn_parent_path), or the owner itself.
+## The path may leave the owner ("../Level", "/root/Main/Props"): a spawn parent
+## is chosen by whoever authors the graph, like any other scene edit, so it is
+## not confined to the owner's subtree. Property writes on spawned instances
+## are confined to the instance (see resolve_property_target and inner_receiver).
 static func resolve_path_parent( element, root : Node3D, path : String ) -> Node3D:
 	path = path.strip_edges()
 	if path == "":
@@ -232,6 +236,57 @@ static func unique_parents( parents : Array, extra : Node = null ) -> Array:
 
 # --- Property overrides ----------------------------------------------------------
 
+## Properties a graph may never write on a node or resource it reaches: they
+## would attach code (script), move nodes between scenes (owner,
+## scene_file_path) or forge the spawned-content tag that cleanup deletes by.
+const FORBIDDEN_PROPERTIES : Array[String] = [ "script", "owner", "scene_file_path", "metadata/flow_owner" ]
+
+## "" when the property path `path` (a property name, or "Child:prop:sub" /
+## "prop:sub" as accepted by resolve_property_target) may be written, else the
+## error to report. Every ':' segment is checked, so "material:script" is
+## refused as well (and so is a node that happens to be named like one).
+static func forbidden_property_reason( path : String, label : String ) -> String:
+	for segment in path.strip_edges().split( ":", false ):
+		if FORBIDDEN_PROPERTIES.has( segment.strip_edges() ):
+			return "%s '%s' writes the '%s' property, which graphs may not set" % [ label, path, segment.strip_edges() ]
+	return ""
+
+## "" when the assign_attributes keys (property names) and assign_target_path
+## of a spawner may be used, else the first problem: a forbidden property
+## (see FORBIDDEN_PROPERTIES) or a target path that leaves the instance.
+static func check_assignments( assign_attributes : Dictionary, target_path : String ) -> String:
+	for property_name in assign_attributes:
+		var refused := forbidden_property_reason( String( property_name ), "Assigned property" )
+		if refused != "":
+			return refused
+	if target_path.strip_edges() != "":
+		return check_inner_path( target_path.strip_edges(), "Assign target path" )
+	return ""
+
+## True when `node` is `root` or inside it.
+static func is_inside( root : Node, node : Node ) -> bool:
+	return node != null and root != null and ( node == root or root.is_ancestor_of( node ) )
+
+## The node `target_path` names under a spawned `instance` (assign_target_path),
+## or `instance` itself when the path is empty, does not resolve or leads
+## outside the instance ("../Player", "/root/...", a "%Name" of the outer scene).
+static func inner_receiver( instance : Node, target_path : String ) -> Node:
+	if target_path == "":
+		return instance
+	var inner := instance.get_node_or_null( target_path )
+	return inner if is_inside( instance, inner ) else instance
+
+## "" when `target_path` can name a node inside a spawned instance, else the
+## error for an assign_target_path that climbs out of it.
+static func check_inner_path( target_path : String, label : String ) -> String:
+	var np := NodePath( target_path )
+	if np.is_absolute():
+		return "%s '%s' must be relative to the spawned instance" % [ label, target_path ]
+	for i in np.get_name_count():
+		if np.get_name( i ) == "..":
+			return "%s '%s' must stay inside the spawned instance" % [ label, target_path ]
+	return ""
+
 ## Validates `overrides` (point attribute name -> node property path) against
 ## `in_data`. Returns the prepared list, or null after setError when an
 ## attribute has a size that is neither 1 nor the point count. Attributes that
@@ -249,6 +304,10 @@ static func prepare_property_overrides( element, in_data, overrides : Dictionary
 			stream = in_data.findStream( LoomData.DataAttrPrefix + attr )
 		if stream == null:
 			element.setError( "Property override attribute '%s' not found" % attr )
+			continue
+		var refused := forbidden_property_reason( path, "Property override path" )
+		if refused != "":
+			element.setError( refused )
 			continue
 		var size : int = stream.container.size()
 		if size != n and size != 1:
@@ -268,7 +327,11 @@ static func prepare_property_overrides( element, in_data, overrides : Dictionary
 ## (spawned instances) a "%Name" match must lie inside root: Godot falls back to
 ## root's owner scene when root owns no such unique node. Without it (Apply On
 ## Actor targets, which live in the scene) Godot's lookup is used as is.
-static func resolve_property_target( root : Node, path : String, instance_scoped : bool = true ) -> Array:
+## With `instance_scoped` the node must also lie inside root: "../Player:x" or
+## "/root/Main/Player:x" do not resolve (an override only edits its instance).
+## With `allowed_root` set, the node must also lie inside it (Apply On Actor in
+## the editor passes the edited scene root).
+static func resolve_property_target( root : Node, path : String, instance_scoped : bool = true, allowed_root : Node = null ) -> Array:
 	if root == null or path == "":
 		return []
 	var node : Node = root
@@ -286,10 +349,13 @@ static func resolve_property_target( root : Node, path : String, instance_scoped
 		else:
 			node = root.get_node_or_null( NodePath( names ) )
 			prop = subs
-			# "%Name" falls back to root's owner scene when root owns no such
-			# unique node; stay inside the instance.
-			if instance_scoped and node != null and names.begins_with( "%" ) and node != root and not root.is_ancestor_of( node ):
+			# Overrides edit the spawned instance only: "../Player", absolute
+			# paths and a "%Name" that Godot finds in root's owner scene (when
+			# root owns no such unique node) all lead outside it.
+			if instance_scoped and node != null and not is_inside( root, node ):
 				node = null
+	if allowed_root != null and not is_inside( allowed_root, node ):
+		node = null
 	if node == null or prop == "":
 		return []
 	if not has_property( node, prop.get_slice( ":", 0 ) ):
@@ -304,10 +370,12 @@ static func has_property( obj : Object, prop : String ) -> bool:
 
 ## Applies the prepared overrides for point `idx` to the instance rooted at `root`.
 ## Problems (unresolved paths, values that cannot convert) are collected in
-## `problems` (path -> message) so the caller reports each one once.
-static func apply_property_overrides( root : Node, prepared : Array, idx : int, problems : Dictionary, instance_scoped : bool = true ) -> void:
+## `problems` (path -> message) so the caller reports each one once. With a
+## `changes` recorder (see record_change) every write is recorded first, and
+## with `allowed_root` only nodes inside it are written.
+static func apply_property_overrides( root : Node, prepared : Array, idx : int, problems : Dictionary, instance_scoped : bool = true, changes = null, allowed_root : Node = null ) -> void:
 	for item in prepared:
-		var target := resolve_property_target( root, item.path, instance_scoped )
+		var target := resolve_property_target( root, item.path, instance_scoped, allowed_root )
 		if target.is_empty():
 			problems[ item.path ] = "Property override path '%s' does not resolve on '%s'" % [ item.path, root.name ]
 			continue
@@ -322,7 +390,21 @@ static func apply_property_overrides( root : Node, prepared : Array, idx : int, 
 		if not coerced.ok:
 			problems[ item.path ] = "Property override '%s': cannot convert %s to %s" % [ item.path, type_string( typeof( value ) ), type_string( typeof( current ) ) ]
 			continue
+		if changes != null:
+			record_change( changes, node, prop, current, coerced.value )
 		node.set_indexed( prop, coerced.value )
+
+## Notes, in `changes` (a Dictionary), that `object`'s property `path` goes
+## from `old_value` to `new_value`: a StringName is a plain property (set()),
+## a NodePath an indexed one (set_indexed()). The first old value and the last
+## new value of each object + path are kept, so an undo action built from it
+## restores what was there before the run.
+static func record_change( changes : Dictionary, object : Object, path, old_value, new_value ) -> void:
+	var key := "%d|%s" % [ object.get_instance_id(), path ]
+	if changes.has( key ):
+		changes[key][3] = new_value
+	else:
+		changes[key] = [ object, path, old_value, new_value ]
 
 ## Converts an attribute value to the Variant type of the target property.
 ## Returns { ok, value }. Rules: numbers convert between int/float/bool (floats

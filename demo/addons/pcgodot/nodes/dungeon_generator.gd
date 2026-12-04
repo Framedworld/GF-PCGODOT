@@ -185,7 +185,9 @@ func execute(ctx : LoomData.EvaluationContext):
 	var spos = output.getVector3Container(LoomData.AttrPosition)
 	var srot = output.getVector3Container(LoomData.AttrRotation)
 	var ssize = output.getVector3Container(LoomData.AttrSize)
-	assert(spos != null)
+	if spos == null or srot == null or ssize == null:
+		setError("Failed to create the position, rotation and size streams")
+		return
 	
 	for idx in range(nsamples):
 		spos[idx] = out_positions[idx]

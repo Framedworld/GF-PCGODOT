@@ -148,6 +148,14 @@ func execute( ctx : LoomData.EvaluationContext ):
 	if count == 0:
 		set_output( 0, in_data )
 		return
+	var too_many := LoomLimits.check_spawned( count, "Spawn Nodes" )
+	if too_many != "":
+		setError( too_many )
+		return
+	var unsafe := LoomSpawnUtil.check_assignments( settings.assign_attributes, settings.assign_target_path )
+	if unsafe != "":
+		setError( unsafe )
+		return
 	var anchor = ctx.owner
 	if not anchor:
 		# An editor preview without an owner has nowhere to spawn: pass through.
@@ -245,11 +253,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 				LoomSpawnPool.tag( spawned, pool_key )
 
 		if not feeds.is_empty():
-			var receiver : Node = spawned
-			if target_path != "":
-				var inner := spawned.get_node_or_null( target_path )
-				if inner:
-					receiver = inner
+			var receiver : Node = LoomSpawnUtil.inner_receiver( spawned, target_path )
 			for feed in feeds:
 				var values = feed[1]
 				receiver.set( feed[0], values[i if values.size() > 1 else 0] )

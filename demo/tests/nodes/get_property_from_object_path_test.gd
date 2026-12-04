@@ -12,6 +12,10 @@ var _level : Node3D
 var _gen : LoomGraphNode3D
 
 func before_test() -> void:
+	# These tests read a saved resource from user://, which needs the opt-in
+	# (finding 6 of the safety review); test_user_path_refused_by_default
+	# checks the default.
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, true)
 	_level = Node3D.new()
 	_level.name = "Level"
 	add_child(_level)
@@ -37,6 +41,7 @@ func before_test() -> void:
 	ResourceSaver.save(saved, RES_PATH)
 
 func after_test() -> void:
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
 	_level.free()
 	if FileAccess.file_exists(RES_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RES_PATH))
@@ -79,6 +84,15 @@ func test_reads_resource_without_owner() -> void:
 	var r := _exec(_settings([RES_PATH], ["size"]), null)
 	assert_str(r.err).is_empty()
 	assert_vector(H.port(r, 0).value_at("size", 0)).is_equal(Vector3(7, 8, 9))
+
+func test_user_path_refused_by_default() -> void:
+	ProjectSettings.set_setting(LoomLimits.SETTING_ALLOW_USER_RESOURCES, null)
+	assert_bool(LoomLimits.user_resources_allowed()).is_false()
+	var r := _exec(_settings([RES_PATH, "res://icon.svg"], ["size", "resource_path"]), null)
+	assert_str(r.err).contains("is a user:// path")
+	assert_str(r.err).contains(LoomLimits.SETTING_ALLOW_USER_RESOURCES)
+	# The res:// row is still read.
+	assert_int(H.port(r, 0).size()).is_equal(1)
 
 func test_node_path_without_owner_reports_owner_error() -> void:
 	var r := _exec(_settings(["%Rock", RES_PATH], ["size"]), null)

@@ -163,8 +163,9 @@ static func constant_values( value, n : int ) -> Array:
 
 ## Parses a constant typed as `data_type` from text: numbers, "true"/"false",
 ## "x,y,z" component lists (a single number broadcasts to every component),
-## and any Godot literal str_to_var understands ("Vector3(1, 2, 3)",
+## and the value-only Godot literals parse_value_literal reads ("Vector3(1, 2, 3)",
 ## "Transform3D(...)"). Returns { ok, value } or { ok = false, error }.
+## Never builds Objects: the text often comes from data tables.
 static func parse_constant( text : String, data_type : int ) -> Dictionary:
 	var t := text.strip_edges()
 	var D := LoomData.DataType
@@ -191,12 +192,290 @@ static func parse_constant( text : String, data_type : int ) -> Dictionary:
 				var parsed = _parse_components( t, width )
 				if parsed != null:
 					return { "ok": true, "value": _components_to_value( parsed, data_type ) }
-	var literal = str_to_var( t ) if t != "" else null
+	# str_to_var would also build Objects (with scripts that run on creation)
+	# from text like Object(RefCounted, "script": ...), so only value literals
+	# are read here.
+	var literal = parse_value_literal( t ) if t != "" else null
 	if literal != null:
 		var cast := cast_value( literal, _variant_type_to_data_type( literal ), data_type, {} )
 		if cast.ok:
 			return cast
 	return { "ok": false, "error": "Can't read '%s' as %s" % [ text, type_label( data_type ) ] }
+
+# --- Value literals ------------------------------------------------------------------
+# A small reader for the value-only part of Godot's text Variant syntax, used
+# instead of str_to_var (which also builds Objects, runs their scripts and
+# loads Resources). For every literal kind it accepts it gives exactly what
+# str_to_var gives, including its quirks (text after the first value is
+# ignored, "1e" reads as 1.0, Vector2i wraps to 32 bits).
+
+# Constructor name -> argument count. Legacy names map like VariantParser.
+const _LITERAL_CONSTRUCTORS := {
+	"Vector2": 2, "Vector2i": 2, "Vector3": 3, "Vector3i": 3, "Vector4": 4, "Vector4i": 4,
+	"Color": 4, "Quaternion": 4, "Quat": 4, "Basis": 9, "Matrix3": 9,
+	"Transform3D": 12, "Transform": 12,
+}
+
+enum _Tok { EOF, ERROR, NUMBER, IDENTIFIER, STRING, STRING_NAME, COLOR, OPEN, CLOSE, COMMA, OTHER }
+
+class _LiteralReader:
+	var text : String
+	var pos : int = 0
+
+	func _init( p_text : String ) -> void:
+		text = p_text
+
+	func _peek() -> int:
+		return text.unicode_at( pos ) if pos < text.length() else -1
+
+	# Next token as [ kind, value ].
+	func next() -> Array:
+		while pos < text.length():
+			var c := text.unicode_at( pos )
+			if c <= 32:
+				pos += 1
+			elif c == 59: # ';' comment to end of line
+				while pos < text.length() and text.unicode_at( pos ) != 10:
+					pos += 1
+			else:
+				break
+		if pos >= text.length():
+			return [ _Tok.EOF, null ]
+		var c := text.unicode_at( pos )
+		match c:
+			40: # (
+				pos += 1
+				return [ _Tok.OPEN, null ]
+			41: # )
+				pos += 1
+				return [ _Tok.CLOSE, null ]
+			44: # ,
+				pos += 1
+				return [ _Tok.COMMA, null ]
+			34: # "
+				pos += 1
+				return _read_string( _Tok.STRING )
+			38: # & then a string: StringName
+				pos += 1
+				if _peek() != 34:
+					return [ _Tok.ERROR, null ]
+				pos += 1
+				return _read_string( _Tok.STRING_NAME )
+			35: # # hex colour
+				pos += 1
+				var start := pos
+				while pos < text.length() and _is_hex( text.unicode_at( pos ) ):
+					pos += 1
+				# VariantParser only ends the colour on a following character
+				# ("#f00" alone is an error, "#f00 " a colour), and Color::html
+				# gives Color() (opaque black) for a malformed code.
+				if pos >= text.length():
+					return [ _Tok.EOF, null ]
+				var code := "#" + text.substr( start, pos - start )
+				return [ _Tok.COLOR, Color.html( code ) if Color.html_is_valid( code ) else Color() ]
+		var token := ""
+		if c == 45: # -
+			token = "-"
+			pos += 1
+			c = _peek()
+		if c >= 48 and c <= 57:
+			return _read_number( token )
+		if _is_alpha( c ):
+			var start := pos
+			while pos < text.length():
+				var ch := text.unicode_at( pos )
+				if not ( _is_alpha( ch ) or ( pos > start and ch >= 48 and ch <= 57 ) ):
+					break
+				pos += 1
+			return [ _Tok.IDENTIFIER, token + text.substr( start, pos - start ) ]
+		return [ _Tok.OTHER, null ]
+
+	func _read_number( sign : String ) -> Array:
+		# Same states as VariantParser: integer part, decimals, exponent.
+		var start := pos
+		var state := 0
+		var is_float := false
+		var exp_sign := false
+		var exp_digits := false
+		while pos < text.length():
+			var c := text.unicode_at( pos )
+			var digit := c >= 48 and c <= 57
+			if state == 0:
+				if digit:
+					pass
+				elif c == 46:
+					state = 1
+					is_float = true
+				elif c == 101 or c == 69:
+					state = 2
+					is_float = true
+				else:
+					break
+			elif state == 1:
+				if digit:
+					pass
+				elif c == 101 or c == 69:
+					state = 2
+				else:
+					break
+			else:
+				if digit:
+					exp_digits = true
+				elif ( c == 45 or c == 43 ) and not exp_sign and not exp_digits:
+					exp_sign = true
+				else:
+					break
+			pos += 1
+		var num := sign + text.substr( start, pos - start )
+		return [ _Tok.NUMBER, num.to_float() if is_float else num.to_int() ]
+
+	func _read_string( kind : int ) -> Array:
+		var out := ""
+		while true:
+			if pos >= text.length():
+				return [ _Tok.ERROR, null ]
+			var c := text.unicode_at( pos )
+			pos += 1
+			if c == 34:
+				break
+			if c != 92: # backslash
+				out += String.chr( c )
+				continue
+			if pos >= text.length():
+				return [ _Tok.ERROR, null ]
+			var e := text.unicode_at( pos )
+			pos += 1
+			match e:
+				98: out += String.chr( 8 )
+				116: out += String.chr( 9 )
+				110: out += String.chr( 10 )
+				102: out += String.chr( 12 )
+				114: out += String.chr( 13 )
+				117, 85: # \uXXXX, \UXXXXXX
+					var hex_len := 6 if e == 85 else 4
+					if pos + hex_len > text.length():
+						return [ _Tok.ERROR, null ]
+					var hex := text.substr( pos, hex_len )
+					for h in hex.length():
+						if not _is_hex( hex.unicode_at( h ) ):
+							return [ _Tok.ERROR, null ]
+					pos += hex_len
+					var code := hex.hex_to_int()
+					# Surrogate pairs are not worth the code here: refuse them.
+					if code >= 0xD800 and code <= 0xDFFF:
+						return [ _Tok.ERROR, null ]
+					out += String.chr( code )
+				_:
+					out += String.chr( e )
+		return [ kind, out if kind == _Tok.STRING else StringName( out ) ]
+
+	static func _is_hex( c : int ) -> bool:
+		return ( c >= 48 and c <= 57 ) or ( c >= 97 and c <= 102 ) or ( c >= 65 and c <= 70 )
+
+	static func _is_alpha( c : int ) -> bool:
+		return ( c >= 97 and c <= 122 ) or ( c >= 65 and c <= 90 ) or c == 95
+
+## Reads the first value literal of `text` the way str_to_var would, but only
+## value kinds: true / false / null, numbers (inf, inf_neg, nan), "strings",
+## &"string names", #hex colours and the constructors Vector2(i), Vector3(i),
+## Vector4(i), Color, Quaternion, Basis and Transform3D with plain number
+## arguments. Anything else (Object, Resource, arrays, dictionaries, other
+## types) returns null, like an unreadable text.
+static func parse_value_literal( text : String ):
+	var reader := _LiteralReader.new( text )
+	var tok := reader.next()
+	match tok[0]:
+		_Tok.NUMBER, _Tok.STRING, _Tok.STRING_NAME, _Tok.COLOR:
+			return tok[1]
+		_Tok.IDENTIFIER:
+			var id : String = tok[1]
+			match id:
+				"true":
+					return true
+				"false":
+					return false
+				"inf":
+					return INF
+				"-inf", "inf_neg":
+					return -INF
+				"nan":
+					return NAN
+			if not _LITERAL_CONSTRUCTORS.has( id ):
+				return null
+			if reader.next()[0] != _Tok.OPEN:
+				return null
+			var args = _read_literal_args( reader )
+			if args == null or args.size() != _LITERAL_CONSTRUCTORS[ id ]:
+				return null
+			return _construct_literal( id, args )
+	return null
+
+# Number arguments up to ')' (inf / inf_neg / nan allowed), or null.
+static func _read_literal_args( reader ):
+	var args : Array = []
+	var first := true
+	while true:
+		if not first:
+			var sep : Array = reader.next()
+			if sep[0] == _Tok.CLOSE:
+				break
+			if sep[0] != _Tok.COMMA:
+				return null
+		var tok : Array = reader.next()
+		if first and tok[0] == _Tok.CLOSE:
+			break
+		first = false
+		if tok[0] == _Tok.NUMBER:
+			args.append( tok[1] )
+		elif tok[0] == _Tok.IDENTIFIER and tok[1] == "inf":
+			args.append( INF )
+		elif tok[0] == _Tok.IDENTIFIER and ( tok[1] == "-inf" or tok[1] == "inf_neg" ):
+			args.append( -INF )
+		elif tok[0] == _Tok.IDENTIFIER and tok[1] == "nan":
+			args.append( NAN )
+		else:
+			return null
+	return args
+
+static func _construct_literal( id : String, a : Array ):
+	match id:
+		"Vector2":
+			return Vector2( a[0], a[1] )
+		"Vector2i":
+			return Vector2i( _literal_int( a[0] ), _literal_int( a[1] ) )
+		"Vector3":
+			return Vector3( a[0], a[1], a[2] )
+		"Vector3i":
+			return Vector3i( _literal_int( a[0] ), _literal_int( a[1] ), _literal_int( a[2] ) )
+		"Vector4":
+			return Vector4( a[0], a[1], a[2], a[3] )
+		"Vector4i":
+			return Vector4i( _literal_int( a[0] ), _literal_int( a[1] ), _literal_int( a[2] ), _literal_int( a[3] ) )
+		"Color":
+			return Color( a[0], a[1], a[2], a[3] )
+		"Quaternion", "Quat":
+			return Quaternion( a[0], a[1], a[2], a[3] )
+		"Basis", "Matrix3":
+			return _literal_basis( a )
+		"Transform3D", "Transform":
+			return Transform3D( _literal_basis( a ), Vector3( a[9], a[10], a[11] ) )
+	return null
+
+# The 9 numbers are rows (xx, xy, xz, yx, ...); GDScript's Basis() takes columns.
+static func _literal_basis( a : Array ) -> Basis:
+	return Basis( Vector3( a[0], a[3], a[6] ), Vector3( a[1], a[4], a[7] ), Vector3( a[2], a[5], a[8] ) )
+
+# Integer constructor argument, converted the way VariantParser does: a
+# 64-bit integer keeps its low 32 bits; a float truncates toward zero and
+# gives INT32_MIN when it is NaN or out of the 32-bit range (x86 cvttsd2si).
+static func _literal_int( v ) -> int:
+	if v is float:
+		var f : float = v
+		if is_nan( f ) or f >= 2147483648.0 or f <= -2147483649.0:
+			return INT32_MIN
+		return int( f )
+	var low : int = v & 0xffffffff
+	return low - 0x100000000 if low > INT32_MAX else low
 
 static func _parse_components( text : String, width : int ):
 	var t := text.strip_edges()

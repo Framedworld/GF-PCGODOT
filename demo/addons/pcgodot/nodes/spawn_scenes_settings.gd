@@ -22,11 +22,14 @@ extends LoomNodeSettings
 @export var randomize_scene_variants : bool = false
 ## Node path, relative to the owner, of the node the instances are added to.
 ## Empty: the owner itself.
+## The path may lead outside the owner ("../Props", "/root/Main/Props"):
+## instances can be added anywhere in the scene the graph runs in.
 @export var spawn_parent_path : String = ""
 ## Remove what this node spawned in the previous generation before spawning.
 @export var clear_previous_instances : bool = true
 ## Node inside each instance that receives assign_attributes. Empty: the
-## instance root.
+## instance root. The path must stay inside the instance ("../" and absolute
+## paths are an error).
 @export var assign_target_path : String = ""
 ## Property name -> point attribute. Each property is set to the point's value
 ## of the attribute, as is.
@@ -39,7 +42,9 @@ extends LoomNodeSettings
 ## ("light_energy"), nested ("position:x"), on a child
 ## ("Child/Light:light_energy") or on a unique-name node
 ## ("%Mesh:material_override:albedo_color"); a leading ':' means the instance
-## root.
+## root. Paths only reach nodes inside the instance ("../Player:position" does
+## not resolve), and script, owner, scene_file_path and the flow_owner
+## metadata can't be set.
 @export var property_overrides : Dictionary = {}
 
 @export_subgroup("Placement")
