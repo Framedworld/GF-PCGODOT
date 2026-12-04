@@ -122,9 +122,20 @@ var execution_order : PackedInt32Array = PackedInt32Array()
 var finals : PackedInt32Array = PackedInt32Array()
 var input_nodes : PackedInt32Array = PackedInt32Array()
 var output_nodes : PackedInt32Array = PackedInt32Array()
-## Errors found while compiling (unknown template, unloadable script);
-## LoomExecutor reports them on every run, as the evaluator always did.
+## Errors found while compiling (unknown template, unloadable script,
+## malformed node or link entries, repeated node names), as plain text.
 var errors : PackedStringArray = PackedStringArray()
+## The same errors as error-log entries ({ "node", "template", "message" }, the
+## shape LoomNodeBase.setError logs). LoomExecutor.build_state adds them to the
+## evaluation's error log on every run, so LoomNodeIO.last_errors and
+## LoomGraphNode3D.last_errors show them.
+var error_entries : Array[Dictionary] = []
+## Problems that do not stop the graph from running (links to nodes the graph
+## does not have, settings that are not a Dictionary).
+var warnings : PackedStringArray = PackedStringArray()
+## True once LoomExecutor pushed `errors` and `warnings` to the console: a graph
+## evaluated many times (a loop body) reports them once per compilation.
+var reported : bool = false
 
 ## Hierarchical generation (WP5): node name -> level, the grid size (a power
 ## of two, int) set by the nearest grid_size marker upstream, the smallest one
@@ -177,7 +188,10 @@ func is_valid_for(graph : LoomGraphResource) -> bool:
 		return false
 	return hash(data) == data_hash
 
-## Parses `graph` into descriptors. Does not instantiate elements.
+## Parses `graph` into descriptors. Does not instantiate elements. Malformed
+## data (a "nodes" or "links" value that is not an Array, an entry that is not a
+## Dictionary or lacks its keys, a repeated node name) is reported in `errors`
+## and left out instead of stopping the evaluation with a script error.
 static func compile(graph : LoomGraphResource) -> LoomCompiledGraph:
 	var compiled := LoomCompiledGraph.new()
 	compile_count += 1
@@ -186,33 +200,111 @@ static func compile(graph : LoomGraphResource) -> LoomCompiledGraph:
 	var raw_data : Dictionary = graph.data
 	compiled.data_ref = raw_data
 	compiled.data_hash = hash(raw_data)
+	var graph_label := graph_label_of(graph)
 	# Upgrade old graph data to the current format. Returns the resource's own
 	# dictionary when already current; never writes back.
-	compiled.graph_data = LoomGraphMigrations.migrate(raw_data)
-	for n_data in compiled.graph_data.get("nodes", []):
-		var template = n_data.template
+	compiled.graph_data = LoomGraphMigrations.migrate(raw_data, graph_label)
+	var saved_nodes = compiled.graph_data.get("nodes", [])
+	if not (saved_nodes is Array):
+		compiled._add_error("", "", "Graph %s: 'nodes' should be an Array, got %s; the graph has no nodes" % [graph_label, type_string(typeof(saved_nodes))])
+		saved_nodes = []
+	# Names of nodes left out because of an error: links to them are covered
+	# by that error and not reported again.
+	var skipped := {}
+	var entry_index := -1
+	for n_data in saved_nodes:
+		entry_index += 1
+		if not (n_data is Dictionary):
+			compiled._add_error("", "", "Graph %s: node entry %d is not a Dictionary (%s); skipped" % [graph_label, entry_index, type_string(typeof(n_data))])
+			continue
+		var raw_name = n_data.get("name", null)
+		var raw_template = n_data.get("template", null)
+		var template := String(raw_template) if (raw_template is String or raw_template is StringName) else ""
+		if not (raw_name is String or raw_name is StringName) or String(raw_name).is_empty():
+			compiled._add_error("", template, "Graph %s: node entry %d has no name; skipped" % [graph_label, entry_index])
+			continue
+		var node_name := StringName(raw_name)
+		if compiled.index_by_name.has(node_name) or skipped.has(node_name):
+			compiled._add_error(String(node_name), template, "Graph %s has more than one node named '%s'; only the first one is used" % [graph_label, node_name])
+			continue
+		if template.is_empty():
+			compiled._add_error(String(node_name), "", "Node '%s' has no template; skipped" % node_name)
+			skipped[node_name] = true
+			continue
 		var script_path = LoomNodeRegistry.get_node_script_path(template)
 		if script_path.is_empty():
-			compiled.errors.append("Failed to resolve node script for template: %s. Make sure its provider addon registered its node directory before evaluation." % template)
+			compiled._add_error(String(node_name), template, "Node template '%s' of node '%s' was not found; make sure the addon that provides it registered its node directory before evaluation" % [template, node_name])
+			skipped[node_name] = true
 			continue
 		var node_script = load(script_path)
 		if not node_script:
-			compiled.errors.append("Failed to load node script for template: %s" % template)
+			compiled._add_error(String(node_name), template, "Failed to load node script %s of template '%s'" % [script_path, template])
+			skipped[node_name] = true
 			continue
 		var desc := NodeDesc.new()
 		desc.index = compiled.nodes.size()
-		desc.name = n_data.name
+		desc.name = node_name
 		desc.template = template
 		desc.node_script = node_script
 		desc.script_path = script_path
-		desc.saved_settings = n_data.get("settings", {})
+		var saved_settings = n_data.get("settings", {})
+		if not (saved_settings is Dictionary):
+			compiled.warnings.append("Graph %s: settings of node '%s' are not a Dictionary (%s); defaults used" % [graph_label, node_name, type_string(typeof(saved_settings))])
+			saved_settings = {}
+		desc.saved_settings = saved_settings
 		var saved_ports = n_data.get("args_port", {})
 		desc.saved_args_port = saved_ports if saved_ports is Dictionary else {}
 		compiled.index_by_name[desc.name] = desc.index
 		compiled.nodes.append(desc)
-	compiled.links = compiled.graph_data.get("links", [])
+	compiled.links = compiled._usable_links(compiled.graph_data.get("links", []), graph_label, skipped)
 	compiled._compute_levels()
 	return compiled
+
+## The resource path of `graph`, or "(unsaved graph)", for messages.
+static func graph_label_of(graph : Resource) -> String:
+	if graph != null and graph.resource_path != "":
+		return graph.resource_path
+	return "(unsaved graph)"
+
+# The saved links the executor can use: Dictionaries with the four link keys
+# (node names as text, ports as numbers) between two compiled nodes. Malformed
+# entries are errors; links to a node the graph does not have are warnings.
+# Both are left out. The saved entries are kept as they are (shared, not
+# copied) unless a port has to be turned into an int.
+func _usable_links(saved_links, graph_label : String, skipped : Dictionary) -> Array:
+	if not (saved_links is Array):
+		_add_error("", "", "Graph %s: 'links' should be an Array, got %s; no links used" % [graph_label, type_string(typeof(saved_links))])
+		return []
+	var usable : Array = []
+	var entry_index := -1
+	for link in saved_links:
+		entry_index += 1
+		if not (link is Dictionary) or not link.has_all(["from_node", "from_port", "to_node", "to_port"]):
+			_add_error("", "", "Graph %s: link entry %d is not a Dictionary with from_node, from_port, to_node and to_port; skipped" % [graph_label, entry_index])
+			continue
+		var names_ok : bool = (link.from_node is String or link.from_node is StringName) and (link.to_node is String or link.to_node is StringName)
+		var ports_ok : bool = (link.from_port is int or link.from_port is float) and (link.to_port is int or link.to_port is float)
+		if not names_ok or not ports_ok:
+			_add_error("", "", "Graph %s: link entry %d has node names or ports of the wrong type; skipped" % [graph_label, entry_index])
+			continue
+		var src := StringName(link.from_node)
+		var dst := StringName(link.to_node)
+		if not index_by_name.has(src) or not index_by_name.has(dst):
+			var absent := src if not index_by_name.has(src) else dst
+			if not skipped.has(absent):
+				warnings.append("Graph %s: a link refers to node '%s', which the graph does not have; ignored" % [graph_label, absent])
+			continue
+		if link.from_port is float or link.to_port is float:
+			# JSON (clipboard) numbers are floats; the executor compares ports as ints.
+			link = link.duplicate()
+			link.from_port = int(link.from_port)
+			link.to_port = int(link.to_port)
+		usable.append(link)
+	return usable
+
+func _add_error(node_name : String, template : String, message : String) -> void:
+	errors.append(message)
+	error_entries.append({ "node": node_name, "template": template, "message": message })
 
 # --- Hierarchical levels (WP5) ------------------------------------------------------
 

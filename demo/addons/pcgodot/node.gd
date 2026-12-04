@@ -865,9 +865,12 @@ func getSceneRootNode3d( current : Node3D ) -> Node3D:
 
 const SCENE_INDEPENDENT := &"scene_independent"
 
-# Node templates whose output reads live scene state. Used to decide whether a
-# nested graph (subgraph/loop) must re-run after a scene edit. Keep in sync
-# with the scans_scene / queries_physics meta flags in the node scripts.
+# Node templates whose output may read live scene state although their
+# meta_node has no scans_scene / queries_physics flag (they read the scene only
+# in some modes, or run other graphs). Used, together with those flags (see
+# isSceneDependentTemplate), to decide whether a nested graph (subgraph/loop)
+# must re-run after a scene edit. The flagged stock templates stay listed so
+# the answer does not depend on loading their scripts.
 const SCENE_DEPENDENT_TEMPLATES := [
 	"scan_meshes", "scan_splines", "scan_nodes", "points_from_scene",
 	"points_from_gridmap", "points_from_tilemap", "point_from_player_pawn",
@@ -877,6 +880,39 @@ const SCENE_DEPENDENT_TEMPLATES := [
 	"sample_terrain_layers",	# WP6: layer_source = TerrainAdapter reads the terrain node
 	"create_points",	# Local coordinate space reads the owner transform
 ]
+
+# script path -> true when its meta_node sets scans_scene or queries_physics.
+static var _scene_flag_by_script : Dictionary = {}
+static var _scene_flag_mutex := Mutex.new()
+
+## True when nodes of [param template] may read live scene state: a template
+## of SCENE_DEPENDENT_TEMPLATES, or one whose node script's meta_node sets
+## `scans_scene` or `queries_physics` (third-party nodes included). Unknown
+## templates count as scene independent.
+static func isSceneDependentTemplate( template : String ) -> bool:
+	if template in SCENE_DEPENDENT_TEMPLATES:
+		return true
+	var script_path := LoomNodeRegistry.get_node_script_path( template )
+	if script_path.is_empty():
+		return false
+	_scene_flag_mutex.lock()
+	var known = _scene_flag_by_script.get( script_path )
+	_scene_flag_mutex.unlock()
+	if known != null:
+		return known
+	var flagged := false
+	var script = load( script_path )
+	if script is Script and script.can_instantiate():
+		var instance = script.new()
+		if instance is LoomNodeBase:
+			var meta : Dictionary = instance.getMeta()
+			flagged = bool( meta.get( "scans_scene", false ) ) or bool( meta.get( "queries_physics", false ) )
+		if instance is Object and not ( instance is RefCounted ):
+			instance.free()
+	_scene_flag_mutex.lock()
+	_scene_flag_by_script[ script_path ] = flagged
+	_scene_flag_mutex.unlock()
+	return flagged
 
 func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
 	var meta := getMeta()
@@ -971,10 +1007,10 @@ func nestedGraphSceneFingerprint( graph_resource ) -> Variant:
 	if graph_resource == null:
 		return SCENE_INDEPENDENT
 	var data = graph_resource.get( "data" )
-	if data == null or not data.has( "nodes" ):
+	if not ( data is Dictionary ) or not ( data.get( "nodes" ) is Array ):
 		return SCENE_INDEPENDENT
 	for n_data in data["nodes"]:
-		if n_data.get( "template", "" ) in SCENE_DEPENDENT_TEMPLATES:
+		if n_data is Dictionary and isSceneDependentTemplate( str( n_data.get( "template", "" ) ) ):
 			return null
 	return SCENE_INDEPENDENT
 

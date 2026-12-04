@@ -44,7 +44,9 @@ static var MIGRATIONS : Dictionary = {
 	2: {},
 }
 
-static var _warned_future_version := false
+# Graph labels already warned about being newer than this addon ("" for
+# callers that name no graph).
+static var _warned_future_graphs : Dictionary = {}
 
 ## Returns the format version stored in `data` (UNVERSIONED when absent).
 static func get_version(data: Dictionary) -> int:
@@ -69,14 +71,16 @@ static func needs_migration(data: Dictionary) -> bool:
 ## is nothing to do, otherwise a deep copy with settings keys migrated, deprecated
 ## template names replaced through LoomNodeRegistry.template_aliases and
 ## `"version" = CURRENT_VERSION`. The input dictionary is never modified.
-static func migrate(data: Dictionary) -> Dictionary:
+## Data saved by a newer PCGODOT (version > CURRENT_VERSION) is returned as is,
+## with a warning naming [param graph_label] (once per graph and session).
+## The editor keeps such a graph's version and its unknown settings when it
+## saves it (see LoomNodeIO.nodes_as_dict).
+static func migrate(data: Dictionary, graph_label: String = "") -> Dictionary:
 	if data.is_empty():
 		return data
 	var version := get_version(data)
 	if version > CURRENT_VERSION:
-		if not _warned_future_version:
-			_warned_future_version = true
-			push_warning("Flow graph data has format version %d, newer than this addon (%d). Loading it as-is; update the addon." % [version, CURRENT_VERSION])
+		warn_newer_version(version, graph_label)
 		return data
 	if version == CURRENT_VERSION and not _has_aliased_template(data):
 		return data
@@ -95,6 +99,19 @@ static func migrate(data: Dictionary) -> Dictionary:
 				_apply_template_alias(node_data)
 	out["version"] = CURRENT_VERSION
 	return out
+
+## Warns (once per [param graph_label] and session) that a graph was saved by a
+## newer PCGODOT with format [param version].
+static func warn_newer_version(version: int, graph_label: String) -> void:
+	if _warned_future_graphs.has(graph_label):
+		return
+	_warned_future_graphs[graph_label] = true
+	var subject := "Graph %s" % graph_label if not graph_label.is_empty() else "Graph data"
+	push_warning("%s was saved by a newer PCGODOT (graph format %d, this version reads up to %d). It is loaded as is: nodes and settings this version does not know are kept unchanged but do not run; update PCGODOT" % [subject, version, CURRENT_VERSION])
+
+## Forgets which graphs warn_newer_version() already warned about (tests).
+static func reset_newer_version_warnings() -> void:
+	_warned_future_graphs.clear()
 
 static func _migrate_node_settings(node_data: Dictionary, table: Dictionary) -> void:
 	var template := str(node_data.get("template", ""))

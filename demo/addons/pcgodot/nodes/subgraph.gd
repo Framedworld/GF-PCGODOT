@@ -190,6 +190,14 @@ func execute( ctx : LoomData.EvaluationContext ):
 	# generation, so it shares the graph seed.
 	# A dynamic graph receives the inputs above by name; its own inputs that the
 	# default graph does not declare take their graph defaults.
+	var recursion := LoomExecutor.recursion_error(ctx, graph)
+	if not recursion.is_empty():
+		# Refused before running anything: a graph that runs itself (directly or
+		# through other graphs) would repeat its work at every nesting level.
+		setError(recursion)
+		for i in range(getMeta().outs.size()):
+			set_output(i, LoomData.Data.new())
+		return
 	if child_depth > LoomExecutor.MAX_EVAL_DEPTH:
 		# The executor refuses the evaluation with only a console error;
 		# report it on the node so it reaches the runtime error log.

@@ -466,6 +466,12 @@ func execute( ctx : LoomData.EvaluationContext ):
 		# Per-iteration seed (docs/_round2/WP8.md): derived from the loop's graph
 		# seed and the iteration key; seed 0 stays 0 (legacy). The child context
 		# copies ctx.seed, so set it around the call.
+		var recursion := LoomExecutor.recursion_error( ctx, graph )
+		if not recursion.is_empty():
+			# Refused before running anything: a graph that runs itself (directly
+			# or through other graphs) would repeat its work at every level.
+			setError( "Loop iteration %d: %s" % [ idx, recursion ] )
+			break
 		if child_depth > LoomExecutor.MAX_EVAL_DEPTH:
 			# The executor refuses the evaluation with only a console error;
 			# report it on the loop so it reaches the runtime error log.

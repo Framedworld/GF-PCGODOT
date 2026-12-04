@@ -59,6 +59,9 @@ enum Mode { SYNCHRONOUS, TIME_SLICED, THREADED }
 
 const THREADED_META := &"flow_threaded"
 const OUTPUT_CACHE_META := &"flow_output_cache"
+## Context meta: Array of the LoomGraphResources being evaluated, outermost
+## first (set by build_state on every evaluation context).
+const GRAPH_CHAIN_META := &"flow_graph_chain"
 ## Deepest nested evaluation begin() accepts (subgraphs and loops add one level).
 const MAX_EVAL_DEPTH := 20
 
@@ -95,10 +98,18 @@ static var _stats_mutex := Mutex.new()
 # --- Instance API --------------------------------------------------------------------
 
 ## Builds the evaluation (phase 1). Returns false on the recursion-guard trip
-## (depth > 20), like evaluate_graph's {} early return.
+## (depth > 20, or `graph` already being evaluated further out: see
+## recursion_error), like evaluate_graph's {} early return.
 func begin(graph : LoomGraphResource, input_data_map : Dictionary, parent_ctx : LoomData.EvaluationContext, runtime_params : Dictionary = {}, depth : int = 0) -> bool:
 	if depth > MAX_EVAL_DEPTH:
 		push_error("PCG graph evaluation exceeded maximum recursion depth (%d). Check for circular subgraph references." % MAX_EVAL_DEPTH)
+		return false
+	var recursion := recursion_error(parent_ctx, graph)
+	if not recursion.is_empty():
+		# Subgraph and Loop check this themselves and report it on the node; this
+		# catches custom nodes that evaluate a graph directly.
+		push_error(recursion)
+		_log_error(_error_log_of(parent_ctx), { "node": "", "template": "", "message": recursion })
 		return false
 	state = build_state(graph, input_data_map, parent_ctx, runtime_params, depth)
 	if state.is_empty():
@@ -380,6 +391,82 @@ static func _prewarm_resource(value) -> void:
 	elif value is Gradient:
 		value.sample(0.0)
 
+# --- Graph chain (recursion guard) -------------------------------------------------------
+
+## The graphs being evaluated around `ctx`, outermost first: the context's
+## GRAPH_CHAIN_META, or just ctx.graph for a context built outside build_state
+## (the editor's). A copy, safe to extend.
+static func graph_chain_of(ctx : LoomData.EvaluationContext) -> Array:
+	if ctx == null:
+		return []
+	if ctx.has_meta(GRAPH_CHAIN_META):
+		return (ctx.get_meta(GRAPH_CHAIN_META) as Array).duplicate()
+	if ctx.graph != null:
+		return [ctx.graph]
+	return []
+
+## True when `a` and `b` are the same graph: the same object, or two copies
+## loaded from the same resource path.
+static func same_graph(a : Resource, b : Resource) -> bool:
+	if a == null or b == null:
+		return false
+	if a == b:
+		return true
+	return a.resource_path != "" and a.resource_path == b.resource_path
+
+## "" when evaluating `graph` inside `ctx` is fine, else an error naming the
+## chain of graphs that leads back to `graph` (a graph that runs itself through
+## Subgraph or Loop nodes would otherwise multiply its work at every level).
+## Evaluating the same graph several times side by side is fine; only a graph
+## that is already being evaluated further out is refused.
+static func recursion_error(ctx : LoomData.EvaluationContext, graph : LoomGraphResource) -> String:
+	if graph == null:
+		return ""
+	var chain := graph_chain_of(ctx)
+	var start := -1
+	for i in range(chain.size()):
+		if same_graph(chain[i], graph):
+			start = i
+			break
+	if start < 0:
+		return ""
+	var names := PackedStringArray()
+	for i in range(start, chain.size()):
+		names.append(LoomCompiledGraph.graph_label_of(chain[i]))
+	names.append(LoomCompiledGraph.graph_label_of(graph))
+	return "Graph %s runs itself (%s); recursive graphs are not supported" % [LoomCompiledGraph.graph_label_of(graph), " -> ".join(names)]
+
+# The error log nodes of an evaluation under `parent_ctx` report into.
+static func _error_log_of(parent_ctx : LoomData.EvaluationContext):
+	if parent_ctx != null and parent_ctx.has_meta(LoomNodeBase.ERROR_LOG_META):
+		return parent_ctx.get_meta(LoomNodeBase.ERROR_LOG_META)
+	return LoomNodeIO._sync_error_log
+
+static func _log_error(error_log, entry : Dictionary) -> void:
+	if not (error_log is Array):
+		return
+	LoomNodeBase._error_log_mutex.lock()
+	# A graph evaluated many times in one run (a loop body) logs a compile
+	# problem once.
+	if not error_log.has(entry):
+		error_log.append(entry)
+	LoomNodeBase._error_log_mutex.unlock()
+
+# Compile errors reach the evaluation's error log on every run (so last_errors
+# shows them), the console once per compilation.
+static func _report_compile_problems(compiled : LoomCompiledGraph, parent_ctx : LoomData.EvaluationContext) -> void:
+	if compiled.errors.is_empty() and compiled.warnings.is_empty():
+		return
+	if not compiled.reported:
+		compiled.reported = true
+		for message in compiled.errors:
+			push_error(message)
+		for message in compiled.warnings:
+			push_warning(message)
+	var error_log = _error_log_of(parent_ctx)
+	for entry in compiled.error_entries:
+		_log_error(error_log, entry.duplicate())
+
 # --- Phase 1: build ----------------------------------------------------------------------
 
 ## Instances fresh elements from the graph's LoomCompiledGraph, applies
@@ -389,8 +476,7 @@ static func _prewarm_resource(value) -> void:
 ## "compiled").
 static func build_state(graph : LoomGraphResource, input_data_map : Dictionary, parent_ctx : LoomData.EvaluationContext, runtime_params : Dictionary, depth : int) -> Dictionary:
 	var compiled := LoomCompiledGraph.for_graph(graph)
-	for message in compiled.errors:
-		push_error(message)
+	_report_compile_problems(compiled, parent_ctx)
 	var instances := {}
 	var node_list := []
 	var node_descs := []
@@ -491,6 +577,11 @@ static func build_state(graph : LoomGraphResource, input_data_map : Dictionary, 
 	ctx.runtime_params["seed"] = ctx.seed
 	ctx.runtime_params["__eval_depth"] = depth
 	ctx.set_meta("flow_eval_depth", depth)
+	# The graphs being evaluated, outermost first, this one last: a nested
+	# evaluation of a graph already on it is refused (see recursion_error).
+	var chain := graph_chain_of(parent_ctx)
+	chain.append(graph)
+	ctx.set_meta(GRAPH_CHAIN_META, chain)
 	ctx.set_meta(LoomNodeIO.OVERRIDE_HITS_META, override_hits)
 	# Executor options reach nested subgraph/loop evaluations.
 	for option in [THREADED_META, OUTPUT_CACHE_META]:
@@ -504,7 +595,7 @@ static func build_state(graph : LoomGraphResource, input_data_map : Dictionary, 
 		ctx.set_meta(LoomOutputCache.FINGERPRINT_MEMO_META, {})
 	# Nested evaluations share the root's error log. A custom node that builds its
 	# own context still reports into the synchronous evaluation around it.
-	var error_log = parent_ctx.get_meta(LoomNodeBase.ERROR_LOG_META) if parent_ctx.has_meta(LoomNodeBase.ERROR_LOG_META) else LoomNodeIO._sync_error_log
+	var error_log = _error_log_of(parent_ctx)
 	if error_log is Array:
 		ctx.set_meta(LoomNodeBase.ERROR_LOG_META, error_log)
 	LoomNodeIO._inherit_flow_variables(ctx, parent_ctx)

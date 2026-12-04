@@ -944,12 +944,25 @@ func _on_graph_edit_cut_nodes_request():
 	deleteSelectedNodes()
 
 
+## Pastes the clipboard's nodes as one "Paste Nodes" undo step. (Cut is a
+## copy plus the "Delete Nodes" step.)
 func _on_graph_edit_paste_nodes_request():
-	LoomNodeIO.pasteNodeFromClipboard( self )
+	pasteNodesWithUndo( DisplayServer.clipboard_get() )
 
 
+## Pastes the graph payload [param text] (clipboard JSON) as one "Paste Nodes"
+## undo step. Text that is not a graph payload is ignored.
+func pasteNodesWithUndo( text : String ) -> void:
+	var before := get_graph_snapshot()
+	if LoomNodeIO.pasteNodesFromText( self, text ):
+		record_undo_action( "Paste Nodes", before )
+
+
+## Duplicates the selection as one "Duplicate Nodes" undo step.
 func _on_graph_edit_duplicate_nodes_request():
-	LoomNodeIO.duplicateSelecteddNodes( self )
+	var before := get_graph_snapshot()
+	if LoomNodeIO.duplicateSelecteddNodes( self ):
+		record_undo_action( "Duplicate Nodes", before )
 
 
 # --- Comment frames and canvas repair (loom_editor_frames.gd, loom_editor_integrity.gd) ----

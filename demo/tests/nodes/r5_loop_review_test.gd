@@ -132,7 +132,7 @@ func test_self_referencing_dynamic_loop_reports_the_recursion_guard() -> void:
 	for e in LoomNodeIO.last_errors:
 		messages.append(String(e.get("message", "")))
 	var text := "\n".join(messages)
-	assert_str(text).contains("maximum nesting depth")
+	assert_str(text).contains("runs itself")
 	# Break the reference cycle data -> graph so nothing leaks.
 	item.delStream("g")
 
@@ -152,7 +152,7 @@ func test_self_referencing_subgraph_reports_the_recursion_guard() -> void:
 	var messages := PackedStringArray()
 	for e in LoomNodeIO.last_errors:
 		messages.append(String(e.get("message", "")))
-	assert_str("\n".join(messages)).contains("maximum nesting depth")
+	assert_str("\n".join(messages)).contains("runs itself")
 	# Break the graph -> settings -> graph cycle.
 	for n in g.data["nodes"]:
 		if n["name"] == &"sub":

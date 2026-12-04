@@ -173,7 +173,7 @@ func test_two_level_nesting_tracks_depth_and_collects_outputs() -> void:
 
 # --- recursion guard ---------------------------------------------------------
 
-func test_recursion_guard_stops_self_referencing_subgraph_after_depth_20() -> void:
+func test_recursion_guard_refuses_a_self_referencing_subgraph_at_once() -> void:
 	var graph = TestGraph.new() \
 		.node("p", "test_probe_final") \
 		.node("self_sub", "subgraph", {}) \
@@ -182,10 +182,9 @@ func test_recursion_guard_stops_self_referencing_subgraph_after_depth_20() -> vo
 	graph.data["nodes"][1]["settings"]["graph"] = graph
 	var outputs = _eval(graph)
 	var depths : Array = _entries("p").map(func(e): return e.depth)
-	# Depths 0..20 run; the call at depth 21 is refused by evaluate_graph.
-	assert_int(depths.size()).is_equal(21)
-	assert_int(depths.min()).is_equal(0)
-	assert_int(depths.max()).is_equal(20)
+	# The graph is already being evaluated: the subgraph refuses to run it
+	# again (it used to recurse until the depth limit of 20).
+	assert_array(depths).is_equal([0])
 	assert_dict(outputs).is_empty()
 	# Break the self reference so the resource can be released.
 	graph.data = {}

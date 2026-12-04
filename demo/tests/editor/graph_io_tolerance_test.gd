@@ -45,17 +45,22 @@ func _names(nodes: Array) -> Array:
 
 # --- loading ---------------------------------------------------------------------
 
-func test_unknown_node_type_is_skipped_and_the_rest_loads() -> void:
+func test_unknown_node_type_becomes_a_placeholder_and_the_rest_loads() -> void:
 	var data := _graph([
 		{ "name": "pts", "template": "grid", "position": Vector2.ZERO, "settings": {} },
 		{ "name": "ghost", "template": "no_such_node_type", "position": Vector2(100, 0), "settings": {} },
 		{ "name": "moved", "template": "transform_points", "position": Vector2(200, 0), "settings": {} },
 	], [_link("pts", "ghost"), _link("pts", "moved")])
 	var created = LoomNodeIO.create_nodes_from_dict(data, _editor, Vector2.ZERO)
-	assert_array(_names(created)).is_equal(["pts", "moved"])
-	assert_bool(_editor.gedit_nodes_by_name.has("ghost")).is_false()
-	assert_int(_editor.gedit.connections.size()).is_equal(1)
-	assert_str(String(_editor.gedit.connections[0].to_node)).is_equal("moved")
+	# The unknown node is kept as a "Missing:" placeholder (it used to be
+	# dropped, and the next save deleted it), wired as saved.
+	assert_array(_names(created)).is_equal(["pts", "ghost", "moved"])
+	assert_str(_editor.gedit_nodes_by_name["ghost"].title).is_equal("Missing: no_such_node_type")
+	var targets := []
+	for wire in _editor.gedit.connections:
+		targets.append(String(wire.to_node))
+	targets.sort()
+	assert_array(targets).is_equal(["ghost", "moved"])
 
 func test_entries_with_missing_keys_use_defaults() -> void:
 	var data := _graph([

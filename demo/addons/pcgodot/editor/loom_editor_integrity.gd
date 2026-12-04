@@ -15,11 +15,22 @@ func _init(editor: LoomEditor) -> void:
 	_e = editor
 
 
+## The well-formed entries of the resource's [param key] list: Dictionaries
+## (nodes with a text name). Malformed entries were reported by the loader.
 func _resource_part(key: String) -> Array:
 	var graph := _e.current_resource
 	if graph == null or graph.data.is_empty():
 		return []
-	return graph.data.get(key, [])
+	var part = graph.data.get(key, [])
+	if not (part is Array):
+		return []
+	return part.filter(func(entry) -> bool:
+		if not (entry is Dictionary):
+			return false
+		if key == "nodes":
+			var entry_name = entry.get("name")
+			return (entry_name is String or entry_name is StringName) and not String(entry_name).is_empty()
+		return true)
 
 
 ## Wires whose source or target node is not on the canvas.

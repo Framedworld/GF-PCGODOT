@@ -6,6 +6,8 @@ extends RefCounted
 ## reroutes spliced into wires, and keeping the graph's in/out parameters in
 ## step with its Input / Output nodes.
 
+const _MissingNode := preload("res://addons/pcgodot/editor/loom_missing_node.gd")
+
 var _e: LoomEditor
 
 
@@ -91,26 +93,19 @@ static func _read_meta(script: Script, path: String) -> Dictionary:
 	return meta
 
 
-## Registers every node script of every registered node directory (scripts
-## named *_settings.gd hold settings resources and are skipped), in file-name
-## order, then the graph's own input_* / output_* templates.
+## Registers every node template of the node registry, resolved exactly as
+## games resolve them (LoomNodeRegistry.list_templates: the first directory
+## wins; a hidden duplicate or a third-party script with a reserved input_ /
+## output_ name is reported and left out), directory by directory in file-name
+## order, then the graph's
+## own input_* / output_* templates.
 func scan_all(force: bool) -> void:
 	_e.node_types.clear()
 	_e.node_registry_version = LoomNodeRegistry.get_version()
-	for directory in LoomNodeRegistry.get_node_directories():
-		var listing: PackedStringArray
-		if DirAccess.dir_exists_absolute(directory):
-			listing = DirAccess.get_files_at(directory)
-		else:
-			listing = ResourceLoader.list_directory(directory)
-		var scripts: Array[String] = []
-		for entry in listing:
-			var file_name := String(entry)
-			if is_node_script_file(file_name) and not file_name.get_basename().ends_with("_settings"):
-				scripts.append(file_name)
-		scripts.sort()
-		for file_name in scripts:
-			register(file_name.get_basename(), file_name, directory, force)
+	var templates := LoomNodeRegistry.list_templates(true)
+	for template in templates:
+		var path: String = templates[template]
+		register(template, path.get_file(), path.get_base_dir(), force)
 	register_graph_parameters()
 
 
@@ -222,6 +217,34 @@ func build(template: String, node_name: String, settings, initialize: bool) -> L
 		widget.initFromScript()
 		widget.refreshFromSettings()
 		_e.refreshSignalsInputArgs(widget)
+	_e.gedit.add_child(widget)
+	_e.gedit_nodes_by_name[widget.name] = widget
+	_e._mark_status_counts_dirty()
+	return widget
+
+
+## Puts a placeholder for a saved node whose [param template] has no script on
+## the canvas (see loom_missing_node.gd): titled "Missing: <template>", shown
+## in the error colour, with [param num_ins] / [param num_outs] untyped ports
+## so the saved wires can be restored, and keeping [param entry] to save it
+## back unchanged. Ports are built by the caller (initFromScript).
+func build_placeholder(template: String, node_name: String, entry: Dictionary, num_ins: int, num_outs: int) -> LoomNodeWidget:
+	var element := _MissingNode.new()
+	element.setup(template, entry, num_ins, num_outs)
+	element.node_template = template
+	element.name = node_name
+	element.dirty = true
+	var widget := LoomEditor.NODE_WIDGET_SCRIPT.new() as LoomNodeWidget
+	widget.name = node_name
+	widget.element = element
+	widget.ui_scale = _e.ui_scale
+	widget.settings = LoomNodeSettings.new()
+	widget.settings.title = element.getMeta().title
+	widget.title = widget.getTitle()
+	widget.size = Vector2(32, 32)
+	widget.tooltip_text = element.missing_message()
+	# Styled in the error colour from the start (the loader reports the error).
+	element.err = element.missing_message()
 	_e.gedit.add_child(widget)
 	_e.gedit_nodes_by_name[widget.name] = widget
 	_e._mark_status_counts_dirty()

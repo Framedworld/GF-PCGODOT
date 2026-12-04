@@ -292,6 +292,55 @@ static func _args_ports_snapshot(node, editor: Control) -> Dictionary:
 		entry.connected = editor.is_node_port_connected(node.name, entry.port)
 	return ports
 
+## Widget meta: saved settings keys the node's settings class does not declare
+## (a graph saved by a newer PCGODOT, a custom node that lost a property),
+## name -> saved value. Kept from load to save so they are not lost.
+const UNKNOWN_SETTINGS_META := &"loom_unknown_settings"
+
+static var _warned_unknown_settings : Dictionary = {}
+
+# The saved entry a missing-template placeholder keeps, or null for real nodes.
+static func _missing_node_entry(node):
+	var element = node.get("element") if node is Object else null
+	if element is Object and "missing_entry" in element:
+		return element.missing_entry
+	return null
+
+# `saved` plus the node's unknown settings keys (UNKNOWN_SETTINGS_META) it does
+# not already hold.
+static func _with_unknown_settings(saved: Dictionary, node) -> Dictionary:
+	if not (node is Object) or not node.has_meta(UNKNOWN_SETTINGS_META):
+		return saved
+	var unknown = node.get_meta(UNKNOWN_SETTINGS_META)
+	if unknown is Dictionary:
+		for key in unknown:
+			if not saved.has(key):
+				saved[key] = unknown[key]
+	return saved
+
+# The keys of `saved_settings` that `settings` has no property for.
+static func _unknown_settings(saved_settings: Dictionary, settings: Resource) -> Dictionary:
+	var unknown := {}
+	if settings == null or saved_settings.is_empty():
+		return unknown
+	var known := {}
+	for info in settings.get_property_list():
+		known[info.name] = true
+	for key in saved_settings:
+		if not known.has(str(key)):
+			unknown[key] = saved_settings[key]
+	return unknown
+
+# The format version to stamp on saved data: CURRENT_VERSION, or the version of
+# the graph being edited when a newer PCGODOT saved it (never lowered, so the
+# newer version still knows what it reads).
+static func _saved_format_version(editor) -> int:
+	var version := LoomGraphMigrations.CURRENT_VERSION
+	var graph = editor.get("current_resource") if editor is Object else null
+	if graph is LoomGraphResource and graph.data is Dictionary and not graph.data.is_empty():
+		version = maxi(version, LoomGraphMigrations.get_version(graph.data))
+	return version
+
 ## The saved form of `nodes` and `frames` of the dock `editor`: the `data`
 ## dictionary of a LoomGraphResource and, as JSON, the clipboard payload.
 ## Positions are relative to the top-left node ("min_pos", in unscaled graph
@@ -306,13 +355,23 @@ static func nodes_as_dict( nodes, frames, editor : Control ):
 	var saved_nodes := []
 	for node in nodes:
 		included[node.name] = true
+		var position: Vector2 = ( node.position_offset / ui_scale ) - origin
+		var raw_entry = _missing_node_entry(node)
+		if raw_entry != null:
+			# A node whose template is missing is written back exactly as it was
+			# loaded; only where it is and what it is called can change.
+			var kept: Dictionary = raw_entry.duplicate(true)
+			kept["position"] = position
+			kept["name"] = node.name
+			saved_nodes.append(kept)
+			continue
 		saved_nodes.append({
-			"position" : ( node.position_offset / ui_scale ) - origin,
+			"position" : position,
 			"name" : node.name,
 			"template" : _serialized_node_template(node),
 			"show_disconnected_inputs" : node.show_disconnected_inputs,
 			"args_port" : _args_ports_snapshot(node, editor),
-			"settings" : resource_to_dict( node.settings ),
+			"settings" : _with_unknown_settings(resource_to_dict( node.settings ), node),
 		})
 
 	var saved_links := []
@@ -338,7 +397,7 @@ static func nodes_as_dict( nodes, frames, editor : Control ):
 
 	return {
 		"type" : GRAPH_DICT_TYPE,
-		"version" : LoomGraphMigrations.CURRENT_VERSION,
+		"version" : _saved_format_version(editor),
 		"min_pos" : frame_origin,
 		"nodes" : saved_nodes,
 		"links" : saved_links,
@@ -370,6 +429,8 @@ class _LoadSession:
 	var pending_entry: Dictionary = {}
 	var pending_live_name := ""
 	var pending_template := ""
+	## The saved links of the payload (placeholders take their ports from them).
+	var saved_links: Array = []
 
 
 # Checks a payload and brings it to the current graph format. Returns {} (after
@@ -378,6 +439,10 @@ static func _usable_graph_dict(dict) -> Dictionary:
 	if not (dict is Dictionary) or dict.get("type", null) != GRAPH_DICT_TYPE:
 		push_error("Invalid dict to paste nodes from")
 		return {}
+	# Data of a newer PCGODOT is used as is; the graph's own load already warned
+	# (migrate_resource_for_editor).
+	if LoomGraphMigrations.get_version(dict) > LoomGraphMigrations.CURRENT_VERSION:
+		return dict
 	# Clipboard JSON (and resources loaded outside loadFromResource) may predate the
 	# current graph format. No-op when already current.
 	return LoomGraphMigrations.migrate(dict)
@@ -392,28 +457,60 @@ static func _saved_list(dict: Dictionary, key: String) -> Array:
 		push_warning("PCGODOT: graph data key '%s' should be an Array, got %s; ignored." % [key, type_string(typeof(value))])
 	return []
 
-static func _begin_load(editor: Control, paste_offset) -> _LoadSession:
+static func _begin_load(editor: Control, paste_offset, graph: Dictionary = {}) -> _LoadSession:
 	var session := _LoadSession.new()
 	session.editor = editor
 	session.offset = _parse_vector2(paste_offset)
+	# Read quietly: the links are checked (and reported) when they are restored.
+	var links = graph.get("links", null)
+	if links is Array:
+		session.saved_links = links
 	return session
 
+# The number of input and output ports the saved links use on node
+# `saved_name`: [inputs, outputs].
+static func _linked_port_counts(saved_links: Array, saved_name) -> Array:
+	var ins := 0
+	var outs := 0
+	for link in saved_links:
+		if not (link is Dictionary):
+			continue
+		var to_port = link.get("to_port")
+		var from_port = link.get("from_port")
+		if str(link.get("to_node", "")) == str(saved_name) and (to_port is int or to_port is float):
+			ins = maxi(ins, int(to_port) + 1)
+		if str(link.get("from_node", "")) == str(saved_name) and (from_port is int or from_port is float):
+			outs = maxi(outs, int(from_port) + 1)
+	return [mini(ins, 64), mini(outs, 64)]
+
 # Phase 1 of a node: create the widget under the saved name (or a fresh name
-# when that one is taken) and place it. Returns false, after reporting, when
-# the entry cannot become a node.
+# when that one is taken) and place it. A node whose template is missing
+# becomes a placeholder that keeps its saved entry (see loom_missing_node.gd).
+# Returns false, after reporting, when the entry cannot become a node.
 static func _spawn_saved_node(session: _LoadSession, entry) -> bool:
 	session.pending_node = null
-	if not (entry is Dictionary) or not entry.has("name"):
+	var raw_name = entry.get("name") if entry is Dictionary else null
+	if not (raw_name is String or raw_name is StringName) or String(raw_name).is_empty():
 		push_error("PCGODOT: skipped a saved node without a name: %s" % str(entry).left(120))
 		return false
 	var editor := session.editor
-	var saved_name = entry.name
+	var saved_name = raw_name
 	var template := _template_for_load(entry, editor)
+	if session.live_names.has(saved_name):
+		push_warning("PCGODOT: the graph has more than one node named '%s'; links use the first one" % saved_name)
 	var live_name = saved_name
 	if editor.gedit_nodes_by_name.has(saved_name):
 		live_name = editor.getNewName(template)
-	# Built without its ports: they are built once, in phase 3, from the saved settings.
-	var node = editor.addNodeFromTemplate(template, live_name, null, false)
+	var node = null
+	var known: bool = not ("node_types" in editor) or editor.node_types.has(template)
+	if known:
+		# Built without its ports: they are built once, in phase 3, from the saved settings.
+		node = editor.addNodeFromTemplate(template, live_name, null, false)
+	elif "_nodes" in editor and editor._nodes != null:
+		var ports := _linked_port_counts(session.saved_links, saved_name)
+		node = editor._nodes.build_placeholder(template, live_name, entry, ports[0], ports[1])
+		if node:
+			push_error("PCGODOT: node '%s' uses node template '%s', which was not found. It is kept as a placeholder (its settings and wires are saved unchanged) and does not run; install or register the addon that provides it" % [saved_name, template])
 	if not node:
 		push_error("PCGODOT: node '%s' (template '%s') could not be created and was skipped." % [saved_name, template])
 		return false
@@ -427,7 +524,8 @@ static func _spawn_saved_node(session: _LoadSession, entry) -> bool:
 	session.pending_entry = entry
 	session.pending_live_name = String(live_name)
 	session.pending_template = template
-	session.live_names[saved_name] = live_name
+	if not session.live_names.has(saved_name):
+		session.live_names[saved_name] = live_name
 	return true
 
 # Phase 2: the saved settings.
@@ -435,12 +533,23 @@ static func _restore_saved_settings(session: _LoadSession) -> void:
 	var node = session.pending_node
 	var entry := session.pending_entry
 	var editor := session.editor
+	if _missing_node_entry(node) != null:
+		# A placeholder keeps the saved settings as they are (in its entry).
+		return
 	var saved_settings = entry.get("settings", null)
 	if not (saved_settings is Dictionary):
 		if saved_settings != null:
 			push_warning("PCGODOT: settings of node '%s' are not a Dictionary; defaults used." % str(entry.name))
 		saved_settings = {}
 	dict_to_resource(saved_settings, node.settings)
+	var unknown := _unknown_settings(saved_settings, node.settings)
+	if not unknown.is_empty():
+		node.set_meta(UNKNOWN_SETTINGS_META, unknown.duplicate(true))
+		var message := "PCGODOT: node '%s' (template '%s') has saved settings this version does not know: %s. They are kept unchanged when the graph is saved but have no effect" % [str(entry.name), session.pending_template, ", ".join(PackedStringArray(unknown.keys().map(func(k): return str(k))))]
+		# Undo, redo and paste rebuild nodes too: warn once per session.
+		if not _warned_unknown_settings.has(message):
+			_warned_unknown_settings[message] = true
+			push_warning(message)
 	# Same per-node fallback seed the runtime evaluator uses, so the dock
 	# previews what a LoomGraphNode3D generates for graphs saved without it.
 	_stabilize_missing_seed(node.settings, session.pending_live_name, session.pending_template, saved_settings)
@@ -460,14 +569,19 @@ static func _finish_saved_node(session: _LoadSession) -> void:
 
 static func _restore_saved_link(session: _LoadSession, link) -> void:
 	if not (link is Dictionary) or not link.has_all(["from_node", "from_port", "to_node", "to_port"]):
-		push_error("Failed to identify params links", link)
+		push_error("PCGODOT: skipped a saved link that is not a Dictionary with from_node, from_port, to_node and to_port: %s" % str(link).left(120))
+		return
+	var ports_ok: bool = (link.from_port is int or link.from_port is float) and (link.to_port is int or link.to_port is float)
+	var names_ok: bool = (link.from_node is String or link.from_node is StringName) and (link.to_node is String or link.to_node is StringName)
+	if not ports_ok or not names_ok:
+		push_error("PCGODOT: skipped a saved link with node names or ports of the wrong type: %s" % str(link).left(120))
 		return
 	var from_name = session.live_names.get(link.from_node, null)
 	var to_name = session.live_names.get(link.to_node, null)
 	if from_name == null or to_name == null:
-		push_error("Failed to identify params links", link)
+		push_warning("PCGODOT: skipped a saved link to node '%s', which the graph does not have" % (link.from_node if from_name == null else link.to_node))
 		return
-	session.editor.connect_nodes(from_name, link.from_port, to_name, link.to_port)
+	session.editor.connect_nodes(from_name, int(link.from_port), to_name, int(link.to_port))
 
 static func _restore_saved_frame(session: _LoadSession, entry) -> void:
 	if not (entry is Dictionary):
@@ -528,7 +642,7 @@ static func create_nodes_from_dict( dict, editor : Control, paste_offset = null)
 	var graph := _usable_graph_dict(dict)
 	if graph.is_empty():
 		return []
-	var session := _begin_load(editor, paste_offset)
+	var session := _begin_load(editor, paste_offset, graph)
 	for entry in _saved_list(graph, "nodes"):
 		if _spawn_saved_node(session, entry):
 			_restore_saved_settings(session)
@@ -557,7 +671,7 @@ static func create_nodes_from_dict_with_progress(dict, editor: Control, paste_of
 	# Four steps per node (announce, create, settings, ports), one per link and frame.
 	var total := maxi(saved_nodes.size() * 4 + saved_links.size() + saved_frames.size(), 1)
 	var done := 0
-	var session := _begin_load(editor, paste_offset)
+	var session := _begin_load(editor, paste_offset, graph)
 
 	for entry in saved_nodes:
 		for phase in 4:
@@ -654,21 +768,34 @@ static func copySelectionToClipboard( editor : Control ):
 	DisplayServer.clipboard_set(JSON.stringify(payload, "\t"))
 
 ## Pastes the clipboard's nodes under the mouse. Clipboard text that is not
-## JSON is ignored.
-static func pasteNodeFromClipboard( editor : Control ):
-	var text := DisplayServer.clipboard_get()
+## JSON is ignored. Returns true when a graph payload was pasted (the caller
+## records the undo step).
+static func pasteNodeFromClipboard( editor : Control ) -> bool:
+	return pasteNodesFromText(editor, DisplayServer.clipboard_get())
+
+## Pastes the graph payload [param text] (clipboard JSON) under the mouse.
+## Returns true when it was a graph payload; other text is ignored.
+static func pasteNodesFromText( editor : Control, text : String ) -> bool:
 	if text.strip_edges().is_empty():
-		return
+		return false
 	# JSON.parse_string() logs an engine error for ordinary, non-graph clipboard text.
 	var parser := JSON.new()
 	if parser.parse(text) != OK:
-		return
+		return false
+	if not (parser.data is Dictionary) or parser.data.get("type", null) != GRAPH_DICT_TYPE:
+		return false
 	_paste_nodes_from_dict(parser.data, editor)
+	return true
 
 ## Copies the selected nodes and frames next to the mouse, without touching
-## the clipboard.
-static func duplicateSelecteddNodes( editor : Control ):
-	_paste_nodes_from_dict(nodes_as_dict(editor.getSelectedNodes(), editor.getSelectedFrames(), editor), editor)
+## the clipboard. Returns false when nothing is selected.
+static func duplicateSelecteddNodes( editor : Control ) -> bool:
+	var nodes: Array = editor.getSelectedNodes()
+	var frames: Array = editor.getSelectedFrames()
+	if nodes.is_empty() and frames.is_empty():
+		return false
+	_paste_nodes_from_dict(nodes_as_dict(nodes, frames, editor), editor)
+	return true
 
 
 # ---------------------------------------------------------------------------
@@ -702,7 +829,7 @@ static func saveToResource( editor : Control ):
 static func migrate_resource_for_editor(editor: Control, resource: LoomGraphResource) -> bool:
 	if resource == null or resource.data.is_empty():
 		return false
-	var migrated: Dictionary = LoomGraphMigrations.migrate(resource.data)
+	var migrated: Dictionary = LoomGraphMigrations.migrate(resource.data, LoomCompiledGraph.graph_label_of(resource))
 	if is_same(migrated, resource.data):
 		return false
 	var content_changed := not _same_except_version(migrated, resource.data)
