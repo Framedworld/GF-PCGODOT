@@ -1153,7 +1153,7 @@ static func _coerce_input_data(val, input_name: String, param_type: int = LoomDa
 	return data
 
 # ---------------------------------------------------------------------------
-# Per-instance overrides and $param bindings (RUNTIME_API_P0 §4).
+# Per-instance overrides and $param bindings.
 #
 # Precedence for a node setting at evaluation time, highest first:
 #   1. a wired parameter port (getSettingValue reads the connected input at
@@ -1515,7 +1515,7 @@ static func _warn_unmatched_overrides(overrides: Dictionary, hits: Dictionary) -
 			push_warning("Flow: override '%s' matched no node setting in this evaluation (expected \"[graph:]node_name/property\" or \"[graph:]node_name/dict_property/key\")." % str(key))
 
 # ---------------------------------------------------------------------------
-# Evaluator (docs/PARITY_ROUND2.md WP1). The work lives in
+# Evaluator. The work lives in
 # executor/flow_executor.gd (LoomExecutor) on top of a cached
 # executor/flow_compiled_graph.gd (LoomCompiledGraph). The functions below keep
 # the historical entry points and their signatures:
@@ -1544,7 +1544,7 @@ static func _finalize_evaluation(state: Dictionary) -> Dictionary:
 	return LoomExecutor.finalize_state(state)
 
 
-## Build a root EvaluationContext (docs/RUNTIME_API_P0.md §3).
+## Build a root EvaluationContext.
 ## `owner` may be null for owner-less evaluation. Any Node3D can host the
 ## evaluation (spawned content is parented under it and tagged with its
 ## instance id); a LoomGraphNode3D additionally contributes its `overrides`,
@@ -1675,7 +1675,7 @@ static func resolve_graph_reference(value, default_graph: LoomGraphResource = nu
 	return { "graph": null, "error": "value %s is not a LoomGraphResource or a path" % type_string(typeof(value)) }
 
 
-## OPT-IN resumable evaluation (PARITY_ROADMAP async stage 2).
+## OPT-IN resumable evaluation.
 ## Returns a GraphEvaluation the caller drives across frames via step(budget_ms).
 ## The work, ordering and side effects are identical to evaluate_graph(); only
 ## phase 2 (node execution) is spread over multiple calls. Returns null on the

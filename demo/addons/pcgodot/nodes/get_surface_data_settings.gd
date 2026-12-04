@@ -8,7 +8,7 @@ enum eSource {
 	Scene,
 	## A heightmap image (heightmap_image, else heightmap_texture), no scene needed.
 	HeightmapImage,
-	## A terrain through a terrain adapter (WP6): the node at terrain_node_path, or
+	## A terrain through a terrain adapter: the node at terrain_node_path, or
 	## the single terrain plugin node (Terrain3D, HTerrain) found in the scene
 	## (or in group_name), detected by its methods.
 	Terrain,

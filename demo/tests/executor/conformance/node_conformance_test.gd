@@ -2,7 +2,7 @@
 # WP9 node conformance harness: every stock template, default settings plus the
 # per-template overrides, on the synthetic fixtures. Checks 1 to 4 fail the
 # build; the static traits scan (check 5) only reports. The per-template table
-# is printed by tools/conformance_report.gd and kept in docs/_round2/WP9.md.
+# is printed by tools/conformance_report.gd.
 class_name NodeConformanceTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")

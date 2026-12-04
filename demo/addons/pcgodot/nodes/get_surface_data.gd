@@ -4,7 +4,7 @@ extends LoomNodeBase
 # UE PCG parity: Get Landscape Data / Get Surface Data. Outputs surface spatial
 # data (Data.shape, zero points): LoomMeshSurface from MeshInstance3D nodes,
 # LoomHeightfieldSurface from HeightMapShape3D collision shapes or from a
-# heightmap image, or (source = Terrain, WP6) whatever a LoomTerrainAdapter
+# heightmap image, or (source = Terrain) whatever a LoomTerrainAdapter
 # reads: Terrain3D and HTerrain plugin nodes (duck typed, auto-detected by their
 # methods), a HeightMapShape3D or a terrain mesh, with paint-layer weights. Feed it to Surface Sampler, To Point, Projection (Surface
 # mode) or the spatial set operations.

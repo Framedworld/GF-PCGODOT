@@ -8,7 +8,7 @@ extends LoomNodeSettings
 enum eLayerSource {
 	## Mask textures listed in 'layers' (default, the original behaviour).
 	Textures,
-	## A terrain adapter (WP6): the terrain at 'terrain_node_path', or the single
+	## A terrain adapter: the terrain at 'terrain_node_path', or the single
 	## Terrain3D / HTerrain node found in the scene (or in 'terrain_group_name').
 	## Writes one stream per terrain layer (prefix + layer name).
 	TerrainAdapter,

@@ -3,7 +3,8 @@ extends LoomNodeBase
 
 # UE PCG parity: Attribute Noise (formerly Density Noise) — combines a random
 # value with a numeric attribute per point. Per-point deterministic when the
-# input carries a seed stream (PARITY_PLAN convention #3).
+# input carries a seed stream (the per-point seed is $Seed, then the position
+# hash, then the index).
 
 func _init():
 	meta_node = {

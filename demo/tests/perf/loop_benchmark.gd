@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Loop benchmark (docs/PARITY_ROUND2.md WP8). A script, not a test: run from
+## Loop benchmark (WP8). A script, not a test: run from
 ## demo/ with
 ##
 ##   godot --headless --path . -s res://tests/perf/loop_benchmark.gd

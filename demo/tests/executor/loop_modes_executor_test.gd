@@ -1,5 +1,5 @@
 # loop_modes_executor_test.gd
-# WP8 (docs/_round2/WP8.md): loop graphs in the executor's threaded mode and
+# WP8: loop graphs in the executor's threaded mode and
 # with LoomOutputCache give the same results as the sequential uncached run,
 # and the loop / subgraph / get_loop_* editor hooks (getMeta, title, port
 # rebuild) follow their new settings through the LoomNodeWidget.

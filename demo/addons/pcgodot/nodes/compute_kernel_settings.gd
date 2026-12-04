@@ -4,7 +4,7 @@ extends LoomNodeSettings
 
 # Settings for the `compute_kernel` node: a pragmatic GPU escape hatch that runs
 # a user-supplied GLSL compute shader over the incoming point streams via
-# RenderingDevice. See docs/_roadmap_notes/gpu_compute_kernel.md for the full
+# RenderingDevice. See docs/COMPUTE_KERNEL.md for the full
 # buffer/binding contract and the vec3 packing convention.
 
 ## How the GLSL compute source is supplied.

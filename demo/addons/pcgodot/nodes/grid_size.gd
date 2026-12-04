@@ -16,7 +16,8 @@ extends LoomNodeBase
 #
 # DEPRECATED side effect: it still writes the snapped cell size to
 # ctx.variables[LoomGridSizeNodeSettings.CTX_KEY] ("__grid_size__cell_size"), the
-# annotation the pre-WP5 foundation used. Nothing reads it any more; read
+# annotation that hierarchy levels were read from before LoomCompiledGraph
+# computed them. Nothing reads it any more; read
 # EvaluationContext.grid_size (or the grid_size @data attribute of Get
 # Execution Bounds) instead.
 

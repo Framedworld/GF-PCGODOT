@@ -1,5 +1,5 @@
 # dynamic_subgraph_test.gd
-# WP8 (docs/_round2/WP8.md): `graph_attribute` on loop and subgraph. The graph
+# WP8: `graph_attribute` on loop and subgraph. The graph
 # of each loop iteration or subgraph entry is named by a String path or a
 # LoomGraphResource attribute, resolved through ResourceLoader and the
 # compiled-graph cache; unusable graphs give an error naming the iteration

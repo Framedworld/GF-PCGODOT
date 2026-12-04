@@ -1,6 +1,6 @@
 # runtime_api_test.gd
 #
-# P0 runtime API (docs/RUNTIME_API_P0.md §1, §2, §3, §5, §6): LoomGraphNode3D
+# P0 runtime API: LoomGraphNode3D
 # generate/cleanup/seed, LoomNodeIO.make_context/evaluate, owner-less
 # evaluation, generated-content ownership, boundary data and Data helpers.
 class_name RuntimeApiTest extends GdUnitTestSuite

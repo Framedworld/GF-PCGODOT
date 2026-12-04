@@ -1,7 +1,7 @@
 # attribute_filter_range_typed_loop_test.gd
 # Pins the numeric range mode of attribute_filter_range (and density_filter,
 # which composes it) to the original per-point implementation after the
-# typed-loop rewrite (docs/_round2/WP13-P1.md): every stream type, broadcast
+# typed-loop rewrite: every stream type, broadcast
 # streams, both inclusive flags, absolute value, boundary values, NaN and
 # non-parseable strings must split exactly as the reference below does.
 class_name AttributeFilterRangeTypedLoopTest extends GdUnitTestSuite

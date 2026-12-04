@@ -1,7 +1,7 @@
 # r1_editor_review_test.gd
 # Adversarial review (WP13 R1): the editor dock's evaluation path against the
 # runtime path for the same component (seed, overrides, params), and partial
-# re-evaluation. See docs/_round2/WP13-R1.md.
+# re-evaluation.
 class_name R1EditorReviewTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")

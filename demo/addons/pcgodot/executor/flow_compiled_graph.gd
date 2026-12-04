@@ -137,7 +137,7 @@ var warnings : PackedStringArray = PackedStringArray()
 ## evaluated many times (a loop body) reports them once per compilation.
 var reported : bool = false
 
-## Hierarchical generation (WP5): node name -> level, the grid size (a power
+## Hierarchical generation: node name -> level, the grid size (a power
 ## of two, int) set by the nearest grid_size marker upstream, the smallest one
 ## when several markers are upstream, or 0 (LoomWorldGrid.UNBOUNDED) when no
 ## marker is upstream. A grid_size marker is on its own level (or a smaller
@@ -306,7 +306,7 @@ func _add_error(node_name : String, template : String, message : String) -> void
 	errors.append(message)
 	error_entries.append({ "node": node_name, "template": template, "message": message })
 
-# --- Hierarchical levels (WP5) ------------------------------------------------------
+# --- Hierarchical levels ------------------------------------------------------------
 
 const _UNBOUNDED_RANK := 0x7fffffff
 

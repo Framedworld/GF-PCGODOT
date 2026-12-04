@@ -570,7 +570,7 @@ static func write_stream( out_data : LoomData.Data, name : String, values : Arra
 ## Converts `value` (read from a `from_type` stream) to `to_type`.
 ## Options: float_to_int (eFloatToInt), int_overflow (eIntOverflow),
 ## vector_to_scalar (eVectorToScalar). Returns { ok, value } or { ok = false, error }.
-## The full rule table is in docs/_round2/WP4a.md (Attribute Cast).
+## Each source and target type pair is handled below and in the _cast_* helpers.
 static func cast_value( value, from_type : int, to_type : int, options : Dictionary ) -> Dictionary:
 	var D := LoomData.DataType
 	var float_to_int : int = options.get( "float_to_int", eFloatToInt.Truncate )

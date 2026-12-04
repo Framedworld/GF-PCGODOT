@@ -53,7 +53,7 @@ extends RefCounted
 ##                                             finalize() keeps in `captured`
 ##                                             (name -> bulks) before the
 ##                                             elements are released; used by
-##                                             hierarchical generation (WP5).
+##                                             hierarchical generation.
 
 enum Mode { SYNCHRONOUS, TIME_SLICED, THREADED }
 
@@ -480,7 +480,7 @@ static func build_state(graph : LoomGraphResource, input_data_map : Dictionary, 
 	var instances := {}
 	var node_list := []
 	var node_descs := []
-	# Overrides / $param bindings (RUNTIME_API_P0 §4). The scope context is built
+	# Overrides / $param bindings. The scope context is built
 	# lazily, only when a node actually has something to apply.
 	var owns_override_hits := not parent_ctx.has_meta(LoomNodeIO.OVERRIDE_HITS_META)
 	var override_hits : Dictionary = parent_ctx.get_meta(LoomNodeIO.OVERRIDE_HITS_META, {})
@@ -564,7 +564,7 @@ static func build_state(graph : LoomGraphResource, input_data_map : Dictionary, 
 	ctx.component_id = parent_ctx.component_id
 	ctx.overrides = parent_ctx.overrides
 	ctx.preview = parent_ctx.preview
-	# Hierarchical generation (WP5): cell bounds and level reach nested graphs.
+	# Hierarchical generation: cell bounds and level reach nested graphs.
 	ctx.bounds = parent_ctx.bounds
 	ctx.has_bounds = parent_ctx.has_bounds
 	ctx.grid_size = parent_ctx.grid_size

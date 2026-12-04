@@ -113,7 +113,7 @@ func _sample_image(image : Image, uv : Vector2) -> float:
 	return _channel_value(image.get_pixel(px, py))
 
 # ---------------------------------------------------------------------------
-# Terrain adapter source (WP6)
+# Terrain adapter source
 # ---------------------------------------------------------------------------
 
 func _uses_terrain() -> bool:

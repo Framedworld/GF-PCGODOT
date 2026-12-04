@@ -1,5 +1,5 @@
 # editor_smoke_harness_test.gd
-# Editor smoke harness (docs/PARITY_ROUND2.md WP1 requirement 8).
+# Editor smoke harness (WP1 requirement 8).
 #
 # Instantiates the real graph dock (flow_editor.tscn) in the headless test
 # SceneTree, loads every golden graph into it exactly like opening a tab does

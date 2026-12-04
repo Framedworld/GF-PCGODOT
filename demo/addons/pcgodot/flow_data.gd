@@ -170,7 +170,7 @@ class EvaluationContext:
 	## the missing owner and emit empty Data (LoomNodeBase.is_ownerless_preview).
 	## Runtime callers, @tool scripts included, leave it false and get real errors.
 	var preview : bool = false
-	# --- Hierarchical (world) generation, set by LoomWorld3D (WP5) -------------
+	# --- Hierarchical (world) generation, set by LoomWorld3D -------------------
 	# All zero / false outside world generation. Nested subgraph and loop
 	# evaluations inherit them (LoomExecutor.build_state).
 	## Execution bounds of the current cell: the cell box intersected with the

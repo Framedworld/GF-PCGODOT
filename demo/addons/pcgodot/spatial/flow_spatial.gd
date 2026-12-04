@@ -6,7 +6,7 @@ extends RefCounted
 ## surface or volume carried on `LoomData.Data.shape`, alongside or instead of
 ## point streams.
 ##
-## Contract (docs/PARITY_ROUND2.md, WP2):
+## Contract:
 ##   get_kind()              LoomData.Kind.Spline / Surface / Volume
 ##   get_bounds()            world-space AABB of the region where density can be > 0
 ##   sample_density(p)       0..1 at a world position, steepness-aware where the
@@ -83,7 +83,7 @@ func get_type_name() -> String:
 	return "Spatial"
 
 ## Paint-layer weights carried by a surface (terrain adapters attach them), or
-## null. Samplers write one weight attribute per layer when present (WP6).
+## null. Samplers write one weight attribute per layer when present.
 func get_layers() -> LoomSurfaceLayers:
 	return null
 

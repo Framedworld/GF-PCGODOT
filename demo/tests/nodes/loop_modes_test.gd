@@ -1,5 +1,5 @@
 # loop_modes_test.gd
-# WP8 (docs/_round2/WP8.md): loop iteration modes, per-iteration runtime
+# WP8: loop iteration modes, per-iteration runtime
 # parameters, key-derived seeds, Merge / Collection output, feedback in every
 # mode, get_loop_index (LoopIteration source) and get_loop_key.
 class_name LoopModesTest extends GdUnitTestSuite

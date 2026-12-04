@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Exact output fingerprint of every golden graph (docs/_round2/WP13-P1.md).
+## Exact output fingerprint of every golden graph.
 ## A script, not a test. Run from demo/ with
 ##
 ##   godot --headless --path . -s res://tests/perf/exact_fingerprint.gd > fp.txt

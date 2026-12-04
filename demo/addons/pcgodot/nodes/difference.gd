@@ -410,7 +410,7 @@ func _attenuate_difference(keep_data : LoomData.Data, keep_pos : PackedVector3Ar
 		return out_data
 	return out_data
 
-# --- Spatial data (WP2) -------------------------------------------------------------
+# --- Spatial data -------------------------------------------------------------------
 #
 # Shape with shape: a LoomCompositeShape (nothing is sampled here). The density
 # function picks how densities combine (see LoomSpatial.combine_density).
@@ -420,7 +420,7 @@ func _attenuate_difference(keep_data : LoomData.Data, keep_pos : PackedVector3Ar
 # Points with a shape: the result is points (UE "inferred" output). Each point's
 # shape density s decides. With overlap_mode = BoundsBox (the default) s is the
 # shape evaluated over the point's bounds box and shaped by the point's
-# steepness (WP6); with PointCenter it is the density at the point position:
+# steepness; with PointCenter it is the density at the point position:
 #   Binary: Difference drops points with s > 0, Intersection keeps them, Union
 #           sets density to 1 where the point or the shape has density.
 #   Minimum / Multiply / Subtract: every point is kept and its density becomes
@@ -508,7 +508,7 @@ func _spatial_difference(keep : LoomData.Data, cut : LoomData.Data, fn : int, om
 ## Points of `points` combined with `shape` by `op` (see the table above).
 ## Returns a new Data (the input is never modified); metadata comes from `points`.
 ## `overlap_mode` (DifferenceNodeSettings.eOverlapMode): PointCenter samples the
-## shape's density at each point position (the WP2 behaviour, and the default of
+## shape's density at each point position (the original behaviour, and the default of
 ## this static helper); BoundsBox evaluates the shape over each point's world
 ## bounds box (LoomSpatial.box_overlap) and folds peak and coverage into one
 ## overlap density with the point's steepness (LoomSpatial.overlap_factor).
@@ -541,7 +541,7 @@ static func points_vs_shape(points : LoomData.Data, shape : LoomSpatial, op : in
 ## or over the bounds box (BoundsBox; the peak for Binary, else the
 ## steepness-shaped overlap factor).
 static func _shape_densities(points : LoomData.Data, positions : PackedVector3Array, shape : LoomSpatial, fn : int, overlap_mode : int) -> PackedFloat64Array:
-	# Doubles, so PointCenter folds exactly the values WP2 folded (no float32 rounding).
+	# Doubles, so PointCenter folds exactly the values the original centre test folded (no float32 rounding).
 	var n := positions.size()
 	var out := PackedFloat64Array()
 	out.resize(n)

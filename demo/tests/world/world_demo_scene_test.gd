@@ -49,7 +49,7 @@ func test_demo_scene_generates_two_levels_around_its_source() -> void:
 	# them (Difference A - B on the coarse level's points): no rock center is
 	# within 1 m of a tree center there. (Difference currently halves boxes
 	# that come from bounds streams, so the cleared area is smaller than the
-	# trees' +/-2 m point extents suggest; see docs/_round2/WP5.md.)
+	# trees' +/-2 m point extents suggest.)
 	for rock in rock_positions:
 		for tree in tree_positions:
 			if LoomWorldGrid.coord_of(rock, 64) != LoomWorldGrid.coord_of(tree, 64):

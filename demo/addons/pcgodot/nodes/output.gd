@@ -132,7 +132,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 				var stream = in_data.streams[stream_name]
 				target_data.registerStream(stream_name, stream.container, stream.data_type)
 			# Carry the whole Data across the graph boundary, not just its
-			# streams (docs/RUNTIME_API_P0.md §6): per-data attributes, tags and
+			# streams: per-data attributes, tags and
 			# the kind marker survive subgraph outputs and component outputs.
 			target_data.copy_meta_from(in_data)
 

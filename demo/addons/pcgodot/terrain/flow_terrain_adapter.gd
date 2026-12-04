@@ -7,7 +7,7 @@ extends RefCounted
 ## heightmap Image, a MeshInstance3D, or a terrain plugin node (Terrain3D,
 ## HTerrain) reached by duck typing.
 ##
-## Contract (docs/PARITY_ROUND2.md, WP6):
+## Contract:
 ##   get_bounds() -> AABB                world-space box of the terrain
 ##   get_height(x, z) -> float           world height of the surface under (x, z);
 ##                                       positions beyond the terrain are clamped

@@ -4,7 +4,7 @@ extends LoomNodeBase
 ## Get Loop Key: the key of the enclosing Loop iteration. In Points mode that
 ## is the point index, in Entries mode the entry index (or the entry's
 ## key_attribute value), in Partitions mode the partition value and in Chunks
-## mode the chunk index (docs/_round2/WP8.md). The attribute type follows the
+## mode the chunk index. The attribute type follows the
 ## key: Int for indices, the partition attribute's type for partitions.
 
 const GetLoopKeyNodeSettings = preload("res://addons/pcgodot/nodes/get_loop_key_settings.gd")

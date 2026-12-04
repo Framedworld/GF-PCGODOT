@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Node and data-layer benchmark (docs/_round2/WP13-P1.md). A script, not a
+## Node and data-layer benchmark. A script, not a
 ## test. Run from demo/ with
 ##
 ##   godot --headless --path . -s res://tests/perf/node_benchmark.gd

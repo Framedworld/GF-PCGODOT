@@ -1,6 +1,6 @@
 # r4_unique_override_scope_test.gd
 # Review R4: a "%Unique" property override path is scoped to the spawned
-# instance (docs/_round2/WP3.md). Godot's "%Name" lookup falls back to the
+# instance. Godot's "%Name" lookup falls back to the
 # node's OWNER scene when the node itself owns no such unique node, and the
 # spawners give every spawned root the scene owner. Before the fix an instance
 # without %Light silently wrote every point's value into the %Light of the

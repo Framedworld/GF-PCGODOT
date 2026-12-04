@@ -1,6 +1,6 @@
 # seed_zero_backcompat_test.gd
 #
-# Back-compat guard for the P0 runtime API (docs/RUNTIME_API_P0.md): with
+# Back-compat guard for the P0 runtime API: with
 # seed == 0, no overrides and no new calls, every shipped graph must produce
 # byte-identical output.
 #

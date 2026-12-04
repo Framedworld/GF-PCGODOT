@@ -2,7 +2,7 @@
 # Adversarial review (WP13 R1) of the executor and evaluator: LoomExecutor,
 # LoomCompiledGraph, LoomOutputCache, LoomNodeTraits, the LoomGraphNode3D
 # lifecycle and the element/widget split. Each test pins one failure
-# hypothesis; see docs/_round2/WP13-R1.md.
+# hypothesis.
 class_name R1ExecutorReviewTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
@@ -332,7 +332,7 @@ func test_overrides_apply_on_a_context_without_hit_bookkeeping() -> void:
 	LoomNodeIO.end_scratch_setting_bindings(element, authored)
 
 
-# --- public API (docs/RUNTIME_API_P0.md, WP1 requirement 9) ---------------------------------
+# --- public API (WP1 requirement 9) ---------------------------------
 
 static func _signature(script: Script, method_name: String) -> Array:
 	for m in script.get_script_method_list():

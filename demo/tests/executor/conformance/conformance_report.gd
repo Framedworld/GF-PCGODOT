@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## Runs the node conformance harness over the stock templates and renders the
-## result as Markdown (the table in docs/_round2/WP9.md is produced by this).
+## result as Markdown.
 ## Used by node_conformance_test.gd and tools/conformance_report.gd.
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")

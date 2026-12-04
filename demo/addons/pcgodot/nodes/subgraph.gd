@@ -186,7 +186,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var LoomNodeIOClass = load("res://addons/pcgodot/flow_nodes_io.gd")
 	var child_depth := int(ctx.get_meta("flow_eval_depth", ctx.runtime_params.get("__eval_depth", 0))) + 1
 	# The nested evaluation inherits ctx.seed, component_id and overrides
-	# unchanged (docs/RUNTIME_API_P0.md §2): a subgraph is part of the same
+	# unchanged: a subgraph is part of the same
 	# generation, so it shares the graph seed.
 	# A dynamic graph receives the inputs above by name; its own inputs that the
 	# default graph does not declare take their graph defaults.

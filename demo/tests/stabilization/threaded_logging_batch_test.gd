@@ -14,7 +14,7 @@ func _element(template : String) -> LoomNodeBase:
 
 func test_conformance_logging_templates_are_flagged() -> void:
 	# The templates the conformance harness recorded printing outside setError
-	# on its fixtures (docs/_round2/WP9.md), all threadable.
+	# on its fixtures, all threadable.
 	for template in ["relax", "snap_to_grid", "point_filter_range", "mutate_seed", "boolean", "filter", "partition"]:
 		var element := _element(template)
 		assert_bool(LoomNodeTraits.logs_outside_set_error(element)).override_failure_message(template).is_true()

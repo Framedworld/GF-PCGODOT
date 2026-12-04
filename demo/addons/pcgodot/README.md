@@ -46,8 +46,12 @@ The graph is saved with the scene. To reuse it, save the node's **Graph** proper
 `.tres` file from the inspector and assign that file to other `LoomGraphNode3D`s.
 
 When the game runs, every `LoomGraphNode3D` generates its graph once on `_ready`
-(turn off **Generate On Ready** to drive it from code). Content generated in the
-editor is saved with the scene unless **Transient Output** is on.
+(turn off **Generate On Ready** to drive it from code). While **Generate On Ready** is
+on, what you see in the editor is a preview: it is not saved into the scene (the game
+generates it again) and does not mark the scene unsaved. To **bake** the content into
+the scene instead, turn **Generate On Ready** off: the previewed content is then saved
+with the scene and loaded as is. **Transient Output** keeps spawned content out of the
+saved scene in every case.
 
 ## Runtime API
 
@@ -60,6 +64,7 @@ if not pcg.last_errors.is_empty():               # [{ node, template, message },
 	push_warning(str(pcg.last_errors))
 pcg.generated.connect(func(outs): print(outs.keys()))
 pcg.generate_async()                             # spread over frames; emits generated
+pcg.cancel_generation()                          # stop it early; emits generation_cancelled
 pcg.cleanup()                                    # frees only what this node spawned
 
 # Run a graph resource without a node in the scene:
@@ -70,11 +75,13 @@ var result := LoomNodeIO.evaluate(load("res://my_graph.tres"), { "width": 12 }, 
 |---|---|
 | `generate(inputs := {}, params := {}) -> Dictionary` | Run synchronously, return the outputs (`output name -> LoomData.Data`). |
 | `regenerate(...)` | `cleanup()` then `generate()`. |
-| `generate_async(...)` | The same over several frames (`frame_budget_ms`); listen to `generated`. |
+| `generate_async(...)` | The same over several frames (`frame_budget_ms`); listen to `generated`. A new generation or `cleanup()` cancels an unfinished one. |
+| `cancel_generation()` | Stop an unfinished `generate_async()`; emits `generation_cancelled`. |
 | `cleanup()` | Free everything this node spawned; emits `cleaned_up`. |
 | `seed`, `args`, `params`, `overrides` | Graph seed, graph input values, runtime parameters, per-instance setting overrides. |
-| `last_outputs`, `last_errors` | Results of the last generation. |
-| `generated(outputs)`, `cleaned_up` | Signals. |
+| `last_outputs`, `last_errors` | Results of the last generation; `last_errors` is an `Array[Dictionary]` of `{ node, template, message }`. |
+| `generated(outputs)`, `generation_cancelled`, `cleaned_up` | Signals. |
+| `generate_on_ready`, `transient_output`, `is_output_transient()` | Whether the graph runs at game start, and whether spawned content is kept out of the saved scene. |
 | `threaded`, `output_cache` | Opt-in speed-ups with identical output. |
 
 `LoomWorld3D` generates one graph over a large world in grid cells, on demand or
@@ -83,13 +90,50 @@ in `docs/API.md`; everything not listed there is internal and may change.
 
 ## Exported games
 
-- Graphs, nodes and generated content work in exported games. Spawned nodes are
-  created at run time when `generate_on_ready` is on; content you generated in the
-  editor and saved with the scene is exported like any other node.
+- Graphs, nodes and generated content work in exported games. With
+  `generate_on_ready` on, spawned nodes are created at run time; content you baked
+  into the scene (`generate_on_ready` off) is exported like any other node.
+- Data files that nodes read as plain files (the `.csv` / `.tsv` / `.txt` tables of
+  **Load Data Table**, the `.json` assets of **Load PCG Data Asset**) are added to the
+  export automatically when a graph names them in its settings. A path that is only
+  known at run time (bound to a parameter, set from code) is not seen: export such a
+  `.csv` with Import As **Keep File (exported as is)**, and other files through the
+  export preset's **Filters to export non-resource files**. The error in the exported
+  game says which.
+- A game that turns on `output_cache` should call `LoomOutputCache.clear()` when it
+  changes level, so the cached data is released.
 - Your own node scripts are found through the project setting
   `flow_nodes/node_directories`, which is exported with the project. If you register
   node folders from code instead, do it in an autoload, not only in an editor plugin
   (editor plugins do not run in exported games).
+
+## Graphs from other sources
+
+A graph can come from a pasted clipboard or a downloaded asset, so the addon limits
+what one can do:
+
+- **Size limits.** Project settings `flow_nodes/limits/max_points` (default
+  10,000,000 points per node: Grid, Duplicate Point, Copy, Copy Points, Grammar
+  Expand) and `flow_nodes/limits/max_spawned_instances` (default 1,000,000 per
+  spawner run: Spawn Scenes, Spawn Meshes, Spawn Nodes). A node that would go over a
+  limit reports an error and creates nothing; `0` means unlimited.
+- **Expression node.** Only math, random-number, conversion and printing functions
+  and value-type constructors (`Vector3(...)`, `Color(...)`) can be called; anything
+  else is the error "Function 'x' can't be used in an expression". Resource and Node
+  values are never passed to an expression.
+- **Files outside the project.** Nodes that load resources by path (Get Property From
+  Object Path, Load PCG Data Asset, Points From Imported Scene, Load Alembic File,
+  Compute Kernel shader files) refuse `user://` paths and absolute file paths unless
+  `flow_nodes/limits/allow_user_resource_paths` is on: loading a resource can run a
+  script embedded in it.
+- **Spawners and Apply On Actor** never write `script`, `owner`, `scene_file_path`
+  or the `flow_owner` meta, and spawner property paths stay inside the spawned
+  instance.
+
+A graph that uses itself through Subgraph or Loop nodes fails at once ("runs
+itself"): recursive graphs are not supported. A node whose script is not installed is
+kept in the editor as a "Missing: <template>" placeholder that saves its settings and
+wires unchanged, and is reported in `last_errors` at run time.
 
 ## Native library (optional)
 

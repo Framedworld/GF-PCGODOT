@@ -1,5 +1,5 @@
 # wp14e_editor_bugs_test.gd
-# Editor bugs found in a real Godot editor session (docs/_round2/WP14-E.md):
+# Editor bugs found in a real Godot editor session:
 # pooling in the dock, undo of Insert Reroute, Collapse to Subgraph, and small
 # load/inspector issues. The dock is driven headless like the R1 review suite;
 # undo and redo replay the graph states the dock recorded for the action.

@@ -247,7 +247,7 @@ static func editor_mark_scene_unsaved() -> void:
 	if ei != null:
 		ei.call( "mark_scene_as_unsaved" )
 
-## The one seed formula of the runtime API (docs/RUNTIME_API_P0.md §2):
+## The one seed formula of the runtime API:
 ## hash([graph_seed, node_seed]) & 0x7fffffff. With graph_seed == 0 the node
 ## seed is returned unchanged, so graphs run without a seed keep their
 ## historical output bit for bit. preExecute (per node) and loop (per
@@ -280,7 +280,7 @@ const OWNER_REQUIRED_ERROR := "%s needs an owner node; generate through a LoomGr
 static func is_ownerless_preview( ctx ) -> bool:
 	return ctx != null and ctx.preview and ctx.owner == null
 
-## Owner-less runtime guard (docs/RUNTIME_API_P0.md §3) for nodes that need a
+## Owner-less runtime guard for nodes that need a
 ## scene (spawners, scene scanners, apply_on_actor, physics/ray queries).
 ## When the evaluation has no owner outside the editor, reports the documented
 ## error, passes input 0 through to output 0 (an empty Data when unconnected)
@@ -307,7 +307,7 @@ func reportMissingOwner( ctx ) -> bool:
 	setError( OWNER_REQUIRED_ERROR % label )
 	return true
 
-# --- Generated-content ownership (docs/RUNTIME_API_P0.md §5) -----------------
+# --- Generated-content ownership ---------------------------------------------
 
 ## Component id to stamp on spawned content: ctx.component_id, or the owner's
 ## instance id for contexts built by hand (editor, legacy callers).
@@ -905,7 +905,7 @@ const SCENE_DEPENDENT_TEMPLATES := [
 	"navigation_region_sampler", "ray_cast", "physics_overlap_query",
 	"physics_shape_sweep", "projection", "subgraph", "loop",
 	"get_property_from_object_path", "get_spline_data", "get_surface_data", "get_volume_data",
-	"sample_terrain_layers",	# WP6: layer_source = TerrainAdapter reads the terrain node
+	"sample_terrain_layers",	# layer_source = TerrainAdapter reads the terrain node
 	"create_points",	# Local coordinate space reads the owner transform
 ]
 
@@ -1108,7 +1108,7 @@ func get_optional_input( idx : int ):
 		return null
 	return inputs[ idx ]
 
-## Input guard (PARITY_PLAN #4): returns the LoomData.Data connected at `port`,
+## Input guard: returns the LoomData.Data connected at `port`,
 ## or null after handling the error path. Handles every failure shape an input
 ## read can produce: null (not connected), [] (out-of-range port) and any other
 ## non-Data value. In an owner-less editor preview (is_ownerless_preview: the

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Executor benchmark (docs/PARITY_ROUND2.md WP1 acceptance). A script, not a
+## Executor benchmark (WP1 acceptance). A script, not a
 ## test: run from demo/ with
 ##
 ##   godot --headless --path . -s res://tests/perf/executor_benchmark.gd

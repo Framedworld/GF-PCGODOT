@@ -17,7 +17,7 @@ extends RefCounted
 ##   runtime_params  EvaluationContext.runtime_params entries
 ##   variables       Callable() -> Dictionary of EvaluationContext.variables
 ##   known_bugs      { case label: "file:line description" }: cases that hit a
-##                   genuine node bug (listed in docs/_round2/WP9.md). They are
+##                   genuine node bug. They are
 ##                   left out of the suite so it stays green and quiet; the
 ##                   report tool runs them with --include-known-bugs.
 ##   skip            reason: the template is not run at all

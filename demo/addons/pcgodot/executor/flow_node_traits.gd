@@ -181,7 +181,7 @@ const TABLE := {
 	"runtime_quality_select": [true, false],   # reads runtime_params
 	# Thread-safe but not a pure function of settings and inputs (depends on bulk position).
 	"filter_data_by_index": [false, false],
-	# WP5 hierarchical generation: read the cell bounds from the context (not
+	# Hierarchical generation: read the cell bounds from the context (not
 	# part of the LoomOutputCache key), so not cacheable; read-only, threadable.
 	"get_execution_bounds": [false, false],
 	"cull_points_outside_bounds": [false, false],
@@ -214,7 +214,7 @@ const TABLE := {
 ## Threadable stock templates that print errors or warnings outside setError
 ## on some inputs (a LoomData helper's push_error such as cloneStream,
 ## findStream or translateStreamName, or a push_warning), as recorded by the
-## node conformance harness on its fixtures (docs/_round2/WP9.md). Godot calls
+## node conformance harness on its fixtures. Godot calls
 ## every script Logger on the thread that raises the message, so threaded mode
 ## runs these elements one at a time on the calling thread instead of in a
 ## concurrent pool batch (LoomExecutor.split_batch). A third-party node can ask

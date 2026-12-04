@@ -3,7 +3,7 @@ extends LoomNodeBase
 
 ## Loop: runs a graph once per iteration and collects the results.
 ##
-## Iterations (settings.iteration_mode, docs/_round2/WP8.md):
+## Iterations (settings.iteration_mode):
 ##   Points      one iteration per point of each input entry (historical).
 ##               iteration_key = point index.
 ##   Entries     one iteration per data entry (bulk) on the Stream pin, all
@@ -463,7 +463,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 		if iteration.get( "key_type", LoomData.DataType.Invalid ) != LoomData.DataType.Invalid:
 			params[ PARAM_KEY_TYPE ] = iteration.key_type
 
-		# Per-iteration seed (docs/_round2/WP8.md): derived from the loop's graph
+		# Per-iteration seed: derived from the loop's graph
 		# seed and the iteration key; seed 0 stays 0 (legacy). The child context
 		# copies ctx.seed, so set it around the call.
 		var recursion := LoomExecutor.recursion_error( ctx, graph )

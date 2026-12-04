@@ -15,7 +15,7 @@ const WB := AABB(Vector3(-40.0, -10.0, -40.0), Vector3(80.0, 30.0, 80.0))
 const ALIGNED := ["grid", "surface_ppsm", "volume_shape", "to_point"]
 ## Stock samplers that place points relative to the region they are given (or
 ## draw a count of random points in it), so a cell does not reproduce its part
-## of the monolithic result. See docs/_round2/WP5.md. Update this list if one
+## of the monolithic result. Update this list if one
 ## becomes world-aligned.
 const NOT_ALIGNED := ["surface_count", "surface_points", "grid_fill", "sample_points", "sample_points_random"]
 
