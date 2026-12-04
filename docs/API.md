@@ -19,6 +19,7 @@ once the addon is in `res://addons/pcgodot/`.
 - [LoomData](#loomdata): the data on the wires
 - [LoomNodeRegistry](#loomnoderegistry): where node scripts are found
 - [LoomOutputCache](#loomoutputcache)
+- [Project settings](#project-settings)
 
 The precedence of a node setting's value at run time, highest first: a wire into the
 setting's parameter port, a per-instance override (`overrides`), a `$param` binding
@@ -37,13 +38,13 @@ setting's parameter port, a per-instance override (`overrides`), a `$param` bind
 | `seed : int = 0` | Graph seed. `0` keeps each node's own `random_seed`; any other value derives every random node's seed from it, nested subgraphs and loops included. |
 | `params : Dictionary` | Runtime parameters for every generation (what `$param` bindings and `get_*` runtime-param nodes read). |
 | `overrides : Dictionary` | Per-instance setting overrides: `"<node name>/<property>" -> value`, `"<graph basename>:<node name>/<property>"` for a node inside one subgraph, `"<node name>/<dict property>/<key>"` for one entry of a Dictionary setting. |
-| `generate_on_ready : bool = true` | Generate when the node enters the running game (never in the editor). |
-| `transient_output : bool = false` | Spawned nodes get no owner, so they are not saved with the scene. |
+| `generate_on_ready : bool = true` | Generate when the node enters the running game (never in the editor). While it is on, the editor preview of the graph is not saved into the scene and does not mark it unsaved, because the game generates it again. Turn it off to **bake**: the previewed content is then saved with the scene and loaded as is. |
+| `transient_output : bool = false` | Spawned nodes get no owner, so they are never saved with the scene, whatever `generate_on_ready` is. |
 | `async_generation : bool = false`, `frame_budget_ms : float = 4.0` | Make `execute()` time-sliced, at most `frame_budget_ms` per frame. |
 | `threaded : bool = false` | Run independent pure nodes on `WorkerThreadPool`. Same output as a plain run. See the Logger warning in the [README](../README.md#architecture). |
 | `output_cache : bool = false` | Reuse outputs of pure nodes whose settings, seed and inputs did not change (`LoomOutputCache`). Same output as a plain run. |
 | `last_outputs : Dictionary` | Outputs of the most recent generation, `output name -> LoomData.Data`. |
-| `last_errors : Array` | Node errors of the most recent generation, nested graphs included: `[{ "node", "template", "message" }, ...]`. Set before `generated` is emitted; empty on success. |
+| `last_errors : Array[Dictionary]` | Node errors of the most recent generation, nested graphs included, plus graph errors (a missing node template, a malformed node or link entry): `[{ "node", "template", "message" }, ...]`. Set before `generated` is emitted; empty on success. |
 
 | Method | Description |
 |---|---|
@@ -51,12 +52,20 @@ setting's parameter port, a per-instance override (`overrides`), a `$param` bind
 | `generate_async(inputs := {}, extra_params := {}) -> void` | The same, spread over frames; listen to `generated`. |
 | `regenerate(inputs := {}, extra_params := {}) -> Dictionary` | `cleanup()`, then `generate()`. |
 | `cleanup() -> void` | Frees every node this component spawned (and only those), then emits `cleaned_up`. |
+| `cancel_generation() -> bool` | Stops an unfinished `generate_async()` (or cell) run without running its remaining nodes and emits `generation_cancelled`. Returns true when a run was cancelled. Content the run already spawned stays until the next generation replaces it or `cleanup()` frees it. A synchronous `generate()` cannot be cancelled. |
 | `is_generating() -> bool` | True while a generation is in progress. |
+| `is_output_transient() -> bool` | True when spawned content is kept out of the saved scene: `transient_output` is on, or this is an editor preview of a component with `generate_on_ready` on. |
 | `execute() -> void` | `generate()` (or `generate_async()` when `async_generation`) with default arguments. |
+
+`generate()`, `generate_async()` and `cleanup()` first cancel an unfinished
+asynchronous run. Calling `generate()`, `generate_async()` or `cleanup()` from inside
+the component's own synchronous run (for example from the `_ready` of a scene it
+spawns) is refused with an error; call them after `generated`.
 
 | Signal | Description |
 |---|---|
-| `generated(outputs : Dictionary)` | After every synchronous or asynchronous generation. |
+| `generated(outputs : Dictionary)` | After every synchronous or asynchronous generation that completes. Not emitted for a cancelled run. |
+| `generation_cancelled` | When an unfinished `generate_async()` or cell run is cancelled: by a new generation, by `cleanup()` or by `cancel_generation()`. |
 | `cleaned_up` | After `cleanup()`. |
 
 Spawned nodes carry the meta `flow_owner` = `{ "component": <instance id>, "node": <node name> }`.
@@ -89,6 +98,17 @@ the same shape as `LoomGraphNode3D.last_errors`.
 the default value in the `cte_<type>` property of its type (`cte_float`, `cte_int`,
 `cte_vector`, `cte_string`, ...; `LoomGraphParameter.value_property_name(type)` names
 it) and `get_default_value()`.
+
+A graph may use other graphs through `subgraph` and `loop` nodes, but never itself:
+a graph that is entered while it is already being evaluated (directly or through
+other graphs) fails with "Graph X runs itself (...); recursive graphs are not
+supported", even when its data would end the recursion.
+
+A node whose template is not found keeps its place: the editor shows it as a
+"Missing: <template>" placeholder that does not run and saves its settings and wires
+unchanged, and a run reports "Node template 'X' of node 'N' was not found" in
+`last_errors`. A graph saved by a newer PCGODOT loads with a warning; saving it from
+the editor keeps its format version and the settings this version does not know.
 
 ## LoomWorld3D
 
@@ -203,10 +223,35 @@ static var template_aliases : Dictionary   # "old_template" -> "new_template"
 
 Templates are looked up in `res://addons/pcgodot/nodes`, then the directories in the
 `flow_nodes/node_directories` project setting, then the registered ones; the first
-`<dir>/<template>.gd` wins. Prefer the project setting: it works in the editor and in
-exported games with no code. See [CUSTOM_NODES.md](CUSTOM_NODES.md#where-node-scripts-live).
+`<dir>/<template>.gd` wins, in the editor and in the game alike. A later script with
+the same template name is ignored and reported as an error. Template names starting
+with `input_` or `output_` are reserved for graph parameter nodes: such a script in
+your directories is ignored and reported. Prefer the project setting: it works in the
+editor and in exported games with no code. See
+[CUSTOM_NODES.md](CUSTOM_NODES.md#where-node-scripts-live).
 
 ## LoomOutputCache
 
 `static func clear()`: call it after editing in place a resource that a node setting
-references (a `Curve`, a `Mesh`), when `output_cache` is on. `static var max_entries : int = 1024`.
+references (a `Curve`, a `Mesh`), when `output_cache` is on. Cached entries also keep
+their data and the resources it references alive until they are evicted, so a game
+that uses `output_cache` should call `clear()` when it changes level or unloads the
+scenes whose graphs used it. `static var max_entries : int = 1024`.
+
+## Project settings
+
+Under **Project Settings → Flow Nodes** (enable *Advanced Settings* to see them all).
+
+| Setting | Default | Description |
+|---|---|---|
+| `flow_nodes/node_directories` | `[]` | Folders with your own node scripts (see [LoomNodeRegistry](#loomnoderegistry)). |
+| `flow_nodes/limits/max_points` | `10000000` | Most points one node may create (`grid`, `duplicate_point`, `copy`, `copy_points`, `grammar_expand`). A node that would go over it reports an error and creates nothing. `0` = unlimited. |
+| `flow_nodes/limits/max_spawned_instances` | `1000000` | Most instances one spawner run may create (`spawn_scenes`, `spawn_meshes`, `spawn_nodes`). `0` = unlimited. |
+| `flow_nodes/limits/allow_user_resource_paths` | `false` | Lets `get_property_from_object_path`, `load_pcg_data_asset` (Resource format), `points_from_imported_scene`, `load_alembic_file` and `compute_kernel` load resources from `user://` or an absolute file path. Off, such paths are refused with an error, because loading a resource can run a script embedded in it. `res://` and `uid://` paths always load. |
+| `flow_nodes/quality_level` | `0` (Low) | Default level of the Runtime Quality nodes (0 Low to 4 Cinematic); the runtime parameter `quality` overrides it for one run. |
+
+The limits protect a game from graphs it did not author (a pasted clipboard, a
+downloaded asset). For the same reason the `expression` node only calls math,
+random-number, conversion and printing functions and value-type constructors (any
+other call is the error "Function 'x' can't be used in an expression"), and never
+hands Resource, Node or NodePath values to the expression.

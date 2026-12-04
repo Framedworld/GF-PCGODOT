@@ -107,9 +107,17 @@ var result := LoomNodeIO.evaluate(preload("res://graphs/my_graph.tres"),
 ```
 
 `execute()` still works (it is `generate()` without arguments). Set
-`transient_output = true` to keep spawned nodes out of the saved scene, and
-`async_generation = true` (with `frame_budget_ms`) or `generate_async()` to spread a
-generation over frames. See [docs/API.md](docs/API.md) for the full public API.
+`async_generation = true` (with `frame_budget_ms`) or call `generate_async()` to
+spread a generation over frames; a new generation, `cleanup()` or
+`cancel_generation()` cancels an unfinished one and emits `generation_cancelled`.
+
+With `generate_on_ready` on (the default), the content you see in the editor is a
+preview: it is not saved into the scene, because the game generates it again at
+start. To bake it into the scene, turn `generate_on_ready` off; the previewed content
+is then saved with the scene. `transient_output = true` keeps spawned nodes out of the
+saved scene in every case. See [docs/API.md](docs/API.md) for the full public API,
+and the [addon README](demo/addons/pcgodot/README.md#graphs-from-other-sources) for
+the size limits and other protections against graphs from untrusted sources.
 
 ### Hierarchical and runtime generation
 
@@ -170,7 +178,8 @@ has the full mapping; in short:
   settings, seed and input content, and hands out copies. `LoomNodeTraits` says which
   nodes are pure; unknown third-party nodes are treated as main-thread and uncached.
   Both modes produce exactly the output of a plain run. Call `LoomOutputCache.clear()`
-  after editing a Curve or Mesh that a node setting references in place.
+  after editing a Curve or Mesh that a node setting references in place, and when the
+  game changes level (cached entries keep their data alive).
 
   > **Warning: script Loggers and threaded mode.** Errors and warnings a node prints
   > outside its own `setError` (a `push_error` from a `LoomData` helper, a
@@ -209,9 +218,10 @@ has the full mapping; in short:
   resources (mesh, weight, material, shadow, visibility range, layers, GI, custom
   data, collision). Everything a spawner creates carries `flow_owner` meta, so
   `cleanup()` frees exactly one component's output.
-* **Runtime API.** `LoomGraphNode3D` (`generate`, `generate_async`, `cleanup`,
-  `regenerate`, `seed`, `args`, `params`, `overrides`, `threaded`, `output_cache`,
-  `generated`, `last_outputs`, `last_errors`), `LoomWorld3D` for partitioned
+* **Runtime API.** `LoomGraphNode3D` (`generate`, `generate_async`, `cancel_generation`,
+  `cleanup`, `regenerate`, `seed`, `args`, `params`, `overrides`, `threaded`,
+  `output_cache`, `generated`, `generation_cancelled`, `last_outputs`, `last_errors`),
+  `LoomWorld3D` for partitioned
   generation, and `LoomNodeIO.evaluate` for owner-less runs, as in the examples above.
 
 ### Schematic integration
@@ -237,7 +247,10 @@ extending `LoomNodeSettings`; its `meta_node` dictionary sets the title, categor
 colour, ports and execution traits. [docs/CUSTOM_NODES.md](docs/CUSTOM_NODES.md) has a
 complete, tested example, the `meta_node` key table, how settings become parameter
 ports, and the rules that keep saved graphs loading (append settings, never rename a
-template, and never reuse the name of a stock template).
+template, and never reuse the name of a stock template: the first node directory
+wins, in the editor as in the game, and the duplicate is reported as an error). A
+node whose script is missing stays in the graph as a "Missing: <template>"
+placeholder until the script is back.
 
 ---
 

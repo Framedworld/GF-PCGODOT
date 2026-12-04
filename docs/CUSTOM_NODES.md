@@ -132,7 +132,7 @@ every graph that uses the node, so do not rename the file once graphs use it (se
 
 Keep your nodes **outside** `res://addons/pcgodot/`, so the addon can be updated by
 replacing its folder. Templates are looked up in this order; the first folder that
-has `<template>.gd` wins:
+has `<template>.gd` wins, in the editor and in the game alike:
 
 1. `res://addons/pcgodot/nodes` (the stock nodes),
 2. the folders in the project setting `flow_nodes/node_directories`,
@@ -143,8 +143,12 @@ exported game finds your nodes with no code. If you call
 `register_node_directory()` instead, call it where it also runs in the game: an
 autoload's `_init()` or `_ready()`, or before your first `generate()`. An
 `EditorPlugin` alone is not enough: editor plugins do not run in exported games,
-and graphs using your nodes then fail with "Failed to resolve node script for
-template".
+and graphs using your nodes then fail with "Node template 'X' of node 'N' was not
+found" (also listed in `last_errors`).
+
+When the editor opens a graph whose node script it cannot find, it keeps the node as
+a "Missing: <template>" placeholder: the node does not run, but its settings and
+wires are saved unchanged, so nothing is lost while the script is missing.
 
 Rules for the files in a node folder:
 
@@ -152,11 +156,12 @@ Rules for the files in a node folder:
   Name settings files `<template>_settings.gd`, and keep helper scripts in another
   folder (the editor warns "Skipping non-PCG-node script" for each one it finds).
 - The template id is the file name. Prefix it with your project
-  (`mygame_room_loop.gd`). Do not reuse a stock template name: the game always
-  runs the stock node of that name (the editor warns "overrides" and shows yours,
-  so the two would disagree).
-- `input_*` and `output_*` names are reserved: they always resolve to the stock
-  Input and Output nodes.
+  (`mygame_room_loop.gd`). Do not reuse a template name that a folder earlier in
+  the list already provides (a stock node, or another addon's): your script is
+  ignored in the editor and in the game, and reported as an error ("Node script ...
+  is ignored: template '...' is already provided by ...").
+- `input_*` and `output_*` names are reserved for the graph parameter nodes: a
+  script of yours with such a name is ignored and reported as an error.
 
 ---
 
@@ -285,6 +290,6 @@ parameter ports). So, once graphs use a node:
 - A `pure` node may run on a worker thread: it must not touch the scene tree,
   physics, rendering, `ctx.owner`, `ctx.variables` or `ctx.runtime_params`, and must
   guard any static cache with a `Mutex`.
-- A node with `scans_scene` inside a subgraph does not make the subgraph re-run in
-  the editor after a scene edit (only stock scene-reading nodes do); press
-  Regenerate in the dock after changing the scene.
+- `scans_scene` and `queries_physics` also work for a node inside a subgraph or a
+  loop body: the editor re-runs that subgraph or loop node after a scene edit, as it
+  does for the stock scene-reading nodes.
