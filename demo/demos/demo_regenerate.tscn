@@ -78,5 +78,4 @@ new_name_counter = 7
 [node name="LoomGraphNode3D" type="Node3D" parent="." unique_id=512804987]
 script = ExtResource("1_7j8ec")
 graph = SubResource("Resource_g72ru")
-refresh_inputs = Callable()
 metadata/_custom_type_script = "uid://d1krtmb1urldl"

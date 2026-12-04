@@ -22,6 +22,11 @@ extends RefCounted
 ##
 ## The cache is process-wide and shared by every graph and component; it is
 ## bounded (max_entries, least recently used evicted first) and thread-safe.
+##
+## Entries stay until they are evicted or clear() is called, and they keep the
+## cached data (and the resources it references) alive. A game that turns
+## output_cache on should call LoomOutputCache.clear() when it changes level
+## or unloads the scenes whose graphs used it, so that memory is released.
 
 ## Maximum number of cached element runs.
 static var max_entries : int = 1024

@@ -159,4 +159,3 @@ mesh = SubResource("PlaneMesh_tnxh6")
 script = ExtResource("2_0j1ho")
 graph = SubResource("Resource_362s2")
 transient_output = true
-refresh_inputs = Callable()

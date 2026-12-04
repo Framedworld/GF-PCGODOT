@@ -15,7 +15,9 @@ const WORLD_SNAPSHOT := [
 	{ "name": "cleanup_all_cells", "class_name": &"", "type": TYPE_CALLABLE, "hint": 39, "hint_string": "Cleanup All", "usage": 4 },
 ]
 const NODE_SNAPSHOT := [
-	{ "name": "refresh_inputs", "class_name": &"", "type": TYPE_CALLABLE, "hint": 39, "hint_string": "Refresh Inputs", "usage": 6 },
+	# Usage 4 (editor only) since the review fix: with 6 (storage) every scene
+	# saved `refresh_inputs = Callable()` and logged "Can't save Callables".
+	{ "name": "refresh_inputs", "class_name": &"", "type": TYPE_CALLABLE, "hint": 39, "hint_string": "Refresh Inputs", "usage": 4 },
 ]
 
 func _assert_typed(list) -> void:

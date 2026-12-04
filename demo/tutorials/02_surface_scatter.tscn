@@ -238,4 +238,3 @@ mesh = SubResource("PlaneMesh_2x7ky")
 [node name="PCG" type="Node3D" parent="." unique_id=650836673]
 script = ExtResource("1_plkcm")
 graph = SubResource("Resource_jad0e")
-refresh_inputs = Callable()

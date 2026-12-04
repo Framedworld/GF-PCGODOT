@@ -12,7 +12,8 @@ var unsaved_close_dialog: ConfirmationDialog
 var unsaved_close_discard_button: Button
 var pending_unsaved_close_tab_index: int = -1
 var save_dialog_closes_tab_index: int = -1
-var last_graph_open_dir := "res://graphs"
+# Folder of the last graph opened or saved through a dialog ("" until then).
+var last_graph_open_dir := ""
 var _e: LoomEditor
 
 
@@ -298,6 +299,22 @@ func _update_tab_titles():
 		_e.tab_bar.set_tab_title(i, tab_title)
 
 
+## Folder the open / save dialogs start in: the last folder used in them, else
+## the folder of the current graph (of its scene, for a graph saved inside a
+## scene), else res://. A folder that no longer exists is skipped.
+func dialog_start_dir() -> String:
+	var candidates: Array[String] = [last_graph_open_dir]
+	var resource = _e.current_resource if _e != null else null
+	if is_instance_valid(resource):
+		var path := String(resource.resource_path).get_slice("::", 0)
+		if path.begins_with("res://"):
+			candidates.append(path.get_base_dir())
+	for dir in candidates:
+		if dir.begins_with("res://") and DirAccess.dir_exists_absolute(dir):
+			return dir
+	return "res://"
+
+
 func _on_button_open_pressed():
 	if not open_file_dialog:
 		open_file_dialog = EditorFileDialog.new()
@@ -307,7 +324,7 @@ func _on_button_open_pressed():
 		open_file_dialog.add_filter("*.res", "Flow Graph Resource")
 		open_file_dialog.file_selected.connect(_on_graph_file_selected)
 		_e.add_child(open_file_dialog)
-	open_file_dialog.current_dir = last_graph_open_dir
+	open_file_dialog.current_dir = dialog_start_dir()
 	open_file_dialog.popup_centered_ratio(0.4)
 
 
@@ -322,7 +339,7 @@ func _show_save_graph_dialog():
 		if not save_file_dialog.canceled.is_connected(_on_save_graph_dialog_canceled):
 			save_file_dialog.canceled.connect(_on_save_graph_dialog_canceled)
 		_e.add_child(save_file_dialog)
-	save_file_dialog.current_dir = last_graph_open_dir
+	save_file_dialog.current_dir = dialog_start_dir()
 	save_file_dialog.current_file = "untitled_flow_graph.tres"
 	save_file_dialog.popup_centered_ratio(0.4)
 

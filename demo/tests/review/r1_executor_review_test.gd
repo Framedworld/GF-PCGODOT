@@ -135,7 +135,17 @@ func test_threadable_templates_that_push_warnings_are_serialized() -> void:
 				break
 			if not line.is_empty():
 				previous = line
-		if logs and not LoomNodeTraits.LOGGING_TEMPLATES.has(template):
+		# A node may also declare it in its own meta_node ("logs": true), which
+		# LoomNodeTraits.logs_outside_set_error() honours.
+		var declares_logs := false
+		var script = load(script_path)
+		if logs and script != null and script.can_instantiate():
+			var element = script.new()
+			if element is LoomNodeBase:
+				declares_logs = bool(element.meta_node.get("logs", false))
+			if element is Node:
+				element.free()
+		if logs and not LoomNodeTraits.LOGGING_TEMPLATES.has(template) and not declares_logs:
 			missing.append(template)
 	missing.sort()
 	assert_array(missing).override_failure_message("threadable templates that push warnings but run concurrently: %s" % [missing]).is_empty()

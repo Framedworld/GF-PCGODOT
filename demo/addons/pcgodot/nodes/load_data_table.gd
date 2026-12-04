@@ -12,6 +12,9 @@ func _init():
 		"aliases" : ["Load Data Table", "CSV", "data table"],
 		"category" : "Input",
 		"tooltip" : "Loads CSV/TSV-style rows as attribute-set data with typed columns.\nVector cells like \"1,2,3\" must be quoted when the delimiter is a comma.",
+		# Warns once (push_warning) about a table imported as a translation:
+		# threaded runs never run two such nodes at once (LoomNodeTraits).
+		"logs" : true,
 	}
 
 func _delimiter() -> String:
@@ -163,14 +166,55 @@ func _register_column(out : LoomData.Data, name : String, values : Array[String]
 				c[i] = _clean_value(values[i])
 			out.registerStream(name, c, LoomData.DataType.String)
 
+# Table paths already warned about (see _warn_translation_import_once).
+static var _warned_translation_paths : Dictionary = {}
+static var _warned_mutex := Mutex.new()
+
+## Error text for a table file that does not exist. Outside the editor it
+## explains the export settings: Godot imports a .csv as a translation by
+## default (the .csv itself is then not in the exported game), and .tsv/.txt
+## files are only exported when the preset's non-resource filter lists them.
+static func missing_table_message(path : String, in_editor : bool) -> String:
+	if in_editor:
+		return "Data table path '%s' was not found" % path
+	var hint := ""
+	if path.get_extension().to_lower() == "csv":
+		hint = "select the .csv in the FileSystem dock, set Import As to \"Keep File (exported as is)\" in the Import dock and click Reimport"
+	else:
+		hint = "add *.%s to the export preset's \"Filters to export non-resource files\" (Resources tab)" % path.get_extension().to_lower()
+	return "Data table path '%s' was not found in the exported game: %s, then export again" % [path, hint]
+
+## True when `path` is a .csv that Godot imports as a translation (the
+## default importer for .csv), read from its .import file.
+static func is_imported_as_translation(path : String) -> bool:
+	if path.get_extension().to_lower() != "csv":
+		return false
+	var cfg := ConfigFile.new()
+	if cfg.load(path + ".import") != OK:
+		return false
+	return String(cfg.get_value("remap", "importer", "")) == "csv_translation"
+
+# Editor only: tells the user once per path, before they export, that a table
+# imported as a translation is not exported as a file by default.
+static func _warn_translation_import_once(path : String) -> void:
+	_warned_mutex.lock()
+	var already : bool = _warned_translation_paths.has(path)
+	_warned_translation_paths[path] = true
+	_warned_mutex.unlock()
+	if already or not is_imported_as_translation(path):
+		return
+	push_warning("Load Data Table: '%s' is imported as a translation, so Godot does not export the .csv itself. PCGODOT adds tables named in graph settings to exports; for a path set at runtime, select the file in the FileSystem dock, set Import As to \"Keep File (exported as is)\" in the Import dock and click Reimport" % path)
+
 func execute(_ctx : LoomData.EvaluationContext):
 	var path : String = settings.table_path.strip_edges()
 	if path == "":
 		set_output(0, LoomData.Data.new())
 		return
 	if not FileAccess.file_exists(path):
-		setError("Data table path '%s' was not found" % path)
+		setError(missing_table_message(path, Engine.is_editor_hint()))
 		return
+	if Engine.is_editor_hint():
+		_warn_translation_import_once(path)
 	var text := FileAccess.get_file_as_string(path)
 	var rows := _parse_delimited_text(text, _delimiter())
 	if rows.is_empty():

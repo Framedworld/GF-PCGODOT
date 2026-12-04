@@ -163,4 +163,3 @@ curve = SubResource("Curve3D_16qho")
 [node name="PCG" type="Node3D" parent="." unique_id=2137845687]
 script = ExtResource("1_jcub8")
 graph = SubResource("Resource_8ldye")
-refresh_inputs = Callable()

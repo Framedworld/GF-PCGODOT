@@ -44,12 +44,14 @@ enum eChannel {
 func _init() -> void:
 	resource_name = "Terrain Splat Layer"
 
-## The image to read: `image`, else the texture's image, else null.
+## The image to read: `image`, else the texture's image (a NoiseTexture2D's
+## image is built from its noise when the texture has not generated it yet),
+## else null.
 func get_layer_image() -> Image:
 	if image != null and not image.is_empty():
 		return image
 	if texture != null:
-		return texture.get_image()
+		return LoomTextureImage.image_of( texture )
 	return null
 
 static func make( name : String, layer_image : Image, layer_channel : int = 0 ) -> LoomTerrainSplatLayer:

@@ -1,25 +1,38 @@
 @tool
+@icon("res://addons/pcgodot/icons/loom_graph_node_3d.svg")
 extends Node3D
 class_name LoomGraphNode3D
 
-# This is the Node3d the user will instantiate in his final 3D scenes to trigger
-# the generation of pcg
-# It technically should not need to be a Node3D, as the transform is not really used
-# but I'm currently generating the spawned nodes as child of this nodes
-#
-# Runtime API (docs/RUNTIME_API_P0.md §1), UE UPCGComponent analogue:
-#   generate(inputs, extra_params) -> Dictionary   synchronous, returns outputs
-#   generate_async(inputs, extra_params)           time-sliced across frames
-#   cleanup()                                      frees this component's spawned nodes
-#   regenerate(inputs, extra_params)               cleanup() + generate()
-#   signal generated(outputs), signal cleaned_up, var last_outputs
-#
-# Hierarchical generation (WP5, additive): LoomWorld3D creates one
-# LoomGraphNode3D per generated cell and runs it with
-#   generate_cell(cell, preseeded) -> Dictionary   one LoomWorldCell, synchronous
-#   begin_cell(cell, preseeded, time_sliced) -> LoomCellRun
-# Spawners use the cell component as ctx.owner, so cleanup(), flow_owner
-# ownership and transient_output work per cell exactly as for generate().
+## Runs a PCG graph in a scene and owns the content it spawns.
+##
+## Assign a [LoomGraphResource] to [member graph]. When the scene starts, the
+## graph runs once ([member generate_on_ready]); spawners add their content as
+## children of this node (or of the node a spawner targets), tagged with the
+## [code]flow_owner[/code] meta so [method cleanup] can find it again.
+##
+## [b]Running from code[/b]
+## [codeblock]
+## var outputs := $LoomGraphNode3D.generate({"density": 0.5})   # synchronous
+## $LoomGraphNode3D.generate_async()                             # spread over frames
+## $LoomGraphNode3D.cleanup()                                    # free spawned content
+## $LoomGraphNode3D.regenerate()                                 # cleanup() + generate()
+## [/codeblock]
+## [method generate] returns the graph outputs (output name -> [code]LoomData.Data[/code]);
+## [member last_outputs] and [member last_errors] hold the result of the most
+## recent run, and [signal generated] fires when a run completes.
+##
+## [b]Editor preview and saved content[/b]
+## In the editor, the PCGODOT dock previews the graph under this node. With
+## [member generate_on_ready] on (the default) that preview is not saved into
+## the scene: the game generates the content again when it starts. Turn
+## [member generate_on_ready] off to bake: the previewed content is then saved
+## with the scene and loaded as is. [member transient_output] keeps content
+## out of the saved scene in every case.
+##
+## [b]Hierarchical generation[/b]
+## [LoomWorld3D] creates one LoomGraphNode3D per generated cell and runs it
+## with [method generate_cell] or [method begin_cell]; the cell's spawners use
+## that component, so [method cleanup] frees exactly the cell's content.
 
 const LoomNodeIOClass = preload("res://addons/pcgodot/flow_nodes_io.gd")
 
@@ -32,12 +45,23 @@ const LoomNodeIOClass = preload("res://addons/pcgodot/flow_nodes_io.gd")
 		return _graph
 
 var _graph : LoomGraphResource = LoomGraphResource.new()
+## Emitted when [member graph] is assigned, with this node and
+## [code]"graph_resource"[/code] as [param prop_name]. The editor dock uses it to
+## follow the selected node's graph.
 signal graph_node_changed( graph_node : LoomGraphNode3D, prop_name : String )
 
-## Emitted after every synchronous or asynchronous generation with the graph
-## outputs (output name -> LoomData.Data).
+## Emitted when a generation completes ([method generate], [method generate_async],
+## [method generate_cell] or a finished [method begin_cell] run), with the graph
+## outputs (output name -> [code]LoomData.Data[/code]). [member last_outputs] and
+## [member last_errors] are already set. Not emitted for a cancelled run.
 signal generated( outputs : Dictionary )
-## Emitted by cleanup() once this component's spawned nodes are freed.
+## Emitted when an unfinished [method generate_async] or [method begin_cell] run
+## is cancelled: by a new generation, by [method cleanup], or by
+## [method cancel_generation]. Its remaining nodes did not run and
+## [signal generated] is not emitted for it; content it already spawned stays
+## until the next generation replaces it or [method cleanup] frees it.
+signal generation_cancelled
+## Emitted by [method cleanup] once this component's spawned nodes are freed.
 signal cleaned_up
 
 ## Custom inputs values for this instantiation
@@ -61,20 +85,20 @@ signal cleaned_up
 @export var overrides : Dictionary = {}
 
 ## Generate automatically when the node enters the running game (never in the
-## editor). Disable to drive generation from code with generate().
+## editor). Disable to drive generation from code with generate().[br]
+## While this is on, the editor preview of the graph is not saved into the
+## scene (the game generates it again anyway). Turn it off to bake: the
+## previewed content is then saved with the scene.
 @export var generate_on_ready : bool = true
 
-## Spawned nodes get no owner, so they are never saved into the scene file.
+## Spawned nodes get no owner, so they are never saved into the scene file,
+## whatever [member generate_on_ready] is.
 @export var transient_output : bool = false
 
-# --- Async / time-sliced generation (PARITY_ROADMAP async stage 2, opt-in) ---
-## When false, execute() runs a single synchronous evaluate_graph()
-## exactly as before — byte-for-byte the historical behavior. When true, the
-## evaluation is built once and its node-execution phase is spread across frames
-## from _process(), spending at most `frame_budget_ms` per frame. Topo sort,
-## cycle detection, variable/runtime-param publishing and node-instance freeing
-## are identical on both paths (the async path drives the very same evaluator
-## helpers). This is the prerequisite hook for HiGen proximity scheduling.
+## Spread the automatic generation ([member generate_on_ready], execute()) over
+## several frames with [method generate_async] instead of running it at once.
+## The output is the same; at most [member frame_budget_ms] is spent per frame
+## (a single slow node can still go over it).
 @export var async_generation : bool = false
 ## Per-frame wall-clock budget for the async path, in milliseconds. Ignored when
 ## async_generation is false.
@@ -103,9 +127,12 @@ signal cleaned_up
 var last_outputs : Dictionary = {}
 
 ## Node errors raised during the most recent generation, nested subgraph and
-## loop evaluations included: [{ "node", "template", "message" }, ...]. Set
-## before `generated` is emitted, so a handler can read it. Empty on success.
-var last_errors : Array = []
+## loop evaluations included. Each entry is a Dictionary with the keys
+## [code]"node"[/code] (the node's name in its graph), [code]"template"[/code]
+## (the node type, e.g. [code]"spawn_meshes"[/code]) and [code]"message"[/code]
+## (the error text). Set before [signal generated] is emitted, so a handler can
+## read it. Empty on success.
+var last_errors : Array[Dictionary] = []
 # Error log of the async evaluation in flight.
 var _async_errors : Array = []
 
@@ -130,14 +157,16 @@ var _spawned_content_compact_at : int = 1024
 var _untracked_content : bool = false
 
 # Typed return: Godot 4.7 logs an error for an untyped Array here.
-# No "usage" key: the engine fills in PROPERTY_USAGE_DEFAULT, as it always has.
+# Editor usage only: a tool button is not a value, and with storage usage every
+# scene saved `refresh_inputs = Callable()` and logged "Can't save Callables".
 func _get_property_list() -> Array[Dictionary]:
 	var props : Array[Dictionary] = [
 		{
 			"name": "refresh_inputs",
 			"type": TYPE_CALLABLE,
 			"hint": PROPERTY_HINT_TOOL_BUTTON,
-			"hint_string": "Refresh Inputs"
+			"hint_string": "Refresh Inputs",
+			"usage": PROPERTY_USAGE_EDITOR,
 		}
 	]
 	return props
@@ -210,19 +239,26 @@ func _make_context( extra_params : Dictionary ) -> LoomData.EvaluationContext:
 ## LoomData.Data). `inputs` are merged over `args` (graph input values);
 ## `extra_params` over `params` (runtime parameters). Stores last_outputs and
 ## emits `generated`. Does not clean up earlier output; see regenerate().
+## An unfinished [method generate_async] or [method begin_cell] run is
+## cancelled first (see [signal generation_cancelled]). Calling it from inside
+## this component's own synchronous run (a spawned scene's [code]_ready[/code])
+## is refused with an error and returns {}.
 func generate( inputs : Dictionary = {}, extra_params : Dictionary = {} ) -> Dictionary:
 	# A graph-less host is legal (e.g. assigned later from code): stay silent.
 	if not graph:
 		return {}
-	# A synchronous run supersedes an in-flight async one; finish it first so
-	# its node instances are freed.
-	_finish_async_now( false )
-	_cancel_cell_run()
+	if _refuse_during_sync_run( "generate()" ):
+		return {}
+	# A synchronous run supersedes an in-flight async one: cancel it, its
+	# content is replaced by this run's spawners or freed by cleanup().
+	cancel_generation()
 	var ctx := _make_context( extra_params )
 	_generating_sync = true
+	var preview := _begin_preview()
 	# Root evaluation starts the recursion guard at depth 0; nested
 	# subgraph/loop nodes call evaluate_graph with depth + 1.
 	var result : Dictionary = LoomNodeIOClass.evaluate_collecting_errors( graph, _merged_inputs( inputs ), ctx )
+	_end_preview( preview )
 	var outputs : Dictionary = result.outputs
 	_generating_sync = false
 	_on_generation_finished( outputs, result.errors )
@@ -230,14 +266,16 @@ func generate( inputs : Dictionary = {}, extra_params : Dictionary = {} ) -> Dic
 
 ## Time-sliced generation: the node-execution phase is spread across frames
 ## from _process(), at most `frame_budget_ms` per frame. On completion stores
-## last_outputs and emits `generated`.
+## last_outputs and emits `generated`. An unfinished run started earlier is
+## cancelled first (see [signal generation_cancelled]).
 func generate_async( inputs : Dictionary = {}, extra_params : Dictionary = {} ) -> void:
 	if not graph:
 		return
-	# If a previous async run is still in flight, the new run supersedes it;
-	# flush it so its node instances are freed (no `generated` for it).
-	_finish_async_now( false )
-	_cancel_cell_run()
+	if _refuse_during_sync_run( "generate_async()" ):
+		return
+	# A previous run still in flight is superseded: cancel it (no `generated`
+	# for it); its remaining nodes do not run.
+	cancel_generation()
 	var ctx := _make_context( extra_params )
 	var input_map := _merged_inputs( inputs )
 	_async_errors = LoomNodeIOClass.start_error_log( ctx )
@@ -245,7 +283,9 @@ func generate_async( inputs : Dictionary = {}, extra_params : Dictionary = {} ) 
 	# begin_evaluation returns null only on the recursion guard (depth 0 here),
 	# but stay defensive: fall back to synchronous so generation still happens.
 	if _async_eval == null:
+		var preview := _begin_preview()
 		var result : Dictionary = LoomNodeIOClass.evaluate_collecting_errors( graph, input_map, ctx )
+		_end_preview( preview )
 		_on_generation_finished( result.outputs, result.errors )
 		return
 	set_process(true)
@@ -274,8 +314,9 @@ func generate_cell( cell : LoomWorldCell, preseeded : Dictionary = {} ) -> Dicti
 func begin_cell( cell : LoomWorldCell, preseeded : Dictionary = {}, time_sliced : bool = false ) -> LoomCellRun:
 	if not graph or cell == null:
 		return null
-	_finish_async_now( false )
-	_cancel_cell_run()
+	if _refuse_during_sync_run( "begin_cell()" ):
+		return null
+	cancel_generation()
 	var ctx := _make_context( {} )
 	cell.apply_to_context( ctx )
 	var error_log := LoomNodeIOClass.start_error_log( ctx )
@@ -297,10 +338,21 @@ func begin_cell( cell : LoomWorldCell, preseeded : Dictionary = {}, time_sliced 
 func is_generating_cell() -> bool:
 	return _cell_run != null and not _cell_run.is_done()
 
-func _cancel_cell_run() -> void:
+## Stops an unfinished [method generate_async] or [method begin_cell] run
+## without running its remaining nodes, and emits [signal generation_cancelled]
+## (no [signal generated] for it). Content the run already spawned stays until
+## the next generation replaces it or [method cleanup] frees it. Returns true
+## when a run was cancelled. A synchronous [method generate] cannot be
+## cancelled.
+func cancel_generation() -> bool:
+	var cancelled := _cancel_async( true )
 	if _cell_run != null and not _cell_run.is_done():
+		# LoomCellRun.cancel() calls back _on_cell_run_finished( run, false ),
+		# which emits generation_cancelled.
 		_cell_run.cancel()
+		cancelled = true
 	_cell_run = null
+	return cancelled
 
 # LoomCellRun callback: a finished run publishes like generate() does.
 func _on_cell_run_finished( run : LoomCellRun, completed : bool ) -> void:
@@ -308,19 +360,26 @@ func _on_cell_run_finished( run : LoomCellRun, completed : bool ) -> void:
 		_cell_run = null
 	if completed:
 		_on_generation_finished( run.outputs, run.errors )
+	else:
+		generation_cancelled.emit()
 
 ## Free every spawned node this component owns (flow_owner meta naming this
 ## component, or content saved by an earlier session under this node) and emit
-## `cleaned_up`. Safe to call when nothing was generated.
+## `cleaned_up`. Safe to call when nothing was generated. An unfinished
+## [method generate_async] or [method begin_cell] run is cancelled first and
+## the content it spawned so far is freed too. Calling it from inside this
+## component's own synchronous run is refused with an error.
 func cleanup() -> void:
-	_finish_async_now( false )
-	_cancel_cell_run()
+	if _refuse_during_sync_run( "cleanup()" ):
+		return
+	cancel_generation()
 	var my_id := get_instance_id()
 	var doomed : Array[Node] = []
 	var seen := {}
 	last_cleanup_visits = 0
 	# The own subtree: content that names this component, legacy String metas
-	# and stale component ids (docs/RUNTIME_API_P0.md §5).
+	# and stale component ids (content saved into the scene by an earlier
+	# session).
 	_collect_owned( self, my_id, true, doomed, seen )
 	if _untracked_content:
 		# Content stamped through flowOwnerMeta() alone (a third-party
@@ -455,10 +514,36 @@ func _collect_owned( node : Node, my_id : int, own_subtree : bool, doomed : Arra
 
 func _on_generation_finished( outputs : Dictionary, errors : Array = [] ) -> void:
 	last_outputs = outputs if outputs != null else {}
-	last_errors = errors.duplicate() if errors != null else []
+	var typed_errors : Array[Dictionary] = []
+	if errors != null:
+		for entry in errors:
+			if entry is Dictionary:
+				typed_errors.append( entry )
+	last_errors = typed_errors
 	generated.emit( last_outputs )
 
-# Run an in-flight async evaluation to completion now.
+# Cancels an in-flight async evaluation: the executor is finalized (elements
+# released, variables published) without running the remaining nodes. Returns
+# true when there was one.
+func _cancel_async( notify : bool ) -> bool:
+	if _async_eval == null:
+		return false
+	var evaluation = _async_eval
+	_async_eval = null
+	set_process(false)
+	if evaluation.is_done():
+		return false
+	var executor : LoomExecutor = evaluation.executor
+	# The skipped nodes never looked up their overrides: do not report the
+	# overrides as unmatched.
+	executor.state["owns_override_hits"] = false
+	executor.finalize()
+	if notify:
+		generation_cancelled.emit()
+	return true
+
+# Runs an in-flight async evaluation to completion now (tests drive async runs
+# with it). Generation code paths cancel instead (_cancel_async).
 func _finish_async_now( emit_generated : bool ) -> void:
 	if _async_eval == null:
 		return
@@ -466,15 +551,60 @@ func _finish_async_now( emit_generated : bool ) -> void:
 	_async_eval = null
 	set_process(false)
 	if not evaluation.is_done():
+		var preview := _begin_preview()
 		evaluation.run_to_completion()
+		_end_preview( preview )
 	if emit_generated:
 		_on_generation_finished( evaluation.outputs, _async_errors )
+
+## True when the content this component spawns is kept out of the saved scene:
+## [member transient_output] is on, or this is an editor preview of a component
+## that generates on ready (the game spawns it again at start, so saving it
+## would only bloat the scene). Spawners leave such content without a scene
+## owner and do not mark the edited scene unsaved.
+func is_output_transient() -> bool:
+	return output_transient_in( Engine.is_editor_hint() )
+
+## [method is_output_transient] in the editor ([param in_editor] true) or in a
+## running game.
+func output_transient_in( in_editor : bool ) -> bool:
+	return transient_output or ( generate_on_ready and in_editor )
+
+# Editor runs of a transient component must not mark the scene unsaved; see
+# LoomNodeBase.begin_transient_preview(). Returns whether it began one.
+func _begin_preview() -> bool:
+	if not Engine.is_editor_hint() or not is_output_transient():
+		return false
+	LoomNodeBase.begin_transient_preview()
+	return true
+
+func _end_preview( began : bool ) -> void:
+	if began:
+		LoomNodeBase.end_transient_preview()
+
+# generate()/cleanup() from inside this component's own synchronous run (a
+# spawned scene's _ready, a custom node) would free or respawn content the
+# running spawners still hold.
+func _refuse_during_sync_run( what : String ) -> bool:
+	if not _generating_sync:
+		return false
+	push_error( "LoomGraphNode3D '%s': %s was called while this component is generating; call it after the `generated` signal instead" % [ name, what ] )
+	return true
+
+func _notification( what : int ) -> void:
+	# A component freed mid-run releases its evaluation's elements at once
+	# instead of leaving them to reference counting.
+	if what == NOTIFICATION_PREDELETE:
+		_cancel_async( false )
 
 func _process(_delta: float) -> void:
 	if _async_eval == null:
 		set_process(false)
 		return
-	if _async_eval.step(frame_budget_ms):
+	var preview := _begin_preview()
+	var finished : bool = _async_eval.step(frame_budget_ms)
+	_end_preview( preview )
+	if finished:
 		# Finished this frame: outputs collected, instances freed inside the
 		# evaluator. Stop processing until the next generation.
 		var evaluation = _async_eval
@@ -487,6 +617,6 @@ func _exit_tree() -> void:
 	# content to this node while it leaves the tree, and such content enters
 	# the tree and is never told it left. The run stays suspended (_process
 	# only runs inside the tree) and resumes when the node re-enters the tree;
-	# generate(), generate_async() and cleanup() still finish it first. Its
-	# elements are RefCounted, so a freed host releases them with _async_eval.
+	# generate(), generate_async() and cleanup() cancel it, and freeing the
+	# node releases it (NOTIFICATION_PREDELETE).
 	pass
