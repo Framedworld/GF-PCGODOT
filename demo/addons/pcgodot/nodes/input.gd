@@ -7,7 +7,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Input",
-		"settings" : InputNodeSettings,
+		"settings" : LoomInputNodeSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Input", "graph parameter"],

@@ -7,7 +7,7 @@ extends "res://addons/pcgodot/nodes/sample_mesh.gd"
 func _init():
 	meta_node = {
 		"title" : "Mesh Sampler",
-		"settings" : SampleMeshNodeSettings,
+		"settings" : LoomSampleMeshNodeSettings,
 		"ins" : [{ "label": "Meshes", "data_type": LoomData.DataType.NodeMesh }],
 		"outs" : [{ "label" : "Out" }],
 		"auto_register" : false,

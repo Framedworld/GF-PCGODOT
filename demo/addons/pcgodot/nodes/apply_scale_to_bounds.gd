@@ -16,7 +16,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Apply Scale To Bounds",
-		"settings" : ApplyScaleToBoundsNodeSettings,
+		"settings" : LoomApplyScaleToBoundsNodeSettings,
 		"aliases" : ["Apply Scale To Bounds", "Apply Scale to Bounds", "Bake Scale Into Bounds", "Reset Scale"],
 		"category" : "Spatial",
 		"pure" : true,

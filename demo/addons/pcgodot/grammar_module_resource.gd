@@ -1,5 +1,5 @@
 @tool
-class_name GrammarModuleResourceData
+class_name LoomGrammarModuleResourceData
 extends LoomUserResourceData
 
 # A grammar module: maps a grammar symbol to a mesh, a footprint size and a

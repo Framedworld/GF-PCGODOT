@@ -471,7 +471,7 @@ func declare_input(param_name: String, data_type: int) -> void:
 func add_parameter_node(index: int, inputs: bool) -> LoomNodeWidget:
 	var graph := _e.current_resource
 	var param: LoomGraphParameter = graph.in_params[index] if inputs else graph.out_params[index]
-	var settings = InputNodeSettings.new() if inputs else OutputNodeSettings.new()
+	var settings = LoomInputNodeSettings.new() if inputs else LoomOutputNodeSettings.new()
 	settings.name = param.name
 	settings.data_type = param.data_type
 	return add_with_undo(("input_%s" if inputs else "output_%s") % param.name, settings)

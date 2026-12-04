@@ -12,7 +12,7 @@ const WEAKEST_PUSH := 0.01
 func _init():
 	meta_node = {
 		"title" : "Relax",
-		"settings" : RelaxNodeSettings,
+		"settings" : LoomRelaxNodeSettings,
 		"ins" : [{"label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Relax Points"],

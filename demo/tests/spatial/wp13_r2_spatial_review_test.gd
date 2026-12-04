@@ -215,8 +215,8 @@ func test_nearest_projection_level_with_a_flat_mesh_points_up() -> void:
 	assert_vector(surface.project(Vector3(5, 1, 0)).normal).is_equal(Vector3.UP)
 
 func test_projection_surface_mode_beside_a_mesh_keeps_points_upright() -> void:
-	var s = ProjectionNodeSettings.new()
-	s.projection_mode = ProjectionNodeSettings.eProjectionMode.Surface
+	var s = LoomProjectionNodeSettings.new()
+	s.projection_mode = LoomProjectionNodeSettings.eProjectionMode.Surface
 	s.align_to_normal = true
 	var target := LoomDataScript.Data.from_shape(LoomMeshSurface.from_meshes([S.plane_mesh(4.0, 1)], [Transform3D.IDENTITY]))
 	var node = S.run(ProjectionNode, s, [S.points([Vector3(5, 0, 0)]), target])

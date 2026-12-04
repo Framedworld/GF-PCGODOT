@@ -27,10 +27,10 @@ func test_center_of_asymmetric_bounds() -> void:
 func test_world_box_is_preserved() -> void:
 	var d = H.points([Vector3(2, 3, 4)])
 	d.getVector3Container("size")[0] = Vector3(2, 2, 2)
-	var before = BoundsOverlapUtil.world_aabbs(d, d.getVector3Container("position"))
+	var before = LoomBoundsOverlapUtil.world_aabbs(d, d.getVector3Container("position"))
 	var out = _out(d, Vector3(0, 0, 1))
 	assert_vector(out.getVector3Container("position")[0]).is_equal(Vector3(1, 2, 5))
-	var after = BoundsOverlapUtil.world_aabbs(out, out.getVector3Container("position"))
+	var after = LoomBoundsOverlapUtil.world_aabbs(out, out.getVector3Container("position"))
 	assert_vector(after.min[0]).is_equal(before.min[0])
 	assert_vector(after.max[0]).is_equal(before.max[0])
 	assert_vector(out.getVector3Container("size")[0]).is_equal(Vector3(2, 2, 2))

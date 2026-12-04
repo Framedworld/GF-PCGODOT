@@ -1,5 +1,5 @@
 @tool
-class_name LoopNodeSettings
+class_name LoomLoopNodeSettings
 extends LoomNodeSettings
 
 @export_group("Loop")

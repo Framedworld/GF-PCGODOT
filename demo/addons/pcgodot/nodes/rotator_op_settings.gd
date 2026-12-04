@@ -1,5 +1,5 @@
 @tool
-class_name RotatorOpNodeSettings
+class_name LoomRotatorOpNodeSettings
 extends LoomNodeSettings
 
 @export_group("Rotator Op")

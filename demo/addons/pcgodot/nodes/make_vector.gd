@@ -6,7 +6,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Make Vector",
-		"settings" : MakeVectorNodeSettings,
+		"settings" : LoomMakeVectorNodeSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.Vector }],
 		"aliases" : ["Vector Constant", "Make Vec3"],

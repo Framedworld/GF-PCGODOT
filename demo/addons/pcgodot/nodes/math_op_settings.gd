@@ -1,5 +1,5 @@
 @tool
-class_name MathOpNodeSettings
+class_name LoomMathOpNodeSettings
 extends LoomNodeSettings
 ## Settings of the Math node.
 

@@ -1,5 +1,5 @@
 @tool
-class_name SurfaceSamplerNodeSettings
+class_name LoomSurfaceSamplerNodeSettings
 extends LoomNodeSettings
 
 @export_group("Surface Sampler")

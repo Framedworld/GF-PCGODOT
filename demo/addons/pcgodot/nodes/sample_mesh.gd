@@ -14,7 +14,7 @@ const _WELD_GRID := 1000.0
 func _init():
 	meta_node = {
 		"title" : "Sample Mesh",
-		"settings" : SampleMeshNodeSettings,
+		"settings" : LoomSampleMeshNodeSettings,
 		"ins" : [{ "label": "Meshes", "data_type": LoomData.DataType.NodeMesh }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Mesh Sampler"],
@@ -238,9 +238,9 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var edge_margin = getSettingValue( ctx, "hard_edge_distance_threshold" )
 	var mode : int = settings.mode
 	# Only one of the two ways of choosing the count is active at a time.
-	if mode == SampleMeshNodeSettings.eMode.UseDensity:
+	if mode == LoomSampleMeshNodeSettings.eMode.UseDensity:
 		wanted = -1
-	elif mode == SampleMeshNodeSettings.eMode.UseNumSamples:
+	elif mode == LoomSampleMeshNodeSettings.eMode.UseNumSamples:
 		per_area = -1.0
 
 	var node_seed : int = effective_seed()
@@ -252,9 +252,9 @@ func execute( ctx : LoomData.EvaluationContext ):
 			continue
 		var points := PackedVector3Array()
 		var normals := PackedVector3Array()
-		if mode == SampleMeshNodeSettings.eMode.OnePerVertex:
+		if mode == LoomSampleMeshNodeSettings.eMode.OnePerVertex:
 			_one_per_vertex( instance, points, normals )
-		elif mode == SampleMeshNodeSettings.eMode.FaceCenters:
+		elif mode == LoomSampleMeshNodeSettings.eMode.FaceCenters:
 			_one_per_face( instance, points, normals )
 		else:
 			# Mixing the position in the input into the seed gives every mesh

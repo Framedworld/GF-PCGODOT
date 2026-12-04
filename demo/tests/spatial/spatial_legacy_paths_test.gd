@@ -107,7 +107,7 @@ func test_surface_sampler_mesh_node_stream_and_edges() -> void:
 # --- volume_sampler ----------------------------------------------------------------
 
 func test_volume_sampler_point_input_all_distributions() -> void:
-	for dist in [SamplePointsNodeSettings.eDistribution.UniformGrid, SamplePointsNodeSettings.eDistribution.QuasiRandom2D, SamplePointsNodeSettings.eDistribution.QuasiRandom3D, SamplePointsNodeSettings.eDistribution.BlueNoise2D]:
+	for dist in [LoomSamplePointsNodeSettings.eDistribution.UniformGrid, LoomSamplePointsNodeSettings.eDistribution.QuasiRandom2D, LoomSamplePointsNodeSettings.eDistribution.QuasiRandom3D, LoomSamplePointsNodeSettings.eDistribution.BlueNoise2D]:
 		_assert_same("volume_sampler", VolumeSamplerNode, func():
 			var s = VolumeSamplerSettings.new()
 			s.distribution = dist

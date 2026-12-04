@@ -51,7 +51,7 @@ plugin versions, Linux and macOS, and performance on large terrains.
 
 For each point the shape is evaluated over the point's **world bounds box**:
 `position + bounds_min .. position + bounds_max` when both streams exist,
-otherwise `position ± size / 2` (`BoundsOverlapUtil.world_aabbs`, the same box
+otherwise `position ± size / 2` (`LoomBoundsOverlapUtil.world_aabbs`, the same box
 point-versus-point `difference` uses; rotation is ignored there too).
 
 `FlowSpatial.box_overlap(box_min, box_max) -> Vector2(peak, coverage)`:
@@ -63,7 +63,7 @@ How it is computed:
 
 | Shape | peak | coverage |
 |---|---|---|
-| `FlowBoxVolume` with an axis-aligned basis (any scale, axis permutation or mirroring) | **exact**: falloff of the Chebyshev distance of the nearest point of the box (separable per axis) | **exact** for a hard box (steepness 1): the overlapped volume fraction, which is `BoundsOverlapUtil.penetration_ratio`. Soft box: the sample set, capped by the peak. |
+| `FlowBoxVolume` with an axis-aligned basis (any scale, axis permutation or mirroring) | **exact**: falloff of the Chebyshev distance of the nearest point of the box (separable per axis) | **exact** for a hard box (steepness 1): the overlapped volume fraction, which is `LoomBoundsOverlapUtil.penetration_ratio`. Soft box: the sample set, capped by the peak. |
 | `FlowSphereVolume` with uniform scale (any rotation) | **exact**: falloff at the point of the box nearest to the centre | sample set, capped by the peak (box-sphere volume has no simple closed form) |
 | everything else (rotated boxes, ellipsoids, mesh volumes, surfaces, splines, points volumes, composites) | max over the sample set | mean over the sample set |
 
@@ -78,7 +78,7 @@ The two values become one overlap density with the point's steepness
 
 ```
 steepness >= 1 :  s = peak
-steepness <  1 :  s = peak * BoundsOverlapUtil.shape_factor(coverage / peak, steepness)
+steepness <  1 :  s = peak * LoomBoundsOverlapUtil.shape_factor(coverage / peak, steepness)
 ```
 
 Against a hard shape (peak 1 wherever it overlaps) this is exactly the
@@ -94,7 +94,7 @@ Then the WP2 table applies with `s` in place of the centre density:
   Binary also ignores steepness.
 - **Minimum / Multiply / Subtract** fold `s` with
   `FlowSpatial.combine_density(op, fn, density, s)`. For a difference this is
-  `BoundsOverlapUtil.fold_density`.
+  `LoomBoundsOverlapUtil.fold_density`.
 
 **Equivalence test.** For a hard, axis-aligned box volume, `BoundsBox` gives
 the same kept points and the same densities (1e-5) as point-versus-point
@@ -349,7 +349,7 @@ axis-aligned boxes and spheres, 15 fixed samples otherwise."
   If one is wrong, the adapter reads wrong values. It does not crash, because
   every call is guarded.
 - **Point bounds ignore rotation**, exactly as point-versus-point does
-  (`BoundsOverlapUtil.world_aabbs`). Unreal tests the rotated point box.
+  (`LoomBoundsOverlapUtil.world_aabbs`). Unreal tests the rotated point box.
 - **Sample-set overlap** (rotated boxes, ellipsoids, meshes, splines,
   surfaces, composites) can miss a small shape that lies entirely inside a
   large point box between the 15 samples. Boxes and spheres are exact for the

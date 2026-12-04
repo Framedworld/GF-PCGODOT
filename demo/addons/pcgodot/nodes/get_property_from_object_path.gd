@@ -11,7 +11,7 @@ extends "res://addons/pcgodot/nodes/scan_nodes.gd"
 func _init():
 	meta_node = {
 		"title" : "Get Property From Object Path",
-		"settings" : GetPropertyFromObjectPathNodeSettings,
+		"settings" : LoomGetPropertyFromObjectPathNodeSettings,
 		"aliases" : ["Get Property From Object Path", "Get Property from Object Path", "Get Actor Property", "Read Property", "Get Resource Property"],
 		"category" : "Input",
 		"scans_scene" : true,

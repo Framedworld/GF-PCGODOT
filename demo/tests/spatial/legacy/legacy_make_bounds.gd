@@ -6,12 +6,12 @@
 # settings. Never edit; never register as a template.
 extends LoomNodeBase
 
-const MakeBoundsNodeSettings = preload("res://addons/pcgodot/nodes/make_bounds_settings.gd")
+const LoomMakeBoundsNodeSettings = preload("res://addons/pcgodot/nodes/make_bounds_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Make Bounds",
-		"settings" : MakeBoundsNodeSettings,
+		"settings" : LoomMakeBoundsNodeSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Get Bounds"],

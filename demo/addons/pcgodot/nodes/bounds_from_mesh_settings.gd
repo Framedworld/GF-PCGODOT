@@ -1,5 +1,5 @@
 @tool
-class_name BoundsFromMeshNodeSettings
+class_name LoomBoundsFromMeshNodeSettings
 extends LoomNodeSettings
 
 @export_group("Bounds From Mesh")

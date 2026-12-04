@@ -13,7 +13,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Projection",
-		"settings" : ProjectionNodeSettings,
+		"settings" : LoomProjectionNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Projection"],

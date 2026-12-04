@@ -14,7 +14,7 @@ func _init():
 		"title": "Sanity Check Point Data",
 		"aliases": [ "Sanity Check Point Data", "Assert", "Validate" ],
 		"category": "Debug",
-		"settings": SanityCheckNodeSettings,
+		"settings": LoomSanityCheckNodeSettings,
 		"ins": [ { "label": "In" } ],
 		"outs": [ { "label": "Out" } ],
 		"tooltip": "Reports an error when any point's value of the chosen attribute lies outside the given range.\nThe attribute must be numeric (Int, Float or Bool).\nLeave the attribute name empty to turn the check off and pass the data straight through.",

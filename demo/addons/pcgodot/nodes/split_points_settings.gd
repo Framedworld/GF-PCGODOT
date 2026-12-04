@@ -1,5 +1,5 @@
 @tool
-class_name SplitPointsNodeSettings
+class_name LoomSplitPointsNodeSettings
 extends LoomNodeSettings
 
 enum eAxis {

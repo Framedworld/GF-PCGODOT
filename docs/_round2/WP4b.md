@@ -34,7 +34,7 @@ Point Match And Set is already listed as 1:1 (`match_and_set`), so it was not re
 
 ### Bounds and scale model used here
 
-These nodes follow the addon's existing model (`Data.getEffectiveBounds`, `BoundsOverlapUtil.world_aabbs`):
+These nodes follow the addon's existing model (`Data.getEffectiveBounds`, `LoomBoundsOverlapUtil.world_aabbs`):
 
 - With explicit `bounds_min`/`bounds_max` streams, those streams are the point's local bounds and `size` is a pure scale.
 - Without them, `size` is both the scale and the extent: the implicit unscaled bounds are (-0.5, 0.5), and the world box is the position ± size/2.

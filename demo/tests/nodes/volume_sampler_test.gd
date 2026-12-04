@@ -41,7 +41,7 @@ func _make_volume_input(positions: PackedVector3Array, sizes: PackedVector3Array
 
 func _uniform_settings(dist: float = 0.5) -> VolumeSamplerSettings:
 	var s = VolumeSamplerSettings.new()
-	s.distribution = SamplePointsNodeSettings.eDistribution.UniformGrid
+	s.distribution = LoomSamplePointsNodeSettings.eDistribution.UniformGrid
 	s.sampling_distance = dist
 	s.max_x = 4
 	s.max_y = 4
@@ -232,7 +232,7 @@ func test_empty_input_data_produces_density_and_seed_streams() -> void:
 
 func test_quasi_random_2d_produces_output_no_error() -> void:
 	var s = VolumeSamplerSettings.new()
-	s.distribution = SamplePointsNodeSettings.eDistribution.QuasiRandom2D
+	s.distribution = LoomSamplePointsNodeSettings.eDistribution.QuasiRandom2D
 	var g1: Array[int] = [8]
 	s.groups = g1
 	s.phase = 0.0
@@ -250,7 +250,7 @@ func test_quasi_random_2d_produces_output_no_error() -> void:
 func test_quasi_random_2d_point_count_matches_groups_sum() -> void:
 	# groups = [5, 3] -> 8 points per input point; 2 input points -> 16 total.
 	var s = VolumeSamplerSettings.new()
-	s.distribution = SamplePointsNodeSettings.eDistribution.QuasiRandom2D
+	s.distribution = LoomSamplePointsNodeSettings.eDistribution.QuasiRandom2D
 	var g2: Array[int] = [5, 3]
 	s.groups = g2
 	s.phase = 0.0
@@ -267,7 +267,7 @@ func test_quasi_random_2d_point_count_matches_groups_sum() -> void:
 
 func test_quasi_random_3d_produces_output_no_error() -> void:
 	var s = VolumeSamplerSettings.new()
-	s.distribution = SamplePointsNodeSettings.eDistribution.QuasiRandom3D
+	s.distribution = LoomSamplePointsNodeSettings.eDistribution.QuasiRandom3D
 	var g3: Array[int] = [4]
 	s.groups = g3
 	s.phase = 0.0

@@ -1,5 +1,5 @@
 @tool
-class_name GetAttributeFromPointIndexNodeSettings
+class_name LoomGetAttributeFromPointIndexNodeSettings
 extends LoomNodeSettings
 
 @export_group("Get Attribute From Point Index")

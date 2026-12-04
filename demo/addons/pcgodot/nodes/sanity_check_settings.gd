@@ -1,5 +1,5 @@
 @tool
-class_name SanityCheckNodeSettings
+class_name LoomSanityCheckNodeSettings
 extends LoomNodeSettings
 ## Settings of the Sanity Check Point Data node.
 

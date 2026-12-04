@@ -6,7 +6,7 @@ extends "res://addons/pcgodot/nodes/size.gd"
 func _init():
 	meta_node = {
 		"title" : "Get Entries Count",
-		"settings" : SizeNodeSettings,
+		"settings" : LoomSizeNodeSettings,
 		"ins" : [{ "label" : "In"}],
 		"outs" : [{ "label" : "Count", "data_type" : LoomData.DataType.Int }],
 		"aliases" : ["Entries Count"],

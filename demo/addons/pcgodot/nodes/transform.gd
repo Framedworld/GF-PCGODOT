@@ -9,7 +9,7 @@ func _init():
 	meta_node = {
 		"title" : "Transform",
 		"category" : "Spatial",
-		"settings" : TransformNodeSettings,
+		"settings" : LoomTransformNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Gives every point a random offset, rotation and scale within the configured ranges.",

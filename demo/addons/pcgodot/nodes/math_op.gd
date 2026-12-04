@@ -5,7 +5,7 @@ extends LoomNodeBase
 ## result is written to a stream (or one component of a stream) of a copy of
 ## input A.
 
-const Op := MathOpNodeSettings.eOperation
+const Op := LoomMathOpNodeSettings.eOperation
 const T := LoomData.DataType
 
 ## Set by a helper that has already reported why the node cannot continue.
@@ -16,7 +16,7 @@ func _init():
 		"title": "Math",
 		"aliases": [ "Attribute Maths Op", "Attribute Math" ],
 		"category": "Metadata",
-		"settings": MathOpNodeSettings,
+		"settings": LoomMathOpNodeSettings,
 		"ins": [
 			{ "label": "In A", "multiple_connections": false },
 			{ "label": "In B", "multiple_connections": false },

@@ -204,9 +204,9 @@ func test_combine_density_table() -> void:
 	}
 	for key in expected:
 		assert_float(LoomSpatial.combine_density(key[0], key[1], a, b)).override_failure_message(str(key)).is_equal_approx(expected[key], 1e-5)
-	# Difference matches BoundsOverlapUtil.fold_density (the points path of difference).
+	# Difference matches LoomBoundsOverlapUtil.fold_density (the points path of difference).
 	for fn in [1, 2, 3]:
-		assert_float(LoomSpatial.combine_density(D, fn, a, b)).is_equal_approx(BoundsOverlapUtil.fold_density(a, b, fn, 1, 2, 3), 1e-6)
+		assert_float(LoomSpatial.combine_density(D, fn, a, b)).is_equal_approx(LoomBoundsOverlapUtil.fold_density(a, b, fn, 1, 2, 3), 1e-6)
 
 func test_every_composite_op_and_density_function() -> void:
 	var box := LoomBoxVolume.new(Transform3D.IDENTITY, Vector3.ONE, 1.0)

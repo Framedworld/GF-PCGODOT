@@ -38,7 +38,7 @@ func _preview_ctx():
 # --- 1. Reduce: the type error names every accepted type -------------------
 
 func test_reduce_type_error_lists_int() -> void:
-	var s := ReduceNodeSettings.new()
+	var s := LoomReduceNodeSettings.new()
 	s.in_name = "label"
 	var r := H.exec(ReduceNode, s, [_points_with_stream("label", PackedStringArray(["a", "b", "c"]), T.String)])
 	assert_str(r.err).is_equal("Input label must be a Float, Int or Vector attribute")
@@ -46,7 +46,7 @@ func test_reduce_type_error_lists_int() -> void:
 # --- 2. Stream lengths: broadcast or a clear error -------------------------
 
 func test_reduce_broadcast_stream() -> void:
-	var s := ReduceNodeSettings.new()
+	var s := LoomReduceNodeSettings.new()
 	s.in_name = "w"
 	var r := H.exec(ReduceNode, s, [_points_with_stream("w", PackedFloat32Array([2.5]), T.Float)])
 	assert_str(r.err).is_empty()
@@ -56,7 +56,7 @@ func test_reduce_broadcast_stream() -> void:
 	assert_float(out.findStream("w_avg").container[0]).is_equal(2.5)
 
 func test_reduce_wrong_length_stream_errors() -> void:
-	var s := ReduceNodeSettings.new()
+	var s := LoomReduceNodeSettings.new()
 	s.in_name = "w"
 	var r := H.exec(ReduceNode, s, [_points_with_stream("w", PackedFloat32Array([1.0, 2.0]), T.Float)])
 	assert_str(r.err).is_equal("Input stream w must have 3 values or 1 value (got 2)")
@@ -93,7 +93,7 @@ func test_point_offsets_wrong_length_stream_errors() -> void:
 	assert_array(r.bulks).is_empty()
 
 func test_select_points_broadcast_weight() -> void:
-	var s := SelectPointsNodeSettings.new()
+	var s := LoomSelectPointsNodeSettings.new()
 	s.ratio = 1.0
 	s.weight_name = "w"
 	var r := H.exec(SelectNode, s, [_points_with_stream("w", PackedFloat32Array([2.5]), T.Float)])
@@ -101,7 +101,7 @@ func test_select_points_broadcast_weight() -> void:
 	assert_int(H.port(r).size()).is_equal(3)
 
 func test_select_points_wrong_length_weight_errors() -> void:
-	var s := SelectPointsNodeSettings.new()
+	var s := LoomSelectPointsNodeSettings.new()
 	s.weight_name = "w"
 	var r := H.exec(SelectNode, s, [_points_with_stream("w", PackedFloat32Array([1.0, 2.0]), T.Float)])
 	assert_str(r.err).is_equal("Weight attribute 'w' must have 3 values or 1 value (got 2)")
@@ -110,7 +110,7 @@ func test_select_points_wrong_length_weight_errors() -> void:
 # --- 3. Distance: capped fraction, unconnected In --------------------------
 
 func test_distance_is_capped_at_max_distance() -> void:
-	var s := DistanceNodeSettings.new()
+	var s := LoomDistanceNodeSettings.new()
 	s.max_distance = 10.0
 	var from = H.points([Vector3(0, 0, 0), Vector3(5, 0, 0), Vector3(10, 0, 0), Vector3(40, 0, 0)])
 	var r := H.exec(DistanceNode, s, [from, H.points([Vector3.ZERO])])
@@ -122,22 +122,22 @@ func test_distance_is_capped_at_max_distance() -> void:
 	assert_float(d[3]).is_equal_approx(1.0, 0.0001)
 
 func test_distance_without_max_is_in_world_units() -> void:
-	var s := DistanceNodeSettings.new()
+	var s := LoomDistanceNodeSettings.new()
 	var r := H.exec(DistanceNode, s, [H.points([Vector3(40, 0, 0)]), H.points([Vector3.ZERO])])
 	assert_float(H.port(r).findStream("distance").container[0]).is_equal_approx(40.0, 0.0001)
 
 func test_distance_unconnected_in_errors() -> void:
-	var r := H.exec(DistanceNode, DistanceNodeSettings.new(), [null, H.points([Vector3.ZERO])])
+	var r := H.exec(DistanceNode, LoomDistanceNodeSettings.new(), [null, H.points([Vector3.ZERO])])
 	assert_str(r.err).is_equal("Input 'In' not connected")
 	assert_array(r.bulks).is_empty()
 
 func test_distance_unconnected_in_is_silent_in_preview() -> void:
-	var r := H.exec(DistanceNode, DistanceNodeSettings.new(), [null, H.points([Vector3.ZERO])], _preview_ctx())
+	var r := H.exec(DistanceNode, LoomDistanceNodeSettings.new(), [null, H.points([Vector3.ZERO])], _preview_ctx())
 	assert_str(r.err).is_empty()
 	assert_int(H.port(r).size()).is_equal(0)
 
 func test_distance_connected_empty_in_passes_through() -> void:
-	var r := H.exec(DistanceNode, DistanceNodeSettings.new(), [LoomDataScript.Data.new(), H.points([Vector3.ZERO])])
+	var r := H.exec(DistanceNode, LoomDistanceNodeSettings.new(), [LoomDataScript.Data.new(), H.points([Vector3.ZERO])])
 	assert_str(r.err).is_empty()
 	assert_int(H.port(r).findStream("distance").container.size()).is_equal(0)
 
@@ -145,7 +145,7 @@ func test_distance_connected_empty_in_passes_through() -> void:
 
 func test_grid_negative_counts_give_no_points() -> void:
 	for counts in [Vector3i(-2, 3, 2), Vector3i(-2, -3, 2), Vector3i(-1, -1, -1)]:
-		var s := GridNodeSettings.new()
+		var s := LoomGridNodeSettings.new()
 		s.x = counts.x
 		s.y = counts.y
 		s.z = counts.z
@@ -201,7 +201,7 @@ func _partition_input() -> LoomData.Data:
 	return d
 
 func test_partition_last_uses_the_real_stream_name() -> void:
-	var s := PartitionNodeSettings.new()
+	var s := LoomPartitionNodeSettings.new()
 	assert_str(s.attribute_name).is_equal("@last")
 	var r := H.exec(PartitionNode, s, [_partition_input()])
 	assert_str(r.err).is_empty()
@@ -213,13 +213,13 @@ func test_partition_last_uses_the_real_stream_name() -> void:
 	assert_bool(first.data_attrs.has("@last")).is_false()
 
 func test_partition_last_without_streams_errors() -> void:
-	var r := H.exec(PartitionNode, PartitionNodeSettings.new(), [LoomDataScript.Data.new()])
+	var r := H.exec(PartitionNode, LoomPartitionNodeSettings.new(), [LoomDataScript.Data.new()])
 	assert_str(r.err).is_equal("Attribute @last not found in input")
 
 func test_partition_trace_does_not_change_groups() -> void:
 	var outputs := []
 	for trace in [false, true]:
-		var s := PartitionNodeSettings.new()
+		var s := LoomPartitionNodeSettings.new()
 		s.attribute_name = "group"
 		s.trace = trace
 		var r := H.exec(PartitionNode, s, [_partition_input()])
@@ -233,13 +233,13 @@ func test_partition_trace_does_not_change_groups() -> void:
 # --- 8. Noise: Add onto an Int attribute ----------------------------------
 
 func test_noise_add_onto_int_keeps_int() -> void:
-	var s := NoiseNodeSettings.new()
-	s.mode = NoiseNodeSettings.eMode.Add
+	var s := LoomNoiseNodeSettings.new()
+	s.mode = LoomNoiseNodeSettings.eMode.Add
 	s.out_name = "level"
 	s.noise_amplitude = 10.0
 	var levels := PackedInt32Array([100, 200, 300])
 	var input := _points_with_stream("level", levels, T.Int)
-	var plain := NoiseNodeSettings.new()
+	var plain := LoomNoiseNodeSettings.new()
 	plain.out_name = "n"
 	plain.noise_amplitude = 10.0
 	var noise : PackedFloat32Array = H.port(H.exec(NoiseNode, plain, [input])).findStream("n").container

@@ -22,7 +22,7 @@ const META_TARGET_GROUPS := &"flow_target_groups"
 func _init():
 	meta_node = {
 		"title" : "Create Target Node",
-		"settings" : CreateTargetNodeSettings,
+		"settings" : LoomCreateTargetNodeSettings,
 		"aliases" : ["Create Target Actor"],
 		"category" : "Spawner",
 		"ins" : [{ "label" : "In" }],
@@ -102,7 +102,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 		tagFlowContent( target, ctx )
 	_remove_previous_containers( parent, target, ctx )
 
-	if settings.owner_policy == CreateTargetNodeSettings.eOwnerPolicy.Transient:
+	if settings.owner_policy == LoomCreateTargetNodeSettings.eOwnerPolicy.Transient:
 		target.owner = null
 	else:
 		LoomSpawnUtil.claim_spawned( self, target, LoomSpawnUtil.scene_owner_for( root ), ctx )

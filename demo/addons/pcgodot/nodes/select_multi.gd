@@ -8,7 +8,7 @@ const _INPUT_COUNT : int = 4
 func _init():
 	meta_node = {
 		"title" : "Select (Multi)",
-		"settings" : SelectMultiNodeSettings,
+		"settings" : LoomSelectMultiNodeSettings,
 		"aliases" : ["Select (Multi)", "Select (Integer)"],
 		"category" : "ControlFlow",
 		"ins" : [{ "label": "In 0" }, { "label": "In 1" }, { "label": "In 2" }, { "label": "In 3" }],

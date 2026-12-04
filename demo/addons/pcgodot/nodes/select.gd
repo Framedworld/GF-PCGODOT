@@ -10,7 +10,7 @@ const _TRUE_WORDS : PackedStringArray = [ "true", "1", "yes", "on" ]
 func _init():
 	meta_node = {
 		"title" : "Select",
-		"settings" : SelectNodeSettings,
+		"settings" : LoomSelectNodeSettings,
 		"aliases" : ["Select"],
 		"category" : "ControlFlow",
 		"ins" : [{ "label": "In A" }, { "label": "In B" }],

@@ -11,7 +11,7 @@ const _HANDLE_LENGTH := 0.5
 func _init():
 	meta_node = {
 		"title" : "Create Spline",
-		"settings" : CreateSplineNodeSettings,
+		"settings" : LoomCreateSplineNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Splines", "data_type": LoomData.DataType.NodePath }],
 		"tooltip" : "Creates a single spline (Path3D) that runs through the input points in their order.",

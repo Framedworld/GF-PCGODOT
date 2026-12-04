@@ -1,12 +1,12 @@
 @tool
 extends LoomNodeBase
 
-const RotatorOpNodeSettings = preload("res://addons/pcgodot/nodes/rotator_op_settings.gd")
+const LoomRotatorOpNodeSettings = preload("res://addons/pcgodot/nodes/rotator_op_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Rotator Op",
-		"settings" : RotatorOpNodeSettings,
+		"settings" : LoomRotatorOpNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Operates on point rotation: Combine, Invert, Lerp, or RotateAroundAxis.\nReads either the Euler 'rotation' stream or the 'rotation_quat' stream, converts through Quaternion internally, and writes back in the representation you select.",
@@ -15,7 +15,7 @@ func _init():
 	}
 
 func getTitle() -> String:
-	return RotatorOpNodeSettings.eOperation.keys()[settings.operation]
+	return LoomRotatorOpNodeSettings.eOperation.keys()[settings.operation]
 
 # Reads the current rotation of every point as a Quaternion, preferring the
 # quaternion stream when present, otherwise the Euler stream. Returns an Array
@@ -77,7 +77,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var axis : Vector3 = settings.axis
 	var angle_rad : float = deg_to_rad( settings.angle_degrees )
 	var axis_quat := Quaternion.IDENTITY
-	if op == RotatorOpNodeSettings.eOperation.RotateAroundAxis:
+	if op == LoomRotatorOpNodeSettings.eOperation.RotateAroundAxis:
 		if axis.length() < 1e-8:
 			setError( "RotateAroundAxis: axis can't be a zero vector" )
 			return
@@ -86,18 +86,18 @@ func execute( ctx : LoomData.EvaluationContext ):
 	for i in range( num_elems ):
 		var q : Quaternion = quats[i]
 		match op:
-			RotatorOpNodeSettings.eOperation.Combine:
+			LoomRotatorOpNodeSettings.eOperation.Combine:
 				quats[i] = ( q * operand_quat ).normalized()
-			RotatorOpNodeSettings.eOperation.Invert:
+			LoomRotatorOpNodeSettings.eOperation.Invert:
 				quats[i] = q.inverse()
-			RotatorOpNodeSettings.eOperation.Lerp:
+			LoomRotatorOpNodeSettings.eOperation.Lerp:
 				quats[i] = q.slerp( operand_quat, alpha ).normalized()
-			RotatorOpNodeSettings.eOperation.RotateAroundAxis:
+			LoomRotatorOpNodeSettings.eOperation.RotateAroundAxis:
 				quats[i] = ( axis_quat * q ).normalized()
 
 	var out_data : LoomData.Data = in_data.duplicate()
 
-	if settings.representation == RotatorOpNodeSettings.eRepresentation.Quaternion:
+	if settings.representation == LoomRotatorOpNodeSettings.eRepresentation.Quaternion:
 		# Write the quaternion stream; remove the Euler stream so the canonical
 		# quaternion representation is unambiguous downstream.
 		var out_quat := PackedVector4Array()

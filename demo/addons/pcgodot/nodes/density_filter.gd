@@ -3,12 +3,12 @@ extends "res://addons/pcgodot/nodes/attribute_filter_range.gd"
 
 # UE PCG parity: Density Filter — splits points by their density value.
 # Composes the Attribute Filter Range implementation (hardwired to the
-# density stream via DensityFilterNodeSettings) instead of copying it.
+# density stream via LoomDensityFilterNodeSettings) instead of copying it.
 
 func _init():
 	meta_node = {
 		"title" : "Density Filter",
-		"settings" : DensityFilterNodeSettings,
+		"settings" : LoomDensityFilterNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "In Filter" }, { "label" : "Outside Filter" }],
 		"aliases" : ["Density Filter"],

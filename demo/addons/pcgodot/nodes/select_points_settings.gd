@@ -1,5 +1,5 @@
 @tool
-class_name SelectPointsNodeSettings
+class_name LoomSelectPointsNodeSettings
 extends LoomNodeSettings
 
 @export_group("Select Points")

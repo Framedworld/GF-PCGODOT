@@ -1,12 +1,12 @@
 @tool
 extends LoomNodeBase
 
-const SetVariableNodeSettings = preload("res://addons/pcgodot/nodes/set_variable_settings.gd")
+const LoomSetVariableNodeSettings = preload("res://addons/pcgodot/nodes/set_variable_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Set Variable",
-		"settings" : SetVariableNodeSettings,
+		"settings" : LoomSetVariableNodeSettings,
 		"ins" : [{ "label" : "In", "data_type" : LoomData.DataType.Invalid }],
 		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.Invalid }],
 		"tooltip" : "Stores the input data in a named graph variable and passes it through unchanged.",

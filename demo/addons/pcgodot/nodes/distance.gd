@@ -9,7 +9,7 @@ func _init():
 	meta_node = {
 		"title" : "Distance",
 		"category" : "Spatial",
-		"settings" : DistanceNodeSettings,
+		"settings" : LoomDistanceNodeSettings,
 		"ins" : [{ "label": "In" }, { "label": "Target" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Adds an attribute holding the distance from each point\nto the nearest point of the Target set.\nSet Max Distance to get the value as a fraction of that distance, capped at 1.",

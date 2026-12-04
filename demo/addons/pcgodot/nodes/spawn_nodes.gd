@@ -4,12 +4,12 @@ extends LoomNodeBase
 ## Creates one node of a built-in class (or of a script) per point, placed with
 ## the point transform, and copies point attributes onto its properties.
 
-const SpawnNodesNodeSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
+const LoomSpawnNodesNodeSettings = preload("res://addons/pcgodot/nodes/spawn_nodes_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Spawn Nodes",
-		"settings" : SpawnNodesNodeSettings,
+		"settings" : LoomSpawnNodesNodeSettings,
 		"aliases" : ["Spawn Actor (Nodes)"],
 		"category" : "Spawner",
 		"ins" : [{ "label" : "In" }],

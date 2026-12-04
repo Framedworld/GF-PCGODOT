@@ -1,5 +1,5 @@
 @tool
-class_name GridSizeNodeSettings
+class_name LoomGridSizeNodeSettings
 extends LoomNodeSettings
 
 # Reserved context key the grid_size node still writes (deprecated: nothing

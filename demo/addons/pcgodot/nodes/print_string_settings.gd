@@ -1,5 +1,5 @@
 @tool
-class_name PrintStringNodeSettings
+class_name LoomPrintStringNodeSettings
 extends LoomNodeSettings
 ## Settings of the Print String node.
 

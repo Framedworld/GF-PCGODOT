@@ -12,7 +12,7 @@ const CHANNEL_SHIFT_Z := Vector3(200.0, 200.0, 200.0)
 func _init():
 	meta_node = {
 		"title" : "Noise",
-		"settings" : NoiseNodeSettings,
+		"settings" : LoomNoiseNodeSettings,
 		"ins" : [{ "label" : "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Spatial Noise"],
@@ -38,7 +38,7 @@ func execute(ctx : LoomData.EvaluationContext):
 	# Add mode needs something to add to: a stream holding one value per point
 	# or a single broadcast value. Anything else is replaced.
 	var base = result.findStream(target)
-	if base != null and settings.mode == NoiseNodeSettings.eMode.Add:
+	if base != null and settings.mode == LoomNoiseNodeSettings.eMode.Add:
 		var base_size : int = base.container.size()
 		if base_size != count and base_size != 1:
 			push_warning("Noise '%s': existing stream '%s' has %d values but input has %d points — Add mode falls back to Override" % [name, target, base_size, count])
@@ -47,7 +47,7 @@ func execute(ctx : LoomData.EvaluationContext):
 		base = null
 
 	var values
-	if settings.output_type == NoiseNodeSettings.eOutputType.Vector3:
+	if settings.output_type == LoomNoiseNodeSettings.eOutputType.Vector3:
 		values = _vector_noise(field, coords)
 	else:
 		values = _scalar_noise(field, coords)
@@ -94,21 +94,21 @@ func _build_field() -> FastNoiseLite:
 ## translated rather than cast. Unknown values use the first engine option.
 func _engine_noise_type() -> int:
 	var by_setting := {
-		NoiseNodeSettings.eNoiseType.Value : FastNoiseLite.TYPE_VALUE,
-		NoiseNodeSettings.eNoiseType.ValueCubic : FastNoiseLite.TYPE_VALUE_CUBIC,
-		NoiseNodeSettings.eNoiseType.Perlin : FastNoiseLite.TYPE_PERLIN,
-		NoiseNodeSettings.eNoiseType.Cellular : FastNoiseLite.TYPE_CELLULAR,
-		NoiseNodeSettings.eNoiseType.Simplex : FastNoiseLite.TYPE_SIMPLEX,
-		NoiseNodeSettings.eNoiseType.SimplexSmooth : FastNoiseLite.TYPE_SIMPLEX_SMOOTH,
+		LoomNoiseNodeSettings.eNoiseType.Value : FastNoiseLite.TYPE_VALUE,
+		LoomNoiseNodeSettings.eNoiseType.ValueCubic : FastNoiseLite.TYPE_VALUE_CUBIC,
+		LoomNoiseNodeSettings.eNoiseType.Perlin : FastNoiseLite.TYPE_PERLIN,
+		LoomNoiseNodeSettings.eNoiseType.Cellular : FastNoiseLite.TYPE_CELLULAR,
+		LoomNoiseNodeSettings.eNoiseType.Simplex : FastNoiseLite.TYPE_SIMPLEX,
+		LoomNoiseNodeSettings.eNoiseType.SimplexSmooth : FastNoiseLite.TYPE_SIMPLEX_SMOOTH,
 	}
 	return by_setting.get(settings.noise_type, FastNoiseLite.TYPE_VALUE)
 
 func _engine_fractal_type() -> int:
 	var by_setting := {
-		NoiseNodeSettings.eFractalType.None : FastNoiseLite.FRACTAL_NONE,
-		NoiseNodeSettings.eFractalType.FBM : FastNoiseLite.FRACTAL_FBM,
-		NoiseNodeSettings.eFractalType.Ridged : FastNoiseLite.FRACTAL_RIDGED,
-		NoiseNodeSettings.eFractalType.PingPong : FastNoiseLite.FRACTAL_PING_PONG,
+		LoomNoiseNodeSettings.eFractalType.None : FastNoiseLite.FRACTAL_NONE,
+		LoomNoiseNodeSettings.eFractalType.FBM : FastNoiseLite.FRACTAL_FBM,
+		LoomNoiseNodeSettings.eFractalType.Ridged : FastNoiseLite.FRACTAL_RIDGED,
+		LoomNoiseNodeSettings.eFractalType.PingPong : FastNoiseLite.FRACTAL_PING_PONG,
 	}
 	return by_setting.get(settings.fractal_type, FastNoiseLite.FRACTAL_NONE)
 
@@ -119,7 +119,7 @@ func _shaped_sample(field : FastNoiseLite, at : Vector3, flat : bool, bias : flo
 	return bias + clampf((raw + 1.0) * 0.5, 0.0, 1.0) * amplitude
 
 func _scalar_noise(field : FastNoiseLite, coords : PackedVector3Array) -> PackedFloat32Array:
-	var flat : bool = settings.sample_space == NoiseNodeSettings.eSampleSpace.XZ2D
+	var flat : bool = settings.sample_space == LoomNoiseNodeSettings.eSampleSpace.XZ2D
 	var zoom : float = settings.in_scale
 	var bias : float = settings.noise_bias
 	var amplitude : float = settings.noise_amplitude
@@ -131,7 +131,7 @@ func _scalar_noise(field : FastNoiseLite, coords : PackedVector3Array) -> Packed
 
 ## Three decorrelated samples per point, taken at shifted coordinates.
 func _vector_noise(field : FastNoiseLite, coords : PackedVector3Array) -> PackedVector3Array:
-	var flat : bool = settings.sample_space == NoiseNodeSettings.eSampleSpace.XZ2D
+	var flat : bool = settings.sample_space == LoomNoiseNodeSettings.eSampleSpace.XZ2D
 	var zoom : float = settings.in_scale
 	var bias : float = settings.noise_bias
 	var amplitude : float = settings.noise_amplitude

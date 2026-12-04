@@ -3,7 +3,7 @@ class_name TransformPointsTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const TransformPointsNode = preload("res://addons/pcgodot/nodes/transform_points.gd")
-const TransformNodeSettings = preload("res://addons/pcgodot/nodes/transform_settings.gd")
+const LoomTransformNodeSettings = preload("res://addons/pcgodot/nodes/transform_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
 	var d := LoomDataScript.Data.new()
@@ -12,8 +12,8 @@ func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Arr
 	d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_settings(offset_min := Vector3.ZERO, offset_max := Vector3.ZERO, rotation_min := Vector3.ZERO, rotation_max := Vector3.ZERO, scale_min := Vector3.ONE, scale_max := Vector3.ONE, uniform_scale := true, rotation_local_space := false) -> TransformNodeSettings:
-	var s := TransformNodeSettings.new()
+func _make_settings(offset_min := Vector3.ZERO, offset_max := Vector3.ZERO, rotation_min := Vector3.ZERO, rotation_max := Vector3.ZERO, scale_min := Vector3.ONE, scale_max := Vector3.ONE, uniform_scale := true, rotation_local_space := false) -> LoomTransformNodeSettings:
+	var s := LoomTransformNodeSettings.new()
 	s.offset_min = offset_min
 	s.offset_max = offset_max
 	s.rotation_min = rotation_min
@@ -24,7 +24,7 @@ func _make_settings(offset_min := Vector3.ZERO, offset_max := Vector3.ZERO, rota
 	s.rotation_local_space = rotation_local_space
 	return s
 
-func _run(input: LoomData.Data, settings: TransformNodeSettings) -> TransformPointsNode:
+func _run(input: LoomData.Data, settings: LoomTransformNodeSettings) -> TransformPointsNode:
 	var node := TransformPointsNode.new()
 	node.name = "test_node"
 	node.settings = settings
@@ -177,7 +177,7 @@ func test_random_seed_determinism() -> void:
 	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(5, 0, 0), Vector3(10, 0, 0)])
 	var rotations := PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)])
 	var sizes := PackedVector3Array([Vector3(1, 1, 1), Vector3(1, 1, 1), Vector3(1, 1, 1)])
-	var s1 := TransformNodeSettings.new()
+	var s1 := LoomTransformNodeSettings.new()
 	s1.offset_min = Vector3(-1, -1, -1)
 	s1.offset_max = Vector3(1, 1, 1)
 	s1.rotation_min = Vector3(-45, -45, -45)
@@ -186,7 +186,7 @@ func test_random_seed_determinism() -> void:
 	s1.scale_max = Vector3(2, 2, 2)
 	s1.uniform_scale = true
 	s1.random_seed = 99999
-	var s2 := TransformNodeSettings.new()
+	var s2 := LoomTransformNodeSettings.new()
 	s2.offset_min = s1.offset_min
 	s2.offset_max = s1.offset_max
 	s2.rotation_min = s1.rotation_min

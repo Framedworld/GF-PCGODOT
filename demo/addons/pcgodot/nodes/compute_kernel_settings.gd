@@ -1,5 +1,5 @@
 @tool
-class_name ComputeKernelNodeSettings
+class_name LoomComputeKernelNodeSettings
 extends LoomNodeSettings
 
 # Settings for the `compute_kernel` node: a pragmatic GPU escape hatch that runs

@@ -231,7 +231,7 @@ and the flag only decided whether `size` was also reset to one. From `d83aaff`, 
   `inherit_anchor_size = false`) → … → `pole_socket_keepout` (`difference`, A = poles, B = sockets).
   `point_offsets._copy_streams` copies every anchor stream to the children, **including the new bounds**, while
   resetting `size`. Each pole therefore carries a ±20 m box. `difference` prefers `bounds_min/max` over `size`
-  (`_broadphase_params`, `BoundsOverlapUtil.world_aabbs`), so any pole whose 40 m cube touches a socket is removed.
+  (`_broadphase_params`, `LoomBoundsOverlapUtil.world_aabbs`), so any pole whose 40 m cube touches a socket is removed.
   Before the change, the keep-out used the pole's size-derived box, about 1 m.
 - **Trees and rocks.** `forest_samples` (3 m interval) in `sg_road_placement` now gives each forest point a 3 m
   bounds cube. The same bounds-preferring overlap test in the clearance step removes 1–10 more trees, bushes and rocks per edge.

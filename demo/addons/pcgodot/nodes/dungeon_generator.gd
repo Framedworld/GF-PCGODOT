@@ -1,12 +1,12 @@
 @tool
 extends LoomNodeBase
 
-const DungeonGeneratorNodeSettings = preload("res://addons/pcgodot/nodes/dungeon_generator_settings.gd")
+const LoomDungeonGeneratorNodeSettings = preload("res://addons/pcgodot/nodes/dungeon_generator_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Dungeon Generator",
-		"settings" : DungeonGeneratorNodeSettings,
+		"settings" : LoomDungeonGeneratorNodeSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["dungeon", "rooms and corridors", "level generator"],

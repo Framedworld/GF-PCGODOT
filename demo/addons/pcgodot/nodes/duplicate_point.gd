@@ -4,7 +4,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Duplicate Point",
-		"settings" : DuplicatePointNodeSettings,
+		"settings" : LoomDuplicatePointNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Duplicate Point"],

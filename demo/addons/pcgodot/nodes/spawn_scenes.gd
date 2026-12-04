@@ -12,7 +12,7 @@ func _init():
 		"title": "Spawn Scenes",
 		"aliases": [ "Spawn Actor", "Scene Spawner" ],
 		"category": "Spawner",
-		"settings": SpawnScenesNodeSettings,
+		"settings": LoomSpawnScenesNodeSettings,
 		"ins": [ { "label": "In" } ],
 		"outs": [ { "label": "Out" } ],
 		"is_final": true,

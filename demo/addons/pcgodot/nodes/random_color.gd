@@ -3,13 +3,13 @@ extends LoomNodeBase
 ## Writes one colour per point into a Color stream. Colours come either from a
 ## fixed palette or from random hue / saturation / value ranges.
 
-const RandomColorNodeSettings = preload("res://addons/pcgodot/nodes/random_color_settings.gd")
+const LoomRandomColorNodeSettings = preload("res://addons/pcgodot/nodes/random_color_settings.gd")
 
 func _init():
 	meta_node = {
 		"title": "Random Color",
 		"category": "Metadata",
-		"settings": RandomColorNodeSettings,
+		"settings": LoomRandomColorNodeSettings,
 		"ins": [ { "label": "In" } ],
 		"outs": [ { "label": "Out" } ],
 		"tooltip": "Assigns a random color to every point, picked from the palette or from the hue, saturation and value ranges.\nIf the input has a per-point 'seed' stream, each point's color is derived from its own seed, so it does not change when other points are added or removed.",

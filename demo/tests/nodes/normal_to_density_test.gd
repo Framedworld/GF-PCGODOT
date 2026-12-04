@@ -40,7 +40,7 @@ func _output(node) -> LoomData.Data:
 	if bulk.is_empty(): return null
 	return bulk[0]
 
-func _make_settings(compare: Vector3 = Vector3.UP, offset: float = 0.0, strength: float = 1.0, mode: int = NormalToDensityNodeSettings.eDensityMode.Set) -> NormalToDensitySettings:
+func _make_settings(compare: Vector3 = Vector3.UP, offset: float = 0.0, strength: float = 1.0, mode: int = LoomNormalToDensityNodeSettings.eDensityMode.Set) -> NormalToDensitySettings:
 	var s = NormalToDensitySettings.new()
 	s.normal_to_compare = compare
 	s.offset = offset
@@ -50,7 +50,7 @@ func _make_settings(compare: Vector3 = Vector3.UP, offset: float = 0.0, strength
 
 func test_normal_pointing_up_against_up_gives_density_one() -> void:
 	var normals = PackedVector3Array([Vector3.UP, Vector3.UP])
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Set)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Set)
 	var node = _run([_make_data_with_normal(normals)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -63,7 +63,7 @@ func test_normal_pointing_up_against_up_gives_density_one() -> void:
 
 func test_normal_pointing_down_against_up_gives_density_zero() -> void:
 	var normals = PackedVector3Array([Vector3.DOWN])
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Set)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Set)
 	var node = _run([_make_data_with_normal(normals)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -74,7 +74,7 @@ func test_normal_pointing_down_against_up_gives_density_zero() -> void:
 
 func test_rotation_fallback_used_when_no_normal_stream() -> void:
 	var rotations = PackedVector3Array([Vector3.ZERO])
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Set)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Set)
 	var node = _run([_make_data_with_rotation(rotations)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -108,7 +108,7 @@ func test_density_mode_minimum_takes_lower_value() -> void:
 	var normals = PackedVector3Array([Vector3.UP])
 	var densities = PackedFloat32Array([0.3])
 	var d = _make_data_with_normal_and_density(normals, densities)
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Minimum)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Minimum)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -119,7 +119,7 @@ func test_density_mode_maximum_takes_higher_value() -> void:
 	var normals = PackedVector3Array([Vector3.DOWN])
 	var densities = PackedFloat32Array([0.8])
 	var d = _make_data_with_normal_and_density(normals, densities)
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Maximum)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Maximum)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -130,7 +130,7 @@ func test_density_mode_add_clamps_to_one() -> void:
 	var normals = PackedVector3Array([Vector3.UP])
 	var densities = PackedFloat32Array([0.8])
 	var d = _make_data_with_normal_and_density(normals, densities)
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Add)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Add)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -141,7 +141,7 @@ func test_density_mode_multiply_scales_density() -> void:
 	var normals = PackedVector3Array([Vector3.UP])
 	var densities = PackedFloat32Array([0.5])
 	var d = _make_data_with_normal_and_density(normals, densities)
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Multiply)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Multiply)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -150,7 +150,7 @@ func test_density_mode_multiply_scales_density() -> void:
 
 func test_offset_shifts_alignment_result() -> void:
 	var normals = PackedVector3Array([Vector3.RIGHT])
-	var s = _make_settings(Vector3.UP, 0.5, 1.0, NormalToDensityNodeSettings.eDensityMode.Set)
+	var s = _make_settings(Vector3.UP, 0.5, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Set)
 	var node = _run([_make_data_with_normal(normals)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -159,7 +159,7 @@ func test_offset_shifts_alignment_result() -> void:
 
 func test_strength_applies_power_to_result() -> void:
 	var normals = PackedVector3Array([Vector3(0.0, 0.707107, 0.707107).normalized()])
-	var s = _make_settings(Vector3.UP, 0.0, 2.0, NormalToDensityNodeSettings.eDensityMode.Set)
+	var s = _make_settings(Vector3.UP, 0.0, 2.0, LoomNormalToDensityNodeSettings.eDensityMode.Set)
 	var node = _run([_make_data_with_normal(normals)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -169,7 +169,7 @@ func test_strength_applies_power_to_result() -> void:
 func test_no_density_stream_defaults_to_one_for_multiply() -> void:
 	var normals = PackedVector3Array([Vector3.UP])
 	var d = _make_data_with_normal(normals)
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Multiply)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Multiply)
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)
@@ -182,7 +182,7 @@ func test_large_array_processes_all_points() -> void:
 	normals.resize(count)
 	for i in range(count):
 		normals[i] = Vector3.UP
-	var s = _make_settings(Vector3.UP, 0.0, 1.0, NormalToDensityNodeSettings.eDensityMode.Set)
+	var s = _make_settings(Vector3.UP, 0.0, 1.0, LoomNormalToDensityNodeSettings.eDensityMode.Set)
 	var node = _run([_make_data_with_normal(normals)], s)
 	assert_str(node.err).is_empty()
 	var out = _output(node)

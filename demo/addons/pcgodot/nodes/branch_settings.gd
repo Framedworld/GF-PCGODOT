@@ -1,5 +1,5 @@
 @tool
-class_name BranchNodeSettings
+class_name LoomBranchNodeSettings
 extends LoomNodeSettings
 ## Settings of the Branch node, which sends its input to output A or output B.
 

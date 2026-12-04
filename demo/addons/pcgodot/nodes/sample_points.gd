@@ -39,7 +39,7 @@ var _origin_of_point := PackedInt32Array()
 func _init():
 	meta_node = {
 		"title" : "Sample Points",
-		"settings" : SamplePointsNodeSettings,
+		"settings" : LoomSamplePointsNodeSettings,
 		"aliases" : ["Point Subdivision", "Blue Noise", "Quasi Random Points"],
 		"category" : "Sampler",
 		"ins" : [{ "label" : "In" }],
@@ -52,7 +52,7 @@ func _init():
 
 ## Only the parameters of the active layout get an input port.
 func exposedAsInputNode( prop ):
-	if settings.distribution != SamplePointsNodeSettings.eDistribution.UniformGrid:
+	if settings.distribution != LoomSamplePointsNodeSettings.eDistribution.UniformGrid:
 		return prop.name == "phase"
 	var prop_name : String = prop.name
 	return prop_name.begins_with( "max" ) or prop_name in [ "sampling_distance", "new_size_factor" ]
@@ -144,7 +144,7 @@ static func _sequence_entry( number : int, shift : float ) -> Vector3:
 	return Vector3( wrapped.x, 0, wrapped.y )
 
 func _sequence_layout( ctx : LoomData.EvaluationContext, regions : LoomData.TransformsStream, result : LoomData.Data ) -> void:
-	var flat : bool = settings.distribution == SamplePointsNodeSettings.eDistribution.QuasiRandom2D
+	var flat : bool = settings.distribution == LoomSamplePointsNodeSettings.eDistribution.QuasiRandom2D
 	var positions := result.getVector3Container( LoomData.AttrPosition )
 	var rotations := result.getVector3Container( LoomData.AttrRotation )
 	var scales := result.getVector3Container( LoomData.AttrSize )
@@ -370,9 +370,9 @@ func execute( ctx : LoomData.EvaluationContext ):
 	regions.sizes = rooms
 
 	match settings.distribution:
-		SamplePointsNodeSettings.eDistribution.UniformGrid:
+		LoomSamplePointsNodeSettings.eDistribution.UniformGrid:
 			_grid_layout( ctx, regions, result )
-		SamplePointsNodeSettings.eDistribution.BlueNoise2D:
+		LoomSamplePointsNodeSettings.eDistribution.BlueNoise2D:
 			_noise_layout( ctx, regions, result )
 		_:
 			_sequence_layout( ctx, regions, result )

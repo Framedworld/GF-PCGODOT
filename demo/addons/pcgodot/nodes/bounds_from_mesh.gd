@@ -9,7 +9,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Bounds From Mesh",
-		"settings" : BoundsFromMeshNodeSettings,
+		"settings" : LoomBoundsFromMeshNodeSettings,
 		"aliases" : ["Bounds From Mesh", "Set Bounds From Mesh", "Mesh Bounds"],
 		"category" : "Spatial",
 		# Main thread, not cached: Mesh.get_aabb() on a PrimitiveMesh with a

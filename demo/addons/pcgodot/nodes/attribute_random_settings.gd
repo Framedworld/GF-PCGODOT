@@ -1,5 +1,5 @@
 @tool
-class_name AttributeRandomNodeSettings
+class_name LoomAttributeRandomNodeSettings
 extends LoomNodeSettings
 ## Settings of the Attribute Random node, which gives every point a random
 ## number (or its own index) in an attribute.

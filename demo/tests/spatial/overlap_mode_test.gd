@@ -122,7 +122,7 @@ func test_point_steepness_shapes_partial_overlap() -> void:
 	assert_float(d[0]).is_equal(0.0)
 	assert_float(d[2]).is_equal_approx(0.5, 1e-5)
 	assert_bool(d[1] > d[0] and d[1] < d[2]).is_true()
-	assert_float(d[1]).is_equal_approx(1.0 - BoundsOverlapUtil.shape_factor(0.5, 0.5), 1e-5)
+	assert_float(d[1]).is_equal_approx(1.0 - LoomBoundsOverlapUtil.shape_factor(0.5, 0.5), 1e-5)
 
 # --- PointCenter reproduces the WP2 output exactly ------------------------------------------
 
@@ -302,4 +302,4 @@ func test_overlap_factor() -> void:
 	assert_float(LoomSpatial.overlap_factor(Vector2(0.5, 0.25), 0.0)).is_equal_approx(0.25, 1e-6)
 	# Hard shape: identical to the point-versus-point factor of the penetration ratio.
 	for s in [0.0, 0.3, 0.7]:
-		assert_float(LoomSpatial.overlap_factor(Vector2(1.0, 0.4), s)).is_equal_approx(BoundsOverlapUtil.shape_factor(0.4, s), 1e-6)
+		assert_float(LoomSpatial.overlap_factor(Vector2(1.0, 0.4), s)).is_equal_approx(LoomBoundsOverlapUtil.shape_factor(0.4, s), 1e-6)

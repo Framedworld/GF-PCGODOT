@@ -15,7 +15,7 @@ func _init():
 		"title": "Spawn Meshes",
 		"aliases": [ "Static Mesh Spawner" ],
 		"category": "Spawner",
-		"settings": SpawnMeshesNodeSettings,
+		"settings": LoomSpawnMeshesNodeSettings,
 		"ins": [ { "label": "In" } ],
 		"outs": [ { "label": "Out" } ],
 		"is_final": true,

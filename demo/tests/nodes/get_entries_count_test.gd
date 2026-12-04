@@ -3,7 +3,7 @@ class_name GetEntriesCountTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const GetEntriesCountNode = preload("res://addons/pcgodot/nodes/get_entries_count.gd")
-const SizeNodeSettings = preload("res://addons/pcgodot/nodes/size_settings.gd")
+const LoomSizeNodeSettings = preload("res://addons/pcgodot/nodes/size_settings.gd")
 
 
 func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
@@ -34,7 +34,7 @@ func _output(node) -> LoomData.Data:
 
 
 func test_count_float_stream() -> void:
-	var s = SizeNodeSettings.new()
+	var s = LoomSizeNodeSettings.new()
 	s.out_name = "count"
 	var values = PackedFloat32Array([1.0, 2.0, 3.0, 4.0, 5.0])
 	var node = _run([_make_data("pts", values, LoomDataScript.DataType.Float)], s)
@@ -48,7 +48,7 @@ func test_count_float_stream() -> void:
 
 
 func test_count_vector_stream() -> void:
-	var s = SizeNodeSettings.new()
+	var s = LoomSizeNodeSettings.new()
 	s.out_name = "count"
 	var values = PackedVector3Array([Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)])
 	var node = _run([_make_data("pts", values, LoomDataScript.DataType.Vector)], s)
@@ -61,7 +61,7 @@ func test_count_vector_stream() -> void:
 
 
 func test_count_int_stream() -> void:
-	var s = SizeNodeSettings.new()
+	var s = LoomSizeNodeSettings.new()
 	s.out_name = "count"
 	var values = PackedInt32Array([10, 20, 30, 40, 50, 60, 70])
 	var node = _run([_make_data("vals", values, LoomDataScript.DataType.Int)], s)
@@ -74,7 +74,7 @@ func test_count_int_stream() -> void:
 
 
 func test_count_color_stream() -> void:
-	var s = SizeNodeSettings.new()
+	var s = LoomSizeNodeSettings.new()
 	s.out_name = "count"
 	var values = PackedColorArray([Color.RED, Color.GREEN])
 	var node = _run([_make_data("colors", values, LoomDataScript.DataType.Color)], s)
@@ -87,7 +87,7 @@ func test_count_color_stream() -> void:
 
 
 func test_single_element_input() -> void:
-	var s = SizeNodeSettings.new()
+	var s = LoomSizeNodeSettings.new()
 	s.out_name = "count"
 	var values = PackedFloat32Array([42.0])
 	var node = _run([_make_data("single", values, LoomDataScript.DataType.Float)], s)
@@ -100,7 +100,7 @@ func test_single_element_input() -> void:
 
 
 func test_custom_output_stream_name() -> void:
-	var s = SizeNodeSettings.new()
+	var s = LoomSizeNodeSettings.new()
 	s.out_name = "my_count"
 	var values = PackedFloat32Array([1.0, 2.0, 3.0])
 	var node = _run([_make_data("pts", values, LoomDataScript.DataType.Float)], s)
@@ -115,7 +115,7 @@ func test_custom_output_stream_name() -> void:
 
 
 func test_output_is_int_type() -> void:
-	var s = SizeNodeSettings.new()
+	var s = LoomSizeNodeSettings.new()
 	s.out_name = "count"
 	var values = PackedFloat32Array([1.0, 2.0, 3.0, 4.0])
 	var node = _run([_make_data("pts", values, LoomDataScript.DataType.Float)], s)
@@ -129,7 +129,7 @@ func test_output_is_int_type() -> void:
 
 
 func test_missing_input_sets_error() -> void:
-	var s = SizeNodeSettings.new()
+	var s = LoomSizeNodeSettings.new()
 	s.out_name = "count"
 	var node = _run([null], s)
 	assert_str(node.err).is_not_empty()

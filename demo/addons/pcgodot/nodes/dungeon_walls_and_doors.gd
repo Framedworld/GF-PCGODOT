@@ -1,12 +1,12 @@
 @tool
 extends LoomNodeBase
 
-const DungeonWallsAndDoorsSettings = preload("res://addons/pcgodot/nodes/dungeon_walls_and_doors_settings.gd")
+const LoomDungeonWallsAndDoorsSettings = preload("res://addons/pcgodot/nodes/dungeon_walls_and_doors_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Dungeon Walls and Doors",
-		"settings" : DungeonWallsAndDoorsSettings,
+		"settings" : LoomDungeonWallsAndDoorsSettings,
 		"ins" : [{ "label" : "FloorPoints" }],
 		"outs" : [
 			{ "label" : "Walls" },

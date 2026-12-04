@@ -4,12 +4,12 @@ extends LoomNodeBase
 ## The box is emitted either as a single point (position + size) for nodes
 ## that read bounds from points, or as a box volume shape.
 
-const MakeBoundsNodeSettings = preload("res://addons/pcgodot/nodes/make_bounds_settings.gd")
+const LoomMakeBoundsNodeSettings = preload("res://addons/pcgodot/nodes/make_bounds_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Make Bounds",
-		"settings" : MakeBoundsNodeSettings,
+		"settings" : LoomMakeBoundsNodeSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Get Bounds"],
@@ -21,7 +21,7 @@ func execute(ctx : LoomData.EvaluationContext):
 	var extent = getSettingValue(ctx, "size", Vector3(48.0, 1.0, 48.0))
 	var middle = getSettingValue(ctx, "center", Vector3.ZERO)
 
-	if settings.output_mode == MakeBoundsNodeSettings.eOutputMode.Shape:
+	if settings.output_mode == LoomMakeBoundsNodeSettings.eOutputMode.Shape:
 		var full_size : Vector3 = extent
 		var origin : Vector3 = middle
 		# The volume wants half extents, and a negative size is still a box.

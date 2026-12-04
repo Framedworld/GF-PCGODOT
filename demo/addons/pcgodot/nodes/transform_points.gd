@@ -7,7 +7,7 @@ func _init():
 	meta_node = {
 		"title" : "Transform Points",
 		"category" : "Spatial",
-		"settings" : TransformNodeSettings,
+		"settings" : LoomTransformNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Same node as Transform, listed under a Godot-style name for point data.",

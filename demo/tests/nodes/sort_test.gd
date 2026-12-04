@@ -13,7 +13,7 @@ func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
 func _run(input: LoomData.Data, sort_by: String, descending: bool = false) -> SortNode:
 	var node = SortNode.new()
 	node.name = "test_sort_node"
-	var s = SortNodeSettings.new()
+	var s = LoomSortNodeSettings.new()
 	s.sort_by = sort_by
 	s.sort_descending = descending
 	node.settings = s

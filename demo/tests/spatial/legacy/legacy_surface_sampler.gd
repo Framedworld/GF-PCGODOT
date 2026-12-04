@@ -6,12 +6,12 @@
 # settings. Never edit; never register as a template.
 extends LoomNodeBase
 
-const SurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
+const LoomSurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Surface Sampler",
-		"settings" : SurfaceSamplerNodeSettings,
+		"settings" : LoomSurfaceSamplerNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Surface Sampler"],

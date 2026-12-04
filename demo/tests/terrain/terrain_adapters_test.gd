@@ -97,14 +97,14 @@ func test_image_adapter_splat_layers_match_sample_terrain_layers() -> void:
 	positions.append(Vector3(-63, 0, -63))
 	positions.append(Vector3(63, 0, 63))
 	# The same lookup through Sample Terrain Layers (textures, world XZ, Clamp).
-	var entry := TerrainLayerEntry.new()
+	var entry := LoomTerrainLayerEntry.new()
 	entry.layer_name = "grass"
 	entry.texture = ImageTexture.create_from_image(splat)
 	var s := SampleTerrainLayersSettings.new()
 	s.layers.append(entry)
 	s.world_min = Vector2(-63, -63)
 	s.world_max = Vector2(63, 63)
-	s.value_channel = SampleTerrainLayersNodeSettings.eValueChannel.G
+	s.value_channel = LoomSampleTerrainLayersNodeSettings.eValueChannel.G
 	var d := LoomDataScript.Data.new()
 	d.registerStream(LoomData.AttrPosition, positions, LoomData.DataType.Vector)
 	var node = SampleTerrainLayersNode.new()

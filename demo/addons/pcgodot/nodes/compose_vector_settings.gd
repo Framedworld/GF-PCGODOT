@@ -1,5 +1,5 @@
 @tool
-class_name ComposeVectorNodeSettings
+class_name LoomComposeVectorNodeSettings
 extends LoomNodeSettings
 ## Settings of the Compose Vector node, which builds a vector attribute out of
 ## one scalar attribute per component.

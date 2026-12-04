@@ -1,5 +1,5 @@
 @tool
-class_name CreatePointsNodeSettings
+class_name LoomCreatePointsNodeSettings
 extends LoomNodeSettings
 
 enum eCoordinateSpace {

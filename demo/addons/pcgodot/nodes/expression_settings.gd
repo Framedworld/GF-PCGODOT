@@ -1,5 +1,5 @@
 @tool
-class_name ExpressionNodeSettings
+class_name LoomExpressionNodeSettings
 extends LoomNodeSettings
 ## Settings of the Expression node.
 

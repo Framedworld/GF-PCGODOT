@@ -1,5 +1,5 @@
 @tool
-class_name WeightedPointSamplerNodeSettings
+class_name LoomWeightedPointSamplerNodeSettings
 extends LoomNodeSettings
 
 @export_group("Weighted Point Sampler")

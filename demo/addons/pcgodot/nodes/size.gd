@@ -7,7 +7,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Size",
-		"settings" : SizeNodeSettings,
+		"settings" : LoomSizeNodeSettings,
 		"aliases" : ["Count", "Num Points"],
 		"category" : "Utility",
 		"ins" : [{ "label" : "In"}],

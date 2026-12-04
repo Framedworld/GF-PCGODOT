@@ -1,5 +1,5 @@
 @tool
-class_name DungeonConnectRoomsSettings
+class_name LoomDungeonConnectRoomsSettings
 extends LoomNodeSettings
 
 @export_group("Dungeon Connect Rooms")

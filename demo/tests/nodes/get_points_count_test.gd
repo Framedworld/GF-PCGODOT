@@ -3,7 +3,7 @@ class_name GetPointsCountTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const GetPointsCountNode = preload("res://addons/pcgodot/nodes/get_points_count.gd")
-# No separate settings file — uses SizeNodeSettings loaded by the node itself
+# No separate settings file — uses LoomSizeNodeSettings loaded by the node itself
 
 func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
 	var d := LoomDataScript.Data.new()
@@ -13,7 +13,7 @@ func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
 func _run(input: LoomData.Data, out_name: String = "count") -> GetPointsCountNode:
 	var node = GetPointsCountNode.new()
 	node.name = "get_points_count_test_node"
-	node.settings = SizeNodeSettings.new()
+	node.settings = LoomSizeNodeSettings.new()
 	node.settings.out_name = out_name
 	node.inputs = []
 	node.inputs.resize(1)
@@ -111,7 +111,7 @@ func test_custom_output_stream_name() -> void:
 func test_missing_input_sets_error() -> void:
 	var node = GetPointsCountNode.new()
 	node.name = "get_points_count_test_node"
-	node.settings = SizeNodeSettings.new()
+	node.settings = LoomSizeNodeSettings.new()
 	node.settings.out_name = "count"
 	node.inputs = []
 	var ctx = LoomDataScript.EvaluationContext.new()

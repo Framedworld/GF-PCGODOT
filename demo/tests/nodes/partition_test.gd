@@ -23,8 +23,8 @@ func _run(input: LoomData.Data, settings) -> PartitionNode:
 	dummy.free()
 	return node
 
-func _default_settings(attr: String = "category") -> PartitionNodeSettings:
-	var s = PartitionNodeSettings.new()
+func _default_settings(attr: String = "category") -> LoomPartitionNodeSettings:
+	var s = LoomPartitionNodeSettings.new()
 	s.attribute_name = attr
 	s.out_partition_attribute = ""
 	return s

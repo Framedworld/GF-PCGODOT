@@ -1,12 +1,12 @@
 @tool
 extends LoomNodeBase
 
-const DungeonExpandRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms_settings.gd")
+const LoomDungeonExpandRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Dungeon Expand Rooms",
-		"settings" : DungeonExpandRoomsSettings,
+		"settings" : LoomDungeonExpandRoomsSettings,
 		"ins" : [{ "label" : "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["expand rooms", "room tiles", "floor tiles"],

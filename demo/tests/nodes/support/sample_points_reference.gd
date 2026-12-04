@@ -45,7 +45,7 @@ func _record_parent( parent_idx : int, total_samples : int ) -> void:
 func _init():
 	meta_node = {
 		"title" : "Sample Points",
-		"settings" : SamplePointsNodeSettings,
+		"settings" : LoomSamplePointsNodeSettings,
 		"aliases" : ["Point Subdivision", "Blue Noise", "Quasi Random Points"],
 		"category" : "Sampler",
 		"ins" : [{ "label" : "In" }],
@@ -57,7 +57,7 @@ func isUniformGridParam( prop ) -> bool:
 	return (prop.name as String).begins_with("max") or prop.name == "sampling_distance" or prop.name == "new_size_factor"
 	
 func exposedAsInputNode( prop ):
-	if settings.distribution == SamplePointsNodeSettings.eDistribution.UniformGrid:
+	if settings.distribution == LoomSamplePointsNodeSettings.eDistribution.UniformGrid:
 		return isUniformGridParam( prop )
 	return prop.name == "phase"
 
@@ -164,7 +164,7 @@ func uniformDistributedSample3D( n : int, base : float) -> Vector3:
 
 func quasiRandomSampling( ctx : LoomData.EvaluationContext, in_trs : LoomData.TransformsStream, output : LoomData.Data ):
 	
-	var samplerFn : Callable= uniformDistributedSample2Das3D if settings.distribution == SamplePointsNodeSettings.eDistribution.QuasiRandom2D else uniformDistributedSample3D
+	var samplerFn : Callable= uniformDistributedSample2Das3D if settings.distribution == LoomSamplePointsNodeSettings.eDistribution.QuasiRandom2D else uniformDistributedSample3D
 		
 	var spos := output.getVector3Container( LoomData.AttrPosition )
 	var srot := output.getVector3Container( LoomData.AttrRotation )
@@ -205,7 +205,7 @@ func quasiRandomSampling( ctx : LoomData.EvaluationContext, in_trs : LoomData.Tr
 		var transform = Transform3D( LoomData.eulerToBasis(rotation), origin )
 		
 		var offset := -size * 0.5
-		if settings.distribution == SamplePointsNodeSettings.eDistribution.QuasiRandom2D:
+		if settings.distribution == LoomSamplePointsNodeSettings.eDistribution.QuasiRandom2D:
 			offset.y = 0.0
 			
 		var color_idx := 0
@@ -380,10 +380,10 @@ func execute( ctx : LoomData.EvaluationContext ):
 		_region[_i] = _eb.max[_i] - _eb.min[_i]
 	in_trs.sizes = _region
 
-	if settings.distribution == SamplePointsNodeSettings.eDistribution.BlueNoise2D:
+	if settings.distribution == LoomSamplePointsNodeSettings.eDistribution.BlueNoise2D:
 		blueNoiseSampling( ctx, in_trs, out_data )
 	else:
-		if settings.distribution == SamplePointsNodeSettings.eDistribution.UniformGrid:
+		if settings.distribution == LoomSamplePointsNodeSettings.eDistribution.UniformGrid:
 			uniformSampling( ctx, in_trs, out_data )
 		else:
 			quasiRandomSampling( ctx, in_trs, out_data )

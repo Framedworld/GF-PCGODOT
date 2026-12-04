@@ -18,7 +18,7 @@ const POINT_PROPERTY_STREAMS := [
 func _init():
 	meta_node = {
 		"title" : "Split Points",
-		"settings" : SplitPointsNodeSettings,
+		"settings" : LoomSplitPointsNodeSettings,
 		"aliases" : ["Split Points", "Slice Points", "Cut Points", "Split Bounds"],
 		"category" : "Spatial",
 		"pure" : true,
@@ -83,7 +83,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 			return
 
 	var positions : PackedVector3Array = in_data.getVector3Container( LoomData.AttrPosition )
-	if mode == SplitPointsNodeSettings.eMode.Recenter and n > 0 and positions.size() == 0:
+	if mode == LoomSplitPointsNodeSettings.eMode.Recenter and n > 0 and positions.size() == 0:
 		setError( "Recenter mode needs a position stream" )
 		return
 
@@ -129,7 +129,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 		for side in range( 2 ):
 			var box_lo : Vector3 = boxes[side][0]
 			var box_hi : Vector3 = boxes[side][1]
-			if mode == SplitPointsNodeSettings.eMode.KeepTransform:
+			if mode == LoomSplitPointsNodeSettings.eMode.KeepTransform:
 				new_mins[side][i] = box_lo
 				new_maxs[side][i] = box_hi
 			else:
@@ -145,11 +145,11 @@ func execute( ctx : LoomData.EvaluationContext ):
 	for side in range( 2 ):
 		var data : LoomData.Data = halves[side]
 		var err = null
-		if mode == SplitPointsNodeSettings.eMode.KeepTransform or explicit:
+		if mode == LoomSplitPointsNodeSettings.eMode.KeepTransform or explicit:
 			err = data.registerStream( LoomData.AttrBoundsMin, new_mins[side], LoomData.DataType.Vector )
 			if err == null:
 				err = data.registerStream( LoomData.AttrBoundsMax, new_maxs[side], LoomData.DataType.Vector )
-		if err == null and mode == SplitPointsNodeSettings.eMode.Recenter:
+		if err == null and mode == LoomSplitPointsNodeSettings.eMode.Recenter:
 			if n > 0 or data.hasStream( LoomData.AttrPosition ):
 				err = data.registerStream( LoomData.AttrPosition, new_pos[side], LoomData.DataType.Vector )
 			if err == null and not explicit and ( n > 0 or data.hasStream( LoomData.AttrSize ) ):

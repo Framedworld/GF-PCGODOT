@@ -40,7 +40,7 @@ func _init():
 		"title": "Expression",
 		"aliases": [ "Attribute Expression" ],
 		"category": "Metadata",
-		"settings": ExpressionNodeSettings,
+		"settings": LoomExpressionNodeSettings,
 		"ins": [ { "label": "In" } ],
 		"outs": [ { "label": "Out" } ],
 		"tooltip": "Computes an expression for every point and writes the result to the output attribute.\n"

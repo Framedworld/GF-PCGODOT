@@ -1,5 +1,5 @@
 @tool
-class_name RemoveAttributeNodeSettings
+class_name LoomRemoveAttributeNodeSettings
 extends LoomNodeSettings
 ## Settings of the Remove Attributes node.
 

@@ -5,7 +5,7 @@ func _init():
 	meta_node = {
 		"title" : "Output",
 		"category" : "Output",
-		"settings" : OutputNodeSettings,
+		"settings" : LoomOutputNodeSettings,
 		"ins" : [{ "label" : "In", "data_type" : LoomData.DataType.Float }],
 		"outs" : [],
 		"tooltip" : "Exposes an output parameter of the Subgraph",

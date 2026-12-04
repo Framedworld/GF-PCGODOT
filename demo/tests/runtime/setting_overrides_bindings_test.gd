@@ -276,15 +276,15 @@ func test_unmatched_override_key_warns_once_per_evaluation() -> void:
 # --- serialisation ---------------------------------------------------------------
 
 func test_bindings_round_trip_through_settings_dict() -> void:
-	var settings := AddAttributeNodeSettings.new()
+	var settings := LoomAddAttributeNodeSettings.new()
 	settings.bindings = { "cte_float": "$k" }
 	var dict := LoomNodeIO.resource_to_dict(settings)
 	assert_dict(dict.get("bindings", {})).is_equal({ "cte_float": "$k" })
-	var restored := AddAttributeNodeSettings.new()
+	var restored := LoomAddAttributeNodeSettings.new()
 	LoomNodeIO.dict_to_resource(dict, restored)
 	assert_dict(restored.bindings).is_equal({ "cte_float": "$k" })
 	# Unused bindings are not serialised, so existing graphs keep their exact shape.
-	assert_bool(LoomNodeIO.resource_to_dict(AddAttributeNodeSettings.new()).has("bindings")).is_false()
+	assert_bool(LoomNodeIO.resource_to_dict(LoomAddAttributeNodeSettings.new()).has("bindings")).is_false()
 
 
 func test_bindings_survive_graph_save_load() -> void:
@@ -303,7 +303,7 @@ func _editor_like_node(bindings: Dictionary) -> LoomNodeBase:
 	var node: LoomNodeBase = load(LoomNodeRegistry.get_node_script_path("add_attribute")).new()
 	node.name = "dst"
 	node.node_template = "add_attribute"
-	var settings := AddAttributeNodeSettings.new()
+	var settings := LoomAddAttributeNodeSettings.new()
 	settings.name = "val"
 	settings.data_type = FLOAT
 	settings.cte_float = 1.0
@@ -478,7 +478,7 @@ func test_override_on_non_dictionary_property_path_still_unmatched() -> void:
 
 
 func test_dict_entry_binding_does_not_mutate_authored_args() -> void:
-	var settings := ExpressionNodeSettings.new()
+	var settings := LoomExpressionNodeSettings.new()
 	var authored_args := { "theme": 1.0 }
 	settings.args = authored_args
 	settings.bindings = { "args/theme": "$theme" }
@@ -511,15 +511,15 @@ func test_unknown_binding_name_still_warns() -> void:
 
 
 func test_expression_arg_bindings_round_trip_through_settings_dict() -> void:
-	var settings := ExpressionNodeSettings.new()
+	var settings := LoomExpressionNodeSettings.new()
 	settings.args = { "theme": 1.0 }
 	settings.bindings = { "args/theme": "$theme", "theme": "$other" }
 	var dict := LoomNodeIO.resource_to_dict(settings)
 	assert_dict(dict.get("bindings", {})).is_equal({ "args/theme": "$theme", "theme": "$other" })
 	assert_dict(dict.get("args", {})).is_equal({ "theme": 1.0 })
-	var restored := ExpressionNodeSettings.new()
+	var restored := LoomExpressionNodeSettings.new()
 	LoomNodeIO.dict_to_resource(dict, restored)
 	assert_dict(restored.bindings).is_equal({ "args/theme": "$theme", "theme": "$other" })
 	assert_dict(restored.args).is_equal({ "theme": 1.0 })
 	# Unused bindings are still omitted from an Expression's dict.
-	assert_bool(LoomNodeIO.resource_to_dict(ExpressionNodeSettings.new()).has("bindings")).is_false()
+	assert_bool(LoomNodeIO.resource_to_dict(LoomExpressionNodeSettings.new()).has("bindings")).is_false()

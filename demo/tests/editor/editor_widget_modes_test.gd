@@ -317,11 +317,11 @@ func test_surface_sampler_links_follow_use_bounding_shape_from_the_inspector() -
 
 
 func test_projection_links_follow_projection_mode() -> void:
-	_check_link_behaviour("projection", "projection_mode", ProjectionNodeSettings.eProjectionMode.Physics, ProjectionNodeSettings.eProjectionMode.Surface, false)
+	_check_link_behaviour("projection", "projection_mode", LoomProjectionNodeSettings.eProjectionMode.Physics, LoomProjectionNodeSettings.eProjectionMode.Surface, false)
 
 
 func test_projection_links_follow_projection_mode_from_the_inspector() -> void:
-	_check_link_behaviour("projection", "projection_mode", ProjectionNodeSettings.eProjectionMode.Physics, ProjectionNodeSettings.eProjectionMode.Surface, true)
+	_check_link_behaviour("projection", "projection_mode", LoomProjectionNodeSettings.eProjectionMode.Physics, LoomProjectionNodeSettings.eProjectionMode.Surface, true)
 
 
 ## Exposed parameters that depend on a setting (add_attribute's cte_<type>,
@@ -344,7 +344,7 @@ func test_exposed_parameters_follow_their_mode_setting() -> void:
 	# Default QuasiRandom2D exposes "phase"; UniformGrid exposes the grid
 	# parameters instead.
 	var quasi_random : Array = sp.args_ports_by_name.keys()
-	sp.settings.distribution = SamplePointsNodeSettings.eDistribution.UniformGrid
+	sp.settings.distribution = LoomSamplePointsNodeSettings.eDistribution.UniformGrid
 	sp.settings.emit_changed()
 	assert_bool(sp.args_ports_by_name.keys() != quasi_random).is_true()
 	assert_bool(sp.args_ports_by_name.has("max_x")).is_true()

@@ -4,7 +4,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Branch",
-		"settings" : BranchNodeSettings,
+		"settings" : LoomBranchNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out A" }, { "label" : "Out B" }],
 		"tooltip" : "Routes the WHOLE input set to Out A or Out B.\nThe decision is the static Branch Value, or the FIRST element of the named Boolean attribute\n(this is a per-set decision, not per point — use a filter node for per-point routing).",

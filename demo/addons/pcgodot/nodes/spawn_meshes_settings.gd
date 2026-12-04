@@ -1,5 +1,5 @@
 @tool
-class_name SpawnMeshesNodeSettings
+class_name LoomSpawnMeshesNodeSettings
 extends LoomNodeSettings
 ## Settings of the Spawn Meshes node.
 

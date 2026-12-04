@@ -1,5 +1,5 @@
 @tool
-class_name GridFillBoundsNodeSettings
+class_name LoomGridFillBoundsNodeSettings
 extends LoomNodeSettings
 
 @export_group("Grid Fill Bounds")

@@ -138,13 +138,13 @@ func test_empty_graph_saves_a_null_origin() -> void:
 func test_clipboard_json_restores_typed_vector_and_colour_arrays() -> void:
 	var offsets : Resource = load(POINT_OFFSETS_SETTINGS).new()
 	offsets.offsets.assign([Vector3(1, 2, 3), Vector3(-0.5, 0, 4)])
-	var colors := RandomColorNodeSettings.new()
+	var colors := LoomRandomColorNodeSettings.new()
 	colors.palette.assign([Color(1, 0, 0, 1), Color(0.25, 0.5, 0.75, 0.5)])
 
 	var offsets_json = JSON.parse_string(JSON.stringify(LoomNodeIO.resource_to_dict(offsets)))
 	var colors_json = JSON.parse_string(JSON.stringify(LoomNodeIO.resource_to_dict(colors)))
 	var offsets_back : Resource = load(POINT_OFFSETS_SETTINGS).new()
-	var colors_back := RandomColorNodeSettings.new()
+	var colors_back := LoomRandomColorNodeSettings.new()
 	LoomNodeIO.dict_to_resource(offsets_json, offsets_back)
 	LoomNodeIO.dict_to_resource(colors_json, colors_back)
 
@@ -158,7 +158,7 @@ func test_clipboard_json_restores_typed_vector_and_colour_arrays() -> void:
 			assert_array(step[1]).is_equal([Vector3(1, 2, 3), Vector3(-0.5, 0, 4)])
 
 func test_unreadable_vector_or_colour_keeps_the_current_value() -> void:
-	var colors := RandomColorNodeSettings.new()
+	var colors := LoomRandomColorNodeSettings.new()
 	var frame_like := { "position": "garbage", "tint": "(1, 2)" }
 	assert_vector(LoomNodeIO._parse_vector2(frame_like.position)).is_equal(Vector2.ZERO)
 	assert_that(LoomNodeIO._parse_color(frame_like.tint)).is_equal(Color.WHITE)

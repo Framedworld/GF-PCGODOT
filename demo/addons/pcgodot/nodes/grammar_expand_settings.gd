@@ -26,7 +26,7 @@ enum eFitMode {
 @export_multiline var grammar : String = "A*"
 
 ## Module table: each entry maps a `symbol` to a `mesh`, footprint `size` and
-## selection `weight`. Use GrammarModuleResourceData resources.
+## selection `weight`. Use LoomGrammarModuleResourceData resources.
 @export var modules : Array[ LoomUserResourceData ] = []
 
 ## Attribute name of the per-point length carried by the input spans (Float).

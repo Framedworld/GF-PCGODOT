@@ -16,7 +16,7 @@ func _make_point_data_with_bounds(bmin: PackedVector3Array, bmax: PackedVector3A
 	d.registerStream(LoomData.AttrBoundsMax, bmax, LoomDataScript.DataType.Vector)
 	return d
 
-func _run(in_data: LoomData.Data, s: BoundsModifierNodeSettings) -> BoundsModifierNode:
+func _run(in_data: LoomData.Data, s: LoomBoundsModifierNodeSettings) -> BoundsModifierNode:
 	var node = BoundsModifierNode.new()
 	node.name = "bounds_modifier_test_node"
 	node.settings = s
@@ -39,8 +39,8 @@ func _output(node: BoundsModifierNode) -> LoomData.Data:
 
 func test_symmetric_set_mode() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Set
-	s.output_mode = BoundsModifierNodeSettings.eOutput.SymmetricSize
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Set
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.SymmetricSize
 	s.bounds_min = Vector3(-1.0, -2.0, -3.0)
 	s.bounds_max = Vector3(1.0, 2.0, 3.0)
 	var in_data = _make_point_data(PackedVector3Array([Vector3(0.5, 0.5, 0.5), Vector3(1.0, 1.0, 1.0)]))
@@ -55,8 +55,8 @@ func test_symmetric_set_mode() -> void:
 
 func test_symmetric_add_mode() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Add
-	s.output_mode = BoundsModifierNodeSettings.eOutput.SymmetricSize
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Add
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.SymmetricSize
 	s.bounds_min = Vector3(-0.5, -0.5, -0.5)
 	s.bounds_max = Vector3(0.5, 0.5, 0.5)
 	var in_data = _make_point_data(PackedVector3Array([Vector3(1.0, 2.0, 3.0)]))
@@ -71,8 +71,8 @@ func test_symmetric_add_mode() -> void:
 
 func test_symmetric_multiply_mode() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Multiply
-	s.output_mode = BoundsModifierNodeSettings.eOutput.SymmetricSize
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Multiply
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.SymmetricSize
 	s.bounds_min = Vector3(-1.0, -2.0, -1.5)
 	s.bounds_max = Vector3(1.0, 2.0, 1.5)
 	var in_data = _make_point_data(PackedVector3Array([Vector3(2.0, 1.0, 4.0)]))
@@ -87,8 +87,8 @@ func test_symmetric_multiply_mode() -> void:
 
 func test_per_point_bounds_set_mode() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Set
-	s.output_mode = BoundsModifierNodeSettings.eOutput.PerPointBounds
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Set
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.PerPointBounds
 	s.bounds_min = Vector3(-2.0, -2.0, -2.0)
 	s.bounds_max = Vector3(2.0, 2.0, 2.0)
 	var in_data = _make_point_data(PackedVector3Array([Vector3(1.0, 1.0, 1.0), Vector3(3.0, 3.0, 3.0)]))
@@ -105,8 +105,8 @@ func test_per_point_bounds_set_mode() -> void:
 
 func test_per_point_bounds_add_mode() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Add
-	s.output_mode = BoundsModifierNodeSettings.eOutput.PerPointBounds
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Add
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.PerPointBounds
 	s.bounds_min = Vector3(-1.0, -1.0, -1.0)
 	s.bounds_max = Vector3(1.0, 1.0, 1.0)
 	var base_min = PackedVector3Array([Vector3(-0.5, -0.5, -0.5)])
@@ -125,8 +125,8 @@ func test_per_point_bounds_add_mode() -> void:
 
 func test_per_point_bounds_multiply_mode() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Multiply
-	s.output_mode = BoundsModifierNodeSettings.eOutput.PerPointBounds
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Multiply
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.PerPointBounds
 	s.bounds_min = Vector3(2.0, 2.0, 2.0)
 	s.bounds_max = Vector3(3.0, 3.0, 3.0)
 	var base_min = PackedVector3Array([Vector3(-1.0, -1.0, -1.0)])
@@ -145,8 +145,8 @@ func test_per_point_bounds_multiply_mode() -> void:
 
 func test_missing_input_error() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Set
-	s.output_mode = BoundsModifierNodeSettings.eOutput.SymmetricSize
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Set
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.SymmetricSize
 	var node = BoundsModifierNode.new()
 	node.name = "bounds_modifier_test_node"
 	node.settings = s
@@ -161,8 +161,8 @@ func test_missing_input_error() -> void:
 
 func test_symmetric_missing_size_stream_error() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Set
-	s.output_mode = BoundsModifierNodeSettings.eOutput.SymmetricSize
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Set
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.SymmetricSize
 	s.bounds_min = Vector3(-1.0, -1.0, -1.0)
 	s.bounds_max = Vector3(1.0, 1.0, 1.0)
 	var in_data = LoomDataScript.Data.new()
@@ -171,8 +171,8 @@ func test_symmetric_missing_size_stream_error() -> void:
 
 func test_per_point_bounds_empty_data() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Set
-	s.output_mode = BoundsModifierNodeSettings.eOutput.PerPointBounds
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Set
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.PerPointBounds
 	s.bounds_min = Vector3(-1.0, -1.0, -1.0)
 	s.bounds_max = Vector3(1.0, 1.0, 1.0)
 	var in_data = LoomDataScript.Data.new()
@@ -183,8 +183,8 @@ func test_per_point_bounds_empty_data() -> void:
 
 func test_symmetric_asymmetric_bounds_collapses_to_abs_extent() -> void:
 	var s = BoundsModifierSettings.new()
-	s.mode = BoundsModifierNodeSettings.eMode.Set
-	s.output_mode = BoundsModifierNodeSettings.eOutput.SymmetricSize
+	s.mode = LoomBoundsModifierNodeSettings.eMode.Set
+	s.output_mode = LoomBoundsModifierNodeSettings.eOutput.SymmetricSize
 	s.bounds_min = Vector3(-3.0, -1.0, -2.0)
 	s.bounds_max = Vector3(1.0, 3.0, 2.0)
 	var in_data = _make_point_data(PackedVector3Array([Vector3(0.5, 0.5, 0.5)]))

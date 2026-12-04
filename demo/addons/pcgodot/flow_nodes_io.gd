@@ -1182,7 +1182,7 @@ static func _resolve_setting_target(settings: Resource, name: String) -> Diction
 		if _is_bindable_setting(settings, dict_prop) and settings.get(dict_prop) is Dictionary:
 			return { "prop": dict_prop, "key": key, "id": name }
 		return {}
-	if settings is ExpressionNodeSettings:
+	if settings is LoomExpressionNodeSettings:
 		var args = settings.get("args")
 		if args is Dictionary and _dict_key_matching(args, name) != null:
 			return { "prop": "args", "key": name, "id": "args/" + name }

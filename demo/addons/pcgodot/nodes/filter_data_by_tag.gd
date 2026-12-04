@@ -6,7 +6,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Filter Data By Tag",
-		"settings" : FilterDataByTagNodeSettings,
+		"settings" : LoomFilterDataByTagNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Inside" }, { "label" : "Outside" }],
 		"aliases" : ["Filter Data By Tag"],

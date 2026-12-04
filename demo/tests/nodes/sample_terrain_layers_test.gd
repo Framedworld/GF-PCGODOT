@@ -10,32 +10,32 @@ func _make_solid_texture(color: Color, width: int = 4, height: int = 4) -> Image
 	img.fill(color)
 	return ImageTexture.create_from_image(img)
 
-func _make_layer_entry(name: String, texture: Texture2D) -> TerrainLayerEntry:
-	var entry := TerrainLayerEntry.new()
+func _make_layer_entry(name: String, texture: Texture2D) -> LoomTerrainLayerEntry:
+	var entry := LoomTerrainLayerEntry.new()
 	entry.layer_name = name
 	entry.texture = texture
 	return entry
 
-func _make_world_xz_settings(layers: Array) -> SampleTerrainLayersNodeSettings:
+func _make_world_xz_settings(layers: Array) -> LoomSampleTerrainLayersNodeSettings:
 	var s := SampleTerrainLayersSettings.new()
 	s.use_world_xz = true
 	s.world_min = Vector2(-100.0, -100.0)
 	s.world_max = Vector2(100.0, 100.0)
 	s.stream_prefix = "layer_"
-	s.value_channel = SampleTerrainLayersNodeSettings.eValueChannel.R
-	s.wrap_mode = SampleTerrainLayersNodeSettings.eWrapMode.Clamp
+	s.value_channel = LoomSampleTerrainLayersNodeSettings.eValueChannel.R
+	s.wrap_mode = LoomSampleTerrainLayersNodeSettings.eWrapMode.Clamp
 	s.layers.clear()
 	for entry in layers:
 		s.layers.append(entry)
 	return s
 
-func _make_uv_settings(layers: Array, uv_attr: String = "uv") -> SampleTerrainLayersNodeSettings:
+func _make_uv_settings(layers: Array, uv_attr: String = "uv") -> LoomSampleTerrainLayersNodeSettings:
 	var s := SampleTerrainLayersSettings.new()
 	s.use_world_xz = false
 	s.uv_attribute_name = uv_attr
 	s.stream_prefix = "layer_"
-	s.value_channel = SampleTerrainLayersNodeSettings.eValueChannel.R
-	s.wrap_mode = SampleTerrainLayersNodeSettings.eWrapMode.Clamp
+	s.value_channel = LoomSampleTerrainLayersNodeSettings.eValueChannel.R
+	s.wrap_mode = LoomSampleTerrainLayersNodeSettings.eWrapMode.Clamp
 	s.layers.clear()
 	for entry in layers:
 		s.layers.append(entry)
@@ -46,7 +46,7 @@ func _make_position_data(positions: PackedVector3Array) -> LoomData.Data:
 	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _run(input: LoomData.Data, s: SampleTerrainLayersNodeSettings) -> SampleTerrainLayersNode:
+func _run(input: LoomData.Data, s: LoomSampleTerrainLayersNodeSettings) -> SampleTerrainLayersNode:
 	var node := SampleTerrainLayersNode.new()
 	node.name = "test_sample_terrain_layers"
 	node.settings = s
@@ -152,7 +152,7 @@ func test_value_channel_green() -> void:
 	var tex := _make_solid_texture(Color(0.0, 0.8, 0.0, 1.0))
 	var entry := _make_layer_entry("moss", tex)
 	var s := _make_world_xz_settings([entry])
-	s.value_channel = SampleTerrainLayersNodeSettings.eValueChannel.G
+	s.value_channel = LoomSampleTerrainLayersNodeSettings.eValueChannel.G
 
 	var in_data := _make_position_data(PackedVector3Array([Vector3(0.0, 0.0, 0.0)]))
 	var node := _run(in_data, s)

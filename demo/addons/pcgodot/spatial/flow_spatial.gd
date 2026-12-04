@@ -162,7 +162,7 @@ static func box_overlap_sampled( shape : LoomSpatial, box_min : Vector3, box_max
 
 ## One overlap density from box_overlap()'s (peak, coverage) and the point's
 ## steepness, generalising the point-versus-point rule of `difference`
-## (BoundsOverlapUtil.shape_factor of the penetration ratio):
+## (LoomBoundsOverlapUtil.shape_factor of the penetration ratio):
 ##   steepness 1 (hard point)  -> peak
 ##   steepness < 1             -> peak * shape_factor(coverage / peak, steepness)
 ## Against a hard shape (peak 1 wherever it overlaps) this is exactly the
@@ -174,7 +174,7 @@ static func overlap_factor( overlap : Vector2, point_steepness : float ) -> floa
 	var s := clampf( point_steepness, 0.0, 1.0 )
 	if s >= 1.0:
 		return peak
-	return peak * BoundsOverlapUtil.shape_factor( clampf( overlap.y / peak, 0.0, 1.0 ), s )
+	return peak * LoomBoundsOverlapUtil.shape_factor( clampf( overlap.y / peak, 0.0, 1.0 ), s )
 
 func _to_string() -> String:
 	return "<%s %s>" % [ get_type_name(), str( get_bounds() ) ]
@@ -194,7 +194,7 @@ static func falloff( t : float, steepness_value : float ) -> float:
 	return clampf( ( 1.0 - t ) / ( 1.0 - s ), 0.0, 1.0 )
 
 ## Combine two densities for a composite operation with one of the density
-## functions `difference` offers. Difference uses exactly the BoundsOverlapUtil
+## functions `difference` offers. Difference uses exactly the LoomBoundsOverlapUtil
 ## fold (factor = density of B). Intersection is its complement-of-B form and
 ## Union is the dual (1 - inter(1 - a, 1 - b)); Binary is the hard-membership form:
 ##   Difference    Binary: b > 0 ? 0 : a   Minimum: min(a, 1-b)   Multiply: a(1-b)   Subtract: a-b

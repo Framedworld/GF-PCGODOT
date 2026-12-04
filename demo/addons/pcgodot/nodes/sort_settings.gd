@@ -1,5 +1,5 @@
 @tool
-class_name SortNodeSettings
+class_name LoomSortNodeSettings
 extends LoomNodeSettings
 ## Settings of the Sort node.
 

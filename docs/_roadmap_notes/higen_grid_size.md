@@ -14,7 +14,7 @@ Two new files — no edits to any existing file:
 
 | File | Role |
 |---|---|
-| `demo/addons/pcgodot/nodes/grid_size_settings.gd` | `GridSizeNodeSettings` resource — exports `label` (String) and `cell_size` (float, auto-snapped to nearest power-of-two). Declares the reserved context key constant `CTX_KEY`. |
+| `demo/addons/pcgodot/nodes/grid_size_settings.gd` | `LoomGridSizeNodeSettings` resource — exports `label` (String) and `cell_size` (float, auto-snapped to nearest power-of-two). Declares the reserved context key constant `CTX_KEY`. |
 | `demo/addons/pcgodot/nodes/grid_size.gd` | `grid_size` node — category "Control Flow", aliases ["Grid Size", "HiGen", "Partition"]. Pass-through (In → Out, data unchanged). Side-effect: writes `cell_size` onto `ctx.variables` under the reserved key. |
 
 The node is auto-discovered by the registry filename scan (no registry edit
@@ -28,7 +28,7 @@ passes through exactly as with a reroute node.
 ### Key
 
 ```
-GridSizeNodeSettings.CTX_KEY  ==  "__grid_size__cell_size"
+LoomGridSizeNodeSettings.CTX_KEY  ==  "__grid_size__cell_size"
 ```
 
 This constant lives in `grid_size_settings.gd` so any future code that needs
@@ -49,7 +49,7 @@ ctx.variables[GridSizeSettings.CTX_KEY] = cell_size   # float, power-of-two
 
 ```gdscript
 var declared_cell_size: float = ctx.variables.get(
-    GridSizeNodeSettings.CTX_KEY, 0.0
+    LoomGridSizeNodeSettings.CTX_KEY, 0.0
 )
 if declared_cell_size > 0.0:
     # partition mode is active
@@ -146,7 +146,7 @@ func execute() -> void:
             # visibility / streaming control.
             _reparent_spawned_to_cell_container(cell_ctx, xi, zi)
 
-# Constant mirroring GridSizeNodeSettings.CTX_KEY (import the script or duplicate):
+# Constant mirroring LoomGridSizeNodeSettings.CTX_KEY (import the script or duplicate):
 const _GRID_SIZE_CTX_KEY := "__grid_size__cell_size"
 ```
 

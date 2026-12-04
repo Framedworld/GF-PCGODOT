@@ -10,7 +10,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Get Attribute From Point Index",
-		"settings" : GetAttributeFromPointIndexNodeSettings,
+		"settings" : LoomGetAttributeFromPointIndexNodeSettings,
 		"aliases" : ["Get Attribute From Point Index", "Get Attribute from Point Index", "Point Attribute At Index", "Read Point Attribute"],
 		"category" : "Metadata",
 		"pure" : true,

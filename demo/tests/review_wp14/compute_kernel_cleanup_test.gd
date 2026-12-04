@@ -17,9 +17,9 @@ const FakeRD = preload("res://tests/review_wp14/support/fake_rendering_device.gd
 
 const SHADER := "#version 450\nlayout(local_size_x = 64) in;\nvoid main() {}\n"
 
-func _settings() -> ComputeKernelNodeSettings:
-	var s = ComputeKernelNodeSettings.new()
-	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.INLINE
+func _settings() -> LoomComputeKernelNodeSettings:
+	var s = LoomComputeKernelNodeSettings.new()
+	s.shader_mode = LoomComputeKernelNodeSettings.eShaderMode.INLINE
 	s.shader_source = SHADER
 	s.input_bindings = PackedStringArray(["value:0"])
 	s.output_bindings = PackedStringArray(["1:result:float"])

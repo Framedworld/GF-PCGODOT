@@ -1,5 +1,5 @@
 @tool
-class_name DecomposeVectorNodeSettings
+class_name LoomDecomposeVectorNodeSettings
 extends LoomNodeSettings
 
 @export_group("Decompose Vector")

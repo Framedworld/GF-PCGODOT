@@ -4,12 +4,12 @@ extends LoomNodeBase
 ## Scatters random points: inside the box of every input point (or of every
 ## mesh in a 'node' stream), or directly on surface data.
 
-const SurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
+const LoomSurfaceSamplerNodeSettings = preload("res://addons/pcgodot/nodes/surface_sampler_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Surface Sampler",
-		"settings" : SurfaceSamplerNodeSettings,
+		"settings" : LoomSurfaceSamplerNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Surface Sampler"],
@@ -73,7 +73,7 @@ func _execute_shape( ctx : LoomData.EvaluationContext, in_data : LoomData.Data, 
 		"write_layers": bool( getSettingValue( ctx, "write_terrain_layers", true ) ),
 		"layer_prefix": str( getSettingValue( ctx, "terrain_layer_prefix", "layer_" ) ),
 	}
-	if settings.get( "shape_sampling" ) == SurfaceSamplerNodeSettings.eShapeSampling.Count:
+	if settings.get( "shape_sampling" ) == LoomSurfaceSamplerNodeSettings.eShapeSampling.Count:
 		opts["num_points"] = maxi( 0, int( getSettingValue( ctx, "num_points", 40 ) ) )
 	var errors : Array = []
 	var out := LoomSpatial.sample_surface( shape, opts, errors )

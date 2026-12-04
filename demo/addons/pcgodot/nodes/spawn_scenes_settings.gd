@@ -1,5 +1,5 @@
 @tool
-class_name SpawnScenesNodeSettings
+class_name LoomSpawnScenesNodeSettings
 extends LoomNodeSettings
 ## Settings of the Spawn Scenes node.
 

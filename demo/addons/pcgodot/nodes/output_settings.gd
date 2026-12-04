@@ -1,5 +1,5 @@
 @tool
-class_name OutputNodeSettings
+class_name LoomOutputNodeSettings
 extends LoomNodeSettings
 
 @export_group("Output")

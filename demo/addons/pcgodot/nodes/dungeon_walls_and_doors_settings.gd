@@ -1,5 +1,5 @@
 @tool
-class_name DungeonWallsAndDoorsSettings
+class_name LoomDungeonWallsAndDoorsSettings
 extends LoomNodeSettings
 
 @export_group("Dungeon Walls and Doors")

@@ -4,7 +4,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Build Rotation From Up Vector",
-		"settings" : BuildRotationFromUpNodeSettings,
+		"settings" : LoomBuildRotationFromUpNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Computes rotation from an up vector stream or constant and applies it to the points.",

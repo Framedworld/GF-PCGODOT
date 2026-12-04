@@ -1,5 +1,5 @@
 @tool
-class_name MakeBoundsNodeSettings
+class_name LoomMakeBoundsNodeSettings
 extends LoomNodeSettings
 
 @export_group("Make Bounds")

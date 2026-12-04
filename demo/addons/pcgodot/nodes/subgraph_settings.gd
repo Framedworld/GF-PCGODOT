@@ -1,5 +1,5 @@
 @tool
-class_name SubgraphNodeSettings
+class_name LoomSubgraphNodeSettings
 extends LoomNodeSettings
 
 @export_group("Subgraph")

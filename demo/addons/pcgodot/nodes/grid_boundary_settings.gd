@@ -1,5 +1,5 @@
 @tool
-class_name GridBoundaryNodeSettings
+class_name LoomGridBoundaryNodeSettings
 extends LoomNodeSettings
 
 @export_group("Grid Boundary")

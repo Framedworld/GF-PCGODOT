@@ -1,5 +1,5 @@
 @tool
-class_name TransformNodeSettings
+class_name LoomTransformNodeSettings
 extends LoomNodeSettings
 
 @export_group("Transform")

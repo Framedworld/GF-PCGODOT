@@ -25,12 +25,12 @@ func test_meta_declares_unreal_alias() -> void:
 func test_implicit_bounds_keep_world_box_and_reset_scale() -> void:
 	var d = H.points([Vector3(1, 2, 3)])
 	d.getVector3Container("size")[0] = Vector3(2, 4, 6)
-	var before = BoundsOverlapUtil.world_aabbs(d, d.getVector3Container("position"))
+	var before = LoomBoundsOverlapUtil.world_aabbs(d, d.getVector3Container("position"))
 	var out = _out(d)
 	assert_vector(out.getVector3Container("size")[0]).is_equal(Vector3.ONE)
 	assert_vector(out.getVector3Container("bounds_min")[0]).is_equal(Vector3(-1, -2, -3))
 	assert_vector(out.getVector3Container("bounds_max")[0]).is_equal(Vector3(1, 2, 3))
-	var after = BoundsOverlapUtil.world_aabbs(out, out.getVector3Container("position"))
+	var after = LoomBoundsOverlapUtil.world_aabbs(out, out.getVector3Container("position"))
 	assert_vector(after.min[0]).is_equal(before.min[0])
 	assert_vector(after.max[0]).is_equal(before.max[0])
 

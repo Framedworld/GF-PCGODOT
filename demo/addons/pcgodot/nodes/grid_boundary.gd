@@ -5,7 +5,7 @@ extends LoomNodeBase
 ## outline vertex where the boundary turns becomes a "corner" point. Only the
 ## four horizontal neighbours count, so each Y layer is outlined on its own.
 
-const GridBoundaryNodeSettings = preload("res://addons/pcgodot/nodes/grid_boundary_settings.gd")
+const LoomGridBoundaryNodeSettings = preload("res://addons/pcgodot/nodes/grid_boundary_settings.gd")
 
 ## Horizontal neighbour directions, in the order edges are emitted per cell.
 const SIDES : Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
@@ -14,7 +14,7 @@ const MIN_CELL_SIZE := 0.0001
 func _init():
 	meta_node = {
 		"title" : "Grid Boundary",
-		"settings" : GridBoundaryNodeSettings,
+		"settings" : LoomGridBoundaryNodeSettings,
 		"ins" : [{ "label": "Filled Cells" }],
 		"outs" : [{ "label" : "Edges" }, { "label" : "Corners" }, { "label" : "All" }],
 		"aliases" : ["boundary", "walls from cells", "grid edges"],

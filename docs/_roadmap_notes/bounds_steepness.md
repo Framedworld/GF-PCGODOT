@@ -89,7 +89,7 @@ Density folds (factor in 0..1):
 
 ## Shared helper: bounds_overlap_util.gd (new file)
 
-`demo/addons/pcgodot/nodes/bounds_overlap_util.gd` — `class_name BoundsOverlapUtil`,
+`demo/addons/pcgodot/nodes/bounds_overlap_util.gd` — `class_name LoomBoundsOverlapUtil`,
 `extends Object`, static-only. Holds the overlap math shared by difference / self_pruning:
 
 - `world_aabbs(data, positions)` — per-point world AABB min/max (uses `getEffectiveBounds`).

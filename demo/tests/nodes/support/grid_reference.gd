@@ -7,7 +7,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Grid",
-		"settings" : GridNodeSettings,
+		"settings" : LoomGridNodeSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Create Points Grid", "Create Points"],

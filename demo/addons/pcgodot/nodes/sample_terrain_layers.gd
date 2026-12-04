@@ -1,12 +1,12 @@
 @tool
 extends LoomNodeBase
 
-const SampleTerrainLayersNodeSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
+const LoomSampleTerrainLayersNodeSettings = preload("res://addons/pcgodot/nodes/sample_terrain_layers_settings.gd")
 
 func _init():
 	meta_node = {
 		"title"    : "Sample Terrain Layers",
-		"settings" : SampleTerrainLayersNodeSettings,
+		"settings" : LoomSampleTerrainLayersNodeSettings,
 		"ins"      : [{ "label": "In" }],
 		"outs"     : [{ "label": "Out" }],
 		"aliases"  : ["Get Landscape Data", "Landscape Layers", "Splat Sampler"],
@@ -21,20 +21,20 @@ func _init():
 ## Extract a single float from a Color using the configured channel.
 func _channel_value(c : Color) -> float:
 	match settings.value_channel:
-		SampleTerrainLayersNodeSettings.eValueChannel.R:
+		LoomSampleTerrainLayersNodeSettings.eValueChannel.R:
 			return c.r
-		SampleTerrainLayersNodeSettings.eValueChannel.G:
+		LoomSampleTerrainLayersNodeSettings.eValueChannel.G:
 			return c.g
-		SampleTerrainLayersNodeSettings.eValueChannel.B:
+		LoomSampleTerrainLayersNodeSettings.eValueChannel.B:
 			return c.b
-		SampleTerrainLayersNodeSettings.eValueChannel.A:
+		LoomSampleTerrainLayersNodeSettings.eValueChannel.A:
 			return c.a
 		_: # Luminance
 			return c.get_luminance()
 
 ## Apply wrap/clamp to a UV coordinate.
 func _apply_wrap(uv : Vector2) -> Vector2:
-	if settings.wrap_mode == SampleTerrainLayersNodeSettings.eWrapMode.Clamp:
+	if settings.wrap_mode == LoomSampleTerrainLayersNodeSettings.eWrapMode.Clamp:
 		return Vector2(clampf(uv.x, 0.0, 1.0), clampf(uv.y, 0.0, 1.0))
 	# Wrap: fract
 	return Vector2(uv.x - floor(uv.x), uv.y - floor(uv.y))
@@ -115,7 +115,7 @@ func _sample_image(image : Image, uv : Vector2) -> float:
 # ---------------------------------------------------------------------------
 
 func _uses_terrain() -> bool:
-	return settings != null and settings.get("layer_source") == SampleTerrainLayersNodeSettings.eLayerSource.TerrainAdapter
+	return settings != null and settings.get("layer_source") == LoomSampleTerrainLayersNodeSettings.eLayerSource.TerrainAdapter
 
 func _detect_terrain(ctx : LoomData.EvaluationContext) -> Dictionary:
 	return LoomTerrainAdapter.detect(ctx.owner, settings.terrain_node_path, settings.terrain_group_name, {

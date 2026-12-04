@@ -1,5 +1,5 @@
 @tool
-class_name FilterDataByIndexNodeSettings
+class_name LoomFilterDataByIndexNodeSettings
 extends LoomNodeSettings
 
 enum eMode {

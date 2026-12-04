@@ -3,7 +3,7 @@ class_name SelfPruningTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SelfPruningNode = preload("res://addons/pcgodot/nodes/self_pruning.gd")
-const SelfPruningSettings = preload("res://addons/pcgodot/nodes/self_pruning_settings.gd")
+const LoomSelfPruningSettings = preload("res://addons/pcgodot/nodes/self_pruning_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, sizes: PackedVector3Array = PackedVector3Array()) -> LoomData.Data:
 	var d := LoomDataScript.Data.new()
@@ -12,7 +12,7 @@ func _make_point_data(positions: PackedVector3Array, sizes: PackedVector3Array =
 		d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
-func _run(inputs: Array, settings: SelfPruningSettings) -> SelfPruningNode:
+func _run(inputs: Array, settings: LoomSelfPruningSettings) -> SelfPruningNode:
 	var node = SelfPruningNode.new()
 	node.name = "self_pruning_test_node"
 	node.settings = settings
@@ -34,8 +34,8 @@ func _output(node: SelfPruningNode) -> LoomData.Data:
 	return bulk[0]
 
 func test_null_input_sets_error() -> void:
-	var s = SelfPruningSettings.new()
-	s.mode = SelfPruningSettings.ePruneMode.BoundsOverlap
+	var s = LoomSelfPruningSettings.new()
+	s.mode = LoomSelfPruningSettings.ePruneMode.BoundsOverlap
 	var node = _run([null], s)
 	assert_str(node.err).is_not_empty()
 
@@ -50,8 +50,8 @@ func test_well_separated_points_all_kept() -> void:
 		Vector3.ONE,
 		Vector3.ONE,
 	])
-	var s = SelfPruningSettings.new()
-	s.mode = SelfPruningSettings.ePruneMode.BoundsOverlap
+	var s = LoomSelfPruningSettings.new()
+	s.mode = LoomSelfPruningSettings.ePruneMode.BoundsOverlap
 	s.keep_self_intersections = false
 	var node = _run([_make_point_data(positions, sizes)], s)
 	assert_str(node.err).is_empty()
@@ -70,8 +70,8 @@ func test_overlapping_points_pruned() -> void:
 		Vector3(2.0, 2.0, 2.0),
 		Vector3(2.0, 2.0, 2.0),
 	])
-	var s = SelfPruningSettings.new()
-	s.mode = SelfPruningSettings.ePruneMode.BoundsOverlap
+	var s = LoomSelfPruningSettings.new()
+	s.mode = LoomSelfPruningSettings.ePruneMode.BoundsOverlap
 	s.keep_self_intersections = false
 	var node = _run([_make_point_data(positions, sizes)], s)
 	assert_str(node.err).is_empty()
@@ -85,8 +85,8 @@ func test_grid_cell_prune_removes_duplicates() -> void:
 		Vector3(0.2, 0.0, 0.0),
 		Vector3(50.0, 0.0, 0.0),
 	])
-	var s = SelfPruningSettings.new()
-	s.mode = SelfPruningSettings.ePruneMode.GridCell
+	var s = LoomSelfPruningSettings.new()
+	s.mode = LoomSelfPruningSettings.ePruneMode.GridCell
 	s.cell_size = 1.0
 	var node = _run([_make_point_data(positions)], s)
 	assert_str(node.err).is_empty()
@@ -96,8 +96,8 @@ func test_grid_cell_prune_removes_duplicates() -> void:
 
 func test_grid_cell_prune_invalid_cell_size_sets_error() -> void:
 	var positions = PackedVector3Array([Vector3(0.0, 0.0, 0.0)])
-	var s = SelfPruningSettings.new()
-	s.mode = SelfPruningSettings.ePruneMode.GridCell
+	var s = LoomSelfPruningSettings.new()
+	s.mode = LoomSelfPruningSettings.ePruneMode.GridCell
 	s.cell_size = 0.0
 	var node = _run([_make_point_data(positions)], s)
 	assert_str(node.err).is_not_empty()
@@ -110,8 +110,8 @@ func test_output_preserves_other_streams() -> void:
 	var sizes = PackedVector3Array([Vector3.ONE, Vector3.ONE])
 	var d = _make_point_data(positions, sizes)
 	d.registerStream("density", PackedFloat32Array([0.9, 0.7]), LoomDataScript.DataType.Float)
-	var s = SelfPruningSettings.new()
-	s.mode = SelfPruningSettings.ePruneMode.BoundsOverlap
+	var s = LoomSelfPruningSettings.new()
+	s.mode = LoomSelfPruningSettings.ePruneMode.BoundsOverlap
 	s.keep_self_intersections = false
 	var node = _run([d], s)
 	assert_str(node.err).is_empty()

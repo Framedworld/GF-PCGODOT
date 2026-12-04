@@ -1,5 +1,5 @@
 @tool
-class_name SelfPruningSettings
+class_name LoomSelfPruningSettings
 extends LoomNodeSettings
 
 @export_group("Self Pruning")

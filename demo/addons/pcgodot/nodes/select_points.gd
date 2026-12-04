@@ -19,7 +19,7 @@ const UNWEIGHTED_KEY := 1e6
 func _init():
 	meta_node = {
 		"title" : "Select Points",
-		"settings" : SelectPointsNodeSettings,
+		"settings" : LoomSelectPointsNodeSettings,
 		"aliases" : ["Select Points"],
 		"category" : "Filter",
 		"ins" : [{ "label": "In" }],

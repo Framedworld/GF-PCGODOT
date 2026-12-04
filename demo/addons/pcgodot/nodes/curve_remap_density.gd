@@ -4,7 +4,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Curve Remap Density",
-		"settings" : CurveRemapDensityNodeSettings,
+		"settings" : LoomCurveRemapDensityNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Remaps the density of each point in the point data to another density value according to the provided curve.\nNo curve set = identity (densities pass through). The result is clamped to 0..1.",

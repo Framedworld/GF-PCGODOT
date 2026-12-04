@@ -1,5 +1,5 @@
 @tool
-class_name CreateTargetNodeSettings
+class_name LoomCreateTargetNodeSettings
 extends LoomNodeSettings
 
 enum eOwnerPolicy {

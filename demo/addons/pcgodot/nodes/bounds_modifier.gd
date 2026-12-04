@@ -7,7 +7,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Bounds Modifier",
-		"settings" : BoundsModifierNodeSettings,
+		"settings" : LoomBoundsModifierNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Modifies the bounds of the points in the provided point data (Set, Add or Multiply).\nPer Point Bounds (default): writes bounds_min/bounds_max relative to each point, so an off-centre box\nkeeps its centre, as in UE; size is untouched.\nSymmetric Size (legacy): writes only the per-axis extent |max - min| to size, so the bounds centre is lost.\nPoint positions are never changed.",
@@ -21,7 +21,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 		return
 	var out_data : LoomData.Data = in_data.duplicate()
 	# Settings saved before the output choice existed only knew the size output.
-	var per_point : bool = "output_mode" in settings and settings.output_mode == BoundsModifierNodeSettings.eOutput.PerPointBounds
+	var per_point : bool = "output_mode" in settings and settings.output_mode == LoomBoundsModifierNodeSettings.eOutput.PerPointBounds
 	var ready : bool = _edit_bounds(ctx, out_data) if per_point else _edit_size(ctx, out_data)
 	if ready:
 		set_output(0, out_data)
@@ -30,12 +30,12 @@ func execute( ctx : LoomData.EvaluationContext ):
 ## Any mode other than Set, Add or Multiply leaves the values alone.
 static func _combine(values : PackedVector3Array, operand : Vector3, mode : int) -> void:
 	match mode:
-		BoundsModifierNodeSettings.eMode.Set:
+		LoomBoundsModifierNodeSettings.eMode.Set:
 			values.fill(operand)
-		BoundsModifierNodeSettings.eMode.Add:
+		LoomBoundsModifierNodeSettings.eMode.Add:
 			for i in values.size():
 				values[i] = values[i] + operand
-		BoundsModifierNodeSettings.eMode.Multiply:
+		LoomBoundsModifierNodeSettings.eMode.Multiply:
 			for i in values.size():
 				values[i] = values[i] * operand
 
@@ -78,7 +78,7 @@ func _edit_bounds(ctx : LoomData.EvaluationContext, out_data : LoomData.Data) ->
 	var mode : int = settings.mode
 	var lows := PackedVector3Array()
 	var highs := PackedVector3Array()
-	if mode == BoundsModifierNodeSettings.eMode.Add or mode == BoundsModifierNodeSettings.eMode.Multiply:
+	if mode == LoomBoundsModifierNodeSettings.eMode.Add or mode == LoomBoundsModifierNodeSettings.eMode.Multiply:
 		var current := out_data.getEffectiveBounds()
 		lows = current.min
 		highs = current.max

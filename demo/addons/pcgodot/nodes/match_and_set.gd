@@ -12,7 +12,7 @@ func _init():
 		"title": "Match And Set",
 		"aliases": [ "Match And Set Attributes" ],
 		"category": "Metadata",
-		"settings": MatchAndSetNodeSettings,
+		"settings": LoomMatchAndSetNodeSettings,
 		"ins": [ { "label": "In" }, { "label": "Attributes" } ],
 		"outs": [ { "label": "Out" } ],
 		"tooltip": "For every point of In, picks one entry of the Attributes input and copies all of its attributes onto the point."

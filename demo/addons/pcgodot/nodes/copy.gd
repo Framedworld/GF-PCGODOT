@@ -7,7 +7,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Copy",
-		"settings" : CopyNodeSettings,
+		"settings" : LoomCopyNodeSettings,
 		"ins" : [{ "label": "Source" }, { "label": "Targets" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" :"Copies points using linear repeat offsets or source-to-target placement mode.\nSourceToTargets: 'Attribute Inheritance' picks which input's attributes the copies carry\n(SourceOnly by default; SourceFirst / TargetFirst merge both, the named side winning collisions; TargetOnly).\nTransforms are always composed from source and target regardless of that setting.",
@@ -95,7 +95,7 @@ func _offset_copies(ctx : LoomData.EvaluationContext, out_data : LoomData.Data, 
 func _pick_source_index(target_idx : int, source_size : int, point_seed : int = 0, use_point_seed : bool = false) -> int:
 	if source_size <= 0:
 		return 0
-	if settings.source_selection == CopyNodeSettings.eSourceSelection.RandomDeterministic:
+	if settings.source_selection == LoomCopyNodeSettings.eSourceSelection.RandomDeterministic:
 		var local_rng := RandomNumberGenerator.new()
 		# Per-point seed consumption (UE $Seed parity): prefer the target point's
 		# own seed when its data carries a seed stream; legacy spacing otherwise.
@@ -118,14 +118,14 @@ const TRANSFORM_STREAMS := [
 ## Applies UE-style attribute inheritance to `out_data` (the source points already
 ## picked per target, so row i corresponds to target point i).
 func _apply_attribute_inheritance(out_data : LoomData.Data, targets_data : LoomData.Data, mode : int) -> void:
-	if mode == CopyNodeSettings.eAttributeInheritance.SourceOnly:
+	if mode == LoomCopyNodeSettings.eAttributeInheritance.SourceOnly:
 		return
-	if mode == CopyNodeSettings.eAttributeInheritance.TargetOnly:
+	if mode == LoomCopyNodeSettings.eAttributeInheritance.TargetOnly:
 		for stream_name in out_data.streams.keys():
 			if not TRANSFORM_STREAMS.has(StringName(stream_name)):
 				out_data.streams.erase(stream_name)
 		out_data.data_attrs = {}
-	var target_wins : bool = mode != CopyNodeSettings.eAttributeInheritance.SourceFirst
+	var target_wins : bool = mode != LoomCopyNodeSettings.eAttributeInheritance.SourceFirst
 	for stream_name in targets_data.streams:
 		if TRANSFORM_STREAMS.has(StringName(stream_name)):
 			continue
@@ -213,7 +213,7 @@ func execute(ctx : LoomData.EvaluationContext):
 	if in_data == null:
 		return
 
-	if settings.mode == CopyNodeSettings.eMode.SourceToTargets:
+	if settings.mode == LoomCopyNodeSettings.eMode.SourceToTargets:
 		var targets_data : LoomData.Data = get_optional_input(1)
 		if targets_data == null:
 			if is_ownerless_preview(ctx):

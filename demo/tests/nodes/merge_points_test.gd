@@ -3,7 +3,7 @@ class_name MergePointsTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const MergePointsNode = preload("res://addons/pcgodot/nodes/merge_points.gd")
-const MergeNodeSettings = preload("res://addons/pcgodot/nodes/merge_settings.gd")
+const LoomMergeNodeSettings = preload("res://addons/pcgodot/nodes/merge_settings.gd")
 
 # Build a LoomData.Data with one or more streams.
 # streams: { stream_name: [container, data_type], ... }
@@ -32,7 +32,7 @@ func _make_source_node(data_bulks: Array, ctx: LoomData.EvaluationContext) -> Me
 func _run_with_bulks(data_bulks: Array) -> Dictionary:
 	var node = MergePointsNode.new()
 	node.name = "test_merge_points"
-	node.settings = MergeNodeSettings.new()
+	node.settings = LoomMergeNodeSettings.new()
 	var _empty_deps: Array[Dictionary] = []
 	node.deps = _empty_deps
 	var ctx = LoomDataScript.EvaluationContext.new()
@@ -67,7 +67,7 @@ func _output(node) -> LoomData.Data:
 func test_no_inputs_produces_empty_output() -> void:
 	var node = MergePointsNode.new()
 	node.name = "test_merge_points_empty"
-	node.settings = MergeNodeSettings.new()
+	node.settings = LoomMergeNodeSettings.new()
 	var _no_deps: Array[Dictionary] = []
 	node.deps = _no_deps
 	var ctx = LoomDataScript.EvaluationContext.new()

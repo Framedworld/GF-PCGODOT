@@ -1,5 +1,5 @@
 @tool
-class_name DensityFilterNodeSettings
+class_name LoomDensityFilterNodeSettings
 extends "res://addons/pcgodot/nodes/attribute_filter_range_settings.gd"
 
 # Density Filter is Attribute Filter Range hardwired to the density stream.

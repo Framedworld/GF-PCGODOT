@@ -4,7 +4,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Switch",
-		"settings" : SwitchNodeSettings,
+		"settings" : LoomSwitchNodeSettings,
 		"aliases" : ["Switch"],
 		"category" : "ControlFlow",
 		"ins" : [{ "label": "In" }],

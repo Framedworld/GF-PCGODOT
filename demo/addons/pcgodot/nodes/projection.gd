@@ -8,7 +8,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Projection",
-		"settings" : ProjectionNodeSettings,
+		"settings" : LoomProjectionNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Projection"],
@@ -20,7 +20,7 @@ func _init():
 ## Surface mode adds the "Projection Target" input. Physics mode (default)
 ## keeps today's single input, so saved parameter-port links keep their indices.
 func getMeta() -> Dictionary:
-	if settings != null and settings.get( "projection_mode" ) == ProjectionNodeSettings.eProjectionMode.Surface:
+	if settings != null and settings.get( "projection_mode" ) == LoomProjectionNodeSettings.eProjectionMode.Surface:
 		meta_node.ins = [{ "label": "In" }, { "label": "Projection Target" }]
 	else:
 		meta_node.ins = [{ "label": "In" }]
@@ -125,7 +125,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var in_data : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if in_data == null:
 		return
-	if settings.get( "projection_mode" ) == ProjectionNodeSettings.eProjectionMode.Surface:
+	if settings.get( "projection_mode" ) == LoomProjectionNodeSettings.eProjectionMode.Surface:
 		_execute_surface( ctx, in_data )
 		return
 	if handleMissingOwner(ctx):

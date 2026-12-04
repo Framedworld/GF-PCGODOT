@@ -11,7 +11,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Find Convex Hull 2D",
-		"settings" : FindConvexHull2DNodeSettings,
+		"settings" : LoomFindConvexHull2DNodeSettings,
 		"aliases" : ["Find Convex Hull 2D", "Convex Hull", "Convex Hull 2D", "Hull"],
 		"category" : "Spatial",
 		"pure" : true,

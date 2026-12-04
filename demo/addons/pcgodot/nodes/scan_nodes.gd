@@ -11,7 +11,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Scan Nodes",
-		"settings" : ScanNodesNodeSettings,
+		"settings" : LoomScanNodesNodeSettings,
 		"aliases" : ["Get Actor Data"],
 		"category" : "Input",
 		"scans_scene" : true,

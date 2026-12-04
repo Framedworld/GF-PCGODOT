@@ -1,5 +1,5 @@
 @tool
-class_name GetVariableNodeSettings
+class_name LoomGetVariableNodeSettings
 extends LoomNodeSettings
 
 @export_group("Get Variable")

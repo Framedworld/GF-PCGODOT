@@ -4,7 +4,7 @@ extends "res://addons/pcgodot/nodes/merge.gd"
 func _init():
 	meta_node = {
 		"title" : "Merge Points",
-		"settings" : MergeNodeSettings,
+		"settings" : LoomMergeNodeSettings,
 		"ins" : [{ "label": "In", "multiple_connections" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Merge", "Merge Points"],

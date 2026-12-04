@@ -43,7 +43,7 @@ func _saved_paths() -> PackedStringArray:
 	return out
 
 func test_content_under_a_transient_container_is_not_saved() -> void:
-	_owner.graph = _graph(CreateTargetNodeSettings.eOwnerPolicy.Transient)
+	_owner.graph = _graph(LoomCreateTargetNodeSettings.eOwnerPolicy.Transient)
 	_owner.generate()
 	assert_array(_owner.last_errors).is_empty()
 	var container : Node3D = _owner.get_node("Props")
@@ -53,7 +53,7 @@ func test_content_under_a_transient_container_is_not_saved() -> void:
 		assert_bool(p.contains("Props")).override_failure_message("saved under the transient container: %s" % p).is_false()
 
 func test_content_under_a_saved_container_is_saved() -> void:
-	_owner.graph = _graph(CreateTargetNodeSettings.eOwnerPolicy.FollowComponent)
+	_owner.graph = _graph(LoomCreateTargetNodeSettings.eOwnerPolicy.FollowComponent)
 	_owner.generate()
 	var container : Node3D = _owner.get_node("Props")
 	assert_object(container.owner).is_same(_scene_root)

@@ -10,7 +10,7 @@ const Intersection = preload("res://addons/pcgodot/nodes/intersection.gd")
 const Union = preload("res://addons/pcgodot/nodes/union.gd")
 const DifferenceSettings = preload("res://addons/pcgodot/nodes/difference_settings.gd")
 const SelfPruning = preload("res://addons/pcgodot/nodes/self_pruning.gd")
-const SelfPruningSettings = preload("res://addons/pcgodot/nodes/self_pruning_settings.gd")
+const LoomSelfPruningSettings = preload("res://addons/pcgodot/nodes/self_pruning_settings.gd")
 
 const N := 60
 const EXTENT := 12.0
@@ -176,7 +176,7 @@ func test_self_pruning_matches_brute_force() -> void:
 	rng.seed = 5
 	for with_bounds in [true, false]:
 		var d = _random_points(rng, N, 0, with_bounds)
-		var s = SelfPruningSettings.new()
+		var s = LoomSelfPruningSettings.new()
 		var r := H.exec(SelfPruning, s, [d])
 		assert_str(r.err).is_empty()
 		var kept := _self_prune_reference(d)

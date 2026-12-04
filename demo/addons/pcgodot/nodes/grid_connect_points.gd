@@ -4,14 +4,14 @@ extends LoomNodeBase
 ## horizontal axis first, then along the other. Each emitted point is a cell on
 ## that run, tagged with the index of the segment it belongs to.
 
-const GridConnectPointsNodeSettings = preload("res://addons/pcgodot/nodes/grid_connect_points_settings.gd")
+const LoomGridConnectPointsNodeSettings = preload("res://addons/pcgodot/nodes/grid_connect_points_settings.gd")
 
 const MIN_CELL_SIZE := 0.0001
 
 func _init():
 	meta_node = {
 		"title" : "Grid Connect Points",
-		"settings" : GridConnectPointsNodeSettings,
+		"settings" : LoomGridConnectPointsNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Cells" }],
 		"aliases" : ["connect points", "grid path", "orthogonal path"],
@@ -44,7 +44,7 @@ func execute(ctx : LoomData.EvaluationContext):
 		for stop : Vector3i in stops:
 			banned[stop] = true
 	var axes : Array[int] = [Vector3i.AXIS_X, Vector3i.AXIS_Z]
-	if settings.axis_order != GridConnectPointsNodeSettings.eAxisOrder.XThenZ:
+	if settings.axis_order != LoomGridConnectPointsNodeSettings.eAxisOrder.XThenZ:
 		axes.reverse()
 
 	var trail : Array[Vector3i] = []

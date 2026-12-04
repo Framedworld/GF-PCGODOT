@@ -6,7 +6,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Remove Attributes",
-		"settings" : RemoveAttributeNodeSettings,
+		"settings" : LoomRemoveAttributeNodeSettings,
 		"ins" : [{"label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Delete Attributes"],

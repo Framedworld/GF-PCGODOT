@@ -8,7 +8,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Merge",
-		"settings" : MergeNodeSettings,
+		"settings" : LoomMergeNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Merge", "Merge Points"],

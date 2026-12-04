@@ -25,7 +25,7 @@ const _TYPES_WITH_CONSTANT : Array[int] = [
 func _init():
 	meta_node = {
 		"title" : "Add Attribute",
-		"settings" : AddAttributeNodeSettings,
+		"settings" : LoomAddAttributeNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Adds an attribute with a constant value to the input data.\nWith no input connected, the output is a new data with one entry that holds only this attribute.\nThat is on purpose: chaining several Add Attribute nodes this way builds a one-row attribute set.\nAn input that is connected but has no entries stays empty.",
@@ -83,7 +83,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 
 	# A name starting with the per-data prefix makes registerStream() store the
 	# first element as a value of the Data itself, so one element is all it needs.
-	var per_data : bool = settings.domain == AddAttributeNodeSettings.eDomain.PerData
+	var per_data : bool = settings.domain == LoomAddAttributeNodeSettings.eDomain.PerData
 	var attribute_name : String = settings.name
 	if per_data:
 		attribute_name = LoomData.DataAttrPrefix + attribute_name

@@ -3,7 +3,7 @@ class_name DungeonConnectRoomsTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DungeonConnectRoomsNode = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms.gd")
-const DungeonConnectRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms_settings.gd")
+const LoomDungeonConnectRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms_settings.gd")
 
 func _make_input(positions: PackedVector3Array) -> LoomData.Data:
 	var d := LoomDataScript.Data.new()
@@ -17,7 +17,7 @@ func _make_input(positions: PackedVector3Array) -> LoomData.Data:
 func _run(input: LoomData.Data, cell_size: float = 2.0, seed_val: int = 12345) -> DungeonConnectRoomsNode:
 	var node = DungeonConnectRoomsNode.new()
 	node.name = "test_node"
-	var s = DungeonConnectRoomsSettings.new()
+	var s = LoomDungeonConnectRoomsSettings.new()
 	s.cell_size = cell_size
 	node.settings = s
 	node.inputs = [input]
@@ -40,7 +40,7 @@ func _output(node: DungeonConnectRoomsNode) -> LoomData.Data:
 func test_missing_input_error() -> void:
 	var node = DungeonConnectRoomsNode.new()
 	node.name = "test_node"
-	node.settings = DungeonConnectRoomsSettings.new()
+	node.settings = LoomDungeonConnectRoomsSettings.new()
 	node.inputs = []
 	var ctx = LoomDataScript.EvaluationContext.new()
 	var dummy = LoomGraphNode3D.new()

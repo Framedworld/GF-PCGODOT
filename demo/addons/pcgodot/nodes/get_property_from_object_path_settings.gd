@@ -1,5 +1,5 @@
 @tool
-class_name GetPropertyFromObjectPathNodeSettings
+class_name LoomGetPropertyFromObjectPathNodeSettings
 extends LoomNodeSettings
 
 @export_group("Get Property From Object Path")

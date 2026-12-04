@@ -6,7 +6,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Ray Cast",
-		"settings" : RayCastNodeSettings,
+		"settings" : LoomRayCastNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["World Ray Hit Query", "Raycast"],
@@ -38,7 +38,7 @@ func _ray_origins( in_data : LoomData.Data, in_size : int ) -> Variant:
 ## A direction too short to define a ray is stored as zero, which the trace loop
 ## skips. Returns null after reporting an error.
 func _ray_directions( in_data : LoomData.Data, in_size : int ) -> Variant:
-	if settings.direction_mode != RayCastNodeSettings.eDirectionMode.FromAttribute:
+	if settings.direction_mode != LoomRayCastNodeSettings.eDirectionMode.FromAttribute:
 		return PackedVector3Array( [ settings.dir ] )
 
 	var attr_name : String = settings.direction_attribute.strip_edges()

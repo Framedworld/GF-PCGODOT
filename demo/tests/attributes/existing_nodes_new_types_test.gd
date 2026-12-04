@@ -42,7 +42,7 @@ func test_add_attribute_every_new_type() -> void:
 	}
 	var input = H.data({"x": [PackedFloat32Array([1, 2]), D.Float]})
 	for t in cases:
-		var s = AddAttributeNodeSettings.new()
+		var s = LoomAddAttributeNodeSettings.new()
 		s.name = "a"
 		s.data_type = t
 		s.set(cases[t][0], cases[t][1])
@@ -51,7 +51,7 @@ func test_add_attribute_every_new_type() -> void:
 		assert_int(H.dtype(r.out, "a")).is_equal(t)
 		assert_bool(H.values(r.out, "a") == [cases[t][2], cases[t][2]]).override_failure_message("type %d: %s" % [t, H.values(r.out, "a")]).is_true()
 		# per-data domain too
-		s.domain = AddAttributeNodeSettings.eDomain.PerData
+		s.domain = LoomAddAttributeNodeSettings.eDomain.PerData
 		var pd = H.exec(AddAttributeNode, s, [input])
 		assert_int(H.dtype(pd.out, "@data.a")).is_equal(t)
 
@@ -62,18 +62,18 @@ func test_filter_compares_int64_exactly_and_doubles() -> void:
 		"b": [PackedInt64Array([1 << 53, 5]), D.Int64],
 		"x": [PackedFloat64Array([0.5, 2.5]), D.Double],
 	})
-	var s = FilterNodeSettings.new()
+	var s = LoomFilterNodeSettings.new()
 	s.in_nameA = "a"
 	s.in_nameB = "b"
-	s.condition = FilterNodeSettings.eCondition.Equal
+	s.condition = LoomFilterNodeSettings.eCondition.Equal
 	var r = H.exec(FilterNode, s, [d, d])
 	assert_str(r.err).is_empty()
 	assert_array(H.values(r.out, "a")).is_equal([5])
 	assert_array(H.values(r.out1, "a")).is_equal([big])
-	var s2 = FilterNodeSettings.new()
+	var s2 = LoomFilterNodeSettings.new()
 	s2.in_nameA = "x"
 	s2.in_nameB = "1.0"
-	s2.condition = FilterNodeSettings.eCondition.Greater
+	s2.condition = LoomFilterNodeSettings.eCondition.Greater
 	var r2 = H.exec(FilterNode, s2, [d])
 	assert_str(r2.err).is_empty()
 	assert_array(H.values(r2.out, "x")).is_equal([2.5])
@@ -128,7 +128,7 @@ func test_decompose_vector2_vector4_color() -> void:
 	assert_str(H.exec(DecomposeNode, s, [bad]).err).contains("not a Vector3")
 
 func _expr(expression: String, out_name: String = "r") -> Object:
-	var s = ExpressionNodeSettings.new()
+	var s = LoomExpressionNodeSettings.new()
 	s.expression = expression
 	s.out_name = out_name
 	return s
@@ -193,7 +193,7 @@ func test_point_to_attribute_set_rename_remove_keep_new_types() -> void:
 	rs.to_name = "big"
 	var ren = H.exec(RenameNode, rs, [d])
 	assert_int(H.dtype(ren.out, "big")).is_equal(D.Int64)
-	var rm = RemoveAttributeNodeSettings.new()
+	var rm = LoomRemoveAttributeNodeSettings.new()
 	var names : Array[String] = ["t"]
 	rm.names = names
 	var rem = H.exec(RemoveNode, rm, [d])
@@ -205,7 +205,7 @@ func test_partition_on_new_types() -> void:
 		"k": [PackedVector2Array([Vector2(1, 0), Vector2(0, 1), Vector2(1, 0)]), D.Vector2],
 		"n": [PackedInt64Array([1 << 40, 2, 1 << 40]), D.Int64],
 	})
-	var s = PartitionNodeSettings.new()
+	var s = LoomPartitionNodeSettings.new()
 	s.attribute_name = "k"
 	var r = H.exec(PartitionNode, s, [d])
 	assert_str(r.err).is_empty()

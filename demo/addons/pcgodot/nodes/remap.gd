@@ -9,7 +9,7 @@ const SAME_AS_INPUT := "@in_name"
 func _init():
 	meta_node = {
 		"title" : "Remap",
-		"settings" : RemapNodeSettings,
+		"settings" : LoomRemapNodeSettings,
 		"ins" : [{ "label" : "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"category" : "Density",

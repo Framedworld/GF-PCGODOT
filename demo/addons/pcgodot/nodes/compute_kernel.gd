@@ -19,7 +19,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Compute Kernel",
-		"settings" : ComputeKernelNodeSettings,
+		"settings" : LoomComputeKernelNodeSettings,
 		"ins" : [{ "label": "In", "multiple_connections" : false }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Compute Shader", "GPU Kernel", "Custom HLSL"],
@@ -86,7 +86,7 @@ func _pack_stream( stream, point_count : int, packing : int ):
 				floats[i] = float( srci[ LoomData.bcast_idx( srci.size(), i ) ] )
 		LoomData.DataType.Vector:
 			var srcv : PackedVector3Array = stream.container
-			if packing == ComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED:
+			if packing == LoomComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED:
 				floats.resize( point_count * 4 )
 				for i in point_count:
 					var v : Vector3 = srcv[ LoomData.bcast_idx( srcv.size(), i ) ]
@@ -201,7 +201,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 			return _fallback( out_data, "Malformed output binding '%s' (expected 'binding_index:stream_name:float|vec3')" % entry )
 		var floats_per_point := 1
 		if parsed.type == "vec3":
-			floats_per_point = 4 if packing == ComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED else 3
+			floats_per_point = 4 if packing == LoomComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED else 3
 		parsed["byte_size"] = point_count * floats_per_point * 4
 		output_specs.append( parsed )
 
@@ -326,7 +326,7 @@ func _run_compute( rd, in_data : LoomData.Data, out_data : LoomData.Data,
 			if err:
 				return _fallback( out_data, "registerStream('%s') failed: %s" % [ spec.name, err ] )
 		else: # vec3
-			var stride := 4 if packing == ComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED else 3
+			var stride := 4 if packing == LoomComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED else 3
 			var vc := PackedVector3Array()
 			vc.resize( point_count )
 			for i in point_count:
@@ -346,7 +346,7 @@ func _run_compute( rd, in_data : LoomData.Data, out_data : LoomData.Data,
 func _create_shader( rd ) -> RID:
 	var spirv : RDShaderSPIRV = null
 
-	if settings.shader_mode == ComputeKernelNodeSettings.eShaderMode.FILE:
+	if settings.shader_mode == LoomComputeKernelNodeSettings.eShaderMode.FILE:
 		var path : String = settings.shader_file_path
 		if path.is_empty() or not ResourceLoader.exists( path ):
 			setError( "Shader file path '%s' is empty or does not exist" % path )

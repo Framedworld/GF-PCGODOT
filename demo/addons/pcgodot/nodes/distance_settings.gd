@@ -1,5 +1,5 @@
 @tool
-class_name DistanceNodeSettings
+class_name LoomDistanceNodeSettings
 extends LoomNodeSettings
 
 @export_group("Distance")

@@ -1,5 +1,5 @@
 @tool
-class_name ResetPointCenterNodeSettings
+class_name LoomResetPointCenterNodeSettings
 extends LoomNodeSettings
 
 @export_group("Reset Point Center")

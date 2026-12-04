@@ -18,7 +18,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Spawn Spline Mesh",
-		"settings" : SpawnSplineMeshSettings,
+		"settings" : LoomSpawnSplineMeshSettings,
 		"aliases" : ["Spline Mesh Spawner", "Spawn Spline Mesh"],
 		"category" : "Spawner",
 		"ins" : [{ "label" : "Splines", "data_type" : LoomData.DataType.NodePath }],
@@ -111,7 +111,7 @@ static func segments_for_spline( curve : Curve3D, transform : Transform3D, segme
 	var total := curve.get_baked_length()
 	if total <= 1e-6:
 		return out
-	if segmentation == SpawnSplineMeshSettings.eSegmentation.TileMesh:
+	if segmentation == LoomSpawnSplineMeshSettings.eSegmentation.TileMesh:
 		var count := maxi( 1, roundi( total / maxf( tile_length, 1e-6 ) ) )
 		var step := total / float( count )
 		for i in range( count ):
@@ -170,7 +170,7 @@ func _entries() -> Array:
 func _pick_entry( entries : Array, seg : Dictionary, ordinal : int, rng : RandomNumberGenerator ) -> int:
 	if entries.size() == 1:
 		return 0
-	if settings.segment_selection == SpawnSplineMeshSettings.eSegmentSelection.Weighted:
+	if settings.segment_selection == LoomSpawnSplineMeshSettings.eSegmentSelection.Weighted:
 		var total := 0.0
 		for e in entries:
 			total += maxf( 0.0, e.weight )

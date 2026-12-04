@@ -214,7 +214,7 @@ func test_component_seed_drives_generation() -> void:
 
 func test_effective_seed_formula() -> void:
 	var node = OutputNode.new()
-	node.settings = OutputNodeSettings.new()
+	node.settings = LoomOutputNodeSettings.new()
 	node.settings.random_seed = 77
 	var ctx := LoomNodeIO.make_context(null, 0)
 	node.preExecute(ctx)
@@ -341,7 +341,7 @@ func test_spawner_without_owner_reports_documented_error() -> void:
 	points.addCommonStreams(3)
 	var node = SpawnMeshesNode.new()
 	node.name = "spawn"
-	node.settings = SpawnMeshesNodeSettings.new()
+	node.settings = LoomSpawnMeshesNodeSettings.new()
 	node.inputs = [points]
 	var ctx := LoomNodeIO.make_context(null)
 	node.preExecute(ctx)
@@ -513,7 +513,7 @@ func test_output_node_preserves_tags_data_attrs_and_kind() -> void:
 	in_data.kind = LoomData.Kind.Spline
 	var node = OutputNode.new()
 	node.name = "out"
-	node.settings = OutputNodeSettings.new()
+	node.settings = LoomOutputNodeSettings.new()
 	node.settings.name = "result"
 	node.inputs = [in_data]
 	var ctx := LoomNodeIO.make_context(null)

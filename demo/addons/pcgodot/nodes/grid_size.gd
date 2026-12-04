@@ -15,7 +15,7 @@ extends LoomNodeBase
 # LoomNodeIO.evaluate, the editor preview).
 #
 # DEPRECATED side effect: it still writes the snapped cell size to
-# ctx.variables[GridSizeNodeSettings.CTX_KEY] ("__grid_size__cell_size"), the
+# ctx.variables[LoomGridSizeNodeSettings.CTX_KEY] ("__grid_size__cell_size"), the
 # annotation the pre-WP5 foundation used. Nothing reads it any more; read
 # EvaluationContext.grid_size (or the grid_size @data attribute of Get
 # Execution Bounds) instead.
@@ -56,7 +56,7 @@ func execute(ctx: LoomData.EvaluationContext):
 		in_data = LoomData.Data.new()
 
 	# Annotate the evaluation context with the declared cell size.
-	# Key: GridSizeNodeSettings.CTX_KEY = "__grid_size__cell_size"
+	# Key: LoomGridSizeNodeSettings.CTX_KEY = "__grid_size__cell_size"
 	# Value: float — the snapped power-of-two cell size from settings.
 	var cell_size: float = 1.0
 	if settings:

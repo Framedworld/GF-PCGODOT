@@ -10,7 +10,7 @@ func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _run(input: LoomData.Data, s: AttributeNoiseNodeSettings) -> AttributeNoiseNode:
+func _run(input: LoomData.Data, s: LoomAttributeNoiseNodeSettings) -> AttributeNoiseNode:
 	var node = AttributeNoiseNode.new()
 	node.name = "test_attr_noise"
 	node.settings = s

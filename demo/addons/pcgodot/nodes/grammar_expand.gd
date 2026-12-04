@@ -355,7 +355,7 @@ func execute(ctx : LoomData.EvaluationContext) -> void:
 		module_sizes[sym_str] = size_val
 
 	if module_table.is_empty():
-		setError("Module table is empty — add GrammarModuleResourceData entries with a symbol")
+		setError("Module table is empty — add LoomGrammarModuleResourceData entries with a symbol")
 		return
 
 	# Parse the grammar once (the symbol sequence per span depends only on the

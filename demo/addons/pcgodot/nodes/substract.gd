@@ -8,7 +8,7 @@ func _init():
 	meta_node = {
 		"title" : "Substract",
 		"category" : "Spatial",
-		"settings" : SubstractSettings,
+		"settings" : LoomSubtractSettings,
 		"ins" : [{ "label": "In A" }, { "label": "In B" }],
 		"outs" : [{ "label" : "Out" }],
 		"hide_inputs" : true,
@@ -37,7 +37,7 @@ func execute( _ctx : LoomData.EvaluationContext ):
 
 ## True in intersection mode, false in subtraction mode.
 func _keeps_overlapping() -> bool:
-	return settings.operation != SubstractSettings.eOperation.A_Minus_B
+	return settings.operation != LoomSubtractSettings.eOperation.A_Minus_B
 
 static func _centers( data : LoomData.Data ) -> PackedVector3Array:
 	return data.getVector3Container( LoomData.AttrPosition )

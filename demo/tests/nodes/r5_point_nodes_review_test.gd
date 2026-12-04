@@ -58,7 +58,7 @@ func _cloud(n: int) -> LoomData.Data:
 	return H.points(positions, {"w": weights})
 
 func _sampler(with_replacement: bool) -> Object:
-	var s = WeightedPointSamplerNodeSettings.new()
+	var s = LoomWeightedPointSamplerNodeSettings.new()
 	s.count = 5
 	s.weight_attribute = "w"
 	s.with_replacement = with_replacement
@@ -82,7 +82,7 @@ func test_sampler_never_picks_zero_or_nan_weight() -> void:
 # --- find_convex_hull_2d ----------------------------------------------------------------
 
 func _hull(positions: Array, collinear := false) -> Array:
-	var s = FindConvexHull2DNodeSettings.new()
+	var s = LoomFindConvexHull2DNodeSettings.new()
 	s.include_collinear = collinear
 	return H.position_set(H.port(H.exec(Hull, s, [H.points(positions)])))
 
@@ -116,7 +116,7 @@ func test_discard_is_reorder_invariant() -> void:
 	var sizes : PackedVector3Array = d.getContainerChecked("size", D.Vector)
 	for i in range(sizes.size()):
 		sizes[i] = Vector3(3, 1, 3)
-	var s = DiscardPointsOnIrregularSurfaceNodeSettings.new()
+	var s = LoomDiscardPointsOnIrregularSurfaceNodeSettings.new()
 	s.max_height_deviation = 0.05
 	var a = H.exec(Discard, s, [d])
 	var b = H.exec(Discard, s, [H.reversed(d)])
@@ -143,10 +143,10 @@ func test_create_points_local_without_owner_is_world_space() -> void:
 	var e := LoomPointEntry.new()
 	e.position = Vector3(1, 2, 3)
 	e.rotation = Vector3(0, 45, 0)
-	var s = CreatePointsNodeSettings.new()
+	var s = LoomCreatePointsNodeSettings.new()
 	var entries : Array[LoomPointEntry] = [e]
 	s.points = entries
-	s.coordinate_space = CreatePointsNodeSettings.eCoordinateSpace.Local
+	s.coordinate_space = LoomCreatePointsNodeSettings.eCoordinateSpace.Local
 	var r = H.exec(CreatePoints, s, [])
 	assert_str(r.err).is_empty()
 	var out = H.port(r)

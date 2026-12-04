@@ -1,5 +1,5 @@
 @tool
-class_name DungeonGeneratorNodeSettings
+class_name LoomDungeonGeneratorNodeSettings
 extends LoomNodeSettings
 
 @export_group("Dungeon Size")

@@ -1,5 +1,5 @@
 @tool
-class_name SampleTerrainLayersNodeSettings
+class_name LoomSampleTerrainLayersNodeSettings
 extends LoomNodeSettings
 
 @export_group("Terrain Layers")
@@ -62,7 +62,7 @@ enum eLayerSource {
 
 ## An array of terrain layers to sample. Each entry associates a layer name with a mask texture.
 ## The node outputs a float stream (0.0 to 1.0) for each layer indicating its sample weight.
-@export var layers : Array[TerrainLayerEntry] = []:
+@export var layers : Array[LoomTerrainLayerEntry] = []:
 	set(value):
 		layers = value
 		emit_changed()

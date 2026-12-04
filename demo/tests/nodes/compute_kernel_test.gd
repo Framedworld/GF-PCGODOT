@@ -10,7 +10,7 @@ func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _run(inputs: Array, s: ComputeKernelNodeSettings) -> ComputeKernelNode:
+func _run(inputs: Array, s: LoomComputeKernelNodeSettings) -> ComputeKernelNode:
 	var node = ComputeKernelNode.new()
 	node.name = "ck_test"
 	node.settings = s
@@ -31,15 +31,15 @@ func _output(node: ComputeKernelNode) -> LoomData.Data:
 		return null
 	return bulk[0]
 
-func _default_settings() -> ComputeKernelNodeSettings:
-	var s = ComputeKernelNodeSettings.new()
-	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.INLINE
+func _default_settings() -> LoomComputeKernelNodeSettings:
+	var s = LoomComputeKernelNodeSettings.new()
+	s.shader_mode = LoomComputeKernelNodeSettings.eShaderMode.INLINE
 	s.input_bindings = PackedStringArray(["value:0"])
 	s.output_bindings = PackedStringArray(["1:result:float"])
 	s.bind_point_count = true
 	s.point_count_binding = 7
 	s.local_size_x = 64
-	s.vec3_packing = ComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED
+	s.vec3_packing = LoomComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED
 	return s
 
 # --- Missing input (port 0 not connected) ----------------------------------
@@ -135,7 +135,7 @@ func test_missing_stream_in_input_binding_sets_error() -> void:
 
 func test_empty_inline_shader_source_sets_error() -> void:
 	var s = _default_settings()
-	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.INLINE
+	s.shader_mode = LoomComputeKernelNodeSettings.eShaderMode.INLINE
 	s.shader_source = ""
 	var d = _make_data("value", PackedFloat32Array([1.0, 2.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
@@ -143,7 +143,7 @@ func test_empty_inline_shader_source_sets_error() -> void:
 
 func test_whitespace_only_inline_shader_source_sets_error() -> void:
 	var s = _default_settings()
-	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.INLINE
+	s.shader_mode = LoomComputeKernelNodeSettings.eShaderMode.INLINE
 	s.shader_source = "   \n\t  "
 	var d = _make_data("value", PackedFloat32Array([5.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
@@ -153,7 +153,7 @@ func test_whitespace_only_inline_shader_source_sets_error() -> void:
 
 func test_file_mode_empty_path_sets_error() -> void:
 	var s = _default_settings()
-	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.FILE
+	s.shader_mode = LoomComputeKernelNodeSettings.eShaderMode.FILE
 	s.shader_file_path = ""
 	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
@@ -161,7 +161,7 @@ func test_file_mode_empty_path_sets_error() -> void:
 
 func test_file_mode_nonexistent_path_sets_error() -> void:
 	var s = _default_settings()
-	s.shader_mode = ComputeKernelNodeSettings.eShaderMode.FILE
+	s.shader_mode = LoomComputeKernelNodeSettings.eShaderMode.FILE
 	s.shader_file_path = "res://does_not_exist.glsl"
 	var d = _make_data("value", PackedFloat32Array([1.0]), LoomDataScript.DataType.Float)
 	var node = _run([d], s)
@@ -197,7 +197,7 @@ func test_color_stream_input_binding_sets_error() -> void:
 
 func test_vec3_padded_packing_reaches_shader_stage() -> void:
 	var s = _default_settings()
-	s.vec3_packing = ComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED
+	s.vec3_packing = LoomComputeKernelNodeSettings.eVec3Packing.VEC4_PADDED
 	s.input_bindings = PackedStringArray(["pos:0"])
 	s.output_bindings = PackedStringArray(["1:out_pos:vec3"])
 	s.shader_source = ""
@@ -207,7 +207,7 @@ func test_vec3_padded_packing_reaches_shader_stage() -> void:
 
 func test_vec3_tight_packing_reaches_shader_stage() -> void:
 	var s = _default_settings()
-	s.vec3_packing = ComputeKernelNodeSettings.eVec3Packing.VEC3_TIGHT
+	s.vec3_packing = LoomComputeKernelNodeSettings.eVec3Packing.VEC3_TIGHT
 	s.input_bindings = PackedStringArray(["pos:0"])
 	s.output_bindings = PackedStringArray(["1:out_pos:vec3"])
 	s.shader_source = ""

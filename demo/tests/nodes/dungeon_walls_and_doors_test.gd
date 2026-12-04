@@ -3,7 +3,7 @@ class_name DungeonWallsAndDoorsTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DungeonWallsAndDoorsNode = preload("res://addons/pcgodot/nodes/dungeon_walls_and_doors.gd")
-const DungeonWallsAndDoorsSettings = preload("res://addons/pcgodot/nodes/dungeon_walls_and_doors_settings.gd")
+const LoomDungeonWallsAndDoorsSettings = preload("res://addons/pcgodot/nodes/dungeon_walls_and_doors_settings.gd")
 
 func _make_floor_data(positions: PackedVector3Array, cell_types: PackedStringArray) -> LoomData.Data:
 	var d := LoomDataScript.Data.new()
@@ -14,7 +14,7 @@ func _make_floor_data(positions: PackedVector3Array, cell_types: PackedStringArr
 	d.registerStream("CellType", cell_types, LoomDataScript.DataType.String)
 	return d
 
-func _run(input: LoomData.Data, settings: DungeonWallsAndDoorsSettings) -> DungeonWallsAndDoorsNode:
+func _run(input: LoomData.Data, settings: LoomDungeonWallsAndDoorsSettings) -> DungeonWallsAndDoorsNode:
 	var node = DungeonWallsAndDoorsNode.new()
 	node.name = "test_dungeon_node"
 	node.settings = settings
@@ -36,7 +36,7 @@ func _get_output(node: DungeonWallsAndDoorsNode, port: int) -> LoomData.Data:
 	return bulk[port]
 
 func test_missing_input_sets_error() -> void:
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	var node = _run(null, s)
 	assert_str(node.err).is_not_empty()
 
@@ -45,7 +45,7 @@ func test_missing_cell_type_stream_sets_error() -> void:
 	d.addCommonStreams(1)
 	var spos = d.getVector3Container(LoomData.AttrPosition)
 	spos[0] = Vector3(0, 0, 0)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	var node = _run(d, s)
 	assert_str(node.err).is_not_empty()
 
@@ -53,7 +53,7 @@ func test_empty_input_produces_empty_outputs() -> void:
 	var d := LoomDataScript.Data.new()
 	d.addCommonStreams(0)
 	d.registerStream("CellType", PackedStringArray(), LoomDataScript.DataType.String)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	var node = _run(d, s)
 	assert_str(node.err).is_empty()
 	var walls = _get_output(node, 0)
@@ -69,7 +69,7 @@ func test_single_room_cell_generates_walls_and_pillars() -> void:
 	var positions = PackedVector3Array([Vector3(0, 0, 0)])
 	var cell_types = PackedStringArray(["Room"])
 	var d = _make_floor_data(positions, cell_types)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	s.cell_size = 2.0
 	var node = _run(d, s)
 	assert_str(node.err).is_empty()
@@ -85,7 +85,7 @@ func test_room_adjacent_to_corridor_generates_door() -> void:
 	var positions = PackedVector3Array([Vector3(0, 0, 0), Vector3(2, 0, 0)])
 	var cell_types = PackedStringArray(["Room", "Corridor"])
 	var d = _make_floor_data(positions, cell_types)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	s.cell_size = 2.0
 	var node = _run(d, s)
 	assert_str(node.err).is_empty()
@@ -97,7 +97,7 @@ func test_corridor_to_corridor_no_doors() -> void:
 	var positions = PackedVector3Array([Vector3(0, 0, 0), Vector3(2, 0, 0)])
 	var cell_types = PackedStringArray(["Corridor", "Corridor"])
 	var d = _make_floor_data(positions, cell_types)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	s.cell_size = 2.0
 	var node = _run(d, s)
 	assert_str(node.err).is_empty()
@@ -109,7 +109,7 @@ func test_output_scale_is_applied() -> void:
 	var positions = PackedVector3Array([Vector3(0, 0, 0)])
 	var cell_types = PackedStringArray(["Room"])
 	var d = _make_floor_data(positions, cell_types)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	s.cell_size = 2.0
 	s.output_scale = Vector3(2.0, 3.0, 4.0)
 	var node = _run(d, s)
@@ -130,7 +130,7 @@ func test_include_concave_pillars_toggle() -> void:
 	var cell_types = PackedStringArray(["Room", "Room", "Room"])
 	var d = _make_floor_data(positions, cell_types)
 
-	var s_with = DungeonWallsAndDoorsSettings.new()
+	var s_with = LoomDungeonWallsAndDoorsSettings.new()
 	s_with.cell_size = 2.0
 	s_with.include_concave_pillars = true
 	var node_with = _run(d, s_with)
@@ -138,7 +138,7 @@ func test_include_concave_pillars_toggle() -> void:
 	var pillars_with = _get_output(node_with, 3)
 	var count_with = pillars_with.size() if pillars_with != null else 0
 
-	var s_without = DungeonWallsAndDoorsSettings.new()
+	var s_without = LoomDungeonWallsAndDoorsSettings.new()
 	s_without.cell_size = 2.0
 	s_without.include_concave_pillars = false
 	var node_without = _run(d, s_without)
@@ -152,7 +152,7 @@ func test_wall_output_has_type_stream() -> void:
 	var positions = PackedVector3Array([Vector3(0, 0, 0)])
 	var cell_types = PackedStringArray(["Room"])
 	var d = _make_floor_data(positions, cell_types)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	s.cell_size = 2.0
 	var node = _run(d, s)
 	assert_str(node.err).is_empty()
@@ -166,7 +166,7 @@ func test_torch_probability_zero_no_torches() -> void:
 	var positions = PackedVector3Array([Vector3(0, 0, 0)])
 	var cell_types = PackedStringArray(["Room"])
 	var d = _make_floor_data(positions, cell_types)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	s.cell_size = 2.0
 	s.torch_probability = 0.0
 	var node = _run(d, s)
@@ -183,7 +183,7 @@ func test_large_room_layout_no_errors() -> void:
 			positions.append(Vector3(x * 2.0, 0, y * 2.0))
 			cell_types.append("Room")
 	var d = _make_floor_data(positions, cell_types)
-	var s = DungeonWallsAndDoorsSettings.new()
+	var s = LoomDungeonWallsAndDoorsSettings.new()
 	s.cell_size = 2.0
 	s.torch_probability = 0.5
 	s.include_concave_pillars = true

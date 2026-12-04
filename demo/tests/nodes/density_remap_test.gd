@@ -17,7 +17,7 @@ func _make_data_no_density(count: int) -> LoomData.Data:
 	d.registerStream("position", positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _make_settings(in_min: float, in_max: float, out_min: float, out_max: float, clamp_to_output: bool) -> DensityRemapNodeSettings:
+func _make_settings(in_min: float, in_max: float, out_min: float, out_max: float, clamp_to_output: bool) -> LoomDensityRemapNodeSettings:
 	var s := DensityRemapSettings.new()
 	s.in_min = in_min
 	s.in_max = in_max

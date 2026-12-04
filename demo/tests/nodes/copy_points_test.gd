@@ -3,7 +3,7 @@ class_name CopyPointsTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const CopyPointsNode = preload("res://addons/pcgodot/nodes/copy_points.gd")
-const CopyNodeSettings = preload("res://addons/pcgodot/nodes/copy_settings.gd")
+const LoomCopyNodeSettings = preload("res://addons/pcgodot/nodes/copy_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, rotations: PackedVector3Array = PackedVector3Array()) -> LoomData.Data:
 	var d := LoomDataScript.Data.new()
@@ -45,8 +45,8 @@ func _output(node) -> LoomData.Data:
 	return bulk[0]
 
 func test_linear_copy_basic() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.LinearCopies
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.LinearCopies
 	s.num_copies = 3
 
 	var positions = PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)])
@@ -61,8 +61,8 @@ func test_linear_copy_basic() -> void:
 	assert_int(pos_stream.container.size()).is_equal(6)
 
 func test_linear_copy_single_element() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.LinearCopies
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.LinearCopies
 	s.num_copies = 4
 
 	var positions = PackedVector3Array([Vector3(0, 0, 0)])
@@ -76,8 +76,8 @@ func test_linear_copy_single_element() -> void:
 	assert_int(pos_stream.container.size()).is_equal(4)
 
 func test_linear_copy_zero_copies_returns_empty() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.LinearCopies
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.LinearCopies
 	s.num_copies = 0
 
 	var positions = PackedVector3Array([Vector3(1, 0, 0)])
@@ -90,8 +90,8 @@ func test_linear_copy_zero_copies_returns_empty() -> void:
 	assert_int(out.size()).is_equal(0)
 
 func test_linear_copy_with_translation_offset() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.LinearCopies
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.LinearCopies
 	s.num_copies = 2
 	s.translation = Vector3(10, 0, 0)
 
@@ -108,8 +108,8 @@ func test_linear_copy_with_translation_offset() -> void:
 	assert_float(pos_stream.container[1].x).is_equal_approx(10.0, 0.001)
 
 func test_linear_copy_generates_copy_id() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.LinearCopies
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.LinearCopies
 	s.num_copies = 3
 	s.generate_copy_id = "copy_index"
 
@@ -128,8 +128,8 @@ func test_linear_copy_generates_copy_id() -> void:
 	assert_int(id_stream.container[2]).is_equal(2)
 
 func test_source_to_targets_basic() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.SourceToTargets
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.SourceToTargets
 	s.combine_source_with_target_transform = false
 	s.inherit_target_scale = false
 
@@ -146,8 +146,8 @@ func test_source_to_targets_basic() -> void:
 	assert_int(out.size()).is_equal(3)
 
 func test_source_to_targets_missing_targets_errors() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.SourceToTargets
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.SourceToTargets
 
 	var src_positions = PackedVector3Array([Vector3(0, 0, 0)])
 	var source = _make_point_data(src_positions)
@@ -156,17 +156,17 @@ func test_source_to_targets_missing_targets_errors() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_missing_source_input_errors() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.LinearCopies
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.LinearCopies
 	s.num_copies = 2
 
 	var node = _run([null], s)
 	assert_str(node.err).is_not_empty()
 
 func test_source_to_targets_cycle_selection() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.SourceToTargets
-	s.source_selection = CopyNodeSettings.eSourceSelection.Cycle
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.SourceToTargets
+	s.source_selection = LoomCopyNodeSettings.eSourceSelection.Cycle
 	s.combine_source_with_target_transform = false
 	s.inherit_target_scale = false
 
@@ -183,9 +183,9 @@ func test_source_to_targets_cycle_selection() -> void:
 	assert_int(out.size()).is_equal(4)
 
 func test_source_to_targets_random_deterministic_selection() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.SourceToTargets
-	s.source_selection = CopyNodeSettings.eSourceSelection.RandomDeterministic
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.SourceToTargets
+	s.source_selection = LoomCopyNodeSettings.eSourceSelection.RandomDeterministic
 	s.random_seed = 42
 	s.combine_source_with_target_transform = false
 	s.inherit_target_scale = false
@@ -203,8 +203,8 @@ func test_source_to_targets_random_deterministic_selection() -> void:
 	assert_int(out.size()).is_equal(3)
 
 func test_source_to_targets_preserves_extra_streams() -> void:
-	var s = CopyNodeSettings.new()
-	s.mode = CopyNodeSettings.eMode.SourceToTargets
+	var s = LoomCopyNodeSettings.new()
+	s.mode = LoomCopyNodeSettings.eMode.SourceToTargets
 	s.combine_source_with_target_transform = false
 	s.inherit_target_scale = false
 

@@ -1,5 +1,5 @@
 @tool
-class_name CombinePointsNodeSettings
+class_name LoomCombinePointsNodeSettings
 extends LoomNodeSettings
 
 func _init():

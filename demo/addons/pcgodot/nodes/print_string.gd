@@ -11,7 +11,7 @@ func _init():
 		"title": "Print String",
 		"aliases": [ "Print String" ],
 		"category": "Debug",
-		"settings": PrintStringNodeSettings,
+		"settings": LoomPrintStringNodeSettings,
 		"ins": [ { "label": "In" } ],
 		"outs": [ { "label": "Out" } ],
 		"tooltip": "Logging pass-through. Prints the values of the chosen attribute to the output log, or the number of points when no attribute is chosen, with the message in front. The input is passed on unchanged.",

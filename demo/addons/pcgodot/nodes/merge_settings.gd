@@ -1,5 +1,5 @@
 @tool
-class_name MergeNodeSettings
+class_name LoomMergeNodeSettings
 extends LoomNodeSettings
 
 @export_group("Merge")

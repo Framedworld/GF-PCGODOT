@@ -1,5 +1,5 @@
 @tool
-class_name SelectNodeSettings
+class_name LoomSelectNodeSettings
 extends LoomNodeSettings
 ## Settings of the Select node, which forwards input A or input B.
 

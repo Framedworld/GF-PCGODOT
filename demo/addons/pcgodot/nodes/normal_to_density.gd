@@ -7,7 +7,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Normal To Density",
-		"settings" : NormalToDensityNodeSettings,
+		"settings" : LoomNormalToDensityNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Normal To Density"],
@@ -72,13 +72,13 @@ func execute( ctx : LoomData.EvaluationContext ):
 
 		var result : float
 		match density_mode:
-			NormalToDensityNodeSettings.eDensityMode.Minimum:
+			LoomNormalToDensityNodeSettings.eDensityMode.Minimum:
 				result = minf(current, value)
-			NormalToDensityNodeSettings.eDensityMode.Maximum:
+			LoomNormalToDensityNodeSettings.eDensityMode.Maximum:
 				result = maxf(current, value)
-			NormalToDensityNodeSettings.eDensityMode.Add:
+			LoomNormalToDensityNodeSettings.eDensityMode.Add:
 				result = current + value
-			NormalToDensityNodeSettings.eDensityMode.Multiply:
+			LoomNormalToDensityNodeSettings.eDensityMode.Multiply:
 				result = current * value
 			_: # Set
 				result = value

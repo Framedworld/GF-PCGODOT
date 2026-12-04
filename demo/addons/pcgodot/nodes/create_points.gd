@@ -8,7 +8,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Create Points",
-		"settings" : CreatePointsNodeSettings,
+		"settings" : LoomCreatePointsNodeSettings,
 		"aliases" : ["Create Points", "Point List", "Manual Points", "Hand Placed Points"],
 		"category" : "Sampler",
 		"ins" : [],
@@ -37,14 +37,14 @@ static func _value_type( value ) -> LoomData.DataType:
 	return LoomData.DataType.Invalid
 
 func _owner_transform( ctx : LoomData.EvaluationContext ) -> Transform3D:
-	if settings.coordinate_space != CreatePointsNodeSettings.eCoordinateSpace.Local:
+	if settings.coordinate_space != LoomCreatePointsNodeSettings.eCoordinateSpace.Local:
 		return Transform3D.IDENTITY
 	if ctx == null or ctx.owner == null or not is_instance_valid( ctx.owner ):
 		return Transform3D.IDENTITY
 	return ctx.owner.global_transform if ctx.owner.is_inside_tree() else ctx.owner.transform
 
 func computeSceneFingerprint( ctx : LoomData.EvaluationContext ) -> Variant:
-	if settings == null or settings.coordinate_space != CreatePointsNodeSettings.eCoordinateSpace.Local:
+	if settings == null or settings.coordinate_space != LoomCreatePointsNodeSettings.eCoordinateSpace.Local:
 		return SCENE_INDEPENDENT
 	return hash( _owner_transform( ctx ) )
 

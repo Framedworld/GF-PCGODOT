@@ -12,8 +12,8 @@ func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
 	return d
 
 
-func _make_settings(out_name: String = "count") -> SizeNodeSettings:
-	var s := SizeNodeSettings.new()
+func _make_settings(out_name: String = "count") -> LoomSizeNodeSettings:
+	var s := LoomSizeNodeSettings.new()
 	s.out_name = out_name
 	return s
 

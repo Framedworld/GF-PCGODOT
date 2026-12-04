@@ -17,7 +17,7 @@ func _init():
 	meta_node = {
 		"title" : "Subgraph",
 		"category" : "ControlFlow",
-		"settings" : SubgraphNodeSettings,
+		"settings" : LoomSubgraphNodeSettings,
 		"ins" : [],
 		"outs" : [],
 		"is_final" : true,

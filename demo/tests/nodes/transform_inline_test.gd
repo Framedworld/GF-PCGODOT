@@ -40,7 +40,7 @@ static func _make_input(n : int, seeds : String) -> LoomData.Data:
 	return d
 
 static func _settings(local_rot : bool, uniform : bool, random_seed : int):
-	var s = TransformNodeSettings.new()
+	var s = LoomTransformNodeSettings.new()
 	s.offset_min = Vector3(-1.5, -0.25, -1.5)
 	s.offset_max = Vector3(1.5, 0.75, 1.5)
 	s.rotation_min = Vector3(-10, -90, -5)

@@ -3,7 +3,7 @@ class_name SubstractTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const SubstractNode = preload("res://addons/pcgodot/nodes/substract.gd")
-const SubstractSettings = preload("res://addons/pcgodot/nodes/substract_settings.gd")
+const LoomSubtractSettings = preload("res://addons/pcgodot/nodes/substract_settings.gd")
 
 func _make_point_data(positions: PackedVector3Array, sizes: PackedVector3Array) -> LoomData.Data:
 	var d := LoomDataScript.Data.new()
@@ -31,14 +31,14 @@ func _output(node) -> LoomData.Data:
 	return bulk[0]
 
 func test_missing_input_a_error() -> void:
-	var s = SubstractSettings.new()
-	s.operation = SubstractSettings.eOperation.A_Minus_B
+	var s = LoomSubtractSettings.new()
+	s.operation = LoomSubtractSettings.eOperation.A_Minus_B
 	var node = _run([null, null], s)
 	assert_str(node.err).is_not_empty()
 
 func test_missing_input_b_error() -> void:
-	var s = SubstractSettings.new()
-	s.operation = SubstractSettings.eOperation.A_Minus_B
+	var s = LoomSubtractSettings.new()
+	s.operation = LoomSubtractSettings.eOperation.A_Minus_B
 	var posA = PackedVector3Array([Vector3(0, 0, 0)])
 	var szA = PackedVector3Array([Vector3(1, 1, 1)])
 	var dataA = _make_point_data(posA, szA)
@@ -46,8 +46,8 @@ func test_missing_input_b_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_a_minus_b_removes_overlapping_points() -> void:
-	var s = SubstractSettings.new()
-	s.operation = SubstractSettings.eOperation.A_Minus_B
+	var s = LoomSubtractSettings.new()
+	s.operation = LoomSubtractSettings.eOperation.A_Minus_B
 
 	var posA = PackedVector3Array([
 		Vector3(0, 0, 0),
@@ -75,8 +75,8 @@ func test_a_minus_b_removes_overlapping_points() -> void:
 	assert_int(pos_stream.container.size()).is_equal(2)
 
 func test_a_intersection_b_keeps_only_overlapping_points() -> void:
-	var s = SubstractSettings.new()
-	s.operation = SubstractSettings.eOperation.A_Intersection_B
+	var s = LoomSubtractSettings.new()
+	s.operation = LoomSubtractSettings.eOperation.A_Intersection_B
 
 	var posA = PackedVector3Array([
 		Vector3(0, 0, 0),
@@ -104,8 +104,8 @@ func test_a_intersection_b_keeps_only_overlapping_points() -> void:
 	assert_int(pos_stream.container.size()).is_equal(1)
 
 func test_a_minus_b_no_overlap_returns_all_of_a() -> void:
-	var s = SubstractSettings.new()
-	s.operation = SubstractSettings.eOperation.A_Minus_B
+	var s = LoomSubtractSettings.new()
+	s.operation = LoomSubtractSettings.eOperation.A_Minus_B
 
 	var posA = PackedVector3Array([
 		Vector3(0, 0, 0),

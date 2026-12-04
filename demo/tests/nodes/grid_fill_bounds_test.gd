@@ -13,7 +13,7 @@ func _make_bounds_data(positions: PackedVector3Array, sizes: PackedVector3Array)
 		d.registerStream(LoomData.AttrSize, sizes, LoomDataScript.DataType.Vector)
 	return d
 
-func _default_settings() -> GridFillBoundsNodeSettings:
+func _default_settings() -> LoomGridFillBoundsNodeSettings:
 	var s := GridFillBoundsSettings.new()
 	s.use_input_bounds = false
 	s.bounds_center = Vector3.ZERO

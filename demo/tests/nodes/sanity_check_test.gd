@@ -10,7 +10,7 @@ func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _run(input: LoomData.Data, settings: SanityCheckNodeSettings) -> SanityCheckNode:
+func _run(input: LoomData.Data, settings: LoomSanityCheckNodeSettings) -> SanityCheckNode:
 	var node = SanityCheckNode.new()
 	node.name = "sanity_check_test_node"
 	node.settings = settings

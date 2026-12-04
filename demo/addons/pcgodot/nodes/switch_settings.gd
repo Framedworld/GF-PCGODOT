@@ -1,5 +1,5 @@
 @tool
-class_name SwitchNodeSettings
+class_name LoomSwitchNodeSettings
 extends LoomNodeSettings
 ## Settings of the Switch node, which sends its input to one of four outputs.
 

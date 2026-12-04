@@ -9,7 +9,7 @@ const WB := AABB(Vector3(-100.0, -10.0, -70.0), Vector3(200.0, 30.0, 150.0))
 
 func test_snap_matches_grid_size_settings() -> void:
 	for v in [0.25, 1.0, 1.4, 1.5, 3.0, 33.0, 48.0, 50.0, 64.0, 100.0, 200.0, 1000.0]:
-		var s := GridSizeNodeSettings.new()
+		var s := LoomGridSizeNodeSettings.new()
 		s.cell_size = v
 		assert_int(LoomWorldGrid.snap_grid_size(v)).is_equal(int(s.cell_size))
 

@@ -12,7 +12,7 @@ const _SORTABLE_TYPES : Array[int] = [
 func _init():
 	meta_node = {
 		"title" : "Sort",
-		"settings" : SortNodeSettings,
+		"settings" : LoomSortNodeSettings,
 		"aliases" : ["Sort Points", "Sort Attributes"],
 		"category" : "Utility",
 		"ins" : [{"label": "In" }],

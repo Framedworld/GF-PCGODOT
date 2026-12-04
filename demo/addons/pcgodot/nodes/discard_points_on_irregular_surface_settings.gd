@@ -1,5 +1,5 @@
 @tool
-class_name DiscardPointsOnIrregularSurfaceNodeSettings
+class_name LoomDiscardPointsOnIrregularSurfaceNodeSettings
 extends LoomNodeSettings
 
 enum eHeightMetric {

@@ -84,7 +84,7 @@ func _init():
 		ensure_project_setting()
 	meta_node = {
 		"title" : "Runtime Quality Branch",
-		"settings" : RuntimeQualityBranchNodeSettings,
+		"settings" : LoomRuntimeQualityBranchNodeSettings,
 		"aliases" : ["Runtime Quality Branch", "Quality Branch", "Scalability Branch", "LOD Branch"],
 		"category" : "ControlFlow",
 		"pure" : false,

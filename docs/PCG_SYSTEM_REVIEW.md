@@ -360,7 +360,7 @@ loop and per-room graph reload.
 - `transient_output` (owner stays null) and `cleanup()` as in P0.
 - `flow_owner` meta becomes `{component_id, node_name}` so two components sharing a
   parent do not delete each other's output.
-- Extend `SpawnMeshesNodeSettings` toward UE's descriptor: `material_override`,
+- Extend `LoomSpawnMeshesNodeSettings` toward UE's descriptor: `material_override`,
   `cast_shadow`, `visibility_range_begin/end`, `layers`, `collision_shape` (none / box
   from bounds / trimesh) with a generated `StaticBody3D`, `custom_data_attribute`.
   This is what would let a game keep spawning inside the graph instead of rebuilding

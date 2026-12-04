@@ -1,5 +1,5 @@
 @tool
-class_name CopyNodeSettings
+class_name LoomCopyNodeSettings
 extends LoomNodeSettings
 
 @export_group("Copy")

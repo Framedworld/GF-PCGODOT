@@ -70,8 +70,8 @@ func test_default_cell_size_written_to_ctx() -> void:
 	var node = result["node"]
 	var ctx = result["ctx"]
 	assert_str(node.err).is_empty()
-	assert_bool(ctx.variables.has(GridSizeNodeSettings.CTX_KEY)).is_true()
-	assert_float(ctx.variables[GridSizeNodeSettings.CTX_KEY]).is_equal(64.0)
+	assert_bool(ctx.variables.has(LoomGridSizeNodeSettings.CTX_KEY)).is_true()
+	assert_float(ctx.variables[LoomGridSizeNodeSettings.CTX_KEY]).is_equal(64.0)
 
 func test_custom_cell_size_written_to_ctx() -> void:
 	var s = GridSizeSettings.new()
@@ -80,7 +80,7 @@ func test_custom_cell_size_written_to_ctx() -> void:
 	var node = result["node"]
 	var ctx = result["ctx"]
 	assert_str(node.err).is_empty()
-	assert_float(ctx.variables[GridSizeNodeSettings.CTX_KEY]).is_equal(128.0)
+	assert_float(ctx.variables[LoomGridSizeNodeSettings.CTX_KEY]).is_equal(128.0)
 
 func test_cell_size_snaps_to_nearest_power_of_two() -> void:
 	var s = GridSizeSettings.new()
@@ -106,14 +106,14 @@ func test_cell_size_snap_written_to_ctx() -> void:
 	var node = result["node"]
 	var ctx = result["ctx"]
 	assert_str(node.err).is_empty()
-	assert_float(ctx.variables[GridSizeNodeSettings.CTX_KEY]).is_equal(256.0)
+	assert_float(ctx.variables[LoomGridSizeNodeSettings.CTX_KEY]).is_equal(256.0)
 
 func test_no_settings_defaults_cell_size_to_one() -> void:
 	var result = _run([null], null)
 	var node = result["node"]
 	var ctx = result["ctx"]
 	assert_str(node.err).is_empty()
-	assert_float(ctx.variables[GridSizeNodeSettings.CTX_KEY]).is_equal(1.0)
+	assert_float(ctx.variables[LoomGridSizeNodeSettings.CTX_KEY]).is_equal(1.0)
 
 func test_passthrough_preserves_multiple_streams() -> void:
 	var s = GridSizeSettings.new()

@@ -232,7 +232,7 @@ func test_added_source_node_is_evaluated_once_wired() -> void:
 # then re-run after a scene edit too.
 func test_subgraph_with_owner_relative_create_points_is_scene_dependent() -> void:
 	var inner : LoomGraphResource = TestGraph.new() \
-		.node("pts", "create_points", {"coordinate_space": CreatePointsNodeSettings.eCoordinateSpace.Local}) \
+		.node("pts", "create_points", {"coordinate_space": LoomCreatePointsNodeSettings.eCoordinateSpace.Local}) \
 		.node("out", "output", {"name": "result"}) \
 		.link("pts", 0, "out", 0) \
 		.build()

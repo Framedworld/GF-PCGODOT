@@ -1,7 +1,7 @@
 @tool
 extends LoomNodeBase
 
-const GetVariableNodeSettings = preload("res://addons/pcgodot/nodes/get_variable_settings.gd")
+const LoomGetVariableNodeSettings = preload("res://addons/pcgodot/nodes/get_variable_settings.gd")
 
 # Editor only: the variable picker the widget shows on the output row.
 var variable_option: OptionButton
@@ -9,7 +9,7 @@ var variable_option: OptionButton
 func _init():
 	meta_node = {
 		"title" : "Get Variable",
-		"settings" : GetVariableNodeSettings,
+		"settings" : LoomGetVariableNodeSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "", "data_type" : LoomData.DataType.Invalid }],
 		"tooltip" : "Reads data from a named graph variable declared by a Set Variable node.",

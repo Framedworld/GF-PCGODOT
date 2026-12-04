@@ -1,5 +1,5 @@
 @tool
-class_name GetExecutionBoundsNodeSettings
+class_name LoomGetExecutionBoundsNodeSettings
 extends LoomNodeSettings
 
 @export_group("Get Execution Bounds")

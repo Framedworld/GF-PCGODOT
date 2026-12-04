@@ -1,5 +1,5 @@
 @tool
-class_name SpawnNodesNodeSettings
+class_name LoomSpawnNodesNodeSettings
 extends LoomNodeSettings
 
 @export_group("Spawn Nodes")

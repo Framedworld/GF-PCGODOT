@@ -1,5 +1,5 @@
 @tool
-class_name FilterDataByTagNodeSettings
+class_name LoomFilterDataByTagNodeSettings
 extends LoomNodeSettings
 ## Settings of the Filter Data By Tag node.
 

@@ -3,12 +3,12 @@ extends LoomNodeBase
 ## Rounds point transforms to multiples of a step. Position, rotation and size
 ## can each be snapped, each with its own step per axis.
 
-const SnapToGridNodeSettings = preload("res://addons/pcgodot/nodes/snap_to_grid_settings.gd")
+const LoomSnapToGridNodeSettings = preload("res://addons/pcgodot/nodes/snap_to_grid_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Snap to Grid",
-		"settings" : SnapToGridNodeSettings,
+		"settings" : LoomSnapToGridNodeSettings,
 		"aliases" : ["Snap To Grid", "Quantize Transform"],
 		"category" : "Spatial",
 		"ins" : [{ "label": "In" }],

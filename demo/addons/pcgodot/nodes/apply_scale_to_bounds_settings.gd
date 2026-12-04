@@ -1,5 +1,5 @@
 @tool
-class_name ApplyScaleToBoundsNodeSettings
+class_name LoomApplyScaleToBoundsNodeSettings
 extends LoomNodeSettings
 
 @export_group("Apply Scale To Bounds")

@@ -1,5 +1,5 @@
 @tool
-class_name RandomColorNodeSettings
+class_name LoomRandomColorNodeSettings
 extends LoomNodeSettings
 ## Settings of the Random Color node.
 

@@ -64,8 +64,8 @@ func test_recenter_without_bounds_scales_size_and_moves_points() -> void:
 	assert_vector(before.getVector3Container("position")[0]).is_equal(Vector3(0, 3.5, 0))
 	assert_vector(after.getVector3Container("position")[0]).is_equal(Vector3(0, 5.5, 0))
 	# The two world boxes tile the original one.
-	var bb = BoundsOverlapUtil.world_aabbs(before, before.getVector3Container("position"))
-	var ab = BoundsOverlapUtil.world_aabbs(after, after.getVector3Container("position"))
+	var bb = LoomBoundsOverlapUtil.world_aabbs(before, before.getVector3Container("position"))
+	var ab = LoomBoundsOverlapUtil.world_aabbs(after, after.getVector3Container("position"))
 	assert_float(bb.min[0].y).is_equal_approx(3.0, 1e-5)
 	assert_float(bb.max[0].y).is_equal_approx(ab.min[0].y, 1e-5)
 	assert_float(ab.max[0].y).is_equal_approx(7.0, 1e-5)

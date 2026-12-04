@@ -22,7 +22,7 @@ const _TRIES_FOR_FIRST := 100
 func _init():
 	meta_node = {
 		"title" : "Sample Spline",
-		"settings" : SampleSplineNodeSettings,
+		"settings" : LoomSampleSplineNodeSettings,
 		"ins" : [{ "label": "Splines", "data_type": LoomData.DataType.NodePath }],	# Path3D 'node' stream or spline spatial data
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Spline Sampler"],
@@ -278,17 +278,17 @@ func _fill_outlines( ctx : LoomData.EvaluationContext, splines : Array, spacing 
 		var first_of_spline := positions.size()
 		var pattern : int = getSettingValue( ctx, "fill_mode" )
 		var flat_points : PackedVector2Array
-		if pattern == SampleSplineNodeSettings.eFillMode.Grid:
+		if pattern == LoomSampleSplineNodeSettings.eFillMode.Grid:
 			flat_points = _grid_fill( curve, spacing )
 		else:
 			# Every spline restarts the sequence: its pattern does not depend
 			# on what else is connected.
 			var generator := RandomNumberGenerator.new()
 			generator.seed = effective_seed()
-			if pattern == SampleSplineNodeSettings.eFillMode.Random:
+			if pattern == LoomSampleSplineNodeSettings.eFillMode.Random:
 				var wanted : int = getSettingValue( ctx, "num_random_samples" )
 				flat_points = _random_fill( _outline_of( curve ), wanted, generator )
-			elif pattern == SampleSplineNodeSettings.eFillMode.Poisson:
+			elif pattern == LoomSampleSplineNodeSettings.eFillMode.Poisson:
 				flat_points = _poisson_fill( _outline_of( curve ), spacing, generator )
 			else:
 				flat_points = _grid_fill( curve, spacing )
@@ -410,7 +410,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 		_fill_outlines( ctx, splines, spacing, result )
 	else:
 		var along_mode : int = getSettingValue( ctx, "sampling_mode" )
-		if along_mode == SampleSplineNodeSettings.eSamplingMode.Random:
+		if along_mode == LoomSampleSplineNodeSettings.eSamplingMode.Random:
 			_sample_at_random( ctx, splines, spacing, result )
 		else:
 			_sample_evenly( ctx, splines, spacing, result )

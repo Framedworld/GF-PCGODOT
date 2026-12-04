@@ -1,5 +1,5 @@
 @tool
-class_name NoiseNodeSettings
+class_name LoomNoiseNodeSettings
 extends LoomNodeSettings
 
 @export_group("Noise")

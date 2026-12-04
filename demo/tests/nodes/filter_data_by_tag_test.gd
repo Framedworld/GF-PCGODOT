@@ -11,12 +11,12 @@ func _make_data(tags: PackedStringArray = PackedStringArray()) -> LoomData.Data:
 	d.registerStream("position", PackedVector3Array([Vector3(1, 0, 0), Vector3(2, 0, 0)]), LoomDataScript.DataType.Vector)
 	return d
 
-func _make_settings(tags_csv: String) -> FilterDataByTagNodeSettings:
+func _make_settings(tags_csv: String) -> LoomFilterDataByTagNodeSettings:
 	var s := FilterDataByTagSettings.new()
 	s.tags = tags_csv
 	return s
 
-func _run(input, settings: FilterDataByTagNodeSettings) -> FilterDataByTagNode:
+func _run(input, settings: LoomFilterDataByTagNodeSettings) -> FilterDataByTagNode:
 	var node := FilterDataByTagNode.new()
 	node.name = "filter_data_by_tag_test_node"
 	node.settings = settings

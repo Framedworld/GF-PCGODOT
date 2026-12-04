@@ -40,7 +40,7 @@ static func _make_input(n : int) -> LoomData.Data:
 	return d
 
 static func _settings(attribute : String, out_attribute : String, trace := false):
-	var s = PartitionNodeSettings.new()
+	var s = LoomPartitionNodeSettings.new()
 	s.attribute_name = attribute
 	s.out_partition_attribute = out_attribute
 	s.trace = trace

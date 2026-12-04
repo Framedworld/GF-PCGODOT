@@ -30,7 +30,7 @@ Two passes have landed. The first (2026-06) added groundwork for every item belo
 | Quaternion rotation model | **Implemented** | `DataType.Quaternion`, optional `rotation_quat` stream (wins over Euler), `rotator_op` node; round 2 adds Transform attributes and `make/break_transform_attribute`, `transform_op` |
 | Attribute domains (`@Data`) | **Implemented** | `Data.data_attrs` + `@data.<name>` selector; `add_attribute` domain toggle; `partition` stamps per-data key |
 | Subdivide Segment | **Implemented** | `subdivide_segment` node |
-| Shape grammar | **Implemented** | `grammar_expand` node (UE grammar subset) + `GrammarModuleResourceData` table |
+| Shape grammar | **Implemented** | `grammar_expand` node (UE grammar subset) + `LoomGrammarModuleResourceData` table |
 | GPU execution | **Implemented (escape hatch)** | `compute_kernel` node wrapping a user GLSL compute shader via `RenderingDevice` |
 | Hardening: node-instance leak | **Done** | Elements are `RefCounted` and dropped after every run (round 2); before that, instances were pooled and freed after evaluation |
 | Hardening: editor/runtime topo sort | **Done** | Unified post-order sort with cycle detection; since round 2 the editor runs each node through the same `LoomExecutor.execute_element` as the runtime |
@@ -227,7 +227,7 @@ The algebra works before sampling, as in Unreal. Intersect a landscape with a vo
 
 ## Shape grammar nodes
 
-**Implemented.** `grammar_expand` expands a grammar string (the documented UE subset: sequences, `[symbol,behavior]` tuples, repetition `*` / `:N`, weighted choice `{}`) against a module table (`GrammarModuleResourceData`: symbol, size, weight) into one fitted point per module, ready for `match_and_set` / `spawn_meshes`. `subdivide_segment` provides the geometric substrate.
+**Implemented.** `grammar_expand` expands a grammar string (the documented UE subset: sequences, `[symbol,behavior]` tuples, repetition `*` / `:N`, weighted choice `{}`) against a module table (`LoomGrammarModuleResourceData`: symbol, size, weight) into one fitted point per module, ready for `match_and_set` / `spawn_meshes`. `subdivide_segment` provides the geometric substrate.
 
 ## Landscape data and paint layers
 

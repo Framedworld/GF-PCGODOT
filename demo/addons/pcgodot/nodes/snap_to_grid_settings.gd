@@ -1,5 +1,5 @@
 @tool
-class_name SnapToGridNodeSettings
+class_name LoomSnapToGridNodeSettings
 extends LoomNodeSettings
 
 @export_group("Snap to Grid")

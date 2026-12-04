@@ -1,5 +1,5 @@
 @tool
-class_name MatchAndSetNodeSettings
+class_name LoomMatchAndSetNodeSettings
 extends LoomNodeSettings
 
 @export_group("Match And Set")

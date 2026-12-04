@@ -3,9 +3,9 @@ class_name DungeonRoomCandidatesTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DungeonRoomCandidatesNode = preload("res://addons/pcgodot/nodes/dungeon_room_candidates.gd")
-const DungeonRoomCandidatesSettings = preload("res://addons/pcgodot/nodes/dungeon_room_candidates_settings.gd")
+const LoomDungeonRoomCandidatesSettings = preload("res://addons/pcgodot/nodes/dungeon_room_candidates_settings.gd")
 
-func _run(settings: DungeonRoomCandidatesSettings) -> DungeonRoomCandidatesNode:
+func _run(settings: LoomDungeonRoomCandidatesSettings) -> DungeonRoomCandidatesNode:
 	var node = DungeonRoomCandidatesNode.new()
 	node.name = "dungeon_room_candidates_test_node"
 	node.settings = settings
@@ -26,8 +26,8 @@ func _output(node: DungeonRoomCandidatesNode) -> LoomData.Data:
 		return null
 	return bulk[0]
 
-func _default_settings() -> DungeonRoomCandidatesSettings:
-	var s = DungeonRoomCandidatesSettings.new()
+func _default_settings() -> LoomDungeonRoomCandidatesSettings:
+	var s = LoomDungeonRoomCandidatesSettings.new()
 	s.grid_width = 24
 	s.grid_height = 24
 	s.cell_size = 2.0

@@ -9,7 +9,7 @@ func _init():
 		"title": "Assets",
 		"aliases": [ "Asset List", "Weighted Assets", "Mesh Entries" ],
 		"category": "Input",
-		"settings": AssetsNodeSettings,
+		"settings": LoomAssetsNodeSettings,
 		"ins": [],
 		"outs": [ { "label": "Out" } ],
 		"hide_inputs": true,

@@ -211,10 +211,10 @@ static func _texture() -> Texture2D:
 	return _shared_texture
 
 static func _terrain_layers() -> Array:
-	var layer := TerrainLayerEntry.new()
+	var layer := LoomTerrainLayerEntry.new()
 	layer.layer_name = "grass"
 	layer.texture = _texture()
-	var layers : Array[TerrainLayerEntry] = [ layer ]
+	var layers : Array[LoomTerrainLayerEntry] = [ layer ]
 	return layers
 
 static func _point_entries() -> Array:

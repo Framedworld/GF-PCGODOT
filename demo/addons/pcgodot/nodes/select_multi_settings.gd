@@ -1,5 +1,5 @@
 @tool
-class_name SelectMultiNodeSettings
+class_name LoomSelectMultiNodeSettings
 extends LoomNodeSettings
 ## Settings of the Select (Multi) node, which forwards one of four inputs.
 

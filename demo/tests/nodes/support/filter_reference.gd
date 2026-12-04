@@ -7,7 +7,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Filter",
-		"settings" : FilterNodeSettings,
+		"settings" : LoomFilterNodeSettings,
 		"ins" : [{ "label": "In A" }, { "label": "In B" }], 
 		"outs" : [{ "label" : "True" }, { "label" : "False" }],
 		"hide_inputs" : true,
@@ -38,45 +38,45 @@ func _is_numeric(value) -> bool:
 func _passes_numeric_condition(value_a, value_b, condition : int, threshold : float) -> bool:
 	# Two integers (Int / Int64) compare exactly: going through float would
 	# lose Int64 bits above 2^53. Identical results for 32-bit values.
-	if value_a is int and value_b is int and condition >= FilterNodeSettings.eCondition.Equal and condition <= FilterNodeSettings.eCondition.LessOrEqual:
+	if value_a is int and value_b is int and condition >= LoomFilterNodeSettings.eCondition.Equal and condition <= LoomFilterNodeSettings.eCondition.LessOrEqual:
 		match condition:
-			FilterNodeSettings.eCondition.Equal:
+			LoomFilterNodeSettings.eCondition.Equal:
 				return value_a == value_b
-			FilterNodeSettings.eCondition.NotEqual:
+			LoomFilterNodeSettings.eCondition.NotEqual:
 				return value_a != value_b
-			FilterNodeSettings.eCondition.Greater:
+			LoomFilterNodeSettings.eCondition.Greater:
 				return value_a > value_b
-			FilterNodeSettings.eCondition.GreaterOrEqual:
+			LoomFilterNodeSettings.eCondition.GreaterOrEqual:
 				return value_a >= value_b
-			FilterNodeSettings.eCondition.Less:
+			LoomFilterNodeSettings.eCondition.Less:
 				return value_a < value_b
-			FilterNodeSettings.eCondition.LessOrEqual:
+			LoomFilterNodeSettings.eCondition.LessOrEqual:
 				return value_a <= value_b
 	match condition:
-		FilterNodeSettings.eCondition.Equal:
+		LoomFilterNodeSettings.eCondition.Equal:
 			# Coerce across numeric types so 1 (int) == 1.0 (float) and true == 1.0.
 			if _is_numeric(value_a) and _is_numeric(value_b):
 				return _numeric_as_float(value_a) == _numeric_as_float(value_b)
 			return value_a == value_b
-		FilterNodeSettings.eCondition.NotEqual:
+		LoomFilterNodeSettings.eCondition.NotEqual:
 			if _is_numeric(value_a) and _is_numeric(value_b):
 				return _numeric_as_float(value_a) != _numeric_as_float(value_b)
 			return value_a != value_b
-		FilterNodeSettings.eCondition.Greater:
+		LoomFilterNodeSettings.eCondition.Greater:
 			return _numeric_as_float(value_a) > _numeric_as_float(value_b)
-		FilterNodeSettings.eCondition.GreaterOrEqual:
+		LoomFilterNodeSettings.eCondition.GreaterOrEqual:
 			return _numeric_as_float(value_a) >= _numeric_as_float(value_b)
-		FilterNodeSettings.eCondition.Less:
+		LoomFilterNodeSettings.eCondition.Less:
 			return _numeric_as_float(value_a) < _numeric_as_float(value_b)
-		FilterNodeSettings.eCondition.LessOrEqual:
+		LoomFilterNodeSettings.eCondition.LessOrEqual:
 			return _numeric_as_float(value_a) <= _numeric_as_float(value_b)
-		FilterNodeSettings.eCondition.AlmostEqual:
+		LoomFilterNodeSettings.eCondition.AlmostEqual:
 			return absf(_numeric_as_float(value_a) - _numeric_as_float(value_b)) < threshold
-		FilterNodeSettings.eCondition.LogicalAND:
+		LoomFilterNodeSettings.eCondition.LogicalAND:
 			return bool(value_a) and bool(value_b)
-		FilterNodeSettings.eCondition.LogicalOR:
+		LoomFilterNodeSettings.eCondition.LogicalOR:
 			return bool(value_a) or bool(value_b)
-		FilterNodeSettings.eCondition.LogicalXOR:
+		LoomFilterNodeSettings.eCondition.LogicalXOR:
 			return bool(value_a) != bool(value_b)
 	return false
 
@@ -108,7 +108,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 		num_elemsB = in_dataB.size()
 		sB = in_dataB.findStream( settings.in_nameB )
 		
-	var requires_two_operands = settings.condition != FilterNodeSettings.eCondition.IsNull
+	var requires_two_operands = settings.condition != LoomFilterNodeSettings.eCondition.IsNull
 
 	# if B is not connected, we might have a constant
 	if sB == null:
@@ -167,7 +167,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 	elif not requires_two_operands:
 		var inA = sA.container
 		match settings.condition:
-			FilterNodeSettings.eCondition.IsNull:
+			LoomFilterNodeSettings.eCondition.IsNull:
 				for i in num_elems:
 					if !inA[i]:
 						indices_true.append(i)

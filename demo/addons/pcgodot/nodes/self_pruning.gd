@@ -6,7 +6,7 @@ const BoundsOverlap = preload("res://addons/pcgodot/bounds_overlap_util.gd")
 func _init():
 	meta_node = {
 		"title" : "Self Pruning",
-		"settings" : SelfPruningSettings,
+		"settings" : LoomSelfPruningSettings,
 		"aliases" : ["Self Pruning"],
 		"category" : "Filter",
 		"ins" : [{ "label": "In" }],
@@ -20,7 +20,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 	if in_dataA == null:
 		return
 
-	if settings.mode == SelfPruningSettings.ePruneMode.GridCell:
+	if settings.mode == LoomSelfPruningSettings.ePruneMode.GridCell:
 		_grid_cell_prune(in_dataA)
 		return
 
@@ -71,9 +71,9 @@ func execute( ctx : LoomData.EvaluationContext ):
 	# keep_self_intersections is set.
 	var keep : PackedInt32Array = tA.greedy_insert( prune_centers, prune_sizes, settings.keep_self_intersections )
 
-	var density_function = settings.density_function if "density_function" in settings else SelfPruningSettings.eDensityFunction.Binary
+	var density_function = settings.density_function if "density_function" in settings else LoomSelfPruningSettings.eDensityFunction.Binary
 
-	if density_function != SelfPruningSettings.eDensityFunction.Binary:
+	if density_function != LoomSelfPruningSettings.eDensityFunction.Binary:
 		set_output( 0, _attenuate_self_prune(in_dataA, posA, keep, density_function) )
 		return
 
@@ -113,9 +113,9 @@ func _attenuate_self_prune(in_data : LoomData.Data, positions : PackedVector3Arr
 		else:
 			densities.fill(1.0)
 
-	var fn_min : int = SelfPruningSettings.eDensityFunction.Minimum
-	var fn_mul : int = SelfPruningSettings.eDensityFunction.Multiply
-	var fn_sub : int = SelfPruningSettings.eDensityFunction.Subtract
+	var fn_min : int = LoomSelfPruningSettings.eDensityFunction.Minimum
+	var fn_mul : int = LoomSelfPruningSettings.eDensityFunction.Multiply
+	var fn_sub : int = LoomSelfPruningSettings.eDensityFunction.Subtract
 
 	for idx in range(n):
 		if is_kept.has(idx):

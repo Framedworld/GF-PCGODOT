@@ -5,12 +5,12 @@ extends LoomNodeBase
 ## point index). Each point draws from its own seed, so its value does not
 ## depend on how many points there are or on their order.
 
-const AttributeRandomNodeSettings = preload("res://addons/pcgodot/nodes/attribute_random_settings.gd")
+const LoomAttributeRandomNodeSettings = preload("res://addons/pcgodot/nodes/attribute_random_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Attribute Random",
-		"settings" : AttributeRandomNodeSettings,
+		"settings" : LoomAttributeRandomNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Sets an attribute on points to random values or sequential indices.\nWhen the input carries a per-point seed stream, randomness is derived from it (UE $Seed parity).",
@@ -53,7 +53,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 		return
 
 	var count : int = in_data.size()
-	var as_int : bool = settings.data_type == AttributeRandomNodeSettings.eType.Int
+	var as_int : bool = settings.data_type == LoomAttributeRandomNodeSettings.eType.Int
 	var low : float = minf(settings.min_value, settings.max_value)
 	var high : float = maxf(settings.min_value, settings.max_value)
 

@@ -1,12 +1,12 @@
 @tool
 extends LoomNodeBase
 
-const DungeonRoomCandidatesSettings = preload("res://addons/pcgodot/nodes/dungeon_room_candidates_settings.gd")
+const LoomDungeonRoomCandidatesSettings = preload("res://addons/pcgodot/nodes/dungeon_room_candidates_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Dungeon Room Candidates",
-		"settings" : DungeonRoomCandidatesSettings,
+		"settings" : LoomDungeonRoomCandidatesSettings,
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["room candidates", "random rooms"],

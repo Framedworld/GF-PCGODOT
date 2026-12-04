@@ -1,5 +1,5 @@
 @tool
-class_name SizeNodeSettings
+class_name LoomSizeNodeSettings
 extends LoomNodeSettings
 
 @export_group("Size")

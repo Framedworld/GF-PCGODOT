@@ -4,7 +4,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Filter Data By Type",
-		"settings" : FilterDataByTypeNodeSettings,
+		"settings" : LoomFilterDataByTypeNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Inside" }, { "label" : "Outside" }],
 		"aliases" : ["Filter Data By Type"],
@@ -30,13 +30,13 @@ func execute( ctx : LoomData.EvaluationContext ):
 				break
 		var shape_kind : int = LoomData.Kind.Spline if all_splines else in_data.shape.get_kind()
 		match target:
-			FilterDataByTypeNodeSettings.eTargetType.SplineData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.SplineData:
 				match_found = shape_kind == LoomData.Kind.Spline
-			FilterDataByTypeNodeSettings.eTargetType.SurfaceData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.SurfaceData:
 				match_found = shape_kind == LoomData.Kind.Surface
-			FilterDataByTypeNodeSettings.eTargetType.VolumeData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.VolumeData:
 				match_found = shape_kind == LoomData.Kind.Volume
-			FilterDataByTypeNodeSettings.eTargetType.SpatialData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.SpatialData:
 				match_found = true
 			_:
 				match_found = false
@@ -49,31 +49,31 @@ func execute( ctx : LoomData.EvaluationContext ):
 	# and graphs that never stamp `kind` behave exactly as before.
 	if in_data.kind != LoomData.Kind.Points:
 		match target:
-			FilterDataByTypeNodeSettings.eTargetType.PointData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.PointData:
 				# Explicit non-Points kind means this is not plain point data.
 				match_found = false
-			FilterDataByTypeNodeSettings.eTargetType.SplineData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.SplineData:
 				match_found = in_data.kind == LoomData.Kind.Spline
-			FilterDataByTypeNodeSettings.eTargetType.AttributeSet:
+			LoomFilterDataByTypeNodeSettings.eTargetType.AttributeSet:
 				match_found = in_data.kind == LoomData.Kind.AttrSet
-			FilterDataByTypeNodeSettings.eTargetType.SurfaceData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.SurfaceData:
 				match_found = in_data.kind == LoomData.Kind.Surface
-			FilterDataByTypeNodeSettings.eTargetType.VolumeData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.VolumeData:
 				match_found = in_data.kind == LoomData.Kind.Volume
-			FilterDataByTypeNodeSettings.eTargetType.SpatialData:
+			LoomFilterDataByTypeNodeSettings.eTargetType.SpatialData:
 				match_found = in_data.kind in [ LoomData.Kind.Spline, LoomData.Kind.Surface, LoomData.Kind.Volume ]
 	else:
 		var has_rotation = in_data.hasStream(LoomData.AttrRotation) or in_data.hasStream(LoomData.AttrRotationQuat)
 		var has_points = in_data.hasStream(LoomData.AttrPosition) and has_rotation and in_data.hasStream(LoomData.AttrSize)
 		var has_splines = in_data.hasStream("node") and in_data.streams["node"].data_type == LoomData.DataType.NodePath
 
-		if target == FilterDataByTypeNodeSettings.eTargetType.PointData:
+		if target == LoomFilterDataByTypeNodeSettings.eTargetType.PointData:
 			match_found = has_points
-		elif target == FilterDataByTypeNodeSettings.eTargetType.SplineData:
+		elif target == LoomFilterDataByTypeNodeSettings.eTargetType.SplineData:
 			match_found = has_splines
-		elif target == FilterDataByTypeNodeSettings.eTargetType.AttributeSet:
+		elif target == LoomFilterDataByTypeNodeSettings.eTargetType.AttributeSet:
 			match_found = not has_points and not has_splines and in_data.streams.size() > 0
-		elif target == FilterDataByTypeNodeSettings.eTargetType.SpatialData:
+		elif target == LoomFilterDataByTypeNodeSettings.eTargetType.SpatialData:
 			match_found = has_splines
 
 	_route( in_data, match_found )

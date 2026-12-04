@@ -1,5 +1,5 @@
 @tool
-class_name CurveRemapDensityNodeSettings
+class_name LoomCurveRemapDensityNodeSettings
 extends LoomNodeSettings
 
 @export_group("Curve Remap Density")

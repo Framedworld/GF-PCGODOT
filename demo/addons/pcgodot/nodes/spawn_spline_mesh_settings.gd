@@ -1,5 +1,5 @@
 @tool
-class_name SpawnSplineMeshSettings
+class_name LoomSpawnSplineMeshSettings
 extends LoomNodeSettings
 
 enum eSegmentation {

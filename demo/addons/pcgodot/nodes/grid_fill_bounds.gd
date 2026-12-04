@@ -5,7 +5,7 @@ extends LoomNodeBase
 ## connected, from the box described in the settings. A cell that several
 ## boxes cover is emitted once, for the first box that reaches it.
 
-const GridFillBoundsNodeSettings = preload("res://addons/pcgodot/nodes/grid_fill_bounds_settings.gd")
+const LoomGridFillBoundsNodeSettings = preload("res://addons/pcgodot/nodes/grid_fill_bounds_settings.gd")
 
 const MIN_CELL_SIZE := 0.0001
 ## Fraction of a step by which a world-anchored box is widened, so a cell that
@@ -15,7 +15,7 @@ const ANCHOR_SLACK := 1e-4
 func _init():
 	meta_node = {
 		"title" : "Grid Fill Bounds",
-		"settings" : GridFillBoundsNodeSettings,
+		"settings" : LoomGridFillBoundsNodeSettings,
 		"ins" : [{ "label": "Bounds" }],
 		"outs" : [{ "label" : "Cells" }],
 		"category" : "Sampler",

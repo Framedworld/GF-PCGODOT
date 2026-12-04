@@ -1,5 +1,5 @@
 @tool
-class_name MakeVectorNodeSettings
+class_name LoomMakeVectorNodeSettings
 extends LoomNodeSettings
 ## Settings of the Make Vector node: the three components (each can also be
 ## fed through a port of the node) and the name of the output stream.

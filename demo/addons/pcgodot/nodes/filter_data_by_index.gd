@@ -10,7 +10,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Filter Data By Index",
-		"settings" : FilterDataByIndexNodeSettings,
+		"settings" : LoomFilterDataByIndexNodeSettings,
 		"aliases" : ["Filter Data By Index", "Filter Data by Index", "Filter By Index", "Select Data By Index", "Filter Points By Index"],
 		"category" : "Filter",
 		"ins" : [{ "label": "In" }],
@@ -59,7 +59,7 @@ static func parse_indices( spec : String, count : int ) -> Dictionary:
 	return { "indices": PackedInt32Array( keys ), "error": error }
 
 func execute( ctx : LoomData.EvaluationContext ):
-	var data_mode : bool = settings.mode == FilterDataByIndexNodeSettings.eMode.DataEntries
+	var data_mode : bool = settings.mode == LoomFilterDataByIndexNodeSettings.eMode.DataEntries
 	# Index of this data entry on the input pin: one bulk is emitted per execute.
 	var entry_index : int = num_generated_bulks
 	var in_data : LoomData.Data = require_input( 0, ctx, "Input 'In'" )

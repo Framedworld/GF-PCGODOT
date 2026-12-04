@@ -1,12 +1,12 @@
 @tool
 extends LoomNodeBase
 
-const DungeonConnectRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms_settings.gd")
+const LoomDungeonConnectRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_connect_rooms_settings.gd")
 
 func _init():
 	meta_node = {
 		"title" : "Dungeon Connect Rooms",
-		"settings" : DungeonConnectRoomsSettings,
+		"settings" : LoomDungeonConnectRoomsSettings,
 		"ins" : [{ "label" : "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["corridors", "connect rooms", "L corridor"],

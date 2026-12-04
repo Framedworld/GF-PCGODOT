@@ -27,8 +27,8 @@ extends LoomNodeBase
 ## Output (settings.output_mode): Merge concatenates the iteration results
 ## into one Data (historical); Collection emits one bulk per iteration.
 
-const IterationMode = LoopNodeSettings.IterationMode
-const OutputMode = LoopNodeSettings.OutputMode
+const IterationMode = LoomLoopNodeSettings.IterationMode
+const OutputMode = LoomLoopNodeSettings.OutputMode
 
 ## Runtime parameter names every iteration receives.
 const PARAM_INDEX := "iteration_index"
@@ -46,7 +46,7 @@ func _init():
 	meta_node = {
 		"title" : "Loop",
 		"category" : "ControlFlow",
-		"settings" : LoopNodeSettings,
+		"settings" : LoomLoopNodeSettings,
 		"ins" : [{ "label" : "Stream", "data_type" : LoomData.DataType.Invalid }],
 		"outs" : [{ "label" : "Out", "data_type" : LoomData.DataType.Invalid }],
 		"tooltip" : "Runs a graph once per iteration of Stream: per point, per data entry, per attribute partition or per chunk of points",
@@ -436,7 +436,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 			var resolved := _resolve_iteration_graph( iteration.item, memo )
 			if resolved.graph == null:
 				setError( "Loop iteration %d (key %s): %s" % [ idx, key_string( iteration.key ), resolved.error ] )
-				if int( settings.on_graph_error ) == LoopNodeSettings.GraphErrorPolicy.Stop:
+				if int( settings.on_graph_error ) == LoomLoopNodeSettings.GraphErrorPolicy.Stop:
 					break
 				continue
 			graph = resolved.graph

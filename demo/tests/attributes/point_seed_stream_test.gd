@@ -31,7 +31,7 @@ func test_stream_matches_point_seed_for_every_position() -> void:
 	assert_int(LoomDataScript.point_seed_stream(PackedVector3Array(), 5).size()).is_equal(0)
 
 static func _grid_settings(x : int, y : int, z : int):
-	var s = GridNodeSettings.new()
+	var s = LoomGridNodeSettings.new()
 	s.x = x
 	s.y = y
 	s.z = z

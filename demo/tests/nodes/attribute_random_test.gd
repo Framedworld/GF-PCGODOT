@@ -10,7 +10,7 @@ func _make_data(stream_name: String, values, dtype: int) -> LoomData.Data:
 	d.registerStream(stream_name, values, dtype)
 	return d
 
-func _run(input: LoomData.Data, settings: AttributeRandomNodeSettings) -> AttributeRandomNode:
+func _run(input: LoomData.Data, settings: LoomAttributeRandomNodeSettings) -> AttributeRandomNode:
 	var node = AttributeRandomNode.new()
 	node.name = "attr_random_test_node"
 	node.settings = settings

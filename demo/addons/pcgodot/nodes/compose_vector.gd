@@ -4,7 +4,7 @@ extends LoomNodeBase
 ## Builds a Vector3 (or Vector2 / Vector4) attribute out of scalar attributes,
 ## one per component; a component without an attribute takes a default value.
 
-const ComposeVectorNodeSettings = preload("res://addons/pcgodot/nodes/compose_vector_settings.gd")
+const LoomComposeVectorNodeSettings = preload("res://addons/pcgodot/nodes/compose_vector_settings.gd")
 
 const _SCALAR_TYPES := [
 	LoomData.DataType.Float, LoomData.DataType.Int, LoomData.DataType.Bool,
@@ -14,7 +14,7 @@ const _SCALAR_TYPES := [
 func _init():
 	meta_node = {
 		"title" : "Compose Vector",
-		"settings" : ComposeVectorNodeSettings,
+		"settings" : LoomComposeVectorNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Composes a Vector3 attribute from float attributes or default values.\nNote: the default output attribute is 'size', which overwrites the canonical point size stream.",
@@ -74,14 +74,14 @@ func execute( ctx : LoomData.EvaluationContext ):
 	var composed
 	var composed_type : int
 	match settings.output_type:
-		ComposeVectorNodeSettings.eOutputType.Vector:
+		LoomComposeVectorNodeSettings.eOutputType.Vector:
 			var vectors := PackedVector3Array()
 			vectors.resize(count)
 			for i in count:
 				vectors[i] = Vector3(xs[i], ys[i], zs[i])
 			composed = vectors
 			composed_type = LoomData.DataType.Vector
-		ComposeVectorNodeSettings.eOutputType.Vector4:
+		LoomComposeVectorNodeSettings.eOutputType.Vector4:
 			var found_w = _component_values(in_data, settings.w_attribute, count, "W", settings.default_w)
 			if found_w == null:
 				return

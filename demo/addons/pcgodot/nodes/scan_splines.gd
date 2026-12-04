@@ -9,7 +9,7 @@ const _WANTED_CLASS := "Path3D"
 func _init():
 	meta_node = {
 		"title" : "Scan Splines",
-		"settings" : ScanSplinesNodeSettings,
+		"settings" : LoomScanSplinesNodeSettings,
 		"aliases" : ["Get Spline Data"],
 		"category" : "Input",
 		"scans_scene" : true,

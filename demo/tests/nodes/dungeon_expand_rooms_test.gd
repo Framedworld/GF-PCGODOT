@@ -3,7 +3,7 @@ class_name DungeonExpandRoomsTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
 const DungeonExpandRoomsNode = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms.gd")
-const DungeonExpandRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms_settings.gd")
+const LoomDungeonExpandRoomsSettings = preload("res://addons/pcgodot/nodes/dungeon_expand_rooms_settings.gd")
 
 func _make_room_data(centers: PackedVector3Array, widths: PackedInt32Array, heights: PackedInt32Array, room_ids: PackedInt32Array) -> LoomData.Data:
 	var d := LoomDataScript.Data.new()
@@ -37,7 +37,7 @@ func _output(node) -> LoomData.Data:
 	return bulk[0]
 
 func test_single_room_expands_to_correct_tile_count() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var centers := PackedVector3Array([Vector3(0, 0, 0)])
 	var widths := PackedInt32Array([3])
@@ -51,7 +51,7 @@ func test_single_room_expands_to_correct_tile_count() -> void:
 	assert_int(out.size()).is_equal(6)
 
 func test_single_tile_room() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var centers := PackedVector3Array([Vector3(0, 0, 0)])
 	var widths := PackedInt32Array([1])
@@ -68,7 +68,7 @@ func test_single_tile_room() -> void:
 	assert_array(spos).is_equal(PackedVector3Array([Vector3(0.0, 0, 0.0)]))
 
 func test_single_room_tile_positions_correct() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var centers := PackedVector3Array([Vector3(0, 0, 0)])
 	var widths := PackedInt32Array([2])
@@ -91,7 +91,7 @@ func test_single_room_tile_positions_correct() -> void:
 	assert_array(spos).is_equal(expected)
 
 func test_offset_center_room_positions() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	# center.x = 10 -> round(10/2) = 5 ; center.z = 6 -> round(6/2) = 3
 	var centers := PackedVector3Array([Vector3(10, 0, 6)])
@@ -114,7 +114,7 @@ func test_offset_center_room_positions() -> void:
 	assert_array(spos).is_equal(expected)
 
 func test_room_id_and_cell_type_streams_populated() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var centers := PackedVector3Array([Vector3(0, 0, 0)])
 	var widths := PackedInt32Array([2])
@@ -134,7 +134,7 @@ func test_room_id_and_cell_type_streams_populated() -> void:
 	assert_str(s_ct.container[3]).is_equal("Room")
 
 func test_multiple_rooms_tile_count_sum() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var centers := PackedVector3Array([Vector3(0, 0, 0), Vector3(20, 0, 20)])
 	var widths := PackedInt32Array([3, 4])
@@ -148,7 +148,7 @@ func test_multiple_rooms_tile_count_sum() -> void:
 	assert_int(out.size()).is_equal(17)
 
 func test_multiple_rooms_distinct_room_ids() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var centers := PackedVector3Array([Vector3(0, 0, 0), Vector3(20, 0, 20)])
 	var widths := PackedInt32Array([2, 2])
@@ -168,7 +168,7 @@ func test_multiple_rooms_distinct_room_ids() -> void:
 	assert_int(int(s_rid.container[7])).is_equal(22)
 
 func test_custom_cell_size() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 4.0
 	var centers := PackedVector3Array([Vector3(0, 0, 0)])
 	var widths := PackedInt32Array([2])
@@ -189,7 +189,7 @@ func test_custom_cell_size() -> void:
 	assert_float(ssz[0].y).is_equal_approx(1.0, 0.001)
 
 func test_empty_input_returns_empty_output() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var d := LoomDataScript.Data.new()
 	var node = _run([d], s)
@@ -199,7 +199,7 @@ func test_empty_input_returns_empty_output() -> void:
 	assert_int(out.size()).is_equal(0)
 
 func test_missing_room_streams_sets_error() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var d := LoomDataScript.Data.new()
 	d.addCommonStreams(1)
@@ -207,13 +207,13 @@ func test_missing_room_streams_sets_error() -> void:
 	assert_str(node.err).is_not_empty()
 
 func test_missing_input_sets_error() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var node = _run([null], s)
 	assert_str(node.err).is_not_empty()
 
 func test_output_has_type_stream_filled_with_zeros() -> void:
-	var s := DungeonExpandRoomsSettings.new()
+	var s := LoomDungeonExpandRoomsSettings.new()
 	s.cell_size = 2.0
 	var centers := PackedVector3Array([Vector3(0, 0, 0)])
 	var widths := PackedInt32Array([2])

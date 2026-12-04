@@ -32,7 +32,7 @@ func _make_graph_with_vector_param(param_name: String, default_val: Vector3) -> 
 	graph.in_params = [param]
 	return graph
 
-func _run(s: InputNodeSettings, graph: LoomGraphResource, args: Dictionary = {}) -> InputNode:
+func _run(s: LoomInputNodeSettings, graph: LoomGraphResource, args: Dictionary = {}) -> InputNode:
 	var node := InputNode.new()
 	node.name = "test_input_node"
 	node.settings = s

@@ -1,5 +1,5 @@
 @tool
-class_name ScanNodesNodeSettings
+class_name LoomScanNodesNodeSettings
 extends LoomNodeSettings
 
 @export_group("Scan Nodes")

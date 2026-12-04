@@ -12,7 +12,7 @@ const SplitPoints = preload("res://addons/pcgodot/nodes/split_points.gd")
 func _init():
 	meta_node = {
 		"title" : "Reset Point Center",
-		"settings" : ResetPointCenterNodeSettings,
+		"settings" : LoomResetPointCenterNodeSettings,
 		"aliases" : ["Reset Point Center", "Recenter Points", "Set Pivot", "Center Pivot"],
 		"category" : "Spatial",
 		"pure" : true,

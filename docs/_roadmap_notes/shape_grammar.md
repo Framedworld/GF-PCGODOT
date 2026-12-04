@@ -9,7 +9,7 @@ New files:
 - `demo/addons/pcgodot/nodes/subdivide_segment.gd` (+ `_settings.gd`)
 - `demo/addons/pcgodot/nodes/grammar_expand.gd` (+ `_settings.gd`)
 - `demo/addons/pcgodot/grammar_module_resource.gd`
-  (`GrammarModuleResourceData`, the module-table resource — lives at the addon
+  (`LoomGrammarModuleResourceData`, the module-table resource — lives at the addon
   root, **not** under `nodes/`, so the node scanner does not register it as a node)
 
 ---
@@ -62,7 +62,7 @@ as a span oriented along its local Z (length from the `length` attribute, else
 
 **Settings**:
 - `grammar` (multiline string)
-- `modules` — `Array[FlowUserResourceData]`; use `GrammarModuleResourceData`
+- `modules` — `Array[FlowUserResourceData]`; use `LoomGrammarModuleResourceData`
   entries: `symbol` (String), `mesh` (Mesh, optional), `size` (float footprint),
   `weight` (float, for weighted choice). Same weighted-table pattern as `assets`.
 - `length_attribute` (default `length`)

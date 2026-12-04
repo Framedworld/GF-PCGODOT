@@ -10,7 +10,7 @@ func _make_position_data(positions: PackedVector3Array) -> LoomData.Data:
 	d.registerStream(LoomData.AttrPosition, positions, LoomDataScript.DataType.Vector)
 	return d
 
-func _run(input: LoomData.Data, settings: GridConnectPointsNodeSettings) -> GridConnectPointsNode:
+func _run(input: LoomData.Data, settings: LoomGridConnectPointsNodeSettings) -> GridConnectPointsNode:
 	var node = GridConnectPointsNode.new()
 	node.name = "test_node"
 	node.settings = settings
@@ -31,10 +31,10 @@ func _output(node: GridConnectPointsNode) -> LoomData.Data:
 		return null
 	return bulk[0]
 
-func _default_settings() -> GridConnectPointsNodeSettings:
-	var s := GridConnectPointsNodeSettings.new()
+func _default_settings() -> LoomGridConnectPointsNodeSettings:
+	var s := LoomGridConnectPointsNodeSettings.new()
 	s.cell_size = Vector3.ONE
-	s.axis_order = GridConnectPointsNodeSettings.eAxisOrder.XThenZ
+	s.axis_order = LoomGridConnectPointsNodeSettings.eAxisOrder.XThenZ
 	s.include_input_points = true
 	s.deduplicate_cells = true
 	s.path_index_attribute = "path_index"
@@ -56,7 +56,7 @@ func test_basic_x_then_z_path() -> void:
 
 func test_z_then_x_axis_order() -> void:
 	var s := _default_settings()
-	s.axis_order = GridConnectPointsNodeSettings.eAxisOrder.ZThenX
+	s.axis_order = LoomGridConnectPointsNodeSettings.eAxisOrder.ZThenX
 	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(2, 0, 2)])
 	var node := _run(_make_position_data(positions), s)
 	assert_str(node.err).is_empty()
@@ -72,7 +72,7 @@ func test_z_then_x_axis_order() -> void:
 
 func test_x_then_z_walk_order_intermediate_cells() -> void:
 	var s := _default_settings()
-	s.axis_order = GridConnectPointsNodeSettings.eAxisOrder.XThenZ
+	s.axis_order = LoomGridConnectPointsNodeSettings.eAxisOrder.XThenZ
 	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(2, 0, 2)])
 	var node := _run(_make_position_data(positions), s)
 	assert_str(node.err).is_empty()

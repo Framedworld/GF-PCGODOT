@@ -8,7 +8,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Sequence Sample",
-		"settings" : SequenceSampleNodeSettings,
+		"settings" : LoomSequenceSampleNodeSettings,
 		"aliases" : ["Filter Data By Index", "Slice", "Stride"],
 		"category" : "Filter",
 		"ins" : [{ "label": "In" }],

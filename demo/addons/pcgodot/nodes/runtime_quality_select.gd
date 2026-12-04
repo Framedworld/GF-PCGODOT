@@ -14,7 +14,7 @@ func _init():
 		QualityBranch.ensure_project_setting()
 	meta_node = {
 		"title" : "Runtime Quality Select",
-		"settings" : RuntimeQualitySelectNodeSettings,
+		"settings" : LoomRuntimeQualitySelectNodeSettings,
 		"aliases" : ["Runtime Quality Select", "Quality Select", "Scalability Select", "LOD Select"],
 		"category" : "ControlFlow",
 		"pure" : false,

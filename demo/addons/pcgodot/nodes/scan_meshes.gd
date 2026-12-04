@@ -9,7 +9,7 @@ const _WANTED_CLASS := "MeshInstance3D"
 func _init():
 	meta_node = {
 		"title" : "Scan Meshes",
-		"settings" : ScanMeshesNodeSettings,
+		"settings" : LoomScanMeshesNodeSettings,
 		"aliases" : ["Get Landscape Data", "Get Primitive Data"],
 		"category" : "Input",
 		"scans_scene" : true,

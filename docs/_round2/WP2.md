@@ -114,7 +114,7 @@ appear only when their mode is turned on (`projection_mode = Surface`,
 | Intersection | b > 0 ? a : 0 | min(a, b) | ab | a-(1-b) |
 | Union | a > 0 or b > 0 ? 1 : 0 | max(a, b) | a+b-ab | min(a+b, 1) |
 
-The Difference row is exactly `BoundsOverlapUtil.fold_density`, which the point
+The Difference row is exactly `LoomBoundsOverlapUtil.fold_density`, which the point
 path of `difference` already uses. Intersection is the "complement of B" form of
 that row, and Union is its dual. A test checks the table and the equality with
 `fold_density`.

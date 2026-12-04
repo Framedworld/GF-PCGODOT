@@ -8,7 +8,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Attribute Noise",
-		"settings" : AttributeNoiseNodeSettings,
+		"settings" : LoomAttributeNoiseNodeSettings,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Attribute Noise", "Density Noise"],
@@ -92,13 +92,13 @@ func execute( ctx : LoomData.EvaluationContext ):
 
 		var result : float
 		match mode:
-			AttributeNoiseNodeSettings.eMode.Minimum:
+			LoomAttributeNoiseNodeSettings.eMode.Minimum:
 				result = minf(source_val, noise_val)
-			AttributeNoiseNodeSettings.eMode.Maximum:
+			LoomAttributeNoiseNodeSettings.eMode.Maximum:
 				result = maxf(source_val, noise_val)
-			AttributeNoiseNodeSettings.eMode.Add:
+			LoomAttributeNoiseNodeSettings.eMode.Add:
 				result = source_val + noise_val
-			AttributeNoiseNodeSettings.eMode.Multiply:
+			LoomAttributeNoiseNodeSettings.eMode.Multiply:
 				result = source_val * noise_val
 			_: # Set
 				result = noise_val

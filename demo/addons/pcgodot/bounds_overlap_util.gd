@@ -1,5 +1,5 @@
 @tool
-class_name BoundsOverlapUtil
+class_name LoomBoundsOverlapUtil
 extends Object
 
 # Shared per-point overlap-resolution math for the density-aware set operations

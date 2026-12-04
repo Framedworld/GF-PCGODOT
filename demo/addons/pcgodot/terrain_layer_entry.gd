@@ -1,5 +1,5 @@
 @tool
-class_name TerrainLayerEntry
+class_name LoomTerrainLayerEntry
 extends Resource
 
 ## A single paint-layer entry used by the Sample Terrain Layers node.

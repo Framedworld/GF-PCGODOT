@@ -28,7 +28,7 @@ const UNBOUNDED := 0
 ## larger power of two would wrap; larger (or infinite) sizes are clamped.
 const MAX_GRID_SIZE := 1 << 30
 
-## Nearest power of two >= 1 (same rounding as GridSizeNodeSettings: ties go
+## Nearest power of two >= 1 (same rounding as LoomGridSizeNodeSettings: ties go
 ## up), at most MAX_GRID_SIZE.
 static func snap_grid_size(value : float) -> int:
 	if value <= 1.0:

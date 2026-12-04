@@ -13,4 +13,4 @@ extends "res://addons/pcgodot/nodes/sample_points_settings.gd"
 func _init():
 	super._init()
 	resource_name = "Volume Sampler Settings"
-	distribution = SamplePointsNodeSettings.eDistribution.UniformGrid
+	distribution = LoomSamplePointsNodeSettings.eDistribution.UniformGrid

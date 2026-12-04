@@ -1,5 +1,5 @@
 @tool
-class_name FilterDataByTypeNodeSettings
+class_name LoomFilterDataByTypeNodeSettings
 extends LoomNodeSettings
 
 @export_group("Filter Data By Type")

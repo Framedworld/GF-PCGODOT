@@ -1,5 +1,5 @@
 @tool
-class_name FindConvexHull2DNodeSettings
+class_name LoomFindConvexHull2DNodeSettings
 extends LoomNodeSettings
 
 @export_group("Find Convex Hull 2D")

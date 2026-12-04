@@ -11,7 +11,7 @@ const min_interval := 0.1
 func _init():
 	meta_node = {
 		"title" : "Sample Spline",
-		"settings" : SampleSplineNodeSettings,
+		"settings" : LoomSampleSplineNodeSettings,
 		"ins" : [{ "label": "Splines", "data_type": LoomData.DataType.NodePath }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Spline Sampler"],

@@ -1,5 +1,5 @@
 @tool
-class_name AssetsNodeSettings
+class_name LoomAssetsNodeSettings
 extends LoomNodeSettings
 ## Settings of the Assets node.
 

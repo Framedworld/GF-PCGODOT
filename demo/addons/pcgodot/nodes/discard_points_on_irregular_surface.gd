@@ -24,7 +24,7 @@ const NATIVE_MIN_POINTS := 64
 func _init():
 	meta_node = {
 		"title" : "Discard Points On Irregular Surface",
-		"settings" : DiscardPointsOnIrregularSurfaceNodeSettings,
+		"settings" : LoomDiscardPointsOnIrregularSurfaceNodeSettings,
 		"aliases" : ["Discard Points On Irregular Surface", "Discard Points on Irregular Surface", "Irregular Surface Filter", "Flatness Filter", "Slope Roughness Filter"],
 		"category" : "Filter",
 		"pure" : true,
@@ -256,9 +256,9 @@ func execute( ctx : LoomData.EvaluationContext ):
 
 	var use_native := false
 	match int( settings.neighbor_search ):
-		DiscardPointsOnIrregularSurfaceNodeSettings.eNeighborSearch.Auto:
+		LoomDiscardPointsOnIrregularSurfaceNodeSettings.eNeighborSearch.Auto:
 			use_native = native_available() and n >= NATIVE_MIN_POINTS
-		DiscardPointsOnIrregularSurfaceNodeSettings.eNeighborSearch.Native:
+		LoomDiscardPointsOnIrregularSurfaceNodeSettings.eNeighborSearch.Native:
 			use_native = native_available()
 	var candidates : Array = []
 	if n > 0:
@@ -309,7 +309,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 			hood.append( i )
 
 		var h_value := 0.0
-		if metric == DiscardPointsOnIrregularSurfaceNodeSettings.eHeightMetric.MaxDeviation:
+		if metric == LoomDiscardPointsOnIrregularSurfaceNodeSettings.eHeightMetric.MaxDeviation:
 			for j in hood:
 				h_value = maxf( h_value, absf( positions[j].y - positions[i].y ) )
 		else:
@@ -319,7 +319,7 @@ func execute( ctx : LoomData.EvaluationContext ):
 				pts.append( positions[j] )
 				heights.append( positions[j].y )
 			h_value = -1.0
-			if metric == DiscardPointsOnIrregularSurfaceNodeSettings.eHeightMetric.PlaneResidual:
+			if metric == LoomDiscardPointsOnIrregularSurfaceNodeSettings.eHeightMetric.PlaneResidual:
 				h_value = _plane_residual( pts )
 			if h_value < 0.0:
 				h_value = _std_dev( heights )

@@ -4,7 +4,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Combine Points",
-		"settings" : CombinePointsNodeSettings,
+		"settings" : LoomCombinePointsNodeSettings,
 		"ins" : [{ "label": "In" }], 
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "For each input Point Data, outputs a new Point Data containing a single point that encompasses all points in its respective Point Data.\nBounds are axis-aligned (point rotation is not accounted for); non-transform attributes keep the first point's value.",

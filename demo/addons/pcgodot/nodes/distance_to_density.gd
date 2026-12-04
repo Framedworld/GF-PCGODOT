@@ -5,7 +5,7 @@ func _init():
 	meta_node = {
 		"title" : "Distance to Density",
 		"category" : "Density",
-		"settings" : DistanceToDensityNodeSettings,
+		"settings" : LoomDistanceToDensityNodeSettings,
 		"ins" : [{ "label": "In" }], 
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Sets the point density according to the distance of each point from a reference point.",

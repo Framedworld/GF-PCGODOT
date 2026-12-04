@@ -1,5 +1,5 @@
 @tool
-class_name InputNodeSettings
+class_name LoomInputNodeSettings
 extends LoomNodeSettings
 
 @export_group("Input")

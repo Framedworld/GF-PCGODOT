@@ -1,5 +1,5 @@
 @tool
-class_name CreateSplineNodeSettings
+class_name LoomCreateSplineNodeSettings
 extends LoomNodeSettings
 
 @export_group("Create Spline")

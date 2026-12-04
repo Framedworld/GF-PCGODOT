@@ -1,5 +1,5 @@
 @tool
-class_name AddAttributeNodeSettings
+class_name LoomAddAttributeNodeSettings
 extends LoomNodeSettings
 ## Settings of the Add Attribute node: the attribute's name, where it lives,
 ## its type, and one constant per supported type (only the constant of the

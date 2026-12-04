@@ -17,7 +17,7 @@ extends LoomNodeBase
 func _init():
 	meta_node = {
 		"title" : "Weighted Point Sampler",
-		"settings" : WeightedPointSamplerNodeSettings,
+		"settings" : LoomWeightedPointSamplerNodeSettings,
 		"aliases" : ["Weighted Point Sampler", "Weighted Random Points", "Weighted Sample", "Pick Points By Weight", "Random Choice"],
 		"category" : "Filter",
 		"pure" : true,

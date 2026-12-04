@@ -7,7 +7,7 @@ const DungeonGeneratorSettings = preload("res://addons/pcgodot/nodes/dungeon_gen
 
 func _make_settings(width: int = 20, height: int = 20, cell_size: float = 2.0,
 		max_rooms: int = 8, room_min: int = 4, room_max: int = 8,
-		torch_prob: float = 0.0, seed_val: int = 12345) -> DungeonGeneratorNodeSettings:
+		torch_prob: float = 0.0, seed_val: int = 12345) -> LoomDungeonGeneratorNodeSettings:
 	var s = DungeonGeneratorSettings.new()
 	s.width = width
 	s.height = height
