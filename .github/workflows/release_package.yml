@@ -1,7 +1,14 @@
 # Builds the Godot Asset Store package: a zip whose root is `addons/pcgodot/`,
-# carrying the GDScript addon plus the native library for every desktop
-# platform (debug and release). Run it manually from the "Actions" tab, then
-# upload the `pcgodot-<version>` artifact as a new version on the store.
+# carrying the GDScript addon plus the optional native library (debug and
+# release) for every platform godot-cpp builds here: Linux, Windows and Android
+# (x86_64 and arm64), macOS (universal) and Web (with and without threads).
+# iOS has no library: it runs on the GDScript fallback. Run it manually from the
+# "Actions" tab, then upload the `pcgodot-<version>` artifact as a new version
+# on the store.
+#
+# The package job lists exactly the libraries that were built in
+# bin/pcgodot.gdextension (tools/make_gdextension.py), then smoke-tests the
+# package in an empty project with Godot 4.6 and fails on any ERROR line.
 
 name: Release package
 on:
@@ -9,13 +16,24 @@ on:
 
 jobs:
   build:
+    name: Build ${{ matrix.target.name }} ${{ matrix.target-type }}
     strategy:
       fail-fast: false
       matrix:
         target:
-          - { platform: linux, arch: x86_64, os: ubuntu-22.04 }
-          - { platform: windows, arch: x86_64, os: windows-latest }
-          - { platform: macos, arch: universal, os: macos-latest }
+          - { name: linux-x86_64, platform: linux, arch: x86_64, os: ubuntu-22.04, flags: '' }
+          # Native arm64 runner: godot-cpp has no cross toolchain setup for Linux.
+          - { name: linux-arm64, platform: linux, arch: arm64, os: ubuntu-22.04-arm, flags: '' }
+          - { name: windows-x86_64, platform: windows, arch: x86_64, os: windows-latest, flags: '' }
+          # MSVC cross-compiles to arm64 with the ARM64 build tools of the runner image.
+          - { name: windows-arm64, platform: windows, arch: arm64, os: windows-latest, flags: '' }
+          - { name: macos-universal, platform: macos, arch: universal, os: macos-latest, flags: '' }
+          - { name: android-arm64, platform: android, arch: arm64, os: ubuntu-22.04, flags: '' }
+          - { name: android-x86_64, platform: android, arch: x86_64, os: ubuntu-22.04, flags: '' }
+          # Godot exports a web build with or without thread support and loads
+          # the matching library (the `threads` feature tag), so build both.
+          - { name: web-wasm32-threads, platform: web, arch: wasm32, os: ubuntu-22.04, flags: 'threads=yes' }
+          - { name: web-wasm32-nothreads, platform: web, arch: wasm32, os: ubuntu-22.04, flags: 'threads=no' }
         target-type: [template_debug, template_release]
 
     runs-on: ${{ matrix.target.os }}
@@ -35,22 +53,27 @@ jobs:
       - name: Build GDExtension
         shell: sh
         run: |
-          scons target=${{ matrix.target-type }} platform=${{ matrix.target.platform }} arch=${{ matrix.target.arch }} precision=single
+          scons target=${{ matrix.target-type }} platform=${{ matrix.target.platform }} arch=${{ matrix.target.arch }} precision=single ${{ matrix.target.flags }}
 
       - name: Upload library
         uses: actions/upload-artifact@v4
         with:
-          name: lib-${{ matrix.target.platform }}-${{ matrix.target-type }}
+          name: lib-${{ matrix.target.name }}-${{ matrix.target-type }}
           # Only the loadable libraries: no .exp/.lib/.pdb.
           path: |
             demo/addons/pcgodot/bin/libpcgodot.*.so
             demo/addons/pcgodot/bin/libpcgodot.*.dll
             demo/addons/pcgodot/bin/libpcgodot.*.dylib
+            demo/addons/pcgodot/bin/libpcgodot.*.wasm
           if-no-files-found: error
           retention-days: 7
 
   package:
     needs: build
+    # Package whatever was built: a platform whose build failed is left out of
+    # bin/ and of the .gdextension (with a warning), and runs on the GDScript
+    # fallback. The desktop x86_64 / macOS libraries are required.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
@@ -74,15 +97,58 @@ jobs:
           mkdir -p "$OUT/bin"
           # upload-artifact keeps paths relative to the common parent of the
           # matched files, so find the libraries wherever they landed.
-          find libs -type f \( -name 'libpcgodot.*.so' -o -name 'libpcgodot.*.dll' -o -name 'libpcgodot.*.dylib' \) -exec cp {} "$OUT/bin/" \;
+          find libs -type f \( -name 'libpcgodot.*.so' -o -name 'libpcgodot.*.dll' -o -name 'libpcgodot.*.dylib' -o -name 'libpcgodot.*.wasm' \) -exec cp {} "$OUT/bin/" \;
           for f in libpcgodot.linux.template_debug.x86_64.so libpcgodot.linux.template_release.x86_64.so \
                    libpcgodot.windows.template_debug.x86_64.dll libpcgodot.windows.template_release.x86_64.dll \
                    libpcgodot.macos.template_debug.universal.dylib libpcgodot.macos.template_release.universal.dylib; do
             if [ ! -e "$OUT/bin/$f" ]; then echo "::error::missing library $f"; ls -R libs; exit 1; fi
           done
+          for f in libpcgodot.linux.template_debug.arm64.so libpcgodot.linux.template_release.arm64.so \
+                   libpcgodot.windows.template_debug.arm64.dll libpcgodot.windows.template_release.arm64.dll \
+                   libpcgodot.android.template_debug.arm64.so libpcgodot.android.template_release.arm64.so \
+                   libpcgodot.android.template_debug.x86_64.so libpcgodot.android.template_release.x86_64.so \
+                   libpcgodot.web.template_debug.wasm32.wasm libpcgodot.web.template_release.wasm32.wasm \
+                   libpcgodot.web.template_debug.wasm32.nothreads.wasm libpcgodot.web.template_release.wasm32.nothreads.wasm; do
+            if [ ! -e "$OUT/bin/$f" ]; then echo "::warning::library $f was not built; that platform will use the GDScript fallback"; fi
+          done
           python3 tools/make_gdextension.py "$OUT/bin"
           cat "$OUT/bin/pcgodot.gdextension"
           for f in plugin.cfg LICENSE NOTICE README.md; do test -f "$OUT/$f"; done
+
+      - name: Setup Godot (headless)
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: '4.6'
+          use-dotnet: false
+          include-templates: false
+
+      # Install the package into an empty project, as a user would, and check
+      # that the editor opens with the plugin enabled and that a graph runs,
+      # with the Linux library loaded. Any ERROR line fails the job: a missing
+      # or unloadable library, a script that does not compile, a node error.
+      - name: Smoke-test the package
+        env:
+          PCGODOT_EXPECT_NATIVE: '1'
+        run: |
+          set -e -o pipefail
+          mkdir smoke
+          cp -R package/addons smoke/
+          cp tools/package_smoke_test.gd smoke/
+          printf '%s\n' 'config_version=5' '' '[application]' '' \
+            'config/name="PCGODOT package smoke test"' 'config/features=PackedStringArray("4.6")' '' \
+            '[editor_plugins]' '' 'enabled=PackedStringArray("res://addons/pcgodot/plugin.cfg")' > smoke/project.godot
+          godot --headless --path smoke --import 2>&1 | tee import.log || true
+          godot --headless --path smoke --editor --quit 2>&1 | tee editor.log || true
+          rc=0
+          godot --headless --path smoke --script res://package_smoke_test.gd 2>&1 | tee run.log || rc=$?
+          if grep -nE "ERROR|Parse Error|Failed to load" import.log editor.log run.log; then
+            echo "::error::Godot reported errors while importing, opening or running the package (see above)"
+            exit 1
+          fi
+          if [ "$rc" -ne 0 ] || ! grep -q "smoke test PASSED" run.log; then
+            echo "::error::package smoke test failed"
+            exit 1
+          fi
 
       - name: Upload package
         uses: actions/upload-artifact@v4
