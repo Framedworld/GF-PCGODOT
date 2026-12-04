@@ -4759,7 +4759,7 @@
 
 			},
 			"script_errors": [],
-			"spawned": 6.0,
+			"spawned": 3.0,
 			"status": "ok"
 		},
 		"res://demos/demo_flashy_colonnade.tscn::LoomGraphNode3D/LoomGraphNode3D": {
@@ -5640,12 +5640,104 @@
 			"status": "ok"
 		},
 		"res://demos/demo_terrain_layers.tscn::LoomGraphNode3D": {
-			"node_errors": [
-				"id_0037_attribute_filter_range : Input not connected",
-				"id_0040_sample_terrain_layers : Layer 'grass': failed to read texture image data (texture may not be imported yet)"
-			],
+			"node_errors": [],
 			"nodes": {
-				"id_0037_attribute_filter_range": [],
+				"id_0037_attribute_filter_range": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 197.0,
+							"streams": [
+								{
+									"count": 197.0,
+									"data_type": 2.0,
+									"hash": "5c56253d6f19a507",
+									"name": "density"
+								},
+								{
+									"count": 197.0,
+									"data_type": 2.0,
+									"hash": "9bcbabff36be206a",
+									"name": "layer_grass"
+								},
+								{
+									"count": 197.0,
+									"data_type": 3.0,
+									"hash": "3b83c2463967f24b",
+									"name": "position"
+								},
+								{
+									"count": 197.0,
+									"data_type": 3.0,
+									"hash": "ebf6a9e4308b8df5",
+									"name": "rotation"
+								},
+								{
+									"count": 197.0,
+									"data_type": 1.0,
+									"hash": "2cd8dd9013a8bc1c",
+									"name": "seed"
+								},
+								{
+									"count": 197.0,
+									"data_type": 3.0,
+									"hash": "22c7555234e5c1ea",
+									"name": "size"
+								}
+							],
+							"tags": []
+						},
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 379.0,
+							"streams": [
+								{
+									"count": 379.0,
+									"data_type": 2.0,
+									"hash": "ce64ed0b478b8738",
+									"name": "density"
+								},
+								{
+									"count": 379.0,
+									"data_type": 2.0,
+									"hash": "98e34050791568b0",
+									"name": "layer_grass"
+								},
+								{
+									"count": 379.0,
+									"data_type": 3.0,
+									"hash": "8aa5a2b55987dd31",
+									"name": "position"
+								},
+								{
+									"count": 379.0,
+									"data_type": 3.0,
+									"hash": "ce1a7900a869aeaf",
+									"name": "rotation"
+								},
+								{
+									"count": 379.0,
+									"data_type": 1.0,
+									"hash": "c44020f4631284b2",
+									"name": "seed"
+								},
+								{
+									"count": 379.0,
+									"data_type": 3.0,
+									"hash": "791ca0b1bf469d40",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
 				"id_0038_grid": [
 					[
 						{
@@ -5690,7 +5782,56 @@
 						}
 					]
 				],
-				"id_0040_sample_terrain_layers": []
+				"id_0040_sample_terrain_layers": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 576.0,
+							"streams": [
+								{
+									"count": 576.0,
+									"data_type": 2.0,
+									"hash": "a492c453685f6cbf",
+									"name": "density"
+								},
+								{
+									"count": 576.0,
+									"data_type": 2.0,
+									"hash": "86e525d66da432fb",
+									"name": "layer_grass"
+								},
+								{
+									"count": 576.0,
+									"data_type": 3.0,
+									"hash": "b508dd02f3bc8a7b",
+									"name": "position"
+								},
+								{
+									"count": 576.0,
+									"data_type": 3.0,
+									"hash": "299407adb3f1bd64",
+									"name": "rotation"
+								},
+								{
+									"count": 576.0,
+									"data_type": 1.0,
+									"hash": "d4523b9bd8b86575",
+									"name": "seed"
+								},
+								{
+									"count": 576.0,
+									"data_type": 3.0,
+									"hash": "db6fb48e380f27d8",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				]
 			},
 			"outputs": {
 

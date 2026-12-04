@@ -541,10 +541,25 @@
 			"nodes|id_0002_subdivide_segment|0|0|t_start": {"c":1,"d":0.00000762939453125,"e":"e4d117943c02d2ac","hi":[0.5],"lo":[0.0],"m":[],"n":10,"r":"ddd007bd42586664"}
 		},
 		"res://demos/demo_terrain_layers.tscn::LoomGraphNode3D": {
+			"nodes|id_0037_attribute_filter_range|0|0|density": {"c":1,"d":0.00000762939453125,"e":"5c56253d6f19a507","hi":[1.0],"lo":[1.0],"m":[],"n":197,"r":"0668af2dc8917621"},
+			"nodes|id_0037_attribute_filter_range|0|0|layer_grass": {"c":1,"d":0.00000762939453125,"e":"9bcbabff36be206a","hi":[0.9255],"lo":[0.5529],"m":[],"n":197,"r":"ff6d3d70c5a2217d"},
+			"nodes|id_0037_attribute_filter_range|0|0|position": {"c":3,"d":0.0001220703125,"e":"3b83c2463967f24b","hi":[23.0,0.0,23.0],"lo":[0.0,0.0,0.0],"m":[],"n":197,"r":"dbb920bc4fffbfe2"},
+			"nodes|id_0037_attribute_filter_range|0|0|rotation": {"c":3,"d":0.00000762939453125,"e":"ebf6a9e4308b8df5","hi":[0.0,0.0,0.0],"lo":[0.0,0.0,0.0],"m":[],"n":197,"r":"ebf6a9e4308b8df5"},
+			"nodes|id_0037_attribute_filter_range|0|0|size": {"c":3,"d":0.00000762939453125,"e":"22c7555234e5c1ea","hi":[1.0,1.0,1.0],"lo":[1.0,1.0,1.0],"m":[],"n":197,"r":"f7d87d982acc4d69"},
+			"nodes|id_0037_attribute_filter_range|0|1|density": {"c":1,"d":0.00000762939453125,"e":"ce64ed0b478b8738","hi":[1.0],"lo":[1.0],"m":[],"n":379,"r":"7af85ea1c138a83d"},
+			"nodes|id_0037_attribute_filter_range|0|1|layer_grass": {"c":1,"d":0.00000762939453125,"e":"98e34050791568b0","hi":[0.549],"lo":[0.1137],"m":[],"n":379,"r":"e1137019e9ef947c"},
+			"nodes|id_0037_attribute_filter_range|0|1|position": {"c":3,"d":0.0001220703125,"e":"8aa5a2b55987dd31","hi":[23.0,0.0,23.0],"lo":[0.0,0.0,0.0],"m":[],"n":379,"r":"0001ebed7b788ad4"},
+			"nodes|id_0037_attribute_filter_range|0|1|rotation": {"c":3,"d":0.00000762939453125,"e":"ce1a7900a869aeaf","hi":[0.0,0.0,0.0],"lo":[0.0,0.0,0.0],"m":[],"n":379,"r":"ce1a7900a869aeaf"},
+			"nodes|id_0037_attribute_filter_range|0|1|size": {"c":3,"d":0.00000762939453125,"e":"791ca0b1bf469d40","hi":[1.0,1.0,1.0],"lo":[1.0,1.0,1.0],"m":[],"n":379,"r":"5d76a4fe5122186a"},
 			"nodes|id_0038_grid|0|0|density": {"c":1,"d":0.00000762939453125,"e":"a492c453685f6cbf","hi":[1.0],"lo":[1.0],"m":[],"n":576,"r":"25fc27c453e1653d"},
 			"nodes|id_0038_grid|0|0|position": {"c":3,"d":0.0001220703125,"e":"b508dd02f3bc8a7b","hi":[23.0,0.0,23.0],"lo":[0.0,0.0,0.0],"m":[],"n":576,"r":"24386bf72d100524"},
 			"nodes|id_0038_grid|0|0|rotation": {"c":3,"d":0.00000762939453125,"e":"299407adb3f1bd64","hi":[0.0,0.0,0.0],"lo":[0.0,0.0,0.0],"m":[],"n":576,"r":"299407adb3f1bd64"},
-			"nodes|id_0038_grid|0|0|size": {"c":3,"d":0.00000762939453125,"e":"db6fb48e380f27d8","hi":[1.0,1.0,1.0],"lo":[1.0,1.0,1.0],"m":[],"n":576,"r":"e2578416a2a610de"}
+			"nodes|id_0038_grid|0|0|size": {"c":3,"d":0.00000762939453125,"e":"db6fb48e380f27d8","hi":[1.0,1.0,1.0],"lo":[1.0,1.0,1.0],"m":[],"n":576,"r":"e2578416a2a610de"},
+			"nodes|id_0040_sample_terrain_layers|0|0|density": {"c":1,"d":0.00000762939453125,"e":"a492c453685f6cbf","hi":[1.0],"lo":[1.0],"m":[],"n":576,"r":"25fc27c453e1653d"},
+			"nodes|id_0040_sample_terrain_layers|0|0|layer_grass": {"c":1,"d":0.00000762939453125,"e":"86e525d66da432fb","hi":[0.9255],"lo":[0.1137],"m":[],"n":576,"r":"f53fe13b7c80dbbc"},
+			"nodes|id_0040_sample_terrain_layers|0|0|position": {"c":3,"d":0.0001220703125,"e":"b508dd02f3bc8a7b","hi":[23.0,0.0,23.0],"lo":[0.0,0.0,0.0],"m":[],"n":576,"r":"24386bf72d100524"},
+			"nodes|id_0040_sample_terrain_layers|0|0|rotation": {"c":3,"d":0.00000762939453125,"e":"299407adb3f1bd64","hi":[0.0,0.0,0.0],"lo":[0.0,0.0,0.0],"m":[],"n":576,"r":"299407adb3f1bd64"},
+			"nodes|id_0040_sample_terrain_layers|0|0|size": {"c":3,"d":0.00000762939453125,"e":"db6fb48e380f27d8","hi":[1.0,1.0,1.0],"lo":[1.0,1.0,1.0],"m":[],"n":576,"r":"e2578416a2a610de"}
 		},
 		"res://demos/demo_ue_forest.tscn::PCGForest": {
 			"nodes|id_0002_sample_mesh|0|0|density": {"c":1,"d":0.00000762939453125,"e":"77504bbceea4bef2","hi":[1.0],"lo":[1.0],"m":[],"n":1980,"r":"1c0757624df8db14"},
