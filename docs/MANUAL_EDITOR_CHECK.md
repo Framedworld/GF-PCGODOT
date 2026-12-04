@@ -1,6 +1,6 @@
 # Manual editor check
 
-The test suites run headless: the dummy renderer draws nothing, `Engine.is_editor_hint()` is false, and the editor's dock, inspector and undo system are driven through their entry points rather than with a mouse. Everything below the pixels is tested numerically. This list covers what is left: what a person has to look at in the Godot editor. It is assembled from the notes of parity round 2 ([`_round2/WP1.md`](_round2/WP1.md), [`WP3.md`](_round2/WP3.md), [`WP5.md`](_round2/WP5.md), [`WP7.md`](_round2/WP7.md), [`WP8.md`](_round2/WP8.md), [`WP11.md`](_round2/WP11.md)) and of the wave C review ([`WP13-R1.md`](_round2/WP13-R1.md), [`WP13-R4.md`](_round2/WP13-R4.md)).
+The test suites run headless: the dummy renderer draws nothing, `Engine.is_editor_hint()` is false, and the editor's dock, inspector and undo system are driven through their entry points rather than with a mouse. Everything below the pixels is tested numerically. This list covers what is left: what a person has to look at in the Godot editor.
 
 It is meant to be done in one pass of about 40 minutes, in order. Tick each box; for anything that does not match the expected observation, note the step number, what you saw, the renderer (Forward+, Mobile or Compatibility) and any line of the Output panel.
 

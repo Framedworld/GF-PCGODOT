@@ -1,6 +1,6 @@
 # Coming From Unreal PCG
 
-A translation guide for Unreal Engine PCG users. The goal of this addon is that you can follow a UE PCG tutorial inside Godot with minimal mental translation: the hotkeys match, the search popup understands UE node names, and the core per-point invariants (density, seed) work the way UE taught you.
+A translation guide for Unreal Engine PCG users. The goal of this addon is that you can follow a UE PCG tutorial inside Godot with minimal mental translation: the hotkeys match, most nodes carry the UE node's name, and the core per-point invariants (density, seed) work the way UE taught you.
 
 This guide covers:
 
@@ -13,7 +13,7 @@ This guide covers:
 7. [Translated tutorials](#translated-tutorials) — three classic UE recipes, node by node
 8. [Runtime: the PCG Component API](#runtime-the-pcg-component-api) — Generate/Cleanup/Seed from script
 
-For things that genuinely do not translate yet, see [PARITY_ROADMAP.md](PARITY_ROADMAP.md) — we would rather tell you up front than have you discover it at step 7 of a tutorial.
+For things that genuinely do not translate yet, see [ROADMAP.md](ROADMAP.md) — we would rather tell you up front than have you discover it at step 7 of a tutorial.
 
 ---
 
@@ -33,7 +33,7 @@ For things that genuinely do not translate yet, see [PARITY_ROADMAP.md](PARITY_R
 | **Level actors** | Scene nodes. `MeshInstance3D` ≈ Static Mesh Component, `Path3D` ≈ Spline Component, `PackedScene` ≈ Blueprint/actor template. |
 | **ISM/HISM instances** | `MultiMeshInstance3D` (what `spawn_meshes` emits — one per unique mesh, or with `mesh_entries` one per mesh and render settings group). |
 
-**First session:** open the `demo/` project in Godot 4.6+, open a `tutorials/*.tscn` scene (see [TUTORIALS.md](TUTORIALS.md)) or a `demos/demo_*.tscn` showcase, click the `LoomGraphNode3D`, and the PCGODOT panel opens with the graph. Right-click the canvas and type a UE node name — the search popup knows the UE vocabulary ("Static Mesh Spawner", "Surface Sampler", "Transform Points", ...) via aliases.
+**First session:** open the `demo/` project in Godot 4.6+, open a `tutorials/*.tscn` scene (see [TUTORIALS.md](TUTORIALS.md)) or a `demos/demo_*.tscn` showcase, click the `LoomGraphNode3D`, and the PCGODOT panel opens with the graph. Right-click the canvas: the add-node menu lists the nodes by category (Sampler, Spatial, Filter, Density, Metadata, Spawner, ...). The [node dictionary](#the-node-dictionary) below gives the PCGODOT name of each UE node.
 
 ---
 
@@ -47,8 +47,8 @@ The debug trio you already know — **D / A / E** — works identically. The res
 | Clear debug on **all** nodes | — | `Alt+D` |
 | Inspect node output (attribute table) | `A` | `A` |
 | Enable / disable (bypass) node | `E` | `E` (disabled = dimmed, passes input 0 → output 0) |
-| Open node search | Right-click canvas | Right-click canvas (also `Shift+A`) |
-| Context-sensitive node search | Drag wire into empty space | Same — popup is filtered to compatible nodes and auto-connects |
+| Open the add-node menu | Right-click canvas | Right-click canvas (also `Shift+A`) |
+| Context-sensitive add-node menu | Drag wire into empty space | Same — popup is filtered to compatible nodes and auto-connects |
 | Break a wire | `Alt+Click` | `Alt+Click` or `Ctrl+Click` on the wire |
 | Insert reroute on a wire | Double-click wire | Double-click wire (inserts a `Reroute` dot node) |
 | Comment box around selection | `C` | `C` |
@@ -74,7 +74,7 @@ The data model is a **column store**: each pin carries `Data` objects, and a `Da
 | `$Position.X` | `position.x` / `$Position.X` | Component selectors work on any Vector, Vector2, Vector4, Quaternion or Color stream: `.x/.y/.z/.w` and `.r/.g/.b/.a`, case-insensitive. No swizzles (`$Position.ZYX` has no equivalent). |
 | `$Rotation` | `rotation` (alias `$Rotation`) | Vector3 **Euler degrees** by default. Yaw is the **Y** component (Godot is Y-up). Convenience aliases: `Yaw` → `rotation.y`, `Pitch` → `rotation.x`, `Roll` → `rotation.z`. An optional Quaternion stream `rotation_quat` wins over `rotation` when present (`rotator_op` writes either). |
 | `$Scale` | `size` (alias `$Scale`) | Vector3. When a point has no `bounds_min`/`bounds_max` streams, `size` is both its scale and its extent (bounds ±size/2), which is how older graphs work. With the bounds streams present, `size` is a pure scale, as in UE. |
-| `$BoundsMin` / `$BoundsMax` | `bounds_min` / `bounds_max` (aliases `$BoundsMin` / `$BoundsMax`) | Optional per-point Vector3 streams in the point's local space. Consumers (`difference`, `self_pruning`, `sample_points` / `volume_sampler`, `get_bounds`, the round-2 point nodes) fall back to ±`size`/2 when they are absent; the debug cubes still draw `size`. `bounds_modifier` writes them (PerPointBounds mode, the default); `apply_scale_to_bounds`, `reset_point_center`, `split_points` and `bounds_from_mesh` work on them. |
+| `$BoundsMin` / `$BoundsMax` | `bounds_min` / `bounds_max` (aliases `$BoundsMin` / `$BoundsMax`) | Optional per-point Vector3 streams in the point's local space. Consumers (`difference`, `self_pruning`, `sample_points` / `volume_sampler`, `get_bounds`, the newer point nodes) fall back to ±`size`/2 when they are absent; the debug cubes still draw `size`. `bounds_modifier` writes them (PerPointBounds mode, the default); `apply_scale_to_bounds`, `reset_point_center`, `split_points` and `bounds_from_mesh` work on them. |
 | `$Steepness` | `steepness` (alias `$Steepness`) | Optional Float stream, 1.0 (hard edge) when absent. Shapes the density falloff of point volumes in `difference` / `self_pruning` and of spatial shapes. |
 | `$Color` | `color` (alias `$Color`) | A Color stream conventionally named `color`; `spawn_meshes` reads it for per-instance vertex colors. |
 | `@Last` | `@last` | "The last stream written by the upstream node" — same idea, same place you'd use it (filter inputs default to it). |
@@ -100,9 +100,9 @@ The data model is a **column store**: each pin carries `Data` objects, and a `Da
 
 ## The Node Dictionary
 
-Status legend — **1:1**: drop-in equivalent, settings map directly. **partial**: covers the common tutorial use, with caveats noted. **roadmap**: no equivalent yet, see [PARITY_ROADMAP.md](PARITY_ROADMAP.md).
+Status legend — **1:1**: drop-in equivalent, settings map directly. **partial**: covers the common tutorial use, with caveats noted. **roadmap**: no equivalent yet, see [ROADMAP.md](ROADMAP.md).
 
-Search for any name in the **UE node** column inside the add-node popup — the UE names are registered as search aliases.
+The add-node menu shows each node's PCGODOT title under its category; the **PCGODOT node** column gives the template name, and the alias templates named after UE nodes (`copy_points`, `mesh_sampler`, `merge_points`, ...) appear in the menu too.
 
 ### Input / Output & Get Data
 
@@ -138,7 +138,7 @@ Search for any name in the **UE node** column inside the add-node popup — the 
 | Texture Sampler | `texture_sampler` | 1:1 | Writes a Color attribute and/or scalar channel per point. |
 | Copy Points | `copy_points` (alias `copy`) | 1:1 | Source-to-targets transform composition; also a LinearCopies mode ≈ Duplicate Point. |
 | Select Points | `select_points` | 1:1 | Seeded random keep-ratio, optional weight attribute. |
-| — (bonus) | `sample_points` (aliases: Point Subdivision, Blue Noise) | Godot-only | Subdivides each input point's volume into sub-points using **Uniform Grid**, **Quasi-Random** (golden-ratio 2D or 3D), or **Blue-Noise 2D** distributions. A point's `size` stream drives the sampling volume; output points carry density=1.0 and per-point seeds. Use it to scatter inside bounds without a separate source mesh. |
+| — (bonus) | `sample_points` (≈ Point Subdivision, Blue Noise) | Godot-only | Subdivides each input point's volume into sub-points using **Uniform Grid**, **Quasi-Random** (golden-ratio 2D or 3D), or **Blue-Noise 2D** distributions. A point's `size` stream drives the sampling volume; output points carry density=1.0 and per-point seeds. Use it to scatter inside bounds without a separate source mesh. |
 | — (bonus) | `navigation_region_sampler` | Godot-only | Samples `NavigationRegion3D` navmesh data into points. **Polygons** mode emits one point per navmesh polygon (position = centroid, with `normal` and `area` attributes); **Vertices** mode emits one point per navmesh vertex. Useful for AI spawn / placement that stays on walkable surfaces. |
 
 ### Spatial
@@ -312,15 +312,15 @@ Search for any name in the **UE node** column inside the add-node popup — the 
 
 Nodes here with **no UE counterpart** (you get them for free): `weighted_point_sampler` (exact-count weighted pick), `relax` (Lloyd relaxation), `snap_to_grid`, `clip_points_by_polygon` / `clip_paths` / `polygon_operation` (spline-polygon clipping), `random_color`, `sequence_sample`, `points_from_gridmap` / `points_from_tilemap` / `points_from_imported_scene` (Godot-native data sources), `navigation_region_sampler` (navmesh → points), `sample_points` (subdivision with blue-noise / quasi-random), `split_splines` (spline-segment-center points), `create_surface_from_polygon` (polygon → AABB point), `grid_boundary` / `grid_connect_points` (grid-cell topology helpers), `set_variable` / `get_variable` (named wire-free data channels), `attribute_random` (simple uniform random attribute), `remap` (curve remap any float attribute), `tags_mutate` (combined add/remove/replace tags), `size` (point count as data), `get_loop_key` (the loop iteration's key), the `dungeon_*` generator family, and `expression`.
 
-**New roadmap-parity nodes** (see [PARITY_ROADMAP.md](PARITY_ROADMAP.md#implementation-status-2026-10)): `rotator_op` (Combine/Invert/Lerp/RotateAroundAxis on Euler or quaternion rotations), `subdivide_segment` (slice splines/segments into sized, oriented sub-segments), `grammar_expand` (UE-style shape-grammar expansion into placeable modules), `sample_terrain_layers` (paint layers from mask textures or, since round 2, a terrain adapter), `compute_kernel` (GLSL compute-shader escape hatch), and `grid_size` (the HiGen marker; `LoomWorld3D` executes it per cell since round 2). Density-aware set ops live on `difference`/`self_pruning` via their `density_function` setting, and per-point `bounds_min`/`bounds_max`/`steepness` streams are honored when present.
+**Nodes without a direct UE counterpart, or added late:** `rotator_op` (Combine/Invert/Lerp/RotateAroundAxis on Euler or quaternion rotations), `subdivide_segment` (slice splines/segments into sized, oriented sub-segments), `grammar_expand` (UE-style shape-grammar expansion into placeable modules), `sample_terrain_layers` (paint layers from mask textures or a terrain adapter), `compute_kernel` (GLSL compute-shader escape hatch), and `grid_size` (the HiGen marker; `LoomWorld3D` executes it per cell). Density-aware set ops live on `difference`/`self_pruning` via their `density_function` setting, and per-point `bounds_min`/`bounds_max`/`steepness` streams are honored when present.
 
-**Parity round 2** (see [PARITY_ROADMAP.md](PARITY_ROADMAP.md#implementation-status-2026-10)) added the spatial-data nodes (`get_spline_data`, `get_surface_data`, `get_volume_data`, `to_point`, `get_bounds`), the attribute-type family (`attribute_cast`, `compare_op`, `copy_attribute`, `merge_attributes`, `gather`, the op nodes, ...), the spawner family (`spawn_spline_mesh`, `create_target_node`, mesh entries, property overrides) and the point nodes (`apply_scale_to_bounds`, `split_points`, `create_points`, `filter_data_by_index`, ...). Its second wave added hierarchical and runtime generation (`LoomWorld3D`, `get_execution_bounds`, `cull_points_outside_bounds`), terrain adapters, loop iteration modes with `get_loop_key` and dynamic subgraphs, the editor support for the new types and shapes, and a conformance harness over every node. The next section explains the architecture behind them.
+Version 2.0.0 added the spatial-data nodes (`get_spline_data`, `get_surface_data`, `get_volume_data`, `to_point`, `get_bounds`), the attribute-type family (`attribute_cast`, `compare_op`, `copy_attribute`, `merge_attributes`, `gather`, the op nodes, ...), the spawner family (`spawn_spline_mesh`, `create_target_node`, mesh entries, property overrides) and the point nodes (`apply_scale_to_bounds`, `split_points`, `create_points`, `filter_data_by_index`, ...), hierarchical and runtime generation (`LoomWorld3D`, `get_execution_bounds`, `cull_points_outside_bounds`), terrain adapters, loop iteration modes with `get_loop_key` and dynamic subgraphs, the editor support for the new types and shapes, and a conformance harness over every node. The next section explains the architecture behind them.
 
 ---
 
 ## Architecture: how Unreal's PCG model maps here
 
-Unreal splits PCG into settings, stateless elements, a compiled task graph with a cache, typed spatial data, partitioned and runtime generation and a spawner family. Since parity round 2 the addon has the same shape. You do not need any of this to follow a tutorial, but it explains what the nodes above do with your data.
+Unreal splits PCG into settings, stateless elements, a compiled task graph with a cache, typed spatial data, partitioned and runtime generation and a spawner family. Since version 2.0.0 the addon has the same shape. You do not need any of this to follow a tutorial, but it explains what the nodes above do with your data.
 
 ### Execution model
 
@@ -333,14 +333,14 @@ Unreal splits PCG into settings, stateless elements, a compiled task graph with 
 | `FPCGGraphExecutor` | `LoomExecutor` | One executor, three modes: synchronous (`generate()`, `LoomNodeIO.evaluate`), time-sliced (`generate_async()` / `async_generation`, `LoomNodeIO.begin_evaluation`) and threaded (`threaded`). The editor dock runs each node through the same `LoomExecutor.execute_element`. |
 | `IPCGElement::CanExecuteOnlyOnMainThread` / `IsCacheable` | `LoomNodeTraits` (`main_thread`, `cacheable`) | A central table for every stock template, overridable with `meta_node["main_thread"]` / `meta_node["pure"]`. Unknown third-party templates default to main thread and not cacheable, which is always safe. |
 
-Writing a node: one `.gd` file that `extends LoomNodeBase`, a settings resource, and a `meta_node` dictionary (title, category, aliases, ins/outs). Read inputs with `get_input` / `require_input`, write outputs with `set_output`, and never modify an input `Data` in place (duplicate it first): a cached or threaded run hands the same input to several consumers. If your node is a pure function of its settings, seed and inputs, add `"pure": true` to `meta_node` so threaded mode and the cache can use it.
+Writing a node: one `.gd` file that `extends LoomNodeBase`, a settings resource, and a `meta_node` dictionary (title, category, ins/outs); [CUSTOM_NODES.md](CUSTOM_NODES.md) has a tested example and every key. Read inputs with `get_input` / `require_input`, write outputs with `set_output`, and never modify an input `Data` in place (duplicate it first): a cached or threaded run hands the same input to several consumers. If your node is a pure function of its settings, seed and inputs, add `"pure": true` to `meta_node` so threaded mode and the cache can use it.
 
 ### Caching and threading
 
 Both are **opt-in** on `LoomGraphNode3D` and off by default. With either on, the outputs, errors and spawned nodes are identical to a plain run (checked over the whole golden set).
 
 - **`output_cache = true`** (≈ `FPCGGraphCache`). A cacheable node's outputs are stored in `LoomOutputCache`, keyed by the template, every settings value after overrides and bindings, the effective seed and the content hash of every input. A hit returns copies. The cache is process-wide and bounded (`LoomOutputCache.max_entries`, 1024 by default, least recently used first); `LoomOutputCache.hits` / `misses` count it. Resources referenced from settings are keyed by identity, so after editing a Curve or Mesh in place call `LoomOutputCache.clear()`.
-- **`threaded = true`**. Independent nodes that the traits mark thread-safe run on `WorkerThreadPool` threads. Nodes that touch the scene tree, physics or rendering, spawn, read graph variables or runtime parameters, or run a nested graph stay on the main thread, in their sequential order, and never run while pool tasks do. It pays off on compute-heavy independent branches (about 2.9 times faster on 4 cores in the round-2 benchmark); graphs made of many small nodes do not get faster. **Warning:** errors a node prints outside its own `setError` (a `push_error` from a `LoomData` helper, a `push_warning`, an engine error) are raised on the worker thread, and Godot calls every script `Logger` (`OS.add_logger`) on the raising thread. A Logger that is not thread-safe can corrupt memory and crash the process. The nodes known to log that way (`LoomNodeTraits.LOGGING_TEMPLATES`, or `meta_node["logs"] = true`) run one at a time on the calling thread, but any pure node can still print an unforeseen engine error from a worker: keep `threaded` off, or make your Loggers thread-safe, when you register one.
+- **`threaded = true`**. Independent nodes that the traits mark thread-safe run on `WorkerThreadPool` threads. Nodes that touch the scene tree, physics or rendering, spawn, read graph variables or runtime parameters, or run a nested graph stay on the main thread, in their sequential order, and never run while pool tasks do. It pays off on compute-heavy independent branches (about 2.9 times faster on 4 cores in the executor benchmark); graphs made of many small nodes do not get faster. **Warning:** errors a node prints outside its own `setError` (a `push_error` from a `LoomData` helper, a `push_warning`, an engine error) are raised on the worker thread, and Godot calls every script `Logger` (`OS.add_logger`) on the raising thread. A Logger that is not thread-safe can corrupt memory and crash the process. The nodes known to log that way (`LoomNodeTraits.LOGGING_TEMPLATES`, or `meta_node["logs"] = true`) run one at a time on the calling thread, but any pure node can still print an unforeseen engine error from a worker: keep `threaded` off, or make your Loggers thread-safe, when you register one.
 - **`async_generation = true`** (time-sliced, `frame_budget_ms`) spreads one evaluation over frames, node by node. With it the top-level graph is never threaded; nested subgraph and loop evaluations still follow `threaded`.
 
 Owner-less runs (`LoomNodeIO.evaluate`) take these options from the context: `ctx.set_meta(LoomExecutor.THREADED_META, true)` or `ctx.set_meta(LoomExecutor.OUTPUT_CACHE_META, true)` on a context from `LoomNodeIO.make_context`, then `LoomNodeIO.evaluate_collecting_errors(graph, inputs, ctx)` (returns `{outputs, errors}`).
@@ -406,7 +406,7 @@ Set operations combine densities with the `density_function` setting. `a` is the
 Points against a shape: Binary filters the points (Difference drops the points where the shape has density, Intersection keeps them); the other functions keep every point and fold the density, so add a `density_filter` before a spawner. Which density stands for a point depends on `overlap_mode`:
 
 - **`BoundsBox`** (the default, as Unreal treats point-versus-volume): the shape is evaluated over the point's world bounds box (`position + bounds_min .. position + bounds_max`, else `position ± size / 2`; axis-aligned, point rotation ignored). The box gives a peak density and a mean coverage, exact for axis-aligned boxes (and the coverage for hard boxes) and for spheres, from 15 fixed samples (centre, 8 corners, 6 face centres) for every other shape. A hard point (steepness 1) uses the peak: any overlap counts fully, so Binary removes or keeps it. A softer point scales the peak by the covered fraction shaped by its steepness, the same rule point-versus-point `difference` uses. Against a hard axis-aligned box the result equals point-versus-point `difference` against one point with that box.
-- **`PointCenter`**: the shape's density at the point's position (the first round-2 behaviour).
+- **`PointCenter`**: the shape's density at the point's position (the behaviour of earlier development builds).
 
 The setting applies only when the points are what is kept or filtered and the other input is a shape; shape with shape, a shape minus points (the points become box volumes) and points with points ignore it.
 
@@ -441,7 +441,7 @@ Godot has no landscape actor; terrains are `HeightMapShape3D` collision, heightm
 
 Each iteration's evaluation gets the runtime params `iteration_index`, `iteration_count` and `iteration_key`, plus the iteration data's per-data attributes in Entries and Partitions mode; they work in `$param` bindings and are inherited by nested subgraphs. The iteration seed is `0` when the graph seed is 0 (each body node keeps its own `random_seed`, as before), else `LoomNodeBase.derive_seed(seed, key_seed(iteration_key))`, where `key_seed` is the key itself for an int key. Point-mode seeds are therefore unchanged, and partition seeds depend only on the partition value. `output_mode = Collection` emits one output entry per iteration instead of one merged Data. `feedback_param_name` threads one value through the iterations in every mode. `get_loop_index` (`source = LoopIteration`) and `get_loop_key` read the index and key inside the body.
 
-`graph_attribute` on `loop` and `subgraph` names the graph per iteration or per entry (a String path or a Graph attribute); the node's `graph` stays the default and defines the pins. A 100-iteration loop over a 20-node body costs about 2.9 ms per iteration on the build container, about 4 times less than before round 2, because the body is compiled once.
+`graph_attribute` on `loop` and `subgraph` names the graph per iteration or per entry (a String path or a Graph attribute); the node's `graph` stays the default and defines the pins. A 100-iteration loop over a 20-node body costs about 2.9 ms per iteration on the build container, about 4 times less than in Godot Flow, because the body is compiled once.
 
 ### Spawners and generated content
 
@@ -487,7 +487,7 @@ Every place that asks for a stream name accepts these UE-style aliases, case-ins
 | `$Steepness` | `steepness` | |
 | `$Color` | `color` | the conventional colour stream name |
 | `$Index` | `index` | virtual per-point index |
-| `@Source` | the node's input attribute | the default output of the round-2 attribute nodes: writes back to (and for a cast, retypes) the input attribute |
+| `@Source` | the node's input attribute | the default output of the newer attribute nodes: writes back to (and for a cast, retypes) the input attribute |
 
 #### Attribute Cast loss rules
 
@@ -568,7 +568,7 @@ Three canonical UE recipes, translated node-for-node. All three assume the demo 
 **Here:** `scan_meshes → surface_sampler → transform_points → spawn_meshes`
 
 1. **Scene setup.** You need ground: any `MeshInstance3D` (a large `PlaneMesh` works). Add it to a node group named `terrain` (Node panel → Groups) — groups are this engine's actor tags.
-2. **`scan_meshes`** — right-click the canvas, type "Get Landscape Data" (the alias finds Scan Meshes). Set:
+2. **`scan_meshes`** — right-click the canvas, **Input → Scan Meshes** (UE's Get Landscape Data). Set:
    - `group_name` = `terrain` (leave empty to scan all meshes under the scene root)
 3. **`surface_sampler`** — drag a wire off `scan_meshes` into empty space and type "Surface Sampler". Set:
    - `num_points` = `400` — note this is a **count**, not UE's points-per-square-meter; scale it with your terrain size
@@ -597,7 +597,7 @@ The graph re-evaluates as you tweak; there is no Generate button to press.
 2. **`normal_to_density`** — type "Normal To Density". Set:
    - `normal_to_compare` = `(0, 1, 0)` (up), `offset` = `0.0`, `strength` = `1.0`, `density_mode` = `Set`
    - density becomes `clamp(dot(normal, up) + offset, 0, 1) ^ strength` — flat ground ≈ 1, steep slopes → 0. If there is no `normal` stream it derives one from each point's rotation.
-3. **`attribute_noise`** — type "Density Noise" or "Attribute Noise" (both aliases hit it). Set:
+3. **`attribute_noise`** — **Metadata → Attribute Noise** (UE's Attribute Noise, formerly Density Noise). Set:
    - `target_attribute` = `density`, `mode` = `Multiply`, `noise_min` = `0.0`, `noise_max` = `1.0`, `clamp_result` = on
    - This is per-point-seeded random noise, multiplying the slope mask. For *spatially coherent* clumps (UE's "CellSize ~5000" trick), use the **`noise`** node instead ("Spatial Noise"): `out_name` = `density`, `mode` = `Add` or `Override`, `in_scale` ≈ `0.02`, noise_type Perlin — bigger features = smaller `in_scale`.
    - Press **D** here: the debug cubes tint grayscale by density (0 = black, 1 = white), the same read UE gives you.
@@ -626,7 +626,7 @@ For the **two-layer biome** variant: run the rock chain through `bounds_modifier
 4. **`transform_points`** — small `offset_min`/`offset_max` jitter or yaw variation if you want a worn look; set `rotation_local_space` = on so jitter composes with the spline orientation. Or skip it for a clean fence.
 5. **`spawn_meshes`** — fence mesh in `mesh`; segment meshes stretch best when your mesh is authored to exactly `uniform_interval` length.
 
-`get_spline_data` (the search finds it under "Get Spline Data" too) collects the same `Path3D`s as spline data instead of a `node` stream; `sample_spline` gives identical output for either.
+`get_spline_data` (**Input → Get Spline Data**) collects the same `Path3D`s as spline data instead of a `node` stream; `sample_spline` gives identical output for either.
 
 **Spline exclusion (the road-through-forest follow-up):** sample the road spline, inflate the samples with `bounds_modifier`, and wire them as input B of a `difference` node spliced before the forest spawner — identical topology to the UE recipe. Or wire the road's `get_spline_data` straight into input B: the spline acts as a tube of `tube_half_width`, no sampling needed. **Interior scatter** ("garden inside a closed spline"): `sample_spline` with `fill_curve` = on fills the closed polygon (grid, random, or Poisson) — no separate Interior mode node needed.
 
@@ -674,4 +674,4 @@ var tiles = outputs["rooms"].container("tile")     # the packed array, or null
 
 ## When something doesn't translate
 
-Check [PARITY_ROADMAP.md](PARITY_ROADMAP.md#remaining-gaps). The main things UE has that this addon does not yet: GPU execution beyond the `compute_kernel` escape hatch, partition cells saved and streamed as level data (World Partition), an editor-viewport generation source, grid sizes overridable at run time and markers that take effect inside subgraphs, a Proxy node, and verification of the Terrain3D and HTerrain adapters beyond one Windows run (other plugin versions and platforms). Each entry there explains the gap and, where there is one, the planned design.
+Check [ROADMAP.md](ROADMAP.md). The main things UE has that this addon does not yet: GPU execution beyond the `compute_kernel` escape hatch, partition cells saved and streamed as level data (World Partition), an editor-viewport generation source, grid sizes overridable at run time and markers that take effect inside subgraphs, a Proxy node, and verification of the Terrain3D and HTerrain adapters beyond one Windows run (other plugin versions and platforms). Each entry there explains the gap.

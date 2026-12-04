@@ -17,15 +17,15 @@ https://github.com/user-attachments/assets/fe29dea7-82c0-481c-a022-46050b05642d
 
 ## Coming from Unreal PCG?
 
-**Read [docs/COMING_FROM_UNREAL_PCG.md](docs/COMING_FROM_UNREAL_PCG.md).** It has a 5-minute orientation, a hotkey table (D/A/E work exactly as in UE), a concept dictionary (`$Density` → `density`, `$Seed` → `seed`, `@Last` → `@last`, ...), a full UE-node → PCGODOT-node dictionary, and three classic UE tutorials (forest scatter, density-noise clumping, spline fence) translated node by node. The add-node search popup understands UE node names — type "Static Mesh Spawner" and you'll find it.
+**Read [docs/COMING_FROM_UNREAL_PCG.md](docs/COMING_FROM_UNREAL_PCG.md).** It has a 5-minute orientation, a hotkey table (D/A/E work exactly as in UE), a concept dictionary (`$Density` → `density`, `$Seed` → `seed`, `@Last` → `@last`, ...), a full UE-node → PCGODOT-node dictionary, and three classic UE tutorials (forest scatter, density-noise clumping, spline fence) translated node by node. The add-node menu (right-click or `Shift+A`) is organised by category; the dictionary gives the PCGODOT name and category of each UE node.
 
-For what does **not** translate yet (GPU execution, partition cells saved as level data, an editor-viewport generation source, ...), see the honest gap list in [docs/PARITY_ROADMAP.md](docs/PARITY_ROADMAP.md#remaining-gaps).
+For what does **not** translate yet (GPU execution, partition cells saved as level data, an editor-viewport generation source, ...), see the honest gap list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ---
 
-## What's new
+## What's new in 2.0.0
 
-**Parity round 2** brings the addon's architecture and vocabulary much closer to Unreal PCG (design contract: [docs/PARITY_ROUND2.md](docs/PARITY_ROUND2.md)):
+2.0.0 is the first PCGODOT release. Compared with Godot Flow it brings the addon's architecture and vocabulary much closer to Unreal PCG:
 
 * A compiled, cached **executor** with opt-in threaded execution and an output cache (same output as a plain run).
 * **Spatial data** (splines, surfaces, volumes and their composites) as first-class wire data, drawn in the 3D viewport.
@@ -33,26 +33,26 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 * New **attribute types** (Vector2, Vector4, Transform, Int64, Double), many new nodes, richer **spawners** (collision, selectors, spline meshes, pooling) and **loops** (per entry, partition or chunk).
 * A **node conformance harness** and a [manual editor check](docs/MANUAL_EDITOR_CHECK.md) for what headless tests cannot see.
 
-**Updating a project that vendors the addon**
+**Coming from Godot Flow**
 
-* Round 2 did not change any golden or seed-zero baseline entry. Behaviour changes made for production feedback and the review fixes are listed in [docs/DEPRECATIONS.md](docs/DEPRECATIONS.md); work through every row dated after your last sync.
+* **Every class was renamed**: `Flow*` is now `Loom*` (`FlowGraphNode3D` → `LoomGraphNode3D`, `FlowData` → `LoomData`, ...), and the classes without a prefix gained one (`NodeSettings` → `LoomNodeSettings`, `GridNodeSettings` → `LoomGridNodeSettings`, `GraphInputParameter` → `LoomGraphParameter`). There is no compatibility shim. [docs/DEPRECATIONS.md](docs/DEPRECATIONS.md#coming-from-godot-flow) has a checklist, the full rename table and search-and-replace expressions. Saved graphs and scenes load unchanged.
 * Node scripts are stateless `RefCounted` **elements** now; the editor shows them through a separate `LoomNodeWidget`. Keep `extends LoomNodeBase` in your own nodes, and do not call `free()` on a node element.
-* Graphs saved by earlier versions are migrated in memory when they load (graph format v2) and are written in the new format on the next save.
-* The docked editor needs **Godot 4.6 or newer**.
+* Graphs saved by earlier versions are migrated in memory when they load (graph format v2) and are written in the new format on the next save. Behaviour changes are listed node by node in [docs/DEPRECATIONS.md](docs/DEPRECATIONS.md).
+* The addon needs **Godot 4.6 or newer**.
 
 ---
 
 ## Features
 
 * **167 node templates** covering samplers, spatial data and set operations, density workflows, attribute/metadata ops, filters, spawners, control flow, and generators — see the [Node Library Reference](demo/addons/pcgodot/doc/nodes_reference.md) (every script in `nodes/` except the `*_settings.gd` resources, UE-named alias templates such as `copy_points` and `mesh_sampler` included).
-* **UE PCG parity core**: per-point `density` (0..1, sampler-initialized) and `seed` (position-derived, deterministic) streams, optional per-point `bounds_min`/`bounds_max`/`steepness`; `density_filter`, `attribute_noise`, `normal_to_density`, and `projection` nodes; UE node names as search aliases.
+* **UE PCG parity core**: per-point `density` (0..1, sampler-initialized) and `seed` (position-derived, deterministic) streams, optional per-point `bounds_min`/`bounds_max`/`steepness`; `density_filter`, `attribute_noise`, `normal_to_density`, and `projection` nodes; UE-named alias templates (`copy_points`, `mesh_sampler`, ...).
 * **Spatial data**: splines, surfaces (meshes, heightmaps, polygons) and volumes (collision shapes, CSG, meshes) travel on the wire as shapes, combine with Difference / Intersection / Union before any point exists, and become points through Surface Sampler, Volume Sampler, Spline Sampler or To Point. Points tested against a shape use their bounds box, as in Unreal (`overlap_mode`).
 * **Hierarchical and runtime generation**: `LoomWorld3D` generates one graph over a world in grid cells, like Unreal's partitioned PCG component. `grid_size` markers put nodes on levels (the rest run once, Unbounded), coarse cells feed the finer cells they contain, each cell is its own `LoomGraphNode3D`, and cells are generated on demand, on load, or at runtime around generation sources (per-level radii, cleanup hysteresis, frame budget, pooling). `get_execution_bounds` and `cull_points_outside_bounds` give graphs the cell bounds.
 * **Terrain adapters**: `get_surface_data` reads `HeightMapShape3D` collision, heightmap images with splat layers, terrain meshes, and Terrain3D / HTerrain nodes (detected by their methods; the suite uses fakes of the plugin APIs, and a manual run against the real plugins passed on Windows), and Surface Sampler writes one `layer_<name>` weight per paint layer onto the points.
 * **Attribute types**: Bool, Int, Int64, Float, Double, Vector2, Vector, Vector4, Color, Quaternion, Transform, String and object references, with `attribute_cast`, `compare_op`, `copy_attribute`, `vector_op` / `trig_op` / `transform_op` / `bitwise_op` / `attribute_string_op`, and UE selector aliases (`$Position`, `$Scale.y`, `$BoundsMin`, `@Source`).
 * **Spawners**: `spawn_meshes` mesh entries (weights, materials, shadows, visibility ranges, render layers, per-instance custom data, collision) with weighted / by-attribute / cycling selectors, `spawn_spline_mesh`, `spawn_scenes` / `spawn_nodes` with attribute-driven property overrides, `create_target_node` containers, and opt-in instance pooling.
 * **Unreal-style executor**: stateless node elements, a compiled graph cached per resource, synchronous / time-sliced / threaded execution, and an output cache. Threading and caching are opt-in and give the same output as a plain run.
-* **Editor-docked graph editor** ("PCGODOT" bottom panel) with right-click search, drag-wire-to-empty-space node creation, reroute dots (double-click a wire), comment frames, undo/redo, and JSON clipboard copy/paste.
+* **Editor-docked graph editor** ("PCGODOT" bottom panel) with a right-click add-node menu by category, drag-wire-to-empty-space node creation, reroute dots (double-click a wire), comment frames, undo/redo, and JSON clipboard copy/paste.
 * **Interactive 3D debugging**: press `D` on any node to draw its points as density-tinted cubes in the viewport, and its splines, surfaces, volumes and composites as lines; press `A` for a spreadsheet Data Inspector (a column per vector component, sorting, filtering, a summary for shape-only data) where clicking a row highlights the point in 3D.
 * **Subgraphs & loops**: nest graphs as `.tres` resources with parameter pins and per-instance overrides, collapse any selection into a subgraph, and iterate with `loop` per point, per data entry (Unreal's Loop), per attribute partition or per chunk, with iteration index and key as runtime params, key-stable seeds, merged or per-iteration output, feedback, and a graph picked per iteration (`graph_attribute`; `subgraph` too).
 * **Attribute selector syntax**: component access (`position.x`), `@last`, `@data.<name>` per-data attributes, virtual streams (`index`, `front`/`up`/`right`), Yaw/Pitch/Roll and `$Position`-style aliases.
@@ -63,12 +63,23 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 
 ## Quick Start
 
-1. Clone the repo and open the **`demo/`** folder as a project in **Godot 4.6 or newer** (the docked editor uses `EditorDock`, which first shipped in 4.6; the native library itself loads from 4.4).
+### Try the demos
+
+1. Clone the repo and open the **`demo/`** folder as a project in **Godot 4.6 or newer** (the docked editor uses `EditorDock`, which first shipped in 4.6).
 2. Open `demo/tutorials/01_first_scatter.tscn` and work through the [tutorials](docs/TUTORIALS.md), or open a showcase scene in `demo/demos/`.
 3. Click the `PCG` node (a `LoomGraphNode3D`) in the scene tree — the **PCGODOT** panel opens at the bottom of the editor with the node graph.
 4. Right-click the canvas (or `Shift+A`) to add nodes; press `D` on a node to see its points in 3D, `A` to inspect its data table, `F` to zoom-fit.
 
-To use the addon in your own project, install it from the Godot Asset Store, or copy `demo/addons/pcgodot/` into your project's `addons/` folder, then enable **PCGODOT** under Project Settings → Plugins. The repository copy carries native binaries for the Windows editor and macOS only; the store package has Linux, Windows and macOS (see [Building the Native Extension](#building-the-native-extension)).
+A fresh clone has no native library, so the demos run on the GDScript fallback (same results); see [Building the Native Extension](#building-the-native-extension).
+
+### Use it in your own project
+
+1. Get the addon: install **PCGODOT** from the Godot Asset Library (AssetLib tab), or download the release package and unzip it into your project. The files must end up in **`res://addons/pcgodot/`**; the addon does not work from another folder. (Copying `demo/addons/pcgodot/` from a clone also works, without the native library.)
+2. **Project → Project Settings → Plugins**: enable **PCGODOT**.
+3. In a 3D scene, add a **`LoomGraphNode3D`** node and select it: the **PCGODOT** panel opens with an empty graph. Add **Sampler → Grid**, **Spatial → Transform Points** and **Spawner → Spawn Meshes**, and wire them in that order: a grid of meshes appears in the viewport.
+4. Keep your own nodes and graphs outside `addons/pcgodot/`, so an update can replace that folder.
+
+The [addon README](demo/addons/pcgodot/README.md) (also shipped in the package) covers installing, the first graph, the runtime API, exported games and the native library platforms in more detail. The scripting API is in [docs/API.md](docs/API.md).
 
 ### Runtime execution
 
@@ -98,8 +109,7 @@ var result := LoomNodeIO.evaluate(preload("res://graphs/my_graph.tres"),
 `execute()` still works (it is `generate()` without arguments). Set
 `transient_output = true` to keep spawned nodes out of the saved scene, and
 `async_generation = true` (with `frame_budget_ms`) or `generate_async()` to spread a
-generation over frames. See [docs/RUNTIME_API_P0.md](docs/RUNTIME_API_P0.md) for the
-full contract.
+generation over frames. See [docs/API.md](docs/API.md) for the full public API.
 
 ### Hierarchical and runtime generation
 
@@ -211,11 +221,10 @@ If you also use [Schematic](https://github.com/Framedworld/schematic-for-godot) 
 ### Your own nodes
 
 Keep project nodes **outside** the addon folder so the addon can be upgraded by
-replacing its directory. List your node directories in
-**Project Settings → Flow Nodes → Node Directories** (`flow_nodes/node_directories`;
-the plugin registers it when enabled). The editor's add-node menu and runtime
-`LoomNodeIO.evaluate_graph()` both resolve templates from those directories; nothing
-needs to be registered by hand:
+replacing its directory, and list their folders in
+**Project Settings → Flow Nodes → Node Directories** (`flow_nodes/node_directories`).
+The editor's add-node menu and the runtime both find templates there, also in
+exported games:
 
 ```ini
 # project.godot
@@ -223,32 +232,12 @@ needs to be registered by hand:
 node_directories=PackedStringArray("res://game/pcg_nodes")
 ```
 
-A node is `<dir>/<template>.gd` extending `LoomNodeBase` (a `RefCounted` element: do
-not `free()` it, and put any `GraphNode` UI code in the `widget_*` hooks documented at
-the top of `node.gd`). If its output depends only on its settings, seed and inputs, add
-`"pure": true` to its `meta_node` so threaded mode and the output cache can use it;
-otherwise it runs on the main thread and is never cached. Its `meta_node` drives
-everything the editor shows: `"title"`, `"tooltip"`, `"aliases"` (search), and
-`"category"` (add-node submenu and node colour; `Sampler`/`Generator`, `Spatial`,
-`Filter`, `Density`/`Math`, `Metadata`/`Attribute`, `Spawner`/`Transform`,
-`ControlFlow`/`Utility`/`Debug`, `Input`/`Output` get their UE-style colour; any
-other category gets a stable per-template colour). To give a project category one
-colour, set `"hue"` (a float, 0..1) or `"color"` (a `Color`) in the `meta_node` of
-each of its nodes; `color` wins over `hue`, and both win over the category table:
-
-```gdscript
-meta_node = { "title": "Room Loop", "category": "My Game", "hue": 0.62, ... }
-```
-
-Prefix template names with your project (`mygame_room_loop.gd`) to avoid
-collisions; stock templates always win.
-
-Addons that ship nodes can still call
-`LoomNodeRegistry.register_node_directory("res://addons/your_addon/nodes")` from their
-plugin; it merges with the project setting. Renamed templates can stay loadable
-through `LoomNodeRegistry.template_aliases`, and saved graphs are upgraded by
-`LoomGraphMigrations` — see [Deprecations](docs/DEPRECATIONS.md) and the
-[addon README](demo/addons/pcgodot/README.md).
+A node is `<dir>/<template>.gd` extending `LoomNodeBase` plus a settings script
+extending `LoomNodeSettings`; its `meta_node` dictionary sets the title, category,
+colour, ports and execution traits. [docs/CUSTOM_NODES.md](docs/CUSTOM_NODES.md) has a
+complete, tested example, the `meta_node` key table, how settings become parameter
+ports, and the rules that keep saved graphs loading (append settings, never rename a
+template, and never reuse the name of a stock template).
 
 ---
 
@@ -307,10 +296,13 @@ Larger scenes in `demo/demos/`:
 ## Documentation
 
 * **[Coming From Unreal PCG](docs/COMING_FROM_UNREAL_PCG.md)** — orientation, hotkeys, concept dictionary, the full UE→PCGODOT node dictionary, translated tutorials.
-* **[Parity Roadmap](docs/PARITY_ROADMAP.md)** — honest list of UE PCG features not covered yet, with planned designs.
+* **[Known gaps](docs/ROADMAP.md)** — honest list of UE PCG features not covered yet.
 * **[Node Library Reference](demo/addons/pcgodot/doc/nodes_reference.md)** — every node, by category, linked to source.
-* **[Deprecations](docs/DEPRECATIONS.md)** — removed or renamed scripts, templates and semantics, and the deprecation policy.
-* **[Parity round 2](docs/PARITY_ROUND2.md)** — the design of the executor, spatial data, spawner, attribute-type, hierarchical generation, terrain, editor and loop work, with per-package notes in [docs/_round2](docs/_round2).
+* **[Scripting API](docs/API.md)** — the supported classes, members and signals for game code and custom nodes.
+* **[Writing your own nodes](docs/CUSTOM_NODES.md)** — a tested example node, the `meta_node` keys and the compatibility rules.
+* **[Upgrade notes and deprecations](docs/DEPRECATIONS.md)** — the Godot Flow → PCGODOT rename table, removed or renamed scripts, templates and semantics, and the deprecation policy.
+* **[Compute Kernel node](docs/COMPUTE_KERNEL.md)** — running your own GLSL compute shader over point streams.
+* **[Developer notes](docs/DEVELOPMENT.md)** — architecture, tests, golden baselines, the native library and graph migrations, for working on the addon itself.
 * **[Manual editor check](docs/MANUAL_EDITOR_CHECK.md)** — the 40-minute check list for what the headless tests cannot see (drawing, mouse, inspector, undo, the 3D viewport).
 
 ---
@@ -325,11 +317,11 @@ scons                          # editor/debug build for this platform
 scons target=template_release  # export-template build
 ```
 
-`scons` puts the library in `demo/addons/pcgodot/bin/` and writes `bin/pcgodot.gdextension` listing what is there (`tools/make_gdextension.py`). The C++ source is in `demo/addons/pcgodot/native/src/`: `LoomPointIndex` (k-d tree), `LoomBoxIndex` (hashed grid) and `LoomSort`, with no third-party code.
+`scons` puts the library in `demo/addons/pcgodot/bin/` and writes `bin/pcgodot.gdextension` listing what is there (`tools/make_gdextension.py`). The C++ source is in `demo/addons/pcgodot/native/src/`: `LoomPointIndex` (k-d tree), `LoomBoxIndex` (hashed grid) and `LoomSort`, built against the bundled `godot-cpp` bindings (MIT, see [NOTICE](NOTICE)).
 
 ### Asset Store package
 
-The **Release package** workflow (`.github/workflows/release_package.yml`, run from the Actions tab) builds the native library for Linux, Windows and macOS in debug and release, and uploads a `pcgodot-<version>` artifact whose root is `addons/pcgodot/`. That artifact is the file to upload as a version on the Godot Asset Store. It leaves out the demos, the tests and the C++ sources.
+The **Release package** workflow (`.github/workflows/release_package.yml`, run from the Actions tab) builds the native library in debug and release for Windows and Linux (x86_64, arm64), macOS (universal), Android (arm64, x86_64) and Web (with and without threads), writes a `pcgodot.gdextension` that lists exactly the libraries built, smoke-tests the package in an empty Godot 4.6 project (import, editor start with the plugin enabled, a small graph run; any `ERROR` line fails the job), and uploads a `pcgodot-<version>` artifact whose root is `addons/pcgodot/`. That artifact is the file to upload as a version on the Godot Asset Store. It leaves out the demos, the tests and the C++ sources.
 
 ---
 
@@ -342,11 +334,11 @@ godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreH
 # a narrower run: -a res://tests/executor
 ```
 
-`executor/executor_modes_golden_test.gd` runs the whole golden set threaded and with the output cache cold and warm, and requires the same hashes as the plain run. The **node conformance harness** (`executor/conformance/`) runs every registered template, with default settings and synthetic inputs (points with every attribute type, empty and single-point data, attribute sets, one Data per shape class), and fails on input mutation, non-determinism, a worker-thread result that differs from the main thread, or a cache hit that differs from a fresh run; new nodes are covered as soon as they have a traits row. `godot --headless --path . -s res://tests/executor/conformance/tools/conformance_report.gd` prints its per-template table. What the headless suites cannot see (drawing, mouse, inspector, undo, the 3D viewport) is in the [manual editor check](docs/MANUAL_EDITOR_CHECK.md). `demo/tests/perf/executor_benchmark.gd`, `loop_benchmark.gd`, `cleanup_benchmark.gd` and `node_benchmark.gd` are benchmark scripts, not tests: `godot --headless --path . -s res://tests/perf/executor_benchmark.gd`. `node_benchmark.gd` times node cases, data-layer primitives and the executor phases at 1k, 10k and 100k points, and `exact_fingerprint.gd` prints a SHA-256 of the raw output of every golden graph and node, to check that an optimization changes no bit. The wave C performance pass that introduced them took the 47-node scenario of `executor_benchmark.gd` from about 12.7 to about 9.4 ms per evaluation; the per-node numbers are in [docs/_round2/WP13-P1.md](docs/_round2/WP13-P1.md).
+`executor/executor_modes_golden_test.gd` runs the whole golden set threaded and with the output cache cold and warm, and requires the same hashes as the plain run. The **node conformance harness** (`executor/conformance/`) runs every registered template, with default settings and synthetic inputs (points with every attribute type, empty and single-point data, attribute sets, one Data per shape class), and fails on input mutation, non-determinism, a worker-thread result that differs from the main thread, or a cache hit that differs from a fresh run; new nodes are covered as soon as they have a traits row. `godot --headless --path . -s res://tests/executor/conformance/tools/conformance_report.gd` prints its per-template table. What the headless suites cannot see (drawing, mouse, inspector, undo, the 3D viewport) is in the [manual editor check](docs/MANUAL_EDITOR_CHECK.md). `demo/tests/perf/executor_benchmark.gd`, `loop_benchmark.gd`, `cleanup_benchmark.gd` and `node_benchmark.gd` are benchmark scripts, not tests: `godot --headless --path . -s res://tests/perf/executor_benchmark.gd`. `node_benchmark.gd` times node cases, data-layer primitives and the executor phases at 1k, 10k and 100k points, and `exact_fingerprint.gd` prints a SHA-256 of the raw output of every golden graph and node, to check that an optimization changes no bit.
 
-CI runs the same `res://tests` tree in the `gdunit_validate` job with the freshly built Linux GDExtension. The **golden-output harness** (`demo/tests/golden`) evaluates every graph in `demo/graphs`, `demo/demos` and `demo/tutorials` (including the graphs embedded in scenes), and compares a per-node hash of every output stream, the spawned-node count and the node errors against the checked-in `baseline.json`; a failure names the graph, node, port and stream that drifted. After an intended output change, regenerate it with `FLOW_GOLDEN_UPDATE=1` and review the diff. Game projects can vendor the harness and point it at their own graphs with `FLOW_GOLDEN_GRAPH_DIRS` / `FLOW_GOLDEN_BASELINE` to check a re-baseline of the addon before and after; see [demo/tests/golden/README.md](demo/tests/golden/README.md).
+CI runs the same `res://tests` tree in the `gdunit_validate` job with the freshly built Linux GDExtension. The **golden-output harness** (`demo/tests/golden`) evaluates every graph in `demo/graphs`, `demo/demos` and `demo/tutorials` (including the graphs embedded in scenes), and compares a per-node hash of every output stream, the spawned-node count and the node errors against the checked-in `baseline.json`; a failure names the graph, node, port and stream that drifted. After an intended output change, regenerate it with `FLOW_GOLDEN_UPDATE=1` and review the diff. Game projects can copy the harness and point it at their own graphs with `FLOW_GOLDEN_GRAPH_DIRS` / `FLOW_GOLDEN_BASELINE` to check a re-baseline of the addon before and after; see [demo/tests/golden/README.md](demo/tests/golden/README.md).
 
-**Tested on:** CI runs the suite on Godot 4.6 and 4.7 (Linux). The parity round 2 branch was also run on Windows 11 with Godot 4.7.1: the full suite (2,699 cases, 0 failures; the golden and seed-zero baselines pass off Linux as `PLATFORM_NOISE` warnings), real-editor automation of the dock, Data Inspector, undo/redo and viewport debug draw, and the Terrain3D v1.0.2 and HTerrain 1.8.1 adapters against the real plugins.
+**Tested on:** CI runs the suite on Godot 4.6 and 4.7 (Linux). Before the 2.0.0 release the suite was also run on Windows 11 with Godot 4.7.1: the full suite (2,699 cases, 0 failures; the golden and seed-zero baselines pass off Linux as `PLATFORM_NOISE` warnings), real-editor automation of the dock, Data Inspector, undo/redo and viewport debug draw, and the Terrain3D v1.0.2 and HTerrain 1.8.1 adapters against the real plugins.
 
 ---
 

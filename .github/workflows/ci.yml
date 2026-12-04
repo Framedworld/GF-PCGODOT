@@ -4,7 +4,7 @@
 # It also boots a headless Godot 4.6 to load every script + scene (the `validate`
 # job) and packages a runnable demo folder (`package-demo`). Both REUSE the Linux
 # GDExtension built by the `build` matrix instead of rebuilding it. The addon
-# also runs without the library, on its GDScript fallback (FlowAccel); the
+# also runs without the library, on its GDScript fallback (LoomAccel); the
 # `gdunit_fallback` job checks that the fallback reproduces the golden baseline.
 
 name: Continuous Integration
@@ -235,7 +235,7 @@ jobs:
 
 
   # No native library at all: the nodes use the GDScript implementations behind
-  # FlowAccel. The golden baseline was recorded with the library, so this job
+  # LoomAccel. The golden baseline was recorded with the library, so this job
   # passing means both paths produce the same output.
   gdunit_fallback:
     name: GdUnit4 without the native library
