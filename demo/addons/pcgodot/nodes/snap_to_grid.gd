@@ -20,6 +20,11 @@ func execute(ctx : LoomData.EvaluationContext):
 	var source : LoomData.Data = require_input(0, ctx, "Input 'In'")
 	if source == null:
 		return
+	# Nothing to snap: an upstream filter that kept no points sends Data with
+	# no streams at all. Pass it on instead of reporting a missing stream.
+	if source.size() == 0:
+		set_output(0, source.duplicate())
+		return
 	var snapped : LoomData.Data = source.duplicate()
 
 	var grid_step : Vector3 = getSettingValue(ctx, "grid_size", Vector3.ONE * 2.0)

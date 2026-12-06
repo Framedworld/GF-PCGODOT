@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://demos/city/city_ground.gdshader" id="1_wjx1w"]
+
+[resource]
+resource_name = "CityGround"
+render_priority = 0
+shader = ExtResource("1_wjx1w")

@@ -26,7 +26,7 @@
       "file": "02_graph.webp",
       "src": "docs/store/gallery/src/graph_wide.webp",
       "title": "Read a graph like a recipe",
-      "caption": "Numbered frames walk through the city demo, from street grid to street lights"
+      "caption": "Numbered frames walk through the city demo, from street grid to the suburbs"
     },
     {
       "file": "03_node_settings.webp",
@@ -43,9 +43,9 @@
     {
       "file": "05_city.webp",
       "src": "docs/images/demo_city.jpg",
-      "title": "A city at dusk from 37 nodes",
-      "caption": "Street grid, lots, a river carved along a Path3D, a skyline, parks and street lights",
-      "anchor": [0.5, 0.6]
+      "title": "A city at dusk from 79 nodes",
+      "caption": "Street grid, lots, a river with quays and arch bridges, a skyline, suburbs, parks, street lights and traffic",
+      "anchor": [0.5, 0.5]
     },
     {
       "file": "06_dungeon.webp",

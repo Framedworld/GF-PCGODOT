@@ -129,7 +129,7 @@ In the order Schematic's page uses: the video first, then the gallery cards. Eve
 | `gallery/02_graph.webp` | Read a graph like a recipe: the city graph and its numbered frames |
 | `gallery/03_node_settings.webp` | Every setting beside the graph: the details panel |
 | `gallery/04_data_inspector.webp` | Inspect any node's points: the Data Inspector |
-| `gallery/05_city.webp` | A city at dusk from 37 nodes |
+| `gallery/05_city.webp` | A city at dusk from 79 nodes |
 | `gallery/06_dungeon.webp` | Dungeons from rules: the dungeon demo in the editor |
 | `gallery/07_forest.webp` | Scatter a forest |
 | `gallery/08_colonnade.webp` | Build along a spline: the helical colonnade |
@@ -153,7 +153,7 @@ videos, `pcgodot_build_a_dungeon.mp4` (32 s) and `pcgodot_helical_colonnade.mp4`
 | Details panel | `editor/loom_details_panel.gd`; shown in `gallery/03_node_settings.webp` |
 | `D` and `A` hotkeys, `Shift+A` add-node menu | README, "Coming from Unreal PCG" paragraph |
 | Grid, Transform Points, Spawn Meshes make a first scatter | `docs/TUTORIALS.md`, tutorial 1 |
-| City from 37 nodes | README demo table; the editor's status line in `gallery/01_editor.webp` reads "37 nodes" |
+| City from 79 nodes | README demo table; the editor's status line in `gallery/01_editor.webp` reads "79 nodes" |
 | Dungeon, forest and colonnade captions | README demo table rows for `demo_dungeon`, `demo_ue_forest`, `demo_flashy_colonnade` |
 | Fork of Godot Flow | `NOTICE` |
 | License file carries a copyright statement | `LICENSE` and `addons/pcgodot/LICENSE` end with "Copyright 2026 Framedworld" (store requirement) |

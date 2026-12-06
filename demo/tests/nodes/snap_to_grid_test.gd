@@ -217,6 +217,19 @@ func test_missing_position_stream_error() -> void:
 	var node = _run([d], s)
 	assert_str(node.err).is_not_empty()
 
+func test_input_without_points_passes_through_without_error() -> void:
+	var s = SnapToGridSettings.new()
+	s.snap_position = true
+	s.snap_rotation = true
+	s.snap_scale = true
+
+	# What a filter that kept nothing sends on: Data with no streams.
+	var node = _run([LoomDataScript.Data.new()], s)
+	assert_str(node.err).is_empty()
+	var out = _output(node)
+	assert_object(out).is_not_null()
+	assert_int(out.size()).is_equal(0)
+
 func test_missing_rotation_stream_error() -> void:
 	var s = SnapToGridSettings.new()
 	s.snap_position = false

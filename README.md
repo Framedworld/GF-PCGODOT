@@ -2,9 +2,9 @@
 
 **Procedural generation for Godot 4. You wire a graph; it builds the level.**
 
-[![A city built step by step from one graph: streets, lots, a river, a skyline, parks and street lights, then its inputs changed while it regenerates](docs/images/city.gif)](docs/video/pcgodot_build_a_city.mp4)
+[![A city built step by step from one graph: streets, lots, a river with bridges, a skyline, suburbs, parks, street lights and traffic, then its inputs changed while it regenerates](docs/images/city.gif)](docs/video/pcgodot_build_a_city.mp4)
 
-*One graph of 37 stock nodes builds this city: it is `demo/demos/demo_city.tscn`.
+*One graph of 79 stock nodes builds this city: it is `demo/demos/demo_city.tscn`.
 [Watch the video at full quality](docs/video/pcgodot_build_a_city.mp4).*
 
 [![One graph builds the city](docs/store/gallery/00_one_graph.webp)](docs/store/gallery/05_city.webp)
@@ -31,7 +31,7 @@ work as you expect, and a copied selection is JSON on the clipboard, so it paste
 
 ## Read a graph like a recipe
 
-![The city graph: 37 nodes in nine numbered comment frames](docs/store/gallery/02_graph.webp)
+![The city graph: 79 nodes in eleven numbered comment frames](docs/store/gallery/02_graph.webp)
 
 167 nodes cover samplers, spatial data and set operations, density, attributes, filters, spawners, loops and
 subgraphs. Splines, surfaces and volumes travel on wires as shapes, and combine with Difference, Intersection
@@ -64,7 +64,7 @@ Press `E` to switch a node off and let its input pass through.
 
 | | |
 |---|---|
-| [![A city at dusk from 37 nodes](docs/store/gallery/05_city.webp)](docs/store/gallery/05_city.webp) | [![Dungeons from rules](docs/store/gallery/06_dungeon.webp)](docs/store/gallery/06_dungeon.webp) |
+| [![A city at dusk from 79 nodes](docs/store/gallery/05_city.webp)](docs/store/gallery/05_city.webp) | [![Dungeons from rules](docs/store/gallery/06_dungeon.webp)](docs/store/gallery/06_dungeon.webp) |
 | [![Scatter a forest](docs/store/gallery/07_forest.webp)](docs/store/gallery/07_forest.webp) | [![Build along a spline](docs/store/gallery/08_colonnade.webp)](docs/store/gallery/08_colonnade.webp) |
 
 Each of these is a scene in the demo project (see [Tutorials and demos](#tutorials-and-demos)). The city is a
@@ -162,7 +162,7 @@ Thirteen larger scenes are in `demo/demos/`:
 
 | Scene | Shows |
 |---|---|
-| `demo_city` | A city at dusk from one graph of 37 stock nodes. Move the river or change the three graph inputs (`skyline_height`, `park_share`, `trees_per_lot`) and it regenerates |
+| `demo_city` | A city at dusk from one graph of 79 stock nodes: streets, lots, a river with quays and bridges, a skyline, suburbs thinning out to the horizon, parks, lights and traffic. Move the river or change the three graph inputs (`skyline_height`, `park_share`, `trees_per_lot`) and it regenerates |
 | `demo_dungeon` | A dungeon on two levels (rooms, corridors, walls, props, lighting) from nested subgraphs |
 | `demo_ue_forest` | Epic's PCG forest quick-start, translated: scan terrain, surface sample, density noise, density filter, transform, spawn |
 | `demo_flashy_colonnade` | A helical colonnade with scattered rubble |

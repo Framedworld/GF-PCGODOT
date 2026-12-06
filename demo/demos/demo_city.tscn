@@ -1,82 +1,97 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="1_adsrb"]
-[ext_resource type="Resource" path="res://graphs/graph_city.tres" id="2_m3g74"]
+[ext_resource type="Material" path="res://demos/city/city_mat_ground.tres" id="1_k45f7"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="2_0mn4r"]
+[ext_resource type="Resource" path="res://graphs/graph_city.tres" id="3_h8rah"]
+[ext_resource type="Shader" path="res://demos/city/city_sky.gdshader" id="4_hupcc"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k45f7"]
-albedo_color = Color(0.045, 0.048, 0.06, 1)
-roughness = 0.85
+[sub_resource type="PlaneMesh" id="PlaneMesh_l0gdt"]
+material = ExtResource("1_k45f7")
+size = Vector2(36000, 36000)
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_0mn4r"]
-material = SubResource("StandardMaterial3D_k45f7")
-size = Vector2(6000, 6000)
-
-[sub_resource type="Curve3D" id="Curve3D_h8rah"]
+[sub_resource type="Curve3D" id="Curve3D_3lqfm"]
 _data = {
-"points": PackedVector3Array(-39.6, 0, 9.24, 39.6, 0, -9.24, -300, 0.16, -62, -66, 0, 3.96, 66, 0, -3.96, -120, 0.16, -104, -52.8, 0, 2.6399999, 52.8, 0, -2.6399999, 0, 0.16, -80, -66, 0, -0.44, 66, 0, 0.44, 120, 0.16, -116, -39.6, 0, -8.36, 39.6, 0, 8.36, 300, 0.16, -78),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+"points": PackedVector3Array(-44, 0, 6.6, 44, 0, -6.6, -580, 0.16, -50, -81.4, 0, 1.76, 81.4, 0, -1.76, -380, 0.16, -80, -61.16, 0, 2.2, 61.16, 0, -2.2, -210, 0.16, -58, -46.2, 0, 1.3199999, 46.2, 0, -1.3199999, -102, 0.16, -90, -44.88, 0, 0.44, 44.88, 0, -0.44, 0, 0.16, -64, -46.2, 0, -0.44, 46.2, 0, 0.44, 102, 0.16, -92, -61.16, 0, -1.3199999, 61.16, 0, 1.3199999, 210, 0.16, -62, -81.4, 0, -1.76, 81.4, 0, 1.76, 380, 0.16, -86, -44, 0, -7.04, 44, 0, 7.04, 580, 0.16, -54),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
-point_count = 5
+point_count = 9
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hupcc"]
-sky_top_color = Color(0.04, 0.07, 0.24, 1)
-sky_horizon_color = Color(1, 0.52, 0.3, 1)
-sky_curve = 0.05
-ground_bottom_color = Color(0.03, 0.04, 0.07, 1)
-ground_horizon_color = Color(1, 0.52, 0.3, 1)
-ground_curve = 0.05
-sun_angle_max = 10.0
-sun_curve = 0.1
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dsbg8"]
+shader = ExtResource("4_hupcc")
+shader_parameter/zenith_color = null
+shader_parameter/upper_color = null
+shader_parameter/rose_color = null
+shader_parameter/horizon_color = null
+shader_parameter/sun_color = null
+shader_parameter/cloud_lit_color = null
+shader_parameter/cloud_shadow_color = null
+shader_parameter/hill_color = null
+shader_parameter/cloud_cover = null
+shader_parameter/star_amount = null
 
-[sub_resource type="Sky" id="Sky_l0gdt"]
-sky_material = SubResource("ProceduralSkyMaterial_hupcc")
+[sub_resource type="Sky" id="Sky_om4pm"]
+sky_material = SubResource("ShaderMaterial_dsbg8")
 
-[sub_resource type="Environment" id="Environment_3lqfm"]
+[sub_resource type="Environment" id="Environment_7s0mi"]
 background_mode = 2
-sky = SubResource("Sky_l0gdt")
-ambient_light_source = 2
-ambient_light_color = Color(0.3, 0.36, 0.62, 1)
-ambient_light_energy = 0.8
+sky = SubResource("Sky_om4pm")
+ambient_light_source = 3
+ambient_light_color = Color(0.24, 0.3, 0.56, 1)
+ambient_light_sky_contribution = 0.72
+ambient_light_energy = 0.65
 tonemap_mode = 3
+tonemap_exposure = 1.08
 ssr_enabled = true
 ssr_max_steps = 128
-ssr_fade_in = 0.05
-ssr_fade_out = 3.0
+ssr_fade_in = 0.04
+ssr_fade_out = 2.5
 ssao_enabled = true
+ssao_intensity = 1.6
 glow_enabled = true
-glow_intensity = 1.0
-glow_bloom = 0.05
+glow_intensity = 0.72
+glow_strength = 0.78
+glow_bloom = 0.04
+glow_hdr_threshold = 1.25
 fog_enabled = true
-fog_light_color = Color(0.34, 0.24, 0.42, 1)
-fog_density = 0.001
-fog_aerial_perspective = 0.4
+fog_light_color = Color(0.2, 0.14, 0.3, 1)
+fog_light_energy = 0.75
+fog_sun_scatter = 0.16
+fog_density = 0.00105
+fog_aerial_perspective = 0.45
 fog_sky_affect = 0.0
+fog_height = 20.0
+fog_height_density = 0.0022
 
-[node name="DemoCity" type="Node3D" unique_id=272077569]
-editor_description = "City demo. Every building, tree and street light comes from graphs/graph_city.tres, built from stock nodes. Move the River path, or change the City node's parameters (skyline_height, park_share, tree_density), and the city is rebuilt."
+[node name="DemoCity" type="Node3D" unique_id=555591990]
+editor_description = "City demo. Every building, bridge, embankment, tree, traffic light trail and street lamp comes from graphs/graph_city.tres, built from stock nodes. Move the River path, or change the City node's parameters (skyline_height, park_share, trees_per_lot), and the city is rebuilt."
 
-[node name="Ground" type="MeshInstance3D" parent="." unique_id=587245245]
-mesh = SubResource("PlaneMesh_0mn4r")
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=434105148]
+mesh = SubResource("PlaneMesh_l0gdt")
 
-[node name="River" type="Path3D" parent="." unique_id=1119774894 groups=["river"]]
-curve = SubResource("Curve3D_h8rah")
+[node name="River" type="Path3D" parent="." unique_id=1416112158 groups=["river"]]
+curve = SubResource("Curve3D_3lqfm")
 
-[node name="City" type="Node3D" parent="." unique_id=1906910745]
-script = ExtResource("1_adsrb")
-graph = ExtResource("2_m3g74")
+[node name="City" type="Node3D" parent="." unique_id=1707178202]
+script = ExtResource("2_0mn4r")
+graph = ExtResource("3_h8rah")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=964471320]
-transform = Transform3D(0.9135454, -0.049568728, 0.40370488, 0, 0.99254614, 0.12186935, -0.40673664, -0.111333184, 0.906736, 0, 0, 0)
-light_color = Color(1, 0.56, 0.36, 1)
-light_energy = 0.9
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1120065733]
+transform = Transform3D(0.9216354, -0.044873413, 0.3854538, 0, 0.9932916, 0.11563613, -0.38805702, -0.10657435, 0.9154527, 40, 12, 95)
+light_color = Color(1, 0.54, 0.3, 1)
+light_energy = 1.25
 shadow_enabled = true
-directional_shadow_max_distance = 600.0
+directional_shadow_max_distance = 650.0
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1196667254]
-environment = SubResource("Environment_3lqfm")
+[node name="TwilightFill" type="DirectionalLight3D" parent="." unique_id=1998480596]
+transform = Transform3D(-0.79999995, 0.24621885, -0.547153, 0, 0.9119215, 0.4103647, 0.6000001, 0.32829174, -0.7295371, -60, 45, -80)
+light_color = Color(0.32, 0.48, 0.85, 1)
+light_energy = 0.28
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=2064809793]
-transform = Transform3D(-0.9817195, 0.016148293, 0.18964715, 0, 0.9963944, -0.08484213, -0.19033343, -0.08329117, -0.9781798, 34, 10, -196)
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=920995867]
+environment = SubResource("Environment_7s0mi")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=2101744420]
+transform = Transform3D(-0.7492038, -0.028739708, -0.66171575, 0, 0.9990582, -0.043391198, 0.66233957, -0.03250885, -0.7484982, -108, 25, -126)
 current = true
-fov = 48.0
-far = 3000.0
+fov = 46.0
+far = 20000.0

@@ -1,16 +1,15 @@
 [gd_resource type="BoxMesh" format=3]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gkont"]
+[ext_resource type="Shader" path="res://demos/city/city_water.gdshader" id="1_3ggji"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_db6ir"]
 resource_name = "CityWater"
-albedo_color = Color(0.03, 0.09, 0.16, 1)
-metallic = 0.85
-roughness = 0.05
-emission_enabled = true
-emission = Color(0.03, 0.1, 0.16, 1)
-emission_energy_multiplier = 0.5
+render_priority = 0
+shader = ExtResource("1_3ggji")
 
 [resource]
 resource_name = "CityWaterStrip"
-material = SubResource("StandardMaterial3D_gkont")
+material = SubResource("ShaderMaterial_db6ir")
 size = Vector3(1, 0.1, 1)
-subdivide_depth = 6
+subdivide_width = 4
+subdivide_depth = 8

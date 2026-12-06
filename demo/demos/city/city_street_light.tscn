@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[node name="StreetOmniLight" type="OmniLight3D" unique_id=1403487580]
+light_color = Color(1, 0.68, 0.32, 1)
+light_energy = 2.8
+omni_range = 24.0
+omni_attenuation = 1.5
