@@ -158,6 +158,2379 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
+		"res://demos/demo_city.tscn::City": {
+			"node_errors": [],
+			"nodes": {
+				"all_lamps": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 1158.0,
+							"streams": [
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "76ccf0fcd1e0c0dc",
+									"name": "bounds_max"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "5ef6c1ab7a6021e7",
+									"name": "bounds_min"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 2.0,
+									"hash": "6c21e8e92f39c6d5",
+									"name": "density"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 1.0,
+									"hash": "2dd36d79a01d19c0",
+									"name": "offset_index"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 4.0,
+									"hash": "f304d36053db9766",
+									"name": "offset_label"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 1.0,
+									"hash": "02cc988a863eb94f",
+									"name": "parent_index"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "b02b25666ae8631f",
+									"name": "position"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "c24c95d560906cf8",
+									"name": "rotation"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 1.0,
+									"hash": "74e01be4b9d67b6a",
+									"name": "seed"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "30d47150ff255358",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"bank_lamps": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 202.0,
+							"streams": [
+								{
+									"count": 202.0,
+									"data_type": 3.0,
+									"hash": "ce31d18db3bc6a3f",
+									"name": "bounds_max"
+								},
+								{
+									"count": 202.0,
+									"data_type": 3.0,
+									"hash": "53c050a4e055de23",
+									"name": "bounds_min"
+								},
+								{
+									"count": 202.0,
+									"data_type": 2.0,
+									"hash": "3d7846ff6a26a8cf",
+									"name": "density"
+								},
+								{
+									"count": 202.0,
+									"data_type": 1.0,
+									"hash": "a1fa00b6a909608c",
+									"name": "offset_index"
+								},
+								{
+									"count": 202.0,
+									"data_type": 4.0,
+									"hash": "0f2fc6a0d8dfcaf9",
+									"name": "offset_label"
+								},
+								{
+									"count": 202.0,
+									"data_type": 1.0,
+									"hash": "99b5284a73f18d37",
+									"name": "parent_index"
+								},
+								{
+									"count": 202.0,
+									"data_type": 3.0,
+									"hash": "f0a7ee3d17d3d3f4",
+									"name": "position"
+								},
+								{
+									"count": 202.0,
+									"data_type": 3.0,
+									"hash": "6413fc3ddfa91e90",
+									"name": "rotation"
+								},
+								{
+									"count": 202.0,
+									"data_type": 1.0,
+									"hash": "6a34693a7c9b4808",
+									"name": "seed"
+								},
+								{
+									"count": 202.0,
+									"data_type": 3.0,
+									"hash": "26e675ea753bb4a1",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"building_height": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "e71d5c98e3a1e0e1",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "36ad529f5248bc09",
+									"name": "h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "23d648132f2bf0a6",
+									"name": "max_h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "db027ac1f1bb5064",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"building_size": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "e71d5c98e3a1e0e1",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "36ad529f5248bc09",
+									"name": "h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "23d648132f2bf0a6",
+									"name": "max_h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "961329a23e9a96cf",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"carve_river": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 1038.0,
+							"streams": [
+								{
+									"count": 1038.0,
+									"data_type": 2.0,
+									"hash": "b5b977c87807441b",
+									"name": "density"
+								},
+								{
+									"count": 1038.0,
+									"data_type": 3.0,
+									"hash": "21a046e3228fbc69",
+									"name": "position"
+								},
+								{
+									"count": 1038.0,
+									"data_type": 3.0,
+									"hash": "b081d8f2697a8211",
+									"name": "rotation"
+								},
+								{
+									"count": 1038.0,
+									"data_type": 1.0,
+									"hash": "632212c3388d64db",
+									"name": "seed"
+								},
+								{
+									"count": 1038.0,
+									"data_type": 3.0,
+									"hash": "b2cda29f26be8171",
+									"name": "size"
+								},
+								{
+									"count": 1038.0,
+									"data_type": 2.0,
+									"hash": "1de7931a106e35c4",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"city_blocks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 121.0,
+							"streams": [
+								{
+									"count": 121.0,
+									"data_type": 2.0,
+									"hash": "017dec7169715449",
+									"name": "density"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "08504ba28e73489b",
+									"name": "position"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "59f833b5cb2af3a9",
+									"name": "rotation"
+								},
+								{
+									"count": 121.0,
+									"data_type": 1.0,
+									"hash": "8bb3a131de652e52",
+									"name": "seed"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "00674a8f5136200c",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"downtown_falloff": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "9729779e01515e11",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "db027ac1f1bb5064",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"empty_lots": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "2dfa53fc94a419b2",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "db027ac1f1bb5064",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"facade_tint": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 8.0,
+									"hash": "1d85a1b81aa7374b",
+									"name": "color"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "e71d5c98e3a1e0e1",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "36ad529f5248bc09",
+									"name": "h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "23d648132f2bf0a6",
+									"name": "max_h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "961329a23e9a96cf",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"find_river": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 1.0,
+							"streams": [
+								{
+									"count": 1.0,
+									"data_type": 5.0,
+									"hash": "4f7a818ee9d2e3fe",
+									"name": "curve"
+								},
+								{
+									"count": 1.0,
+									"data_type": 7.0,
+									"hash": "9b42a88beda68397",
+									"name": "node"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"flatten_parks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 113.0,
+							"streams": [
+								{
+									"count": 113.0,
+									"data_type": 2.0,
+									"hash": "cd6cd22b9c0469ea",
+									"name": "density"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "f096088f424499a9",
+									"name": "position"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "fda84991ef0af11f",
+									"name": "rotation"
+								},
+								{
+									"count": 113.0,
+									"data_type": 1.0,
+									"hash": "e16525dd03856d8a",
+									"name": "seed"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "a5fa9d35c6132aeb",
+									"name": "size"
+								},
+								{
+									"count": 113.0,
+									"data_type": 2.0,
+									"hash": "02492aefd7065f93",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"footprint": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "2dfa53fc94a419b2",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "db027ac1f1bb5064",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"height_variety": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "e71d5c98e3a1e0e1",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "db027ac1f1bb5064",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"lamp_posts": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 968.0,
+							"streams": [
+								{
+									"count": 968.0,
+									"data_type": 2.0,
+									"hash": "32d7e0002384610d",
+									"name": "density"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "68d2b19276176dd4",
+									"name": "offset_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 4.0,
+									"hash": "ea0e2a14df3a2616",
+									"name": "offset_label"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "127c2d05e9ccc804",
+									"name": "parent_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "4379cfa19bb9fc56",
+									"name": "position"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "85bc17b683cdaa47",
+									"name": "rotation"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "fd8c17204e84d342",
+									"name": "seed"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "8f03aabb4c1bf69c",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"lamps_off_river": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 956.0,
+							"streams": [
+								{
+									"count": 956.0,
+									"data_type": 2.0,
+									"hash": "a44bdb9f98ea6535",
+									"name": "density"
+								},
+								{
+									"count": 956.0,
+									"data_type": 1.0,
+									"hash": "f425735bb339558a",
+									"name": "offset_index"
+								},
+								{
+									"count": 956.0,
+									"data_type": 4.0,
+									"hash": "7c3aabe85d16bf0e",
+									"name": "offset_label"
+								},
+								{
+									"count": 956.0,
+									"data_type": 1.0,
+									"hash": "032a8abc54506d0f",
+									"name": "parent_index"
+								},
+								{
+									"count": 956.0,
+									"data_type": 3.0,
+									"hash": "5d6655e9e0522330",
+									"name": "position"
+								},
+								{
+									"count": 956.0,
+									"data_type": 3.0,
+									"hash": "5f139ee340029ace",
+									"name": "rotation"
+								},
+								{
+									"count": 956.0,
+									"data_type": 1.0,
+									"hash": "425df3b2c47b8ebf",
+									"name": "seed"
+								},
+								{
+									"count": 956.0,
+									"data_type": 3.0,
+									"hash": "59a53480bb2e3511",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"max_height": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "e71d5c98e3a1e0e1",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "23d648132f2bf0a6",
+									"name": "max_h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "db027ac1f1bb5064",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"pick_masts": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 15.0,
+							"streams": [
+								{
+									"count": 15.0,
+									"data_type": 8.0,
+									"hash": "6636657970cc339e",
+									"name": "color"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "ac53ec355e8eb521",
+									"name": "density"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "46650be3d8b27c1a",
+									"name": "h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b89fefc693f821ff",
+									"name": "max_h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "5dcc1b5872dd9ff1",
+									"name": "offset_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 4.0,
+									"hash": "ecc3cc530d0184e2",
+									"name": "offset_label"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "d2c34e9678420f4c",
+									"name": "parent_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "04ef9a0c76fe065e",
+									"name": "position"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "d3df611a0ed2e328",
+									"name": "rotation"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "731c4499c3a7af08",
+									"name": "seed"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "18f43c245847b08a",
+									"name": "size"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "9c7cd975ef3f2ad1",
+									"name": "w"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b3ceb49cae8d388a",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"pick_towers": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 30.0,
+							"streams": [
+								{
+									"count": 30.0,
+									"data_type": 8.0,
+									"hash": "67e5d96ff57f7dfe",
+									"name": "color"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a1f153231c6d9eba",
+									"name": "density"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "d04ad6268465a6d0",
+									"name": "h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a3647eb77a16f734",
+									"name": "max_h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "2847fd5747775538",
+									"name": "position"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "fe2f74a1e0b16a66",
+									"name": "rotation"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "9a7935fb3834955f",
+									"name": "seed"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "66fd528104fdf220",
+									"name": "size"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "c15e991e9a8542e3",
+									"name": "w"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "021f59859eb37c23",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						},
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 803.0,
+							"streams": [
+								{
+									"count": 803.0,
+									"data_type": 8.0,
+									"hash": "78fa7df35e57ca72",
+									"name": "color"
+								},
+								{
+									"count": 803.0,
+									"data_type": 2.0,
+									"hash": "453cdef3c051c940",
+									"name": "density"
+								},
+								{
+									"count": 803.0,
+									"data_type": 2.0,
+									"hash": "cbad8eaae59fdd12",
+									"name": "h"
+								},
+								{
+									"count": 803.0,
+									"data_type": 2.0,
+									"hash": "995601df46695374",
+									"name": "max_h"
+								},
+								{
+									"count": 803.0,
+									"data_type": 3.0,
+									"hash": "c6e81ac7f76ba05e",
+									"name": "position"
+								},
+								{
+									"count": 803.0,
+									"data_type": 3.0,
+									"hash": "564b045dd0280318",
+									"name": "rotation"
+								},
+								{
+									"count": 803.0,
+									"data_type": 1.0,
+									"hash": "5ab8c7904f3a1495",
+									"name": "seed"
+								},
+								{
+									"count": 803.0,
+									"data_type": 3.0,
+									"hash": "b20215fdbb8b7146",
+									"name": "size"
+								},
+								{
+									"count": 803.0,
+									"data_type": 2.0,
+									"hash": "2a3e4b0c2803634a",
+									"name": "w"
+								},
+								{
+									"count": 803.0,
+									"data_type": 2.0,
+									"hash": "b0b858fe77d9f847",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"promenade_points": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 101.0,
+							"streams": [
+								{
+									"count": 101.0,
+									"data_type": 3.0,
+									"hash": "a7e767c68725a50a",
+									"name": "bounds_max"
+								},
+								{
+									"count": 101.0,
+									"data_type": 3.0,
+									"hash": "f7fc61acf1e7e9f3",
+									"name": "bounds_min"
+								},
+								{
+									"count": 101.0,
+									"data_type": 2.0,
+									"hash": "2ead558c784598e6",
+									"name": "density"
+								},
+								{
+									"count": 101.0,
+									"data_type": 3.0,
+									"hash": "0f60f0c3560e1b05",
+									"name": "position"
+								},
+								{
+									"count": 101.0,
+									"data_type": 3.0,
+									"hash": "2604c1e22a52bb83",
+									"name": "rotation"
+								},
+								{
+									"count": 101.0,
+									"data_type": 1.0,
+									"hash": "d236701d1ef7cad0",
+									"name": "seed"
+								},
+								{
+									"count": 101.0,
+									"data_type": 3.0,
+									"hash": "7f2231776e5e6764",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"river_points": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 215.0,
+							"streams": [
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "c4a1af47a61d5c3a",
+									"name": "bounds_max"
+								},
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "28086ffbe0bf5e06",
+									"name": "bounds_min"
+								},
+								{
+									"count": 215.0,
+									"data_type": 2.0,
+									"hash": "9c1d8a50a8573542",
+									"name": "density"
+								},
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "b98764ce53579837",
+									"name": "position"
+								},
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "f1edb9a42c4e4609",
+									"name": "rotation"
+								},
+								{
+									"count": 215.0,
+									"data_type": 1.0,
+									"hash": "faa1154b7c6f7993",
+									"name": "seed"
+								},
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "c0a7436e2fe49268",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"river_water": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 1.0,
+							"streams": [
+								{
+									"count": 1.0,
+									"data_type": 5.0,
+									"hash": "4f7a818ee9d2e3fe",
+									"name": "curve"
+								},
+								{
+									"count": 1.0,
+									"data_type": 7.0,
+									"hash": "9b42a88beda68397",
+									"name": "node"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"river_width": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 215.0,
+							"streams": [
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "c4a1af47a61d5c3a",
+									"name": "bounds_max"
+								},
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "28086ffbe0bf5e06",
+									"name": "bounds_min"
+								},
+								{
+									"count": 215.0,
+									"data_type": 2.0,
+									"hash": "9c1d8a50a8573542",
+									"name": "density"
+								},
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "b98764ce53579837",
+									"name": "position"
+								},
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "f1edb9a42c4e4609",
+									"name": "rotation"
+								},
+								{
+									"count": 215.0,
+									"data_type": 1.0,
+									"hash": "faa1154b7c6f7993",
+									"name": "seed"
+								},
+								{
+									"count": 215.0,
+									"data_type": 3.0,
+									"hash": "1baa7cabd086fa03",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"rooftop_mast": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 15.0,
+							"streams": [
+								{
+									"count": 15.0,
+									"data_type": 8.0,
+									"hash": "6636657970cc339e",
+									"name": "color"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "ac53ec355e8eb521",
+									"name": "density"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "46650be3d8b27c1a",
+									"name": "h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b89fefc693f821ff",
+									"name": "max_h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "5dcc1b5872dd9ff1",
+									"name": "offset_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 4.0,
+									"hash": "ecc3cc530d0184e2",
+									"name": "offset_label"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "93f73f9ba2474d3c",
+									"name": "parent_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "741ae5877c05c860",
+									"name": "position"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "d3df611a0ed2e328",
+									"name": "rotation"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "731c4499c3a7af08",
+									"name": "seed"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "f0f78e2ca8b67cfc",
+									"name": "size"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "9c7cd975ef3f2ad1",
+									"name": "w"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b3ceb49cae8d388a",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"scatter_trees": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 678.0,
+							"streams": [
+								{
+									"count": 678.0,
+									"data_type": 2.0,
+									"hash": "f36b8bb46106b652",
+									"name": "density"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "78797a7f37ac3e5b",
+									"name": "position"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "7996a87256099d65",
+									"name": "rotation"
+								},
+								{
+									"count": 678.0,
+									"data_type": 1.0,
+									"hash": "2ca4e6c2cc529742",
+									"name": "seed"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "4eeb51f83f398425",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"skyline_curve": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "9e05d0323a20f390",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "db027ac1f1bb5064",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_buildings": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 833.0,
+							"streams": [
+								{
+									"count": 833.0,
+									"data_type": 8.0,
+									"hash": "1d85a1b81aa7374b",
+									"name": "color"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "e71d5c98e3a1e0e1",
+									"name": "density"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "36ad529f5248bc09",
+									"name": "h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "23d648132f2bf0a6",
+									"name": "max_h"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "ae6aa54882c35e90",
+									"name": "position"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "32e2714f396453f1",
+									"name": "rotation"
+								},
+								{
+									"count": 833.0,
+									"data_type": 1.0,
+									"hash": "a5d4051c62a34ea0",
+									"name": "seed"
+								},
+								{
+									"count": 833.0,
+									"data_type": 3.0,
+									"hash": "961329a23e9a96cf",
+									"name": "size"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "d4f9704257515fe3",
+									"name": "w"
+								},
+								{
+									"count": 833.0,
+									"data_type": 2.0,
+									"hash": "6e0c4d3fa28ac354",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_crowns": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 30.0,
+							"streams": [
+								{
+									"count": 30.0,
+									"data_type": 8.0,
+									"hash": "67e5d96ff57f7dfe",
+									"name": "color"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a1f153231c6d9eba",
+									"name": "density"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "d04ad6268465a6d0",
+									"name": "h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a3647eb77a16f734",
+									"name": "max_h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "6edd9f6f9cc92cde",
+									"name": "offset_index"
+								},
+								{
+									"count": 30.0,
+									"data_type": 4.0,
+									"hash": "a940a4ab5b2e5aab",
+									"name": "offset_label"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "ee4af19c800863c0",
+									"name": "parent_index"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "235857bd0220daa4",
+									"name": "position"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "fe2f74a1e0b16a66",
+									"name": "rotation"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "9a7935fb3834955f",
+									"name": "seed"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "74e86dbd9bc64d11",
+									"name": "size"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "c15e991e9a8542e3",
+									"name": "w"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "021f59859eb37c23",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_lamps": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 1158.0,
+							"streams": [
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "76ccf0fcd1e0c0dc",
+									"name": "bounds_max"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "5ef6c1ab7a6021e7",
+									"name": "bounds_min"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 2.0,
+									"hash": "6c21e8e92f39c6d5",
+									"name": "density"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 1.0,
+									"hash": "2dd36d79a01d19c0",
+									"name": "offset_index"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 4.0,
+									"hash": "f304d36053db9766",
+									"name": "offset_label"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 1.0,
+									"hash": "02cc988a863eb94f",
+									"name": "parent_index"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "b02b25666ae8631f",
+									"name": "position"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "c24c95d560906cf8",
+									"name": "rotation"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 1.0,
+									"hash": "74e01be4b9d67b6a",
+									"name": "seed"
+								},
+								{
+									"count": 1158.0,
+									"data_type": 3.0,
+									"hash": "30d47150ff255358",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_lawns": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 113.0,
+							"streams": [
+								{
+									"count": 113.0,
+									"data_type": 2.0,
+									"hash": "cd6cd22b9c0469ea",
+									"name": "density"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "f096088f424499a9",
+									"name": "position"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "fda84991ef0af11f",
+									"name": "rotation"
+								},
+								{
+									"count": 113.0,
+									"data_type": 1.0,
+									"hash": "e16525dd03856d8a",
+									"name": "seed"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "e6dfa8e42fa4c6e0",
+									"name": "size"
+								},
+								{
+									"count": 113.0,
+									"data_type": 2.0,
+									"hash": "02492aefd7065f93",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_masts": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 15.0,
+							"streams": [
+								{
+									"count": 15.0,
+									"data_type": 8.0,
+									"hash": "6636657970cc339e",
+									"name": "color"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "ac53ec355e8eb521",
+									"name": "density"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "46650be3d8b27c1a",
+									"name": "h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b89fefc693f821ff",
+									"name": "max_h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "5dcc1b5872dd9ff1",
+									"name": "offset_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 4.0,
+									"hash": "ecc3cc530d0184e2",
+									"name": "offset_label"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "93f73f9ba2474d3c",
+									"name": "parent_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "741ae5877c05c860",
+									"name": "position"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "d3df611a0ed2e328",
+									"name": "rotation"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "731c4499c3a7af08",
+									"name": "seed"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "f0f78e2ca8b67cfc",
+									"name": "size"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "9c7cd975ef3f2ad1",
+									"name": "w"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b3ceb49cae8d388a",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_sidewalks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 925.0,
+							"streams": [
+								{
+									"count": 925.0,
+									"data_type": 2.0,
+									"hash": "280f312815991b02",
+									"name": "density"
+								},
+								{
+									"count": 925.0,
+									"data_type": 3.0,
+									"hash": "c0b04413a497bb7b",
+									"name": "position"
+								},
+								{
+									"count": 925.0,
+									"data_type": 3.0,
+									"hash": "82221c5f8753d0d7",
+									"name": "rotation"
+								},
+								{
+									"count": 925.0,
+									"data_type": 1.0,
+									"hash": "b371d0cbf858c3a0",
+									"name": "seed"
+								},
+								{
+									"count": 925.0,
+									"data_type": 3.0,
+									"hash": "db2382b219b70d09",
+									"name": "size"
+								},
+								{
+									"count": 925.0,
+									"data_type": 2.0,
+									"hash": "41dc1a280b22eb21",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_trees": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 678.0,
+							"streams": [
+								{
+									"count": 678.0,
+									"data_type": 2.0,
+									"hash": "f36b8bb46106b652",
+									"name": "density"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "1ca6055a0f3f47d4",
+									"name": "position"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "f8f28bf8ce3fbcdd",
+									"name": "rotation"
+								},
+								{
+									"count": 678.0,
+									"data_type": 1.0,
+									"hash": "2ca4e6c2cc529742",
+									"name": "seed"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "eac6fe930b83e244",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"split_into_lots": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 1089.0,
+							"streams": [
+								{
+									"count": 1089.0,
+									"data_type": 2.0,
+									"hash": "470e339bed5fe656",
+									"name": "density"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "f8c105fb49fb1018",
+									"name": "position"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "4eb2250c67318f17",
+									"name": "rotation"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 1.0,
+									"hash": "27a678c332d2ec50",
+									"name": "seed"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "cc2b0d4be7f18822",
+									"name": "size"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 2.0,
+									"hash": "372c829d3bb93fbe",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"split_parks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 113.0,
+							"streams": [
+								{
+									"count": 113.0,
+									"data_type": 2.0,
+									"hash": "cd6cd22b9c0469ea",
+									"name": "density"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "f096088f424499a9",
+									"name": "position"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "fda84991ef0af11f",
+									"name": "rotation"
+								},
+								{
+									"count": 113.0,
+									"data_type": 1.0,
+									"hash": "e16525dd03856d8a",
+									"name": "seed"
+								},
+								{
+									"count": 113.0,
+									"data_type": 3.0,
+									"hash": "e6dfa8e42fa4c6e0",
+									"name": "size"
+								},
+								{
+									"count": 113.0,
+									"data_type": 2.0,
+									"hash": "02492aefd7065f93",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						},
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 925.0,
+							"streams": [
+								{
+									"count": 925.0,
+									"data_type": 2.0,
+									"hash": "280f312815991b02",
+									"name": "density"
+								},
+								{
+									"count": 925.0,
+									"data_type": 3.0,
+									"hash": "c0b04413a497bb7b",
+									"name": "position"
+								},
+								{
+									"count": 925.0,
+									"data_type": 3.0,
+									"hash": "82221c5f8753d0d7",
+									"name": "rotation"
+								},
+								{
+									"count": 925.0,
+									"data_type": 1.0,
+									"hash": "b371d0cbf858c3a0",
+									"name": "seed"
+								},
+								{
+									"count": 925.0,
+									"data_type": 3.0,
+									"hash": "db2382b219b70d09",
+									"name": "size"
+								},
+								{
+									"count": 925.0,
+									"data_type": 2.0,
+									"hash": "41dc1a280b22eb21",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"tower_crown": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 30.0,
+							"streams": [
+								{
+									"count": 30.0,
+									"data_type": 8.0,
+									"hash": "67e5d96ff57f7dfe",
+									"name": "color"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a1f153231c6d9eba",
+									"name": "density"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "d04ad6268465a6d0",
+									"name": "h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a3647eb77a16f734",
+									"name": "max_h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "6edd9f6f9cc92cde",
+									"name": "offset_index"
+								},
+								{
+									"count": 30.0,
+									"data_type": 4.0,
+									"hash": "a940a4ab5b2e5aab",
+									"name": "offset_label"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "ee4af19c800863c0",
+									"name": "parent_index"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "235857bd0220daa4",
+									"name": "position"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "fe2f74a1e0b16a66",
+									"name": "rotation"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "9a7935fb3834955f",
+									"name": "seed"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "74e86dbd9bc64d11",
+									"name": "size"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "c15e991e9a8542e3",
+									"name": "w"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "021f59859eb37c23",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"tree_variety": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 678.0,
+							"streams": [
+								{
+									"count": 678.0,
+									"data_type": 2.0,
+									"hash": "f36b8bb46106b652",
+									"name": "density"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "1ca6055a0f3f47d4",
+									"name": "position"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "f8f28bf8ce3fbcdd",
+									"name": "rotation"
+								},
+								{
+									"count": 678.0,
+									"data_type": 1.0,
+									"hash": "2ca4e6c2cc529742",
+									"name": "seed"
+								},
+								{
+									"count": 678.0,
+									"data_type": 3.0,
+									"hash": "eac6fe930b83e244",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"zone_blocks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 121.0,
+							"streams": [
+								{
+									"count": 121.0,
+									"data_type": 2.0,
+									"hash": "017dec7169715449",
+									"name": "density"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "08504ba28e73489b",
+									"name": "position"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "59f833b5cb2af3a9",
+									"name": "rotation"
+								},
+								{
+									"count": 121.0,
+									"data_type": 1.0,
+									"hash": "8bb3a131de652e52",
+									"name": "seed"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "00674a8f5136200c",
+									"name": "size"
+								},
+								{
+									"count": 121.0,
+									"data_type": 2.0,
+									"hash": "5e3499c7f03c7a72",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				]
+			},
+			"outputs": {
+
+			},
+			"script_errors": [],
+			"spawned": 59.0,
+			"status": "ok"
+		},
 		"res://demos/demo_compute_kernel.tscn::LoomGraphNode3D": {
 			"node_errors": [
 				"id_0037_compute_kernel : create_local_rendering_device() returned null (no compute-capable GPU/driver). Input passed through unchanged."
@@ -669,18 +3042,6 @@
 									"data_type": 1.0,
 									"hash": "0dcca4ddd4c18a0f",
 									"name": "SelectedRooms"
-								},
-								{
-									"count": 7.0,
-									"data_type": 3.0,
-									"hash": "df96fc80026de72a",
-									"name": "bounds_max"
-								},
-								{
-									"count": 7.0,
-									"data_type": 3.0,
-									"hash": "57161a53084d92ae",
-									"name": "bounds_min"
 								},
 								{
 									"count": 7.0,
@@ -1432,18 +3793,6 @@
 								},
 								{
 									"count": 566.0,
-									"data_type": 3.0,
-									"hash": "9bec237dbd568f74",
-									"name": "bounds_max"
-								},
-								{
-									"count": 566.0,
-									"data_type": 3.0,
-									"hash": "7693cf5ee0428848",
-									"name": "bounds_min"
-								},
-								{
-									"count": 566.0,
 									"data_type": 2.0,
 									"hash": "00ea615b27862268",
 									"name": "density"
@@ -1475,7 +3824,7 @@
 								{
 									"count": 566.0,
 									"data_type": 3.0,
-									"hash": "6413602aca30f6ea",
+									"hash": "aba161c27f5ebbc8",
 									"name": "size"
 								}
 							],
@@ -2057,18 +4406,6 @@
 									"data_type": 4.0,
 									"hash": "3ffc2b88ec70495b",
 									"name": "boundary_type"
-								},
-								{
-									"count": 118.0,
-									"data_type": 3.0,
-									"hash": "1d1a06a16bf20339",
-									"name": "bounds_max"
-								},
-								{
-									"count": 118.0,
-									"data_type": 3.0,
-									"hash": "4930560a1a8e0507",
-									"name": "bounds_min"
 								},
 								{
 									"count": 118.0,
@@ -3404,18 +5741,6 @@
 								},
 								{
 									"count": 7.0,
-									"data_type": 3.0,
-									"hash": "df96fc80026de72a",
-									"name": "bounds_max"
-								},
-								{
-									"count": 7.0,
-									"data_type": 3.0,
-									"hash": "57161a53084d92ae",
-									"name": "bounds_min"
-								},
-								{
-									"count": 7.0,
 									"data_type": 2.0,
 									"hash": "d77922b483f368aa",
 									"name": "density"
@@ -3568,18 +5893,6 @@
 								},
 								{
 									"count": 566.0,
-									"data_type": 3.0,
-									"hash": "9bec237dbd568f74",
-									"name": "bounds_max"
-								},
-								{
-									"count": 566.0,
-									"data_type": 3.0,
-									"hash": "7693cf5ee0428848",
-									"name": "bounds_min"
-								},
-								{
-									"count": 566.0,
 									"data_type": 2.0,
 									"hash": "00ea615b27862268",
 									"name": "density"
@@ -3611,7 +5924,7 @@
 								{
 									"count": 566.0,
 									"data_type": 3.0,
-									"hash": "6413602aca30f6ea",
+									"hash": "aba161c27f5ebbc8",
 									"name": "size"
 								},
 								{
@@ -3645,18 +5958,6 @@
 									"data_type": 4.0,
 									"hash": "3ffc2b88ec70495b",
 									"name": "boundary_type"
-								},
-								{
-									"count": 118.0,
-									"data_type": 3.0,
-									"hash": "1d1a06a16bf20339",
-									"name": "bounds_max"
-								},
-								{
-									"count": 118.0,
-									"data_type": 3.0,
-									"hash": "4930560a1a8e0507",
-									"name": "bounds_min"
 								},
 								{
 									"count": 118.0,
@@ -3711,18 +6012,6 @@
 								{
 									"count": 80.0,
 									"data_type": 3.0,
-									"hash": "9a784d9537f6ce66",
-									"name": "bounds_max"
-								},
-								{
-									"count": 80.0,
-									"data_type": 3.0,
-									"hash": "e552c47bcbca1ed7",
-									"name": "bounds_min"
-								},
-								{
-									"count": 80.0,
-									"data_type": 3.0,
 									"hash": "6cdd6ee7048da0b4",
 									"name": "position"
 								},
@@ -3735,7 +6024,7 @@
 								{
 									"count": 80.0,
 									"data_type": 3.0,
-									"hash": "03fd45ec49d2e22c",
+									"hash": "7f4c550546085208",
 									"name": "size"
 								},
 								{
@@ -3773,18 +6062,6 @@
 								{
 									"count": 444.0,
 									"data_type": 3.0,
-									"hash": "e774eac59a452b8e",
-									"name": "bounds_max"
-								},
-								{
-									"count": 444.0,
-									"data_type": 3.0,
-									"hash": "cb2195f9be59ad11",
-									"name": "bounds_min"
-								},
-								{
-									"count": 444.0,
-									"data_type": 3.0,
 									"hash": "431514f343796c03",
 									"name": "position"
 								},
@@ -3797,7 +6074,7 @@
 								{
 									"count": 444.0,
 									"data_type": 3.0,
-									"hash": "bdeae5236fa31004",
+									"hash": "f805d3c32ef00ec1",
 									"name": "size"
 								},
 								{
@@ -4035,18 +6312,6 @@
 								{
 									"count": 80.0,
 									"data_type": 3.0,
-									"hash": "9a784d9537f6ce66",
-									"name": "bounds_max"
-								},
-								{
-									"count": 80.0,
-									"data_type": 3.0,
-									"hash": "e552c47bcbca1ed7",
-									"name": "bounds_min"
-								},
-								{
-									"count": 80.0,
-									"data_type": 3.0,
 									"hash": "6cdd6ee7048da0b4",
 									"name": "position"
 								},
@@ -4059,7 +6324,7 @@
 								{
 									"count": 80.0,
 									"data_type": 3.0,
-									"hash": "03fd45ec49d2e22c",
+									"hash": "7f4c550546085208",
 									"name": "size"
 								}
 							],
@@ -4277,18 +6542,6 @@
 								{
 									"count": 444.0,
 									"data_type": 3.0,
-									"hash": "e774eac59a452b8e",
-									"name": "bounds_max"
-								},
-								{
-									"count": 444.0,
-									"data_type": 3.0,
-									"hash": "cb2195f9be59ad11",
-									"name": "bounds_min"
-								},
-								{
-									"count": 444.0,
-									"data_type": 3.0,
 									"hash": "431514f343796c03",
 									"name": "position"
 								},
@@ -4301,7 +6554,7 @@
 								{
 									"count": 444.0,
 									"data_type": 3.0,
-									"hash": "bdeae5236fa31004",
+									"hash": "f805d3c32ef00ec1",
 									"name": "size"
 								}
 							],
@@ -4314,7 +6567,7 @@
 
 			},
 			"script_errors": [],
-			"spawned": 1897.0,
+			"spawned": 1874.0,
 			"status": "ok"
 		},
 		"res://demos/demo_flashy_colonnade.tscn::LoomGraphNode3D": {
@@ -6598,6 +8851,2294 @@
 			"spawned": 0.0,
 			"status": "ok"
 		},
+		"res://graphs/graph_city.tres": {
+			"node_errors": [],
+			"nodes": {
+				"all_lamps": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 968.0,
+							"streams": [
+								{
+									"count": 968.0,
+									"data_type": 2.0,
+									"hash": "32d7e0002384610d",
+									"name": "density"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "68d2b19276176dd4",
+									"name": "offset_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 4.0,
+									"hash": "ea0e2a14df3a2616",
+									"name": "offset_label"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "127c2d05e9ccc804",
+									"name": "parent_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "4379cfa19bb9fc56",
+									"name": "position"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "85bc17b683cdaa47",
+									"name": "rotation"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "fd8c17204e84d342",
+									"name": "seed"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "8f03aabb4c1bf69c",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"bank_lamps": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 0.0,
+							"streams": [],
+							"tags": []
+						}
+					]
+				],
+				"building_height": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "6ea747f9a18720ca",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "dd0ed7d3037c0d97",
+									"name": "h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "5907d9d2e9fd494b",
+									"name": "max_h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "e1bf16e233ad2cab",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"building_size": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "6ea747f9a18720ca",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "dd0ed7d3037c0d97",
+									"name": "h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "5907d9d2e9fd494b",
+									"name": "max_h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "b5b0dfffc5b2b4f4",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"carve_river": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 1089.0,
+							"streams": [
+								{
+									"count": 1089.0,
+									"data_type": 2.0,
+									"hash": "470e339bed5fe656",
+									"name": "density"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "f8c105fb49fb1018",
+									"name": "position"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "4eb2250c67318f17",
+									"name": "rotation"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 1.0,
+									"hash": "27a678c332d2ec50",
+									"name": "seed"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "cc2b0d4be7f18822",
+									"name": "size"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 2.0,
+									"hash": "372c829d3bb93fbe",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"city_blocks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 121.0,
+							"streams": [
+								{
+									"count": 121.0,
+									"data_type": 2.0,
+									"hash": "017dec7169715449",
+									"name": "density"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "08504ba28e73489b",
+									"name": "position"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "59f833b5cb2af3a9",
+									"name": "rotation"
+								},
+								{
+									"count": 121.0,
+									"data_type": 1.0,
+									"hash": "8bb3a131de652e52",
+									"name": "seed"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "00674a8f5136200c",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"downtown_falloff": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "e0ddf854bd064b13",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "e1bf16e233ad2cab",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"empty_lots": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "55aab19367fae509",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "e1bf16e233ad2cab",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"facade_tint": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 8.0,
+									"hash": "035ad52daba8cf6e",
+									"name": "color"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "6ea747f9a18720ca",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "dd0ed7d3037c0d97",
+									"name": "h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "5907d9d2e9fd494b",
+									"name": "max_h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "b5b0dfffc5b2b4f4",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"find_river": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 0.0,
+							"streams": [
+								{
+									"count": 0.0,
+									"data_type": 5.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "curve"
+								},
+								{
+									"count": 0.0,
+									"data_type": 7.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "node"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"flatten_parks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 117.0,
+							"streams": [
+								{
+									"count": 117.0,
+									"data_type": 2.0,
+									"hash": "89a0601178406a72",
+									"name": "density"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "320cf40b81a54181",
+									"name": "position"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "bda87c72074a1f40",
+									"name": "rotation"
+								},
+								{
+									"count": 117.0,
+									"data_type": 1.0,
+									"hash": "0af044a60a5a05c1",
+									"name": "seed"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "995362a77a902eae",
+									"name": "size"
+								},
+								{
+									"count": 117.0,
+									"data_type": 2.0,
+									"hash": "aa71b495c02a52b9",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"footprint": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "55aab19367fae509",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "e1bf16e233ad2cab",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"height_variety": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "6ea747f9a18720ca",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "e1bf16e233ad2cab",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"lamp_posts": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 968.0,
+							"streams": [
+								{
+									"count": 968.0,
+									"data_type": 2.0,
+									"hash": "32d7e0002384610d",
+									"name": "density"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "68d2b19276176dd4",
+									"name": "offset_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 4.0,
+									"hash": "ea0e2a14df3a2616",
+									"name": "offset_label"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "127c2d05e9ccc804",
+									"name": "parent_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "4379cfa19bb9fc56",
+									"name": "position"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "85bc17b683cdaa47",
+									"name": "rotation"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "fd8c17204e84d342",
+									"name": "seed"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "8f03aabb4c1bf69c",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"lamps_off_river": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 968.0,
+							"streams": [
+								{
+									"count": 968.0,
+									"data_type": 2.0,
+									"hash": "32d7e0002384610d",
+									"name": "density"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "68d2b19276176dd4",
+									"name": "offset_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 4.0,
+									"hash": "ea0e2a14df3a2616",
+									"name": "offset_label"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "127c2d05e9ccc804",
+									"name": "parent_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "4379cfa19bb9fc56",
+									"name": "position"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "85bc17b683cdaa47",
+									"name": "rotation"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "fd8c17204e84d342",
+									"name": "seed"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "8f03aabb4c1bf69c",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"max_height": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "6ea747f9a18720ca",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "5907d9d2e9fd494b",
+									"name": "max_h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "e1bf16e233ad2cab",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"pick_masts": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 15.0,
+							"streams": [
+								{
+									"count": 15.0,
+									"data_type": 8.0,
+									"hash": "6636657970cc339e",
+									"name": "color"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "ac53ec355e8eb521",
+									"name": "density"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "46650be3d8b27c1a",
+									"name": "h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b89fefc693f821ff",
+									"name": "max_h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "5dcc1b5872dd9ff1",
+									"name": "offset_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 4.0,
+									"hash": "ecc3cc530d0184e2",
+									"name": "offset_label"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "d2c34e9678420f4c",
+									"name": "parent_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "04ef9a0c76fe065e",
+									"name": "position"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "d3df611a0ed2e328",
+									"name": "rotation"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "731c4499c3a7af08",
+									"name": "seed"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "18f43c245847b08a",
+									"name": "size"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "9c7cd975ef3f2ad1",
+									"name": "w"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b3ceb49cae8d388a",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"pick_towers": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 30.0,
+							"streams": [
+								{
+									"count": 30.0,
+									"data_type": 8.0,
+									"hash": "67e5d96ff57f7dfe",
+									"name": "color"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a1f153231c6d9eba",
+									"name": "density"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "d04ad6268465a6d0",
+									"name": "h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a3647eb77a16f734",
+									"name": "max_h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "2847fd5747775538",
+									"name": "position"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "fe2f74a1e0b16a66",
+									"name": "rotation"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "9a7935fb3834955f",
+									"name": "seed"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "66fd528104fdf220",
+									"name": "size"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "c15e991e9a8542e3",
+									"name": "w"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "021f59859eb37c23",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						},
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 845.0,
+							"streams": [
+								{
+									"count": 845.0,
+									"data_type": 8.0,
+									"hash": "9540ea5d9a7efe5c",
+									"name": "color"
+								},
+								{
+									"count": 845.0,
+									"data_type": 2.0,
+									"hash": "950c855da960ca52",
+									"name": "density"
+								},
+								{
+									"count": 845.0,
+									"data_type": 2.0,
+									"hash": "f41ef9c2a74647d7",
+									"name": "h"
+								},
+								{
+									"count": 845.0,
+									"data_type": 2.0,
+									"hash": "e10a7bc7fd6153c2",
+									"name": "max_h"
+								},
+								{
+									"count": 845.0,
+									"data_type": 3.0,
+									"hash": "6136fb2a96f06208",
+									"name": "position"
+								},
+								{
+									"count": 845.0,
+									"data_type": 3.0,
+									"hash": "3d4cfa77a94a7385",
+									"name": "rotation"
+								},
+								{
+									"count": 845.0,
+									"data_type": 1.0,
+									"hash": "3fb61b20e6c985a6",
+									"name": "seed"
+								},
+								{
+									"count": 845.0,
+									"data_type": 3.0,
+									"hash": "b93013ec1e4e5d37",
+									"name": "size"
+								},
+								{
+									"count": 845.0,
+									"data_type": 2.0,
+									"hash": "01395d0998cdb998",
+									"name": "w"
+								},
+								{
+									"count": 845.0,
+									"data_type": 2.0,
+									"hash": "31244bb9a9241aa5",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"promenade_points": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 0.0,
+							"streams": [
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "bounds_max"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "bounds_min"
+								},
+								{
+									"count": 0.0,
+									"data_type": 2.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "density"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "position"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "rotation"
+								},
+								{
+									"count": 0.0,
+									"data_type": 1.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "seed"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"river_points": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 0.0,
+							"streams": [
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "bounds_max"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "bounds_min"
+								},
+								{
+									"count": 0.0,
+									"data_type": 2.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "density"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "position"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "rotation"
+								},
+								{
+									"count": 0.0,
+									"data_type": 1.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "seed"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"river_water": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 0.0,
+							"streams": [
+								{
+									"count": 0.0,
+									"data_type": 5.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "curve"
+								},
+								{
+									"count": 0.0,
+									"data_type": 7.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "node"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"river_width": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 0.0,
+							"streams": [
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "bounds_max"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "bounds_min"
+								},
+								{
+									"count": 0.0,
+									"data_type": 2.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "density"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "position"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "rotation"
+								},
+								{
+									"count": 0.0,
+									"data_type": 1.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "seed"
+								},
+								{
+									"count": 0.0,
+									"data_type": 3.0,
+									"hash": "e3b0c44298fc1c14",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"rooftop_mast": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 15.0,
+							"streams": [
+								{
+									"count": 15.0,
+									"data_type": 8.0,
+									"hash": "6636657970cc339e",
+									"name": "color"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "ac53ec355e8eb521",
+									"name": "density"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "46650be3d8b27c1a",
+									"name": "h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b89fefc693f821ff",
+									"name": "max_h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "5dcc1b5872dd9ff1",
+									"name": "offset_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 4.0,
+									"hash": "ecc3cc530d0184e2",
+									"name": "offset_label"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "93f73f9ba2474d3c",
+									"name": "parent_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "741ae5877c05c860",
+									"name": "position"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "d3df611a0ed2e328",
+									"name": "rotation"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "731c4499c3a7af08",
+									"name": "seed"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "f0f78e2ca8b67cfc",
+									"name": "size"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "9c7cd975ef3f2ad1",
+									"name": "w"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b3ceb49cae8d388a",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"scatter_trees": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 702.0,
+							"streams": [
+								{
+									"count": 702.0,
+									"data_type": 2.0,
+									"hash": "51b9771c004f0815",
+									"name": "density"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "84121cff40309517",
+									"name": "position"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "d385a35632b3e377",
+									"name": "rotation"
+								},
+								{
+									"count": 702.0,
+									"data_type": 1.0,
+									"hash": "4fd6df391b52c4a3",
+									"name": "seed"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "87f9b160aeb0f654",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"skyline_curve": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "cc52fae8b1f044b4",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "e1bf16e233ad2cab",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_buildings": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 875.0,
+							"streams": [
+								{
+									"count": 875.0,
+									"data_type": 8.0,
+									"hash": "035ad52daba8cf6e",
+									"name": "color"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "6ea747f9a18720ca",
+									"name": "density"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "dd0ed7d3037c0d97",
+									"name": "h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "5907d9d2e9fd494b",
+									"name": "max_h"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "43a1b0d8a341b77c",
+									"name": "position"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "dc2cb9461e341de0",
+									"name": "rotation"
+								},
+								{
+									"count": 875.0,
+									"data_type": 1.0,
+									"hash": "4cf86946124dc161",
+									"name": "seed"
+								},
+								{
+									"count": 875.0,
+									"data_type": 3.0,
+									"hash": "b5b0dfffc5b2b4f4",
+									"name": "size"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "298a567f6ad50d1f",
+									"name": "w"
+								},
+								{
+									"count": 875.0,
+									"data_type": 2.0,
+									"hash": "b37c3b8cb5163983",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_crowns": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 30.0,
+							"streams": [
+								{
+									"count": 30.0,
+									"data_type": 8.0,
+									"hash": "67e5d96ff57f7dfe",
+									"name": "color"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a1f153231c6d9eba",
+									"name": "density"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "d04ad6268465a6d0",
+									"name": "h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a3647eb77a16f734",
+									"name": "max_h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "6edd9f6f9cc92cde",
+									"name": "offset_index"
+								},
+								{
+									"count": 30.0,
+									"data_type": 4.0,
+									"hash": "a940a4ab5b2e5aab",
+									"name": "offset_label"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "ee4af19c800863c0",
+									"name": "parent_index"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "235857bd0220daa4",
+									"name": "position"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "fe2f74a1e0b16a66",
+									"name": "rotation"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "9a7935fb3834955f",
+									"name": "seed"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "74e86dbd9bc64d11",
+									"name": "size"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "c15e991e9a8542e3",
+									"name": "w"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "021f59859eb37c23",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_lamps": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 968.0,
+							"streams": [
+								{
+									"count": 968.0,
+									"data_type": 2.0,
+									"hash": "32d7e0002384610d",
+									"name": "density"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "68d2b19276176dd4",
+									"name": "offset_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 4.0,
+									"hash": "ea0e2a14df3a2616",
+									"name": "offset_label"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "127c2d05e9ccc804",
+									"name": "parent_index"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "4379cfa19bb9fc56",
+									"name": "position"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "85bc17b683cdaa47",
+									"name": "rotation"
+								},
+								{
+									"count": 968.0,
+									"data_type": 1.0,
+									"hash": "fd8c17204e84d342",
+									"name": "seed"
+								},
+								{
+									"count": 968.0,
+									"data_type": 3.0,
+									"hash": "8f03aabb4c1bf69c",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_lawns": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 117.0,
+							"streams": [
+								{
+									"count": 117.0,
+									"data_type": 2.0,
+									"hash": "89a0601178406a72",
+									"name": "density"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "320cf40b81a54181",
+									"name": "position"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "bda87c72074a1f40",
+									"name": "rotation"
+								},
+								{
+									"count": 117.0,
+									"data_type": 1.0,
+									"hash": "0af044a60a5a05c1",
+									"name": "seed"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "5affe5973fd70fb4",
+									"name": "size"
+								},
+								{
+									"count": 117.0,
+									"data_type": 2.0,
+									"hash": "aa71b495c02a52b9",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_masts": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 15.0,
+							"streams": [
+								{
+									"count": 15.0,
+									"data_type": 8.0,
+									"hash": "6636657970cc339e",
+									"name": "color"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "ac53ec355e8eb521",
+									"name": "density"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "46650be3d8b27c1a",
+									"name": "h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b89fefc693f821ff",
+									"name": "max_h"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "5dcc1b5872dd9ff1",
+									"name": "offset_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 4.0,
+									"hash": "ecc3cc530d0184e2",
+									"name": "offset_label"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "93f73f9ba2474d3c",
+									"name": "parent_index"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "741ae5877c05c860",
+									"name": "position"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "d3df611a0ed2e328",
+									"name": "rotation"
+								},
+								{
+									"count": 15.0,
+									"data_type": 1.0,
+									"hash": "731c4499c3a7af08",
+									"name": "seed"
+								},
+								{
+									"count": 15.0,
+									"data_type": 3.0,
+									"hash": "f0f78e2ca8b67cfc",
+									"name": "size"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "9c7cd975ef3f2ad1",
+									"name": "w"
+								},
+								{
+									"count": 15.0,
+									"data_type": 2.0,
+									"hash": "b3ceb49cae8d388a",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_sidewalks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 972.0,
+							"streams": [
+								{
+									"count": 972.0,
+									"data_type": 2.0,
+									"hash": "f32fd17ad2adac0b",
+									"name": "density"
+								},
+								{
+									"count": 972.0,
+									"data_type": 3.0,
+									"hash": "391ff475fc27d094",
+									"name": "position"
+								},
+								{
+									"count": 972.0,
+									"data_type": 3.0,
+									"hash": "a057caf060ad715a",
+									"name": "rotation"
+								},
+								{
+									"count": 972.0,
+									"data_type": 1.0,
+									"hash": "2b00705aeb452514",
+									"name": "seed"
+								},
+								{
+									"count": 972.0,
+									"data_type": 3.0,
+									"hash": "0d4edb73c0a0b960",
+									"name": "size"
+								},
+								{
+									"count": 972.0,
+									"data_type": 2.0,
+									"hash": "a8a500dad491b463",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"spawn_trees": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 702.0,
+							"streams": [
+								{
+									"count": 702.0,
+									"data_type": 2.0,
+									"hash": "51b9771c004f0815",
+									"name": "density"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "476c585da29565ae",
+									"name": "position"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "1ff90c74a08229f5",
+									"name": "rotation"
+								},
+								{
+									"count": 702.0,
+									"data_type": 1.0,
+									"hash": "4fd6df391b52c4a3",
+									"name": "seed"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "471d546f6dc1a7cd",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"split_into_lots": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 1089.0,
+							"streams": [
+								{
+									"count": 1089.0,
+									"data_type": 2.0,
+									"hash": "470e339bed5fe656",
+									"name": "density"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "f8c105fb49fb1018",
+									"name": "position"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "4eb2250c67318f17",
+									"name": "rotation"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 1.0,
+									"hash": "27a678c332d2ec50",
+									"name": "seed"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 3.0,
+									"hash": "cc2b0d4be7f18822",
+									"name": "size"
+								},
+								{
+									"count": 1089.0,
+									"data_type": 2.0,
+									"hash": "372c829d3bb93fbe",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"split_parks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 117.0,
+							"streams": [
+								{
+									"count": 117.0,
+									"data_type": 2.0,
+									"hash": "89a0601178406a72",
+									"name": "density"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "320cf40b81a54181",
+									"name": "position"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "bda87c72074a1f40",
+									"name": "rotation"
+								},
+								{
+									"count": 117.0,
+									"data_type": 1.0,
+									"hash": "0af044a60a5a05c1",
+									"name": "seed"
+								},
+								{
+									"count": 117.0,
+									"data_type": 3.0,
+									"hash": "5affe5973fd70fb4",
+									"name": "size"
+								},
+								{
+									"count": 117.0,
+									"data_type": 2.0,
+									"hash": "aa71b495c02a52b9",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						},
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 972.0,
+							"streams": [
+								{
+									"count": 972.0,
+									"data_type": 2.0,
+									"hash": "f32fd17ad2adac0b",
+									"name": "density"
+								},
+								{
+									"count": 972.0,
+									"data_type": 3.0,
+									"hash": "391ff475fc27d094",
+									"name": "position"
+								},
+								{
+									"count": 972.0,
+									"data_type": 3.0,
+									"hash": "a057caf060ad715a",
+									"name": "rotation"
+								},
+								{
+									"count": 972.0,
+									"data_type": 1.0,
+									"hash": "2b00705aeb452514",
+									"name": "seed"
+								},
+								{
+									"count": 972.0,
+									"data_type": 3.0,
+									"hash": "0d4edb73c0a0b960",
+									"name": "size"
+								},
+								{
+									"count": 972.0,
+									"data_type": 2.0,
+									"hash": "a8a500dad491b463",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"tower_crown": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 30.0,
+							"streams": [
+								{
+									"count": 30.0,
+									"data_type": 8.0,
+									"hash": "67e5d96ff57f7dfe",
+									"name": "color"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a1f153231c6d9eba",
+									"name": "density"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "d04ad6268465a6d0",
+									"name": "h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "a3647eb77a16f734",
+									"name": "max_h"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "6edd9f6f9cc92cde",
+									"name": "offset_index"
+								},
+								{
+									"count": 30.0,
+									"data_type": 4.0,
+									"hash": "a940a4ab5b2e5aab",
+									"name": "offset_label"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "ee4af19c800863c0",
+									"name": "parent_index"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "235857bd0220daa4",
+									"name": "position"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "fe2f74a1e0b16a66",
+									"name": "rotation"
+								},
+								{
+									"count": 30.0,
+									"data_type": 1.0,
+									"hash": "9a7935fb3834955f",
+									"name": "seed"
+								},
+								{
+									"count": 30.0,
+									"data_type": 3.0,
+									"hash": "74e86dbd9bc64d11",
+									"name": "size"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "c15e991e9a8542e3",
+									"name": "w"
+								},
+								{
+									"count": 30.0,
+									"data_type": 2.0,
+									"hash": "021f59859eb37c23",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"tree_variety": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 702.0,
+							"streams": [
+								{
+									"count": 702.0,
+									"data_type": 2.0,
+									"hash": "51b9771c004f0815",
+									"name": "density"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "476c585da29565ae",
+									"name": "position"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "1ff90c74a08229f5",
+									"name": "rotation"
+								},
+								{
+									"count": 702.0,
+									"data_type": 1.0,
+									"hash": "4fd6df391b52c4a3",
+									"name": "seed"
+								},
+								{
+									"count": 702.0,
+									"data_type": 3.0,
+									"hash": "471d546f6dc1a7cd",
+									"name": "size"
+								}
+							],
+							"tags": []
+						}
+					]
+				],
+				"zone_blocks": [
+					[
+						{
+							"data_attrs": {
+
+							},
+							"kind": 0.0,
+							"size": 121.0,
+							"streams": [
+								{
+									"count": 121.0,
+									"data_type": 2.0,
+									"hash": "017dec7169715449",
+									"name": "density"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "08504ba28e73489b",
+									"name": "position"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "59f833b5cb2af3a9",
+									"name": "rotation"
+								},
+								{
+									"count": 121.0,
+									"data_type": 1.0,
+									"hash": "8bb3a131de652e52",
+									"name": "seed"
+								},
+								{
+									"count": 121.0,
+									"data_type": 3.0,
+									"hash": "00674a8f5136200c",
+									"name": "size"
+								},
+								{
+									"count": 121.0,
+									"data_type": 2.0,
+									"hash": "5e3499c7f03c7a72",
+									"name": "zone"
+								}
+							],
+							"tags": []
+						}
+					]
+				]
+			},
+			"outputs": {
+
+			},
+			"script_errors": [],
+			"spawned": 7.0,
+			"status": "ok"
+		},
 		"res://graphs/graph_dungeon.tres": {
 			"node_errors": [],
 			"nodes": {
@@ -6893,18 +11434,6 @@
 									"data_type": 1.0,
 									"hash": "0dcca4ddd4c18a0f",
 									"name": "SelectedRooms"
-								},
-								{
-									"count": 7.0,
-									"data_type": 3.0,
-									"hash": "df96fc80026de72a",
-									"name": "bounds_max"
-								},
-								{
-									"count": 7.0,
-									"data_type": 3.0,
-									"hash": "57161a53084d92ae",
-									"name": "bounds_min"
 								},
 								{
 									"count": 7.0,
@@ -7656,18 +12185,6 @@
 								},
 								{
 									"count": 566.0,
-									"data_type": 3.0,
-									"hash": "9bec237dbd568f74",
-									"name": "bounds_max"
-								},
-								{
-									"count": 566.0,
-									"data_type": 3.0,
-									"hash": "7693cf5ee0428848",
-									"name": "bounds_min"
-								},
-								{
-									"count": 566.0,
 									"data_type": 2.0,
 									"hash": "00ea615b27862268",
 									"name": "density"
@@ -7699,7 +12216,7 @@
 								{
 									"count": 566.0,
 									"data_type": 3.0,
-									"hash": "6413602aca30f6ea",
+									"hash": "aba161c27f5ebbc8",
 									"name": "size"
 								}
 							],
@@ -8281,18 +12798,6 @@
 									"data_type": 4.0,
 									"hash": "3ffc2b88ec70495b",
 									"name": "boundary_type"
-								},
-								{
-									"count": 118.0,
-									"data_type": 3.0,
-									"hash": "1d1a06a16bf20339",
-									"name": "bounds_max"
-								},
-								{
-									"count": 118.0,
-									"data_type": 3.0,
-									"hash": "4930560a1a8e0507",
-									"name": "bounds_min"
 								},
 								{
 									"count": 118.0,
@@ -9628,18 +14133,6 @@
 								},
 								{
 									"count": 7.0,
-									"data_type": 3.0,
-									"hash": "df96fc80026de72a",
-									"name": "bounds_max"
-								},
-								{
-									"count": 7.0,
-									"data_type": 3.0,
-									"hash": "57161a53084d92ae",
-									"name": "bounds_min"
-								},
-								{
-									"count": 7.0,
 									"data_type": 2.0,
 									"hash": "d77922b483f368aa",
 									"name": "density"
@@ -9792,18 +14285,6 @@
 								},
 								{
 									"count": 566.0,
-									"data_type": 3.0,
-									"hash": "9bec237dbd568f74",
-									"name": "bounds_max"
-								},
-								{
-									"count": 566.0,
-									"data_type": 3.0,
-									"hash": "7693cf5ee0428848",
-									"name": "bounds_min"
-								},
-								{
-									"count": 566.0,
 									"data_type": 2.0,
 									"hash": "00ea615b27862268",
 									"name": "density"
@@ -9835,7 +14316,7 @@
 								{
 									"count": 566.0,
 									"data_type": 3.0,
-									"hash": "6413602aca30f6ea",
+									"hash": "aba161c27f5ebbc8",
 									"name": "size"
 								},
 								{
@@ -9869,18 +14350,6 @@
 									"data_type": 4.0,
 									"hash": "3ffc2b88ec70495b",
 									"name": "boundary_type"
-								},
-								{
-									"count": 118.0,
-									"data_type": 3.0,
-									"hash": "1d1a06a16bf20339",
-									"name": "bounds_max"
-								},
-								{
-									"count": 118.0,
-									"data_type": 3.0,
-									"hash": "4930560a1a8e0507",
-									"name": "bounds_min"
 								},
 								{
 									"count": 118.0,
@@ -9935,18 +14404,6 @@
 								{
 									"count": 80.0,
 									"data_type": 3.0,
-									"hash": "9a784d9537f6ce66",
-									"name": "bounds_max"
-								},
-								{
-									"count": 80.0,
-									"data_type": 3.0,
-									"hash": "e552c47bcbca1ed7",
-									"name": "bounds_min"
-								},
-								{
-									"count": 80.0,
-									"data_type": 3.0,
 									"hash": "6cdd6ee7048da0b4",
 									"name": "position"
 								},
@@ -9959,7 +14416,7 @@
 								{
 									"count": 80.0,
 									"data_type": 3.0,
-									"hash": "03fd45ec49d2e22c",
+									"hash": "7f4c550546085208",
 									"name": "size"
 								},
 								{
@@ -9997,18 +14454,6 @@
 								{
 									"count": 444.0,
 									"data_type": 3.0,
-									"hash": "e774eac59a452b8e",
-									"name": "bounds_max"
-								},
-								{
-									"count": 444.0,
-									"data_type": 3.0,
-									"hash": "cb2195f9be59ad11",
-									"name": "bounds_min"
-								},
-								{
-									"count": 444.0,
-									"data_type": 3.0,
 									"hash": "431514f343796c03",
 									"name": "position"
 								},
@@ -10021,7 +14466,7 @@
 								{
 									"count": 444.0,
 									"data_type": 3.0,
-									"hash": "bdeae5236fa31004",
+									"hash": "f805d3c32ef00ec1",
 									"name": "size"
 								},
 								{
@@ -10259,18 +14704,6 @@
 								{
 									"count": 80.0,
 									"data_type": 3.0,
-									"hash": "9a784d9537f6ce66",
-									"name": "bounds_max"
-								},
-								{
-									"count": 80.0,
-									"data_type": 3.0,
-									"hash": "e552c47bcbca1ed7",
-									"name": "bounds_min"
-								},
-								{
-									"count": 80.0,
-									"data_type": 3.0,
 									"hash": "6cdd6ee7048da0b4",
 									"name": "position"
 								},
@@ -10283,7 +14716,7 @@
 								{
 									"count": 80.0,
 									"data_type": 3.0,
-									"hash": "03fd45ec49d2e22c",
+									"hash": "7f4c550546085208",
 									"name": "size"
 								}
 							],
@@ -10501,18 +14934,6 @@
 								{
 									"count": 444.0,
 									"data_type": 3.0,
-									"hash": "e774eac59a452b8e",
-									"name": "bounds_max"
-								},
-								{
-									"count": 444.0,
-									"data_type": 3.0,
-									"hash": "cb2195f9be59ad11",
-									"name": "bounds_min"
-								},
-								{
-									"count": 444.0,
-									"data_type": 3.0,
 									"hash": "431514f343796c03",
 									"name": "position"
 								},
@@ -10525,7 +14946,7 @@
 								{
 									"count": 444.0,
 									"data_type": 3.0,
-									"hash": "bdeae5236fa31004",
+									"hash": "f805d3c32ef00ec1",
 									"name": "size"
 								}
 							],
@@ -10538,7 +14959,7 @@
 
 			},
 			"script_errors": [],
-			"spawned": 1897.0,
+			"spawned": 1874.0,
 			"status": "ok"
 		},
 		"res://graphs/graph_hierarchical.tres": {
@@ -11365,7 +15786,8 @@
 				"bed_offsets : Anchors input not connected",
 				"bed_unit_size : Input 'In' not connected",
 				"bed_wall_slots : Anchors input not connected",
-				"clutter_offsets : Anchors must provide position, rotation, and size streams",
+				"clutter_offsets : Anchors input not connected",
+				"clutter_unit_size : Input must provide a size stream",
 				"corner_size : Input 'In' not connected",
 				"corner_slots : Anchors must provide position, rotation, and size streams",
 				"floor_detail_slots : Anchors must provide position, rotation, and size streams",
@@ -11422,38 +15844,7 @@
 				"bed_unit_size": [],
 				"bed_wall_slots": [],
 				"clutter_offsets": [],
-				"clutter_unit_size": [
-					[
-						{
-							"data_attrs": {
-
-							},
-							"kind": 0.0,
-							"size": 1.0,
-							"streams": [
-								{
-									"count": 1.0,
-									"data_type": 3.0,
-									"hash": "a3e50f1818bcf0c2",
-									"name": "bounds_max"
-								},
-								{
-									"count": 1.0,
-									"data_type": 3.0,
-									"hash": "e559142164074c73",
-									"name": "bounds_min"
-								},
-								{
-									"count": 1.0,
-									"data_type": 2.0,
-									"hash": "af5570f5a1810b7a",
-									"name": "rooms"
-								}
-							],
-							"tags": []
-						}
-					]
-				],
+				"clutter_unit_size": [],
 				"corner_size": [],
 				"corner_slots": [],
 				"floor_detail_slots": [],
@@ -12070,7 +16461,10 @@
 		},
 		"res://graphs/subgraph_dungeon_upper_level.tres": {
 			"node_errors": [
-				"lift_upper_rooms : Input must provide position, rotation, and size streams"
+				"lift_upper_rooms : Input must provide position, rotation, and size streams",
+				"spawn_stairs : Input not connected",
+				"stair_offsets : Anchors input not connected",
+				"stair_unit : Input must provide a size stream"
 			],
 			"nodes": {
 				"input_rooms": [
@@ -12114,19 +16508,7 @@
 						}
 					]
 				],
-				"spawn_stairs": [
-					[
-						{
-							"data_attrs": {
-
-							},
-							"kind": 0.0,
-							"size": 0.0,
-							"streams": [],
-							"tags": []
-						}
-					]
-				],
+				"spawn_stairs": [],
 				"spawn_upper_floors": [
 					[
 						{
@@ -12136,18 +16518,6 @@
 							"kind": 0.0,
 							"size": 9.0,
 							"streams": [
-								{
-									"count": 9.0,
-									"data_type": 3.0,
-									"hash": "5274770e9a3dab07",
-									"name": "bounds_max"
-								},
-								{
-									"count": 9.0,
-									"data_type": 3.0,
-									"hash": "b9abfba32b08b683",
-									"name": "bounds_min"
-								},
 								{
 									"count": 9.0,
 									"data_type": 2.0,
@@ -12175,7 +16545,7 @@
 								{
 									"count": 9.0,
 									"data_type": 3.0,
-									"hash": "e657f72d1e738d65",
+									"hash": "77888b08f5229138",
 									"name": "size"
 								}
 							],
@@ -12207,18 +16577,6 @@
 								{
 									"count": 4.0,
 									"data_type": 3.0,
-									"hash": "a06f0cf1eb9cd167",
-									"name": "bounds_max"
-								},
-								{
-									"count": 4.0,
-									"data_type": 3.0,
-									"hash": "b872e3669e3a9fd5",
-									"name": "bounds_min"
-								},
-								{
-									"count": 4.0,
-									"data_type": 3.0,
 									"hash": "b8a309cdf3a063b4",
 									"name": "position"
 								},
@@ -12231,7 +16589,7 @@
 								{
 									"count": 4.0,
 									"data_type": 3.0,
-									"hash": "934541f614d2fd63",
+									"hash": "40a0f71c1ade987c",
 									"name": "size"
 								}
 							],
@@ -12263,18 +16621,6 @@
 								{
 									"count": 12.0,
 									"data_type": 3.0,
-									"hash": "4fa5e18a60c0763a",
-									"name": "bounds_max"
-								},
-								{
-									"count": 12.0,
-									"data_type": 3.0,
-									"hash": "9834e42a5dec22e4",
-									"name": "bounds_min"
-								},
-								{
-									"count": 12.0,
-									"data_type": 3.0,
 									"hash": "659b0a7576e934cf",
 									"name": "position"
 								},
@@ -12287,7 +16633,7 @@
 								{
 									"count": 12.0,
 									"data_type": 3.0,
-									"hash": "781c9216a2787baa",
+									"hash": "d5de488b70030ad9",
 									"name": "size"
 								}
 							],
@@ -12295,39 +16641,8 @@
 						}
 					]
 				],
-				"stair_offsets": [
-					[
-						{
-							"data_attrs": {
-
-							},
-							"kind": 0.0,
-							"size": 0.0,
-							"streams": [],
-							"tags": []
-						}
-					]
-				],
-				"stair_unit": [
-					[
-						{
-							"data_attrs": {
-
-							},
-							"kind": 0.0,
-							"size": 0.0,
-							"streams": [
-								{
-									"count": 0.0,
-									"data_type": 2.0,
-									"hash": "e3b0c44298fc1c14",
-									"name": "rooms"
-								}
-							],
-							"tags": []
-						}
-					]
-				],
+				"stair_offsets": [],
+				"stair_unit": [],
 				"stair_upper_cutout": [
 					[
 						{
@@ -12564,18 +16879,6 @@
 							"streams": [
 								{
 									"count": 9.0,
-									"data_type": 3.0,
-									"hash": "5274770e9a3dab07",
-									"name": "bounds_max"
-								},
-								{
-									"count": 9.0,
-									"data_type": 3.0,
-									"hash": "b9abfba32b08b683",
-									"name": "bounds_min"
-								},
-								{
-									"count": 9.0,
 									"data_type": 2.0,
 									"hash": "72e54e71ae1f46c6",
 									"name": "density"
@@ -12601,7 +16904,7 @@
 								{
 									"count": 9.0,
 									"data_type": 3.0,
-									"hash": "e657f72d1e738d65",
+									"hash": "77888b08f5229138",
 									"name": "size"
 								}
 							],
@@ -12633,18 +16936,6 @@
 								{
 									"count": 4.0,
 									"data_type": 3.0,
-									"hash": "a06f0cf1eb9cd167",
-									"name": "bounds_max"
-								},
-								{
-									"count": 4.0,
-									"data_type": 3.0,
-									"hash": "b872e3669e3a9fd5",
-									"name": "bounds_min"
-								},
-								{
-									"count": 4.0,
-									"data_type": 3.0,
 									"hash": "b8a309cdf3a063b4",
 									"name": "position"
 								},
@@ -12657,7 +16948,7 @@
 								{
 									"count": 4.0,
 									"data_type": 3.0,
-									"hash": "934541f614d2fd63",
+									"hash": "40a0f71c1ade987c",
 									"name": "size"
 								}
 							],
@@ -12689,18 +16980,6 @@
 								{
 									"count": 12.0,
 									"data_type": 3.0,
-									"hash": "4fa5e18a60c0763a",
-									"name": "bounds_max"
-								},
-								{
-									"count": 12.0,
-									"data_type": 3.0,
-									"hash": "9834e42a5dec22e4",
-									"name": "bounds_min"
-								},
-								{
-									"count": 12.0,
-									"data_type": 3.0,
 									"hash": "659b0a7576e934cf",
 									"name": "position"
 								},
@@ -12713,7 +16992,7 @@
 								{
 									"count": 12.0,
 									"data_type": 3.0,
-									"hash": "781c9216a2787baa",
+									"hash": "d5de488b70030ad9",
 									"name": "size"
 								}
 							],

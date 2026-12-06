@@ -983,6 +983,7 @@ data = {
 "disabled": false,
 "inspect_enabled": false,
 "mode": 0,
+"output_mode": 0,
 "random_seed": 1687564695,
 "title": "Bounds Modifier",
 "trace": false
@@ -1038,6 +1039,7 @@ data = {
 "disabled": false,
 "inspect_enabled": false,
 "mode": 0,
+"output_mode": 0,
 "random_seed": 2326125912,
 "title": "Bounds Modifier",
 "trace": false
@@ -1127,6 +1129,7 @@ data = {
 "disabled": false,
 "inspect_enabled": false,
 "mode": 0,
+"output_mode": 0,
 "random_seed": 2120513951,
 "title": "Bounds Modifier",
 "trace": false
@@ -1363,6 +1366,7 @@ data = {
 "disabled": false,
 "inspect_enabled": false,
 "mode": 0,
+"output_mode": 0,
 "random_seed": 3146376808,
 "title": "Bounds Modifier",
 "trace": false
@@ -1479,6 +1483,7 @@ data = {
 "disabled": false,
 "inspect_enabled": false,
 "mode": 0,
+"output_mode": 0,
 "random_seed": 680383152,
 "title": "Bounds Modifier",
 "trace": false
@@ -1834,6 +1839,7 @@ data = {
 "disabled": false,
 "inspect_enabled": false,
 "mode": 0,
+"output_mode": 0,
 "random_seed": 1687564696,
 "title": "Door Unit Size",
 "trace": false

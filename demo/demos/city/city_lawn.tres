@@ -1,0 +1,21 @@
+[gd_resource type="ArrayMesh" format=4]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jxjsb"]
+resource_name = "CityGrass"
+albedo_color = Color(0.1, 0.32, 0.13, 1)
+emission_enabled = true
+emission = Color(0.03, 0.16, 0.06, 1)
+emission_energy_multiplier = 0.9
+
+[resource]
+resource_name = "CityLawn"
+_surfaces = [{
+"aabb": AABB(-0.5, 0, -0.5, 1, 0.34, 1),
+"attribute_data": PackedByteArray("AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAA"),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_jxjsb"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 30,
+"vertex_data": PackedByteArray("AAAAvwAAAAAAAAA/AAAAP3sUrj4AAAA/AAAAPwAAAAAAAAA/AAAAvwAAAAAAAAA/AAAAv3sUrj4AAAA/AAAAP3sUrj4AAAA/AAAAPwAAAAAAAAC/AAAAv3sUrj4AAAC/AAAAvwAAAAAAAAC/AAAAPwAAAAAAAAC/AAAAP3sUrj4AAAC/AAAAv3sUrj4AAAC/AAAAPwAAAAAAAAA/AAAAP3sUrj4AAAC/AAAAPwAAAAAAAAC/AAAAPwAAAAAAAAA/AAAAP3sUrj4AAAA/AAAAP3sUrj4AAAC/AAAAvwAAAAAAAAC/AAAAv3sUrj4AAAA/AAAAvwAAAAAAAAA/AAAAvwAAAAAAAAC/AAAAv3sUrj4AAAC/AAAAv3sUrj4AAAA/AAAAv3sUrj4AAAA/AAAAP3sUrj4AAAC/AAAAP3sUrj4AAAA/AAAAv3sUrj4AAAA/AAAAv3sUrj4AAAC/AAAAP3sUrj4AAAC//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//////wAA/7//////AAD/v/////8AAP+//////wAA/7//////AAD/v/////8AAP+/////f/////////9//////////3//////////f/////////9//////////3//////AAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//vwAA/3//f/+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+/")
+}]

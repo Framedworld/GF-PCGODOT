@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="1_adsrb"]
+[ext_resource type="Resource" path="res://graphs/graph_city.tres" id="2_m3g74"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k45f7"]
+albedo_color = Color(0.045, 0.048, 0.06, 1)
+roughness = 0.85
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_0mn4r"]
+material = SubResource("StandardMaterial3D_k45f7")
+size = Vector2(6000, 6000)
+
+[sub_resource type="Curve3D" id="Curve3D_h8rah"]
+_data = {
+"points": PackedVector3Array(-39.6, 0, 9.24, 39.6, 0, -9.24, -300, 0.16, -62, -66, 0, 3.96, 66, 0, -3.96, -120, 0.16, -104, -52.8, 0, 2.6399999, 52.8, 0, -2.6399999, 0, 0.16, -80, -66, 0, -0.44, 66, 0, 0.44, 120, 0.16, -116, -39.6, 0, -8.36, 39.6, 0, 8.36, 300, 0.16, -78),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hupcc"]
+sky_top_color = Color(0.04, 0.07, 0.24, 1)
+sky_horizon_color = Color(1, 0.52, 0.3, 1)
+sky_curve = 0.05
+ground_bottom_color = Color(0.03, 0.04, 0.07, 1)
+ground_horizon_color = Color(1, 0.52, 0.3, 1)
+ground_curve = 0.05
+sun_angle_max = 10.0
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="Sky_l0gdt"]
+sky_material = SubResource("ProceduralSkyMaterial_hupcc")
+
+[sub_resource type="Environment" id="Environment_3lqfm"]
+background_mode = 2
+sky = SubResource("Sky_l0gdt")
+ambient_light_source = 2
+ambient_light_color = Color(0.3, 0.36, 0.62, 1)
+ambient_light_energy = 0.8
+tonemap_mode = 3
+ssr_enabled = true
+ssr_max_steps = 128
+ssr_fade_in = 0.05
+ssr_fade_out = 3.0
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 1.0
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.34, 0.24, 0.42, 1)
+fog_density = 0.001
+fog_aerial_perspective = 0.4
+fog_sky_affect = 0.0
+
+[node name="DemoCity" type="Node3D" unique_id=272077569]
+editor_description = "City demo. Every building, tree and street light comes from graphs/graph_city.tres, built from stock nodes. Move the River path, or change the City node's parameters (skyline_height, park_share, tree_density), and the city is rebuilt."
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=587245245]
+mesh = SubResource("PlaneMesh_0mn4r")
+
+[node name="River" type="Path3D" parent="." unique_id=1119774894 groups=["river"]]
+curve = SubResource("Curve3D_h8rah")
+
+[node name="City" type="Node3D" parent="." unique_id=1906910745]
+script = ExtResource("1_adsrb")
+graph = ExtResource("2_m3g74")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=964471320]
+transform = Transform3D(0.9135454, -0.049568728, 0.40370488, 0, 0.99254614, 0.12186935, -0.40673664, -0.111333184, 0.906736, 0, 0, 0)
+light_color = Color(1, 0.56, 0.36, 1)
+light_energy = 0.9
+shadow_enabled = true
+directional_shadow_max_distance = 600.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1196667254]
+environment = SubResource("Environment_3lqfm")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=2064809793]
+transform = Transform3D(-0.9817195, 0.016148293, 0.18964715, 0, 0.9963944, -0.08484213, -0.19033343, -0.08329117, -0.9781798, 34, 10, -196)
+current = true
+fov = 48.0
+far = 3000.0

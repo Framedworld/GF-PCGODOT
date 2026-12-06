@@ -1,0 +1,19 @@
+[gd_resource type="ArrayMesh" format=4]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4hioa"]
+resource_name = "CitySidewalk"
+albedo_color = Color(0.3, 0.3, 0.34, 1)
+roughness = 0.95
+
+[resource]
+resource_name = "CityLotPad"
+_surfaces = [{
+"aabb": AABB(-0.5, 0, -0.5, 1, 0.3, 1),
+"attribute_data": PackedByteArray("AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAA"),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_4hioa"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 30,
+"vertex_data": PackedByteArray("AAAAvwAAAAAAAAA/AAAAP5qZmT4AAAA/AAAAPwAAAAAAAAA/AAAAvwAAAAAAAAA/AAAAv5qZmT4AAAA/AAAAP5qZmT4AAAA/AAAAPwAAAAAAAAC/AAAAv5qZmT4AAAC/AAAAvwAAAAAAAAC/AAAAPwAAAAAAAAC/AAAAP5qZmT4AAAC/AAAAv5qZmT4AAAC/AAAAPwAAAAAAAAA/AAAAP5qZmT4AAAC/AAAAPwAAAAAAAAC/AAAAPwAAAAAAAAA/AAAAP5qZmT4AAAA/AAAAP5qZmT4AAAC/AAAAvwAAAAAAAAC/AAAAv5qZmT4AAAA/AAAAvwAAAAAAAAA/AAAAvwAAAAAAAAC/AAAAv5qZmT4AAAC/AAAAv5qZmT4AAAA/AAAAv5qZmT4AAAA/AAAAP5qZmT4AAAC/AAAAP5qZmT4AAAA/AAAAv5qZmT4AAAA/AAAAv5qZmT4AAAC/AAAAP5qZmT4AAAC//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//////wAA/7//////AAD/v/////8AAP+//////wAA/7//////AAD/v/////8AAP+/////f/////////9//////////3//////////f/////////9//////////3//////AAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//vwAA/3//f/+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+/")
+}]

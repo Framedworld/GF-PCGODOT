@@ -1,0 +1,1611 @@
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3 uid="uid://buvdjoagbma0b"]
+
+[ext_resource type="ArrayMesh" path="res://demos/city/city_lot_pad.tres" id="1_44fnt"]
+[ext_resource type="ArrayMesh" path="res://demos/city/city_building.tres" id="2_n4nvg"]
+[ext_resource type="Script" uid="uid://cyw3ow17ndw11" path="res://addons/pcgodot/spawn/flow_mesh_spawn_entry.gd" id="2_r6jp8"]
+[ext_resource type="BoxMesh" path="res://demos/city/city_water.tres" id="3_r6jp8"]
+[ext_resource type="ArrayMesh" path="res://demos/city/city_lamp.tres" id="4_jhrg8"]
+[ext_resource type="ArrayMesh" path="res://demos/city/city_tree.tres" id="5_d17hf"]
+[ext_resource type="ArrayMesh" path="res://demos/city/city_lawn.tres" id="6_irlj1"]
+[ext_resource type="ArrayMesh" path="res://demos/city/city_mast.tres" id="7_t0g5v"]
+[ext_resource type="Script" uid="uid://co0f3ugd2wj1y" path="res://addons/pcgodot/graph_input_parameter.gd" id="8_jvk4i"]
+[ext_resource type="Script" uid="uid://j6vjeb5cjjoy" path="res://addons/pcgodot/flow_graph_resource.gd" id="9_k6ajs"]
+
+[sub_resource type="Curve" id="Curve_imfaj"]
+_data = [Vector2(0, 0.06), 0.0, 0.15, 0, 0, Vector2(0.5, 0.2), 0.4, 0.7, 0, 0, Vector2(0.82, 0.6), 1.6, 1.8, 0, 0, Vector2(1, 1), 2.4, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Resource" id="Resource_0jhnc"]
+script = ExtResource("8_jvk4i")
+name = "skyline_height"
+cte_float = 62.0
+
+[sub_resource type="Resource" id="Resource_g3bdg"]
+script = ExtResource("8_jvk4i")
+name = "park_share"
+cte_float = 0.1
+
+[sub_resource type="Resource" id="Resource_00bh3"]
+script = ExtResource("8_jvk4i")
+name = "trees_per_lot"
+data_type = 1
+cte_int = 6
+
+[resource]
+resource_name = "graph_city"
+script = ExtResource("9_k6ajs")
+data = {
+"frames": [{
+"attached": Array[StringName]([&"city_blocks", &"zone_blocks"]),
+"name": &"frame_1",
+"position": Vector2(-40, -40),
+"size": Vector2(582, 184),
+"tint_color": Color(0.2, 0.32, 0.5, 1),
+"title": "1 · Street grid"
+}, {
+"attached": Array[StringName]([&"split_into_lots"]),
+"name": &"frame_2",
+"position": Vector2(544, -40),
+"size": Vector2(297, 184),
+"tint_color": Color(0.3, 0.3, 0.46, 1),
+"title": "2 · Lots"
+}, {
+"attached": Array[StringName]([&"find_river", &"river_points", &"river_width", &"river_water", &"promenade_points", &"bank_lamps"]),
+"name": &"frame_3",
+"position": Vector2(-40, 168),
+"size": Vector2(893, 469.99997),
+"tint_color": Color(0.14, 0.36, 0.46, 1),
+"title": "3 · River: a Path3D drawn in the scene"
+}, {
+"attached": Array[StringName]([&"carve_river", &"split_parks", &"spawn_sidewalks"]),
+"name": &"frame_4",
+"position": Vector2(836, -40),
+"size": Vector2(582, 346.5),
+"tint_color": Color(0.36, 0.3, 0.2, 1),
+"title": "4 · Carve the river, zone the blocks"
+}, {
+"attached": Array[StringName]([&"empty_lots", &"footprint", &"downtown_falloff", &"skyline_curve", &"height_variety", &"max_height", &"building_height"]),
+"name": &"frame_5",
+"position": Vector2(1420, -40),
+"size": Vector2(2042, 197),
+"tint_color": Color(0.45, 0.3, 0.15, 1),
+"title": "5 · Skyline: tall downtown, low at the edge"
+}, {
+"attached": Array[StringName]([&"building_size", &"facade_tint", &"spawn_buildings"]),
+"name": &"frame_6",
+"position": Vector2(3464, -40),
+"size": Vector2(874, 184),
+"tint_color": Color(0.42, 0.26, 0.2, 1),
+"title": "6 · Buildings"
+}, {
+"attached": Array[StringName]([&"pick_towers", &"tower_crown", &"spawn_crowns", &"pick_masts", &"rooftop_mast", &"spawn_masts"]),
+"name": &"frame_7",
+"position": Vector2(3931.2, 181),
+"size": Vector2(1458.0002, 327),
+"tint_color": Color(0.42, 0.2, 0.3, 1),
+"title": "7 · Towers get a crown and a mast"
+}, {
+"attached": Array[StringName]([&"flatten_parks", &"scatter_trees", &"tree_variety", &"spawn_trees", &"spawn_lawns"]),
+"name": &"frame_8",
+"position": Vector2(1595.2, 246),
+"size": Vector2(1166, 327),
+"tint_color": Color(0.2, 0.42, 0.26, 1),
+"title": "8 · Parks"
+}, {
+"attached": Array[StringName]([&"lamp_posts", &"lamps_off_river", &"all_lamps", &"spawn_lamps"]),
+"name": &"frame_9",
+"position": Vector2(-40, 662),
+"size": Vector2(1458, 197),
+"tint_color": Color(0.46, 0.38, 0.16, 1),
+"title": "9 · Street lights"
+}],
+"links": [{
+"from_node": &"city_blocks",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"zone_blocks",
+"to_port": 0
+}, {
+"from_node": &"zone_blocks",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"split_into_lots",
+"to_port": 0
+}, {
+"from_node": &"split_into_lots",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"carve_river",
+"to_port": 0
+}, {
+"from_node": &"carve_river",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"split_parks",
+"to_port": 0
+}, {
+"from_node": &"split_parks",
+"from_port": 1,
+"keep_alive": false,
+"to_node": &"spawn_sidewalks",
+"to_port": 0
+}, {
+"from_node": &"split_parks",
+"from_port": 1,
+"keep_alive": false,
+"to_node": &"empty_lots",
+"to_port": 0
+}, {
+"from_node": &"empty_lots",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"footprint",
+"to_port": 0
+}, {
+"from_node": &"footprint",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"downtown_falloff",
+"to_port": 0
+}, {
+"from_node": &"downtown_falloff",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"skyline_curve",
+"to_port": 0
+}, {
+"from_node": &"skyline_curve",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"height_variety",
+"to_port": 0
+}, {
+"from_node": &"height_variety",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"max_height",
+"to_port": 0
+}, {
+"from_node": &"max_height",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"building_height",
+"to_port": 0
+}, {
+"from_node": &"max_height",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"building_height",
+"to_port": 1
+}, {
+"from_node": &"building_height",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"building_size",
+"to_port": 0
+}, {
+"from_node": &"building_size",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"facade_tint",
+"to_port": 0
+}, {
+"from_node": &"facade_tint",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_buildings",
+"to_port": 0
+}, {
+"from_node": &"find_river",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"river_points",
+"to_port": 0
+}, {
+"from_node": &"river_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"river_width",
+"to_port": 0
+}, {
+"from_node": &"river_width",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"carve_river",
+"to_port": 1
+}, {
+"from_node": &"find_river",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"river_water",
+"to_port": 0
+}, {
+"from_node": &"find_river",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"promenade_points",
+"to_port": 0
+}, {
+"from_node": &"promenade_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"bank_lamps",
+"to_port": 0
+}, {
+"from_node": &"city_blocks",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"lamp_posts",
+"to_port": 0
+}, {
+"from_node": &"lamp_posts",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"lamps_off_river",
+"to_port": 0
+}, {
+"from_node": &"river_width",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"lamps_off_river",
+"to_port": 1
+}, {
+"from_node": &"lamps_off_river",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"all_lamps",
+"to_port": 0
+}, {
+"from_node": &"bank_lamps",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"all_lamps",
+"to_port": 0
+}, {
+"from_node": &"all_lamps",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_lamps",
+"to_port": 0
+}, {
+"from_node": &"split_parks",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"flatten_parks",
+"to_port": 0
+}, {
+"from_node": &"flatten_parks",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"scatter_trees",
+"to_port": 0
+}, {
+"from_node": &"scatter_trees",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"tree_variety",
+"to_port": 0
+}, {
+"from_node": &"tree_variety",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_trees",
+"to_port": 0
+}, {
+"from_node": &"split_parks",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_lawns",
+"to_port": 0
+}, {
+"from_node": &"facade_tint",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"pick_towers",
+"to_port": 0
+}, {
+"from_node": &"pick_towers",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"tower_crown",
+"to_port": 0
+}, {
+"from_node": &"tower_crown",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_crowns",
+"to_port": 0
+}, {
+"from_node": &"tower_crown",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"pick_masts",
+"to_port": 0
+}, {
+"from_node": &"pick_masts",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"rooftop_mast",
+"to_port": 0
+}, {
+"from_node": &"rooftop_mast",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_masts",
+"to_port": 0
+}],
+"min_pos": Vector2(0, 0),
+"nodes": [{
+"args_port": {},
+"name": &"city_blocks",
+"position": Vector2(0, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"origin": Vector3(-140, 0, -140),
+"random_seed": 1017,
+"rotation": Vector3(0, 0, 0),
+"size": 21.0,
+"step": Vector3(28, 1, 28),
+"title": "City Blocks",
+"trace": false,
+"x": 11,
+"y": 1,
+"z": 11
+},
+"show_disconnected_inputs": false,
+"template": "grid"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"zone_blocks",
+"position": Vector2(292, 0),
+"settings": {
+"attribute_name": "zone",
+"data_type": 0,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"max_value": 1.0,
+"min_value": 0.0,
+"random_seed": 1034,
+"title": "Zone Each Block",
+"trace": false,
+"use_index_as_value": false
+},
+"show_disconnected_inputs": false,
+"template": "attribute_random"
+}, {
+"args_port": {
+"Bounds": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"split_into_lots",
+"position": Vector2(584, 0),
+"settings": {
+"bounds_center": Vector3(0, 0, 0),
+"bounds_size": Vector3(10, 1, 10),
+"cell_size": Vector3(7, 1, 7),
+"copy_input_attributes": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"fill_y_axis": false,
+"inspect_enabled": false,
+"max_points": 100000,
+"random_seed": 1051,
+"source_index_attribute": "",
+"title": "Split Blocks Into Lots",
+"trace": false,
+"use_input_bounds": true,
+"world_anchored": false
+},
+"show_disconnected_inputs": false,
+"template": "grid_fill_bounds"
+}, {
+"args_port": {
+"In A": {
+"connected": true,
+"port": 0
+},
+"In B": {
+"connected": true,
+"port": 1
+}
+},
+"name": &"carve_river",
+"position": Vector2(876, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"density_function": 0,
+"disabled": false,
+"inspect_enabled": false,
+"intersection_overlap_source": 1,
+"keep_a_on_union_overlap": true,
+"operation": 0,
+"overlap_mode": 1,
+"random_seed": 1068,
+"title": "Carve The River",
+"trace": false,
+"union_overlap_source": 0
+},
+"show_disconnected_inputs": false,
+"template": "difference"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"split_parks",
+"position": Vector2(1168, 0),
+"settings": {
+"attribute_name": "zone",
+"bindings": {
+"max_value": "park_share"
+},
+"case_sensitive": false,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inclusive_max": true,
+"inclusive_min": true,
+"inspect_enabled": false,
+"max_value": 0.1,
+"min_value": 0.0,
+"random_seed": 1085,
+"string_match_mode": false,
+"string_match_values": "",
+"title": "Parks Or Buildings",
+"trace": false,
+"use_absolute_value": false
+},
+"show_disconnected_inputs": false,
+"template": "attribute_filter_range"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_sidewalks",
+"position": Vector2(1168, 162.5),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("1_44fnt"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_r6jp8")]([]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 1102,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Sidewalks",
+"trace": false,
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"empty_lots",
+"position": Vector2(1460, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"random_seed": 1119,
+"ratio": 0.9,
+"title": "Leave Some Lots Empty",
+"trace": false,
+"weight_name": ""
+},
+"show_disconnected_inputs": false,
+"template": "select_points"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"footprint",
+"position": Vector2(1752, 0),
+"settings": {
+"attribute_name": "w",
+"data_type": 0,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"max_value": 6.2,
+"min_value": 4.2,
+"random_seed": 1136,
+"title": "Footprint",
+"trace": false,
+"use_index_as_value": false
+},
+"show_disconnected_inputs": false,
+"template": "attribute_random"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"downtown_falloff",
+"position": Vector2(2044, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"invert": true,
+"max_density": 1.0,
+"max_distance": 150.0,
+"min_density": 0.0,
+"min_distance": 12.0,
+"random_seed": 1153,
+"reference_position": Vector3(0, 0, 0),
+"title": "Distance From Downtown",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "distance_to_density"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"skyline_curve",
+"position": Vector2(2336, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"in_name": "density",
+"inspect_enabled": false,
+"out_name": "@in_name",
+"random_seed": 1170,
+"remap_curve": SubResource("Curve_imfaj"),
+"title": "Skyline Curve",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "remap"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"height_variety",
+"position": Vector2(2628, 0),
+"settings": {
+"clamp_result": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"invert_source": false,
+"mode": 4,
+"noise_max": 1.0,
+"noise_min": 0.35,
+"random_seed": 1187,
+"target_attribute": "density",
+"title": "Height Variety",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "attribute_noise"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"max_height",
+"position": Vector2(2920, 0),
+"settings": {
+"bindings": {
+"cte_float": "skyline_height"
+},
+"cte_bool": false,
+"cte_color": Color(1, 1, 1, 1),
+"cte_double": 0.0,
+"cte_float": 62.0,
+"cte_int": 0,
+"cte_int64": 0,
+"cte_quaternion": Quaternion(0, 0, 0, 1),
+"cte_resource": null,
+"cte_string": "",
+"cte_transform": Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),
+"cte_vector": Vector3(0, 0, 0),
+"cte_vector2": Vector2(0, 0),
+"cte_vector4": Vector4(0, 0, 0, 0),
+"data_type": 2,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"domain": 0,
+"inspect_enabled": false,
+"name": "max_h",
+"random_seed": 1204,
+"title": "Tallest Building",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "add_attribute"
+}, {
+"args_port": {
+"In A": {
+"connected": true,
+"port": 0
+},
+"In B": {
+"connected": true,
+"port": 1
+}
+},
+"name": &"building_height",
+"position": Vector2(3212, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"in_nameA": "density",
+"in_nameB": "max_h",
+"inspect_enabled": false,
+"operation": 2,
+"out_name": "h",
+"random_seed": 1221,
+"title": "Building Height",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "math_op"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"building_size",
+"position": Vector2(3504, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"default_value": Vector3(1, 1, 1),
+"default_w": 0.0,
+"disabled": false,
+"inspect_enabled": false,
+"out_attribute": "size",
+"output_type": 0,
+"random_seed": 1238,
+"title": "Width, Height, Depth To Size",
+"trace": false,
+"w_attribute": "",
+"x_attribute": "w",
+"y_attribute": "h",
+"z_attribute": "w"
+},
+"show_disconnected_inputs": false,
+"template": "compose_vector"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"facade_tint",
+"position": Vector2(3796, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"hue_max": 1.0,
+"hue_min": 0.0,
+"inspect_enabled": false,
+"out_name": "color",
+"palette": Array[Color]([Color(0.4, 0.44, 0.52, 1), Color(0.3, 0.36, 0.48, 1), Color(0.52, 0.48, 0.44, 1), Color(0.46, 0.38, 0.34, 1), Color(0.24, 0.3, 0.4, 1), Color(0.6, 0.58, 0.56, 1), Color(0.36, 0.3, 0.3, 1)]),
+"random_seed": 1255,
+"sat_max": 1.0,
+"sat_min": 0.6,
+"title": "Facade Tint",
+"trace": false,
+"use_palette": true,
+"val_max": 1.0,
+"val_min": 0.6
+},
+"show_disconnected_inputs": false,
+"template": "random_color"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_buildings",
+"position": Vector2(4088, 0),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("2_n4nvg"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_r6jp8")]([]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 1272,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Buildings",
+"trace": false,
+"use_vertex_colors": true
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {},
+"name": &"find_river",
+"position": Vector2(0, 286),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"group_name": "river",
+"inspect_enabled": false,
+"random_seed": 1289,
+"recursive": true,
+"required_meta_bool": &"",
+"title": "Find The River Path",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "scan_splines"
+}, {
+"args_port": {
+"Splines": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"river_points",
+"position": Vector2(292, 208),
+"settings": {
+"adjust_to_borders": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"distance_attribute": "distance",
+"fill_curve": false,
+"fill_mode": 0,
+"inspect_enabled": false,
+"legacy_scale_from_extent": false,
+"num_random_samples": 10,
+"random_seed": 1306,
+"sample_segments_centers": false,
+"sampling_mode": 0,
+"title": "Points Along The River",
+"trace": false,
+"uniform_interval": 4.0
+},
+"show_disconnected_inputs": false,
+"template": "sample_spline"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"river_width",
+"position": Vector2(584, 208),
+"settings": {
+"bounds_max": Vector3(15, 4, 15),
+"bounds_min": Vector3(-15, -4, -15),
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"mode": 0,
+"output_mode": 0,
+"random_seed": 1323,
+"title": "River Width",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "bounds_modifier"
+}, {
+"args_port": {
+"Splines": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"river_water",
+"position": Vector2(292, 351),
+"settings": {
+"clear_previous_instances": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"forward_axis": 2,
+"inspect_enabled": false,
+"mesh": ExtResource("3_r6jp8"),
+"mesh_entries": Array[ExtResource("2_r6jp8")]([]),
+"random_seed": 1340,
+"reuse_instances": false,
+"scale_across_end": Vector2(36, 1),
+"scale_across_start": Vector2(36, 1),
+"scale_along": 12.0,
+"segment_selection": 0,
+"segmentation": 1,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"spline_attribute": "node",
+"tangent_mode": 0,
+"title": "River Water",
+"trace": false,
+"up_mode": 0
+},
+"show_disconnected_inputs": false,
+"template": "spawn_spline_mesh"
+}, {
+"args_port": {
+"Splines": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"promenade_points",
+"position": Vector2(292, 494),
+"settings": {
+"adjust_to_borders": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"distance_attribute": "distance",
+"fill_curve": false,
+"fill_mode": 0,
+"inspect_enabled": false,
+"legacy_scale_from_extent": false,
+"num_random_samples": 10,
+"random_seed": 1357,
+"sample_segments_centers": false,
+"sampling_mode": 0,
+"title": "Points Along Both Banks",
+"trace": false,
+"uniform_interval": 9.0
+},
+"show_disconnected_inputs": false,
+"template": "sample_spline"
+}, {
+"args_port": {
+"Anchors": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"bank_lamps",
+"position": Vector2(584, 494),
+"settings": {
+"combine_rotation": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inherit_anchor_size": false,
+"inspect_enabled": false,
+"label_attribute": "offset_label",
+"labels": Array[String]([]),
+"local_space": true,
+"offset_index_attribute": "offset_index",
+"offsets": Array[Vector3]([Vector3(-19.5, 0, 0), Vector3(19.5, 0, 0)]),
+"parent_index_attribute": "parent_index",
+"random_seed": 1374,
+"rotations": Array[Vector3]([Vector3(0, 0, 0)]),
+"scale_offsets_by_anchor_size": false,
+"sizes": Array[Vector3]([Vector3(1, 1, 1)]),
+"title": "A Lamp On Each Bank",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "point_offsets"
+}, {
+"args_port": {
+"Anchors": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"lamp_posts",
+"position": Vector2(0, 702),
+"settings": {
+"combine_rotation": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inherit_anchor_size": false,
+"inspect_enabled": false,
+"label_attribute": "offset_label",
+"labels": Array[String]([]),
+"local_space": true,
+"offset_index_attribute": "offset_index",
+"offsets": Array[Vector3]([Vector3(-0.57, 0, -0.57), Vector3(0.57, 0, -0.57), Vector3(0.57, 0, 0.57), Vector3(-0.57, 0, 0.57), Vector3(0, 0, -0.57), Vector3(0.57, 0, 0), Vector3(0, 0, 0.57), Vector3(-0.57, 0, 0)]),
+"parent_index_attribute": "parent_index",
+"random_seed": 1391,
+"rotations": Array[Vector3]([Vector3(0, 0, 0)]),
+"scale_offsets_by_anchor_size": true,
+"sizes": Array[Vector3]([Vector3(1, 1, 1)]),
+"title": "Lamp Posts Around Each Block",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "point_offsets"
+}, {
+"args_port": {
+"In A": {
+"connected": true,
+"port": 0
+},
+"In B": {
+"connected": true,
+"port": 1
+}
+},
+"name": &"lamps_off_river",
+"position": Vector2(292, 702),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"density_function": 0,
+"disabled": false,
+"inspect_enabled": false,
+"intersection_overlap_source": 1,
+"keep_a_on_union_overlap": true,
+"operation": 0,
+"overlap_mode": 1,
+"random_seed": 1408,
+"title": "No Lamps In The River",
+"trace": false,
+"union_overlap_source": 0
+},
+"show_disconnected_inputs": false,
+"template": "difference"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"all_lamps",
+"position": Vector2(876, 702),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"random_seed": 1425,
+"title": "All Lamps",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "merge"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_lamps",
+"position": Vector2(1168, 702),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("4_jhrg8"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_r6jp8")]([]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 1442,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Street Lights",
+"trace": false,
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"flatten_parks",
+"position": Vector2(1635.2, 286),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"offset_max": Vector3(0, 0, 0),
+"offset_min": Vector3(0, 0, 0),
+"random_seed": 1459,
+"rotation_local_space": false,
+"rotation_max": Vector3(0, 0, 0),
+"rotation_min": Vector3(0, 0, 0),
+"scale_max": Vector3(1, 0, 1),
+"scale_min": Vector3(1, 0, 1),
+"title": "Flatten The Lot Box",
+"trace": false,
+"uniform_scale": false
+},
+"show_disconnected_inputs": false,
+"template": "transform"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"scatter_trees",
+"position": Vector2(1927.2, 286),
+"settings": {
+"align_to_normal": false,
+"apply_density_to_points": true,
+"bindings": {
+"num_points": "trees_per_lot"
+},
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"keep_zero_density_points": false,
+"looseness": 1.0,
+"max_candidates": 4000000,
+"num_points": 6,
+"point_extents": Vector3(1, 1, 1),
+"point_size": Vector3(1, 1, 1),
+"point_steepness": 0.5,
+"points_per_square_meter": 0.1,
+"random_seed": 1476,
+"shape_sampling": 0,
+"terrain_layer_prefix": "layer_",
+"title": "Scatter Trees",
+"trace": false,
+"use_bounding_shape": false,
+"write_terrain_layers": true
+},
+"show_disconnected_inputs": false,
+"template": "surface_sampler"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"tree_variety",
+"position": Vector2(2219.2, 286),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"offset_max": Vector3(0, 0.3, 0),
+"offset_min": Vector3(0, 0.3, 0),
+"random_seed": 1493,
+"rotation_local_space": false,
+"rotation_max": Vector3(0, 360, 0),
+"rotation_min": Vector3(0, 0, 0),
+"scale_max": Vector3(1.7, 1.7, 1.7),
+"scale_min": Vector3(0.8, 0.8, 0.8),
+"title": "Tree Variety",
+"trace": false,
+"uniform_scale": true
+},
+"show_disconnected_inputs": false,
+"template": "transform"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_trees",
+"position": Vector2(2511.2, 286),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("5_d17hf"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_r6jp8")]([]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 1510,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Trees",
+"trace": false,
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_lawns",
+"position": Vector2(1927.2, 429),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("6_irlj1"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_r6jp8")]([]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 1527,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Lawns",
+"trace": false,
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"pick_towers",
+"position": Vector2(3971.2, 221),
+"settings": {
+"attribute_name": "h",
+"case_sensitive": false,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inclusive_max": true,
+"inclusive_min": true,
+"inspect_enabled": false,
+"max_value": 100000.0,
+"min_value": 30.0,
+"random_seed": 1544,
+"string_match_mode": false,
+"string_match_values": "",
+"title": "Pick The Tall Ones",
+"trace": false,
+"use_absolute_value": false
+},
+"show_disconnected_inputs": false,
+"template": "attribute_filter_range"
+}, {
+"args_port": {
+"Anchors": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"tower_crown",
+"position": Vector2(4263.2, 221),
+"settings": {
+"combine_rotation": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inherit_anchor_size": true,
+"inspect_enabled": false,
+"label_attribute": "offset_label",
+"labels": Array[String]([]),
+"local_space": true,
+"offset_index_attribute": "offset_index",
+"offsets": Array[Vector3]([Vector3(0, 1, 0)]),
+"parent_index_attribute": "parent_index",
+"random_seed": 1561,
+"rotations": Array[Vector3]([Vector3(0, 0, 0)]),
+"scale_offsets_by_anchor_size": true,
+"sizes": Array[Vector3]([Vector3(0.62, 0.3, 0.62)]),
+"title": "Setback Crown On Top",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "point_offsets"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_crowns",
+"position": Vector2(4555.2, 221),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("2_n4nvg"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_r6jp8")]([]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 1578,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Crowns",
+"trace": false,
+"use_vertex_colors": true
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"pick_masts",
+"position": Vector2(4555.2, 364),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inspect_enabled": false,
+"random_seed": 1595,
+"ratio": 0.5,
+"title": "Half Get A Mast",
+"trace": false,
+"weight_name": ""
+},
+"show_disconnected_inputs": false,
+"template": "select_points"
+}, {
+"args_port": {
+"Anchors": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"rooftop_mast",
+"position": Vector2(4847.2, 364),
+"settings": {
+"combine_rotation": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"inherit_anchor_size": true,
+"inspect_enabled": false,
+"label_attribute": "offset_label",
+"labels": Array[String]([]),
+"local_space": true,
+"offset_index_attribute": "offset_index",
+"offsets": Array[Vector3]([Vector3(0, 1, 0)]),
+"parent_index_attribute": "parent_index",
+"random_seed": 1612,
+"rotations": Array[Vector3]([Vector3(0, 0, 0)]),
+"scale_offsets_by_anchor_size": true,
+"sizes": Array[Vector3]([Vector3(0.08, 0.7, 0.08)]),
+"title": "Mast On The Crown",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "point_offsets"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_masts",
+"position": Vector2(5139.2, 364),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 1.0,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("7_t0g5v"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_r6jp8")]([]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 1629,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Masts And Beacons",
+"trace": false,
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}],
+"type": "flow_graph_nodes",
+"version": 2
+}
+view_zoom = 0.6778261
+view_offset = Vector2(745.6087, -291.59998)
+in_params = Array[ExtResource("8_jvk4i")]([SubResource("Resource_0jhnc"), SubResource("Resource_g3bdg"), SubResource("Resource_00bh3")])

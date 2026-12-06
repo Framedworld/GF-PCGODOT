@@ -47,7 +47,7 @@ generation_radius = {
 16: 40.0,
 64: 96.0
 }
-metadata/_custom_type_script = "res://addons/pcgodot/world/flow_world_3d.gd"
+metadata/_custom_type_script = "uid://dm3hfbft4xjfe"
 
 [node name="Orbit" type="Node3D" parent="." unique_id=1056177156]
 script = ExtResource("4_orbit")
