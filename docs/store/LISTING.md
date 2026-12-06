@@ -1,4 +1,4 @@
-# Godot Asset Store listing: PCGODOT 2.0.0
+# Godot Asset Store listing: PCGODOT 2.0.1
 
 The text, settings and media to enter when the release zip is submitted to the Godot Asset Store. The page is
 laid out like Schematic's store page (https://store.godotengine.org/asset/framedworld/schematic/), so the two
@@ -13,7 +13,7 @@ names follow the store's asset management pages (Settings, Media, Versions).
 | Asset name | PCGODOT |
 | Asset URL | `pcgodot` (suggested) |
 | Publisher | Framedworld (the publisher Schematic is listed under) |
-| Version | 2.0.0 (from `addons/pcgodot/plugin.cfg`) |
+| Version | 2.0.1 (from `addons/pcgodot/plugin.cfg`) |
 | Minimum Godot version | 4.6 (no maximum) |
 | Asset type | Addon |
 | License | Apache-2.0 |
@@ -21,7 +21,7 @@ names follow the store's asset management pages (Settings, Media, Versions).
 | Issues | https://github.com/Framedworld/GF-PCGODOT/issues |
 | Tags | Procedural Generation, Level Design, 3D, Tool, Editor Plugin |
 | AI usage disclosure | Required, because AI assistance was used: the confirmed text is below |
-| Package | the `pcgodot-2.0.0` zip from the Release package workflow; its root is `addons/pcgodot/` |
+| Package | the `pcgodot-2.0.1` zip from the Release package workflow; its root is `addons/pcgodot/` |
 
 ## Asset summary
 
@@ -77,11 +77,16 @@ substantial expansion of Godot Flow by Juan Abadia.
 
 GitHub repository, documentation, tutorials and demos → https://github.com/Framedworld/GF-PCGODOT
 
-## Version 2.0.0 changelog
+## Version 2.0.1 changelog
 
-Put the release date on the first line, as Schematic's changelog does.
+Put the release date on the first line, as Schematic's changelog does. 2.0.1 is the first version on the
+store, so its changelog also carries the 2.0.0 notes.
 
-First release of PCGODOT, a fork and substantial expansion of Godot Flow.
+Released 6 December 2026.
+
+2.0.1 fixes Snap to Grid: an input with no points (for example after a filter that kept none) now passes
+through instead of reporting a missing position stream. Otherwise it is PCGODOT 2.0.0, the first release, a
+fork and substantial expansion of Godot Flow.
 
 **Graph editor**
 
@@ -114,6 +119,12 @@ The plugin's code, tests and documentation were written with help from an AI age
 are real captures of the plugin running in the Godot editor; the logo, and the layout and captions of the store
 images and video, were also made with AI assistance.
 
+The store's field holds at most 256 characters, so the store carries this shortened form (251 characters):
+
+> The plugin's code, tests and docs were written with help from an AI agent. The screenshots and video are real
+> captures of the plugin in the Godot editor; the logo, and the layout and captions of the store images and
+> video, were also made with AI help.
+
 ## Media
 
 In the order Schematic's page uses: the video first, then the gallery cards. Every image is 1920 × 1080.
@@ -121,7 +132,7 @@ In the order Schematic's page uses: the video first, then the gallery cards. Eve
 
 | File | Use |
 |---|---|
-| `pcgodot_build_a_city.mp4` | Video, first in the gallery (38 s): the city demo built step by step, then its inputs changed live. The store takes a YouTube link, not a file: upload it to YouTube and paste the link |
+| `pcgodot_build_a_city.mp4` | Video, first in the gallery (38 s): the city demo built step by step, then its inputs changed live. The store takes a YouTube link, not a file: https://youtu.be/-FBdaRtMQrQ (the "Coming soon..." cut) |
 | `covers/thumbnail.webp` | Thumbnail: a close-up of the city graph over the logo |
 | `covers/featured.webp` | Image for the featured page (optional): the thumbnail with the city render inset |
 | `gallery/00_one_graph.webp` | "One graph builds the city." |

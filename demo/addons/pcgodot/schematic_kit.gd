@@ -14,7 +14,7 @@
 
 const KIT_API := 1
 const KIT_NAME := "PCGODOT"
-const KIT_VERSION := "2.0.0"
+const KIT_VERSION := "2.0.1"
 
 const _CAT := "PCGODOT"
 const _TARGET := ["target", "Generator", "LoomGraphNode3D", ""]

@@ -7,6 +7,16 @@ for future changes are under [Policy](#policy).
 
 ---
 
+## 2.0.1
+
+A bug fix. Nothing was removed or renamed.
+
+| Node / API | Before | Now |
+|---|---|---|
+| `snap_to_grid` (Snap to Grid) with an input that has no points, for example after a filter that kept none | Error "Input has no position stream", and nothing downstream ran | The empty input passes through to the output, with no error |
+
+---
+
 ## 2.0.0 (first PCGODOT release)
 
 PCGODOT 2.0.0 is the first release under this name. It continues the Godot Flow addon:

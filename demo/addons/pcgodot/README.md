@@ -4,7 +4,7 @@ Unreal PCG-style procedural content generation for Godot: build scatter systems,
 spline fences, dungeons and runtime world generation as node graphs in a graph
 editor docked in the Godot editor, and run them in the editor or in your game.
 
-Version 2.0.0. Apache License 2.0 (see `LICENSE` and `NOTICE` in this folder).
+Version 2.0.1. Apache License 2.0 (see `LICENSE` and `NOTICE` in this folder).
 Documentation, demos and source: <https://github.com/Framedworld/GF-PCGODOT>
 
 ## Requirements
