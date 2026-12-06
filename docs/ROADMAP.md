@@ -49,6 +49,6 @@ find out here rather than at step 7 of a tutorial.
 - `loop` has one feedback parameter (Unreal allows several feedback pins). Points, Partitions and Chunks iterate per input entry; only Entries spans all entries of the pin. Index keys in Chunks and Entries mode shift when an earlier iteration is removed (use `key_attribute` in Entries mode for stable seeds). `subgraph` has no skip or stop policy for an unusable dynamic graph.
 
 **Editor**
-- The add-node menu is organised by category; it does not search node names or the Unreal aliases.
+- The add-node menu searches node titles, template names and categories. An Unreal node name finds a node only where the names match or an alias template exists (`copy_points`, `mesh_sampler`, ...); the [node dictionary](COMING_FROM_UNREAL_PCG.md#the-node-dictionary) covers the rest.
 - No Validate action (unconnected required inputs, unreachable nodes, output name collisions, stream-type conflicts, missing subgraph resources), and no "Run with…" panel for seed, inputs and runtime params.
 - A link dropped by a port rebuild (a mode setting turned off) is not restored by undoing the setting change.
