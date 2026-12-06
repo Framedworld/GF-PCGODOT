@@ -1,0 +1,77 @@
+{
+  "hero": {
+    "file": "00_one_graph.webp",
+    "src": "docs/store/gallery/src/graph_closeup.webp",
+    "label": "PROCEDURAL GENERATION FOR GODOT",
+    "headline": "One graph builds the city.",
+    "sub": "Wire nodes together, watch the 3D viewport fill in, and run the same graph in your game.",
+    "anchor": [0.5, 0.05]
+  },
+  "cover": {
+    "src": "docs/store/gallery/src/graph_closeup.webp",
+    "anchor": [0.5, 0.2],
+    "inset": {
+      "src": "docs/images/demo_city.jpg",
+      "anchor": [0.5, 0.55]
+    }
+  },
+  "cards": [
+    {
+      "file": "01_editor.webp",
+      "src": "docs/store/gallery/src/editor_city.webp",
+      "title": "Results as you wire",
+      "caption": "The graph editor docks in Godot: change a node and the 3D viewport regenerates"
+    },
+    {
+      "file": "02_graph.webp",
+      "src": "docs/store/gallery/src/graph_wide.webp",
+      "title": "Read a graph like a recipe",
+      "caption": "Numbered frames walk through the city demo, from street grid to street lights"
+    },
+    {
+      "file": "03_node_settings.webp",
+      "src": "docs/store/gallery/src/graph_details.webp",
+      "title": "Every setting beside the graph",
+      "caption": "Select a node to edit its settings in the details panel"
+    },
+    {
+      "file": "04_data_inspector.webp",
+      "src": "docs/store/gallery/src/graph_inspector.webp",
+      "title": "Inspect any node's points",
+      "caption": "The Data Inspector lists what a node outputs: every point and its attributes"
+    },
+    {
+      "file": "05_city.webp",
+      "src": "docs/images/demo_city.jpg",
+      "title": "A city at dusk from 37 nodes",
+      "caption": "Street grid, lots, a river carved along a Path3D, a skyline, parks and street lights",
+      "anchor": [0.5, 0.6]
+    },
+    {
+      "file": "06_dungeon.webp",
+      "src": "docs/store/gallery/src/editor_dungeon.webp",
+      "title": "Dungeons from rules",
+      "caption": "The dungeon demo: rooms, corridors, walls and props, built from nested subgraphs"
+    },
+    {
+      "file": "07_forest.webp",
+      "src": "docs/images/demo_ue_forest.webp",
+      "title": "Scatter a forest",
+      "caption": "Scan the terrain, sample its surface, thin by noise and spawn: Unreal's PCG quick-start, translated",
+      "anchor": [0.5, 0.55]
+    },
+    {
+      "file": "08_colonnade.webp",
+      "src": "docs/images/demo_flashy_colonnade.jpg",
+      "title": "Build along a spline",
+      "caption": "A helical colonnade and its rubble, sampled along a Path3D",
+      "anchor": [0.5, 0.5]
+    },
+    {
+      "file": "09_tutorials.webp",
+      "src": "docs/store/gallery/src/editor_fence.webp",
+      "title": "Learn it step by step",
+      "caption": "Eight tutorial scenes with annotated graphs: this one bends a fence along a path"
+    }
+  ]
+}

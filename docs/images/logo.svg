@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="PCGODOT: procedural generation for Godot">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#24272d" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="generator" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#17a88e"/><stop offset="1" stop-color="#0b574a"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1200" height="320" rx="22"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="320" fill="#17191d"/>
+    <rect width="1200" height="320" fill="url(#grid)"/>
+
+    <!-- the wire out of the node, with the points that travel along it -->
+    <path d="M204 162 C 258 162, 250 178, 304 178" fill="none" stroke="#81d8c3" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="224" cy="163" r="5" fill="#f1fffb"/>
+    <circle cx="254" cy="170" r="5" fill="#f1fffb"/>
+    <circle cx="284" cy="177" r="5" fill="#f1fffb"/>
+
+    <!-- generator node -->
+    <rect x="70" y="104" width="136" height="124" rx="9" fill="#0d0e10" stroke="#000" stroke-opacity=".6"/>
+    <path d="M70 113a9 9 0 0 1 9-9h118a9 9 0 0 1 9 9v19H70z" fill="url(#generator)"/>
+    <circle cx="86" cy="114" r="2.6" fill="#fff"/>
+    <circle cx="94" cy="114" r="2.6" fill="#fff"/>
+    <circle cx="86" cy="122" r="2.6" fill="#fff"/>
+    <circle cx="94" cy="122" r="2.6" fill="#fff" fill-opacity=".45"/>
+    <rect x="108" y="114" width="62" height="8" rx="4" fill="#fff" fill-opacity=".85"/>
+    <rect x="126" y="158.5" width="48" height="7" rx="3.5" fill="#fff" fill-opacity=".35"/>
+    <circle cx="192" cy="162" r="6.5" fill="#fff"/>
+    <!-- a dial: the parameter that reshapes the result -->
+    <rect x="84" y="196" width="108" height="14" rx="7" fill="#24272d"/>
+    <rect x="84" y="196" width="66" height="14" rx="7" fill="#81d8c3"/>
+    <circle cx="150" cy="203" r="9" fill="#fff"/>
+
+    <!-- what the graph makes: points -->
+    <circle cx="320" cy="178" r="16" fill="#fff"/>
+    <circle cx="366" cy="142" r="12" fill="#81d8c3"/>
+    <circle cx="364" cy="214" r="11" fill="#81d8c3"/>
+    <circle cx="408" cy="178" r="9.5" fill="#fff" fill-opacity=".92"/>
+    <circle cx="410" cy="116" r="8" fill="#81d8c3"/>
+    <circle cx="406" cy="240" r="7.5" fill="#fff" fill-opacity=".8"/>
+    <circle cx="446" cy="148" r="7" fill="#81d8c3"/>
+    <circle cx="446" cy="208" r="6.5" fill="#81d8c3"/>
+    <circle cx="472" cy="178" r="5" fill="#fff" fill-opacity=".7"/>
+    <circle cx="338" cy="110" r="6" fill="#fff" fill-opacity=".7"/>
+    <circle cx="328" cy="244" r="6" fill="#81d8c3" fill-opacity=".8"/>
+    <circle cx="470" cy="118" r="4" fill="#81d8c3" fill-opacity=".7"/>
+    <circle cx="472" cy="238" r="4" fill="#fff" fill-opacity=".6"/>
+
+    <text x="510" y="182" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="94" font-weight="700" textLength="556" lengthAdjust="spacingAndGlyphs" fill="#ffffff">PCGODOT</text>
+    <text x="512" y="232" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#9aa3ad">Procedural generation for Godot</text>
+  </g>
+</svg>

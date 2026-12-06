@@ -1,4 +1,4 @@
-# PCGODOT
+<p align="center"><img src="docs/images/logo.svg" alt="PCGODOT: procedural generation for Godot" width="900"></p>
 
 [![Godot Engine](https://img.shields.io/badge/Godot-4.6%2B-%23478cbf?style=flat&logo=godot-engine&logoColor=white)](https://godotengine.org)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
@@ -7,7 +7,7 @@
 
 PCGODOT is a fork and major expansion of [Godot Flow](https://github.com/yabadabu/godot_flow) by yabadabu.
 
-![PCGODOT Flow Editor](docs/images/demo_flashy_colonnade_ui.png)
+![PCGODOT graph editor](docs/images/demo_flashy_colonnade_ui.png)
 
 ### 🎬 Demo Video
 
@@ -52,7 +52,7 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 * **Attribute types**: Bool, Int, Int64, Float, Double, Vector2, Vector, Vector4, Color, Quaternion, Transform, String and object references, with `attribute_cast`, `compare_op`, `copy_attribute`, `vector_op` / `trig_op` / `transform_op` / `bitwise_op` / `attribute_string_op`, and UE selector aliases (`$Position`, `$Scale.y`, `$BoundsMin`, `@Source`).
 * **Spawners**: `spawn_meshes` mesh entries (weights, materials, shadows, visibility ranges, render layers, per-instance custom data, collision) with weighted / by-attribute / cycling selectors, `spawn_spline_mesh`, `spawn_scenes` / `spawn_nodes` with attribute-driven property overrides, `create_target_node` containers, and opt-in instance pooling.
 * **Unreal-style executor**: stateless node elements, a compiled graph cached per resource, synchronous / time-sliced / threaded execution, and an output cache. Threading and caching are opt-in and give the same output as a plain run.
-* **Editor-docked graph editor** ("PCGODOT" bottom panel) with a right-click add-node menu by category, drag-wire-to-empty-space node creation, reroute dots (double-click a wire), comment frames, undo/redo, and JSON clipboard copy/paste.
+* **Editor-docked graph editor** ("PCGODOT" bottom panel) with a searchable add-node menu (right-click or `Shift+A`, type to filter), a Details panel for the selected node's settings, drag-wire-to-empty-space node creation, reroute dots (double-click a wire), comment frames, undo/redo, and JSON clipboard copy/paste.
 * **Interactive 3D debugging**: press `D` on any node to draw its points as density-tinted cubes in the viewport, and its splines, surfaces, volumes and composites as lines; press `A` for a spreadsheet Data Inspector (a column per vector component, sorting, filtering, a summary for shape-only data) where clicking a row highlights the point in 3D.
 * **Subgraphs & loops**: nest graphs as `.tres` resources with parameter pins and per-instance overrides, collapse any selection into a subgraph, and iterate with `loop` per point, per data entry (Unreal's Loop), per attribute partition or per chunk, with iteration index and key as runtime params, key-stable seeds, merged or per-iteration output, feedback, and a graph picked per iteration (`graph_attribute`; `subgraph` too).
 * **Attribute selector syntax**: component access (`position.x`), `@last`, `@data.<name>` per-data attributes, virtual streams (`index`, `front`/`up`/`right`), Yaw/Pitch/Roll and `$Position`-style aliases.
@@ -67,16 +67,16 @@ For what does **not** translate yet (GPU execution, partition cells saved as lev
 
 1. Clone the repo and open the **`demo/`** folder as a project in **Godot 4.6 or newer** (the docked editor uses `EditorDock`, which first shipped in 4.6).
 2. Open `demo/tutorials/01_first_scatter.tscn` and work through the [tutorials](docs/TUTORIALS.md), or open a showcase scene in `demo/demos/`.
-3. Click the `PCG` node (a `LoomGraphNode3D`) in the scene tree — the **PCGODOT** panel opens at the bottom of the editor with the node graph.
-4. Right-click the canvas (or `Shift+A`) to add nodes; press `D` on a node to see its points in 3D, `A` to inspect its data table, `F` to zoom-fit.
+3. Select the `PCG` node (a `LoomGraphNode3D`) in the scene tree. If the graph editor is hidden, click **PCGODOT** at the bottom of the editor to view its graph.
+4. Right-click the canvas (or `Shift+A`) and type to find a node; click a node to edit its settings in the Details panel on the right; press `D` on a node to see its points in 3D, `A` to inspect its data table, `F` to zoom-fit.
 
 A fresh clone has no native library, so the demos run on the GDScript fallback (same results); see [Building the Native Extension](#building-the-native-extension).
 
 ### Use it in your own project
 
-1. Get the addon: install **PCGODOT** from the Godot Asset Library (AssetLib tab), or download the release package and unzip it into your project. The files must end up in **`res://addons/pcgodot/`**; the addon does not work from another folder. (Copying `demo/addons/pcgodot/` from a clone also works, without the native library.)
+1. Get the addon: download **PCGODOT** from the [Godot Asset Store](https://store.godotengine.org/), or the release package from GitHub, and unzip it into your project. The files must end up in **`res://addons/pcgodot/`**; the addon does not work from another folder. (Copying `demo/addons/pcgodot/` from a clone also works, without the native library.)
 2. **Project → Project Settings → Plugins**: enable **PCGODOT**.
-3. In a 3D scene, add a **`LoomGraphNode3D`** node and select it: the **PCGODOT** panel opens with an empty graph. Add **Sampler → Grid**, **Spatial → Transform Points** and **Spawner → Spawn Meshes**, and wire them in that order: a grid of meshes appears in the viewport.
+3. In a 3D scene, add a **`LoomGraphNode3D`** node and select it. If the graph editor is hidden, click **PCGODOT** at the bottom of the editor to view the empty graph. Add **Sampler → Grid**, **Spatial → Transform Points** and **Spawner → Spawn Meshes**, and wire them in that order: a grid of meshes appears in the viewport.
 4. Keep your own nodes and graphs outside `addons/pcgodot/`, so an update can replace that folder.
 
 The [addon README](demo/addons/pcgodot/README.md) (also shipped in the package) covers installing, the first graph, the runtime API, exported games and the native library platforms in more detail. The scripting API is in [docs/API.md](docs/API.md).
@@ -279,6 +279,7 @@ Larger scenes in `demo/demos/`:
 |---|---|
 | `demo_ue_forest` | **Epic's PCG forest quick-start, translated** — scan terrain → surface sample → density noise → density filter → transform → spawn ([tutorial walkthrough](docs/COMING_FROM_UNREAL_PCG.md)) |
 | `demo_dungeon` | Full procedural dungeon (rooms, corridors, walls, props, lighting, two levels) via nested subgraphs, built from the bundled CC0 KayKit meshes |
+| `demo_city` | A city at dusk from one graph of 37 stock nodes: street grid → lots → a river carved along a `Path3D` → building heights from the distance to downtown → towers, parks and street lights. Move the river or change the three graph inputs (`skyline_height`, `park_share`, `trees_per_lot`) and it regenerates |
 | `demo_flashy_colonnade` | Helical colonnade architecture + rubble scatter |
 | `demo_hierarchical` | Hierarchical and runtime generation — a `LoomWorld3D` streams trees (64 cells) and rocks kept clear of them (16 cells) around an orbiting generation source |
 | `demo_regenerate` | Collapsed subgraphs + regeneration |
@@ -298,10 +299,11 @@ Larger scenes in `demo/demos/`:
 
 | | |
 |---|---|
+| **City at dusk** — one graph of stock nodes: street grid, lots, a river carved along a `Path3D`, a skyline that rises downtown, parks and street lights ![City demo](docs/images/demo_city.jpg) | **The city graph** — 37 nodes in nine comment frames, with three graph inputs ![City graph](docs/images/demo_city_graph.png) |
 | **UE PCG forest quick-start** — scan terrain → sample → density noise → filter → spawn ![UE Forest Demo](docs/images/demo_ue_forest.webp) | **Procedural dungeon** — rooms, corridors, props, lighting via nested subgraphs (KayKit CC0 assets) ![Dungeon Demo](docs/images/demo_dungeon.webp) |
 | **Tutorial 2: surface scatter** with density noise and a density filter ![Surface scatter](docs/images/tutorials/02_surface_scatter.jpg) | **Tutorial 5: exclusion zones** — trees cleared around a road ![Exclusion zones](docs/images/tutorials/05_exclusion_zones.jpg) |
-| **Tutorial 7: weighted variants** with per-instance colour ![Weighted variety](docs/images/tutorials/07_weighted_variety.jpg) | **Collapse to subgraph** ![Subgraph Collapse](docs/images/demo_subgraph_popup.png) |
-| **Procedural colonnade + rubble** ![Helical Colonnade](docs/images/demo_flashy_colonnade_v2.png) | **Tutorial 4: spline fence** — posts and a bent rail along a `Path3D` ![Spline fence](docs/images/tutorials/04_spline_fence.jpg) |
+| **Tutorial 7: weighted variants** with per-instance colour ![Weighted variety](docs/images/tutorials/07_weighted_variety.jpg) | **Collapse to subgraph** — the subgraph opens in its own tab, its inputs in the Details panel ![Subgraph Collapse](docs/images/demo_subgraph_collapsed.png) |
+| **Procedural colonnade + rubble** ![Helical Colonnade](docs/images/demo_flashy_colonnade.jpg) | **Tutorial 4: spline fence** — posts and a bent rail along a `Path3D` ![Spline fence](docs/images/tutorials/04_spline_fence.jpg) |
 | **Hierarchical world** — a `LoomWorld3D` streams trees (64 m cells) and rocks (16 m cells) around a moving generation source ![Hierarchical world](docs/images/demo_hierarchical.jpg) | **Viewport debug draw for shapes** — heightfield, mesh surface, spline polygon and a Difference composite (press `D`) ![Debug draw of shapes](docs/images/debug_draw_shapes.png) |
 
 ---

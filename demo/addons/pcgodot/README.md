@@ -16,10 +16,10 @@ Documentation, demos and source: <https://github.com/Framedworld/GF-PCGODOT>
 
 ## Install
 
-1. Install from the Godot Asset Library (AssetLib tab → search "PCGODOT" → Download →
-   Install), or unzip the release zip into your project. Either way the files must end
-   up in **`res://addons/pcgodot/`**: the addon loads its own scripts from that path, so
-   it does not work from another folder.
+1. Download **PCGODOT** from the [Godot Asset Store](https://store.godotengine.org/), or
+   the release zip from GitHub, and unzip it into your project. Either way the files must
+   end up in **`res://addons/pcgodot/`**: the addon loads its own scripts from that path,
+   so it does not work from another folder.
 2. **Project → Project Settings → Plugins**: enable **PCGODOT**.
 
 Updating: close the editor, replace the whole `res://addons/pcgodot/` folder, reopen.
@@ -31,13 +31,13 @@ Keep your own nodes and graphs outside that folder. Read the upgrade notes
 
 1. Open any 3D scene. Add a child node of type **LoomGraphNode3D** (Add Child Node →
    search "LoomGraphNode3D"). It comes with an empty graph.
-2. Select it: the **PCGODOT** panel opens at the bottom of the editor with the graph.
-3. Right-click the canvas (or press `Shift+A`) and add **Sampler → Grid**, then
-   **Spatial → Transform Points**, then **Spawner → Spawn Meshes**.
+2. Select the node. If the graph editor is hidden, click **PCGODOT** at the bottom of the editor to view its graph.
+3. Right-click the canvas (or press `Shift+A`), type `grid` and press Return to add
+   **Grid**; add **Transform Points** and **Spawn Meshes** the same way.
 4. Drag a wire from each node's output to the next node's input. The graph runs as you
-   edit (toggle **Auto Generate** in the panel's toolbar, or press **Regenerate**):
+   edit (toggle **Auto** in the panel's toolbar, or press **Generate**):
    a grid of cubes appears under the `LoomGraphNode3D` in the viewport.
-5. Click a node to edit its settings in the panel's sidebar: Grid's `x`/`z` counts,
+5. Click a node to edit its settings in the Details panel on the right: Grid's `x`/`z` counts,
    Transform Points' random offset and rotation ranges, Spawn Meshes' mesh.
 6. Press `D` on a node to draw its points in the viewport, `A` to see its data as a
    table, `F` to frame the graph.

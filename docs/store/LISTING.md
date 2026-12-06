@@ -1,0 +1,162 @@
+# Godot Asset Store listing: PCGODOT 2.0.0
+
+The text, settings and media to enter when the release zip is submitted to the Godot Asset Store. The page is
+laid out like Schematic's store page (https://store.godotengine.org/asset/framedworld/schematic/), so the two
+listings read as one family: the same description sections, tag style, changelog style and image layout.
+Each claim is checked against the repository; the check is noted under "Facts behind the listing". The field
+names follow the store's asset management pages (Settings, Media, Versions).
+
+## Fields
+
+| Field | Value |
+|---|---|
+| Asset name | PCGODOT |
+| Asset URL | `pcgodot` (suggested) |
+| Publisher | Framedworld (the publisher Schematic is listed under) |
+| Version | 2.0.0 (from `addons/pcgodot/plugin.cfg`) |
+| Minimum Godot version | 4.6 (no maximum) |
+| Asset type | Addon |
+| License | Apache-2.0 |
+| Link to source code | https://github.com/Framedworld/GF-PCGODOT |
+| Issues | https://github.com/Framedworld/GF-PCGODOT/issues |
+| Tags | Procedural Generation, Level Design, 3D, Tool, Editor Plugin |
+| AI usage disclosure | Required, because AI assistance was used: the confirmed text is below |
+| Package | the `pcgodot-2.0.0` zip from the Release package workflow; its root is `addons/pcgodot/` |
+
+## Asset summary
+
+Node-graph procedural generation for Godot 4, modelled on Unreal Engine's PCG framework: scatter, filter and
+spawn content with 167 nodes. Wire a graph, watch the 3D viewport fill in, inspect any node's points as a
+table, and run the same graph in the shipped game.
+
+## Detailed description
+
+Paste from the line below to the end of "Open source".
+
+**Unreal-style PCG graphs, inside the Godot editor.**
+
+PCGODOT is a node-graph procedural content generation toolkit for Godot 4, modelled on Unreal Engine's PCG
+framework. Add a `LoomGraphNode3D` to a scene, wire nodes together, and the result appears in the 3D viewport
+as you edit: forests on a terrain, fences along a path, dungeons, a whole city. The same graph runs in the
+shipped game.
+
+## Why PCGODOT feels good to work in
+
+- **Results as you wire —** The graph editor docks at the bottom of the Godot editor or floats in its own
+  window. Change a node and the viewport regenerates.
+- **See the data, not only the result —** Press `D` on a node to draw its points in the 3D viewport, or `A` to
+  open them as a table in the Data Inspector.
+- **167 nodes, one vocabulary —** Samplers, set operations, density, attributes, filters, spawners, loops and
+  subgraphs, with Unreal-style attribute selectors (`$Position`, `$Scale.y`, `@Source`). Coming from Unreal
+  PCG, the node names and hotkeys carry over.
+- **In the editor and in the game —** Regenerate from a script with a seed and parameters, over several frames
+  if needed. `LoomWorld3D` generates a large world in grid cells, on load or around the player.
+
+## Quick start
+
+Requires Godot 4.6 or later.
+
+1. Extract the ZIP into your project and enable **PCGODOT** in Project Settings > Plugins.
+2. Add a `LoomGraphNode3D` to a 3D scene and select it. If the graph editor is hidden, click **PCGODOT** at the
+   bottom of the editor.
+3. Right-click the graph (or press `Shift+A`) to add nodes. Grid, Transform Points and Spawn Meshes make a
+   first scatter.
+
+## Good to know
+
+- The addon must stay at `res://addons/pcgodot`.
+- The eight tutorial scenes and the demos (city, dungeon, forest and more) are in the GitHub repository's
+  `demo/` project, not in this download.
+- An optional native library speeds up distance queries, set operations and self-pruning on Windows, Linux,
+  macOS, Android and Web. Without it the same nodes run in GDScript with the same results.
+
+## Open source
+
+Licensed under the Apache License 2.0—free for personal and commercial projects. PCGODOT is a fork and
+substantial expansion of Godot Flow by Juan Abadia.
+
+GitHub repository, documentation, tutorials and demos → https://github.com/Framedworld/GF-PCGODOT
+
+## Version 2.0.0 changelog
+
+Put the release date on the first line, as Schematic's changelog does.
+
+First release of PCGODOT, a fork and substantial expansion of Godot Flow.
+
+**Graph editor**
+
+- A redesigned editor that docks at the bottom of the Godot editor or floats in its own window, with a details
+  panel for the selected node.
+- Spatial data (splines, surfaces, volumes and their composites) travels on wires and is drawn in the 3D
+  viewport.
+
+**Generation**
+
+- A compiled, cached executor with opt-in threaded execution and an output cache.
+- Hierarchical and runtime generation with `LoomWorld3D`, and terrain adapters (heightmaps, meshes, Terrain3D,
+  HTerrain) that carry paint-layer weights.
+- New attribute types (Vector2, Vector4, Transform, Int64, Double), many new nodes, richer spawners (collision,
+  selectors, spline meshes, pooling) and loops (per entry, partition or chunk).
+
+**Coming from Godot Flow**
+
+- Every class was renamed from `Flow*` to `Loom*`, with no compatibility shim. Saved graphs and scenes load
+  unchanged; `docs/DEPRECATIONS.md` in the repository has the rename table.
+- The project settings moved from `flow_nodes/*` to `pcgodot/*`. Saved values are kept: the editor moves them
+  the first time it opens the project.
+
+Needs Godot 4.6 or later. Extract the ZIP into your project and enable PCGODOT in Project Settings > Plugins.
+To update, replace the `addons/pcgodot` folder.
+
+## AI usage disclosure (confirmed by the publisher, 2026-12-05)
+
+The plugin's code, tests and documentation were written with help from an AI agent. The screenshots and video
+are real captures of the plugin running in the Godot editor; the logo, and the layout and captions of the store
+images and video, were also made with AI assistance.
+
+## Media
+
+In the order Schematic's page uses: the video first, then the gallery cards. Every image is 1920 × 1080.
+`tools/make_store_cards.py` builds the images from `gallery/captions.json` and the captures in `gallery/src/`.
+
+| File | Use |
+|---|---|
+| `pcgodot_build_a_city.mp4` | Video, first in the gallery (38 s): the city demo built step by step, then its inputs changed live. The store takes a YouTube link, not a file: upload it to YouTube and paste the link |
+| `covers/thumbnail.webp` | Thumbnail: a close-up of the city graph over the logo |
+| `covers/featured.webp` | Image for the featured page (optional): the thumbnail with the city render inset |
+| `gallery/00_one_graph.webp` | "One graph builds the city." |
+| `gallery/01_editor.webp` | Results as you wire: the whole editor, city in the viewport, graph docked below |
+| `gallery/02_graph.webp` | Read a graph like a recipe: the city graph and its numbered frames |
+| `gallery/03_node_settings.webp` | Every setting beside the graph: the details panel |
+| `gallery/04_data_inspector.webp` | Inspect any node's points: the Data Inspector |
+| `gallery/05_city.webp` | A city at dusk from 37 nodes |
+| `gallery/06_dungeon.webp` | Dungeons from rules: the dungeon demo in the editor |
+| `gallery/07_forest.webp` | Scatter a forest |
+| `gallery/08_colonnade.webp` | Build along a spline: the helical colonnade |
+| `gallery/09_tutorials.webp` | Learn it step by step: tutorial 4, the spline fence |
+
+Not store fields, kept here for other uses: `icon.png` (512 × 512 square icon; `docs/images/icon.png` is the
+256 × 256 copy), `logo.png` (2400 × 640 banner; the README uses `docs/images/logo.svg`), and the two other
+videos, `pcgodot_build_a_dungeon.mp4` (32 s) and `pcgodot_helical_colonnade.mp4` (38 s, with sound).
+
+## Facts behind the listing
+
+| Claim | Where it is checked |
+|---|---|
+| 167 nodes | `addons/pcgodot/nodes/*.gd` without `*_settings.gd`: 167 files; README says the same |
+| Godot 4.6 or later | README ("the docked editor uses `EditorDock`, which first shipped in 4.6"); plugin.cfg description |
+| Apache-2.0 | `LICENSE`, `addons/pcgodot/LICENSE`, `NOTICE` |
+| Native library platforms | `.github/workflows/release_package.yml` matrix: Linux and Windows x86_64 and arm64, macOS universal, Android arm64 and x86_64, Web with and without threads. The zip lists only the libraries that built; a missing one falls back to GDScript (workflow warning text) |
+| Tutorials and demos are not in the zip | the package step copies `demo/addons/pcgodot` only; `docs/TUTORIALS.md` lists eight scenes in `demo/tutorials/`; `demo/demos/` has 13 scenes |
+| Must stay at `res://addons/pcgodot` | scripts preload `res://addons/pcgodot/...` paths |
+| Own window for the graph editor | toolbar's Make Floating button (`editor/loom_float_window.gd`); needs the editor's multi-window mode |
+| Details panel | `editor/loom_details_panel.gd`; shown in `gallery/03_node_settings.webp` |
+| `D` and `A` hotkeys, `Shift+A` add-node menu | README, "Coming from Unreal PCG" paragraph |
+| Grid, Transform Points, Spawn Meshes make a first scatter | `docs/TUTORIALS.md`, tutorial 1 |
+| City from 37 nodes | README demo table; the editor's status line in `gallery/01_editor.webp` reads "37 nodes" |
+| Dungeon, forest and colonnade captions | README demo table rows for `demo_dungeon`, `demo_ue_forest`, `demo_flashy_colonnade` |
+| Fork of Godot Flow | `NOTICE` |
+| License file carries a copyright statement | `LICENSE` and `addons/pcgodot/LICENSE` end with "Copyright 2026 Framedworld" (store requirement) |
+| Thumbnail is 16:9 | `covers/thumbnail.webp` is 1920 × 1080 (store guideline: "must be 16:9 aspect ratio") |
+| Tags | all five already exist on the store (searches for `#proceduralgeneration`, `#leveldesign`, `#3d`, `#tool`, `#editorplugin` return tagged assets); none is the asset's name. `PCG`, `Node Graph` and `Scatter` were dropped: the first two do not exist as tags, the third has three assets |
+| Images are real captures | `gallery/src/*.webp` are unedited editor captures; the three renders come from `docs/images/` |
