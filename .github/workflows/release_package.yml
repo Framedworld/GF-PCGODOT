@@ -27,7 +27,9 @@ jobs:
           - { name: windows-x86_64, platform: windows, arch: x86_64, os: windows-latest, flags: '' }
           # MSVC cross-compiles to arm64 with the ARM64 build tools of the runner image.
           - { name: windows-arm64, platform: windows, arch: arm64, os: windows-latest, flags: '' }
-          - { name: macos-universal, platform: macos, arch: universal, os: macos-latest, flags: '' }
+          # Intel runner: the Apple-silicon pool (macos-latest) often never assigns a
+          # runner to queued jobs. Xcode on Intel builds the arm64 half too.
+          - { name: macos-universal, platform: macos, arch: universal, os: macos-15-intel, flags: '' }
           - { name: android-arm64, platform: android, arch: arm64, os: ubuntu-22.04, flags: '' }
           - { name: android-x86_64, platform: android, arch: x86_64, os: ubuntu-22.04, flags: '' }
           # Godot exports a web build with or without thread support and loads
@@ -118,7 +120,7 @@ jobs:
       - name: Setup Godot (headless)
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: '4.6'
+          version: '4.6.0'
           use-dotnet: false
           include-templates: false
 
