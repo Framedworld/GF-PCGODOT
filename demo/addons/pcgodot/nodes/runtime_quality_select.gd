@@ -20,7 +20,7 @@ func _init():
 		"pure" : false,
 		"ins" : [{ "label": "Default" }, { "label": "Low" }, { "label": "Medium" }, { "label": "High" }, { "label": "Epic" }, { "label": "Cinematic" }],
 		"outs" : [{ "label" : "Out" }],
-		"tooltip" : "Forwards the input of the current quality level (Low 0 .. Cinematic 4) when that pin is enabled in the settings,\notherwise the Default input. An enabled but unconnected pin gives an empty output.\nLevel: quality_override, else the runtime parameter \"quality\", else the project setting flow_nodes/quality_level (default 0).",
+		"tooltip" : "Forwards the input of the current quality level (Low 0 .. Cinematic 4) when that pin is enabled in the settings,\notherwise the Default input. An enabled but unconnected pin gives an empty output.\nLevel: quality_override, else the runtime parameter \"quality\", else the project setting pcgodot/quality_level (default 0).",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):

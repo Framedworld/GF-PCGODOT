@@ -199,7 +199,7 @@ A complete reference of all 167 node templates in the PCGODOT framework (every s
 | **Print String** | [print_string.gd](../nodes/print_string.gd) | Logging pass-through. Prints the values of the chosen attribute to the output log, or the number of points when no attribute is chosen, with the message in front. The input is passed on unchanged. |
 | **Random Color** | [random_color.gd](../nodes/random_color.gd) | Assigns a random color to every point, picked from the palette or from the hue, saturation and value ranges. |
 | **Reroute** | [reroute.gd](../nodes/reroute.gd) | Reroute dot (double-click a wire): passes data through unchanged. |
-| **Runtime Quality Branch** | [runtime_quality_branch.gd](../nodes/runtime_quality_branch.gd) | Routes the input to the pin of the current quality level (runtime parameter `quality`, else the `flow_nodes/quality_level` project setting) or to Default. |
+| **Runtime Quality Branch** | [runtime_quality_branch.gd](../nodes/runtime_quality_branch.gd) | Routes the input to the pin of the current quality level (runtime parameter `quality`, else the `pcgodot/quality_level` project setting) or to Default. |
 | **Runtime Quality Select** | [runtime_quality_select.gd](../nodes/runtime_quality_select.gd) | Forwards the input of the current quality level, or the Default input. |
 | **Sample Points** | [sample_points.gd](../nodes/sample_points.gd) | Fills the volume of each input point with new points. |
 | **Sanity Check Point Data** | [sanity_check.gd](../nodes/sanity_check.gd) | Reports an error when any point's value of the chosen attribute lies outside the given range. |

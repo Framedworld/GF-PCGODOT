@@ -60,10 +60,13 @@ var _bottom_tabs: TabContainer = null
 # ---------------------------------------------------------------------------
 
 ## Registers the addon's project settings (property info is not persisted, so
-## this runs every editor session): flow_nodes/node_directories,
-## flow_nodes/quality_level and flow_nodes/limits/*. The quality nodes also register the latter the
+## this runs every editor session): pcgodot/node_directories,
+## pcgodot/quality_level and pcgodot/limits/*. The quality nodes also register the latter the
 ## first time one is instantiated, which is too late for Project Settings.
 static func register_project_settings() -> void:
+	# Values saved under the old flow_nodes/* names must be copied before the
+	# settings are registered, because registering gives each new name its default.
+	LoomProjectSettings.adopt_legacy()
 	LoomNodeRegistry.ensure_project_setting()
 	LoomLimits.ensure_project_settings()
 	# Loaded lazily: a node script must not be the first addon script compiled.
@@ -79,6 +82,7 @@ func _enable_plugin() -> void:
 
 func _enter_tree():
 	register_project_settings()
+	LoomProjectSettings.migrate_and_save()
 	# The dock is handed the undo manager when it is created.
 	undo_redo = get_undo_redo()
 	_restart_layout_watch()

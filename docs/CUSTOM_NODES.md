@@ -25,12 +25,12 @@ For the full list of helpers, see [API.md](API.md#loomnodebase).
 in an attribute. The amount is a setting that can also be wired from another node.
 
 **1. Create the folder `res://game/pcg_nodes/` and list it in the project setting.**
-In **Project Settings → General**, find **Flow Nodes → Node Directories** and add
+In **Project Settings → General**, find **Pcgodot → Node Directories** and add
 `res://game/pcg_nodes`. (The setting is there once the PCGODOT plugin is enabled.)
 `project.godot` then contains:
 
 ```ini
-[flow_nodes]
+[pcgodot]
 
 node_directories=PackedStringArray("res://game/pcg_nodes")
 ```
@@ -135,7 +135,7 @@ replacing its folder. Templates are looked up in this order; the first folder th
 has `<template>.gd` wins, in the editor and in the game alike:
 
 1. `res://addons/pcgodot/nodes` (the stock nodes),
-2. the folders in the project setting `flow_nodes/node_directories`,
+2. the folders in the project setting `pcgodot/node_directories`,
 3. folders added with `LoomNodeRegistry.register_node_directory("res://...")`.
 
 Use the **project setting**. It is read by the editor and by the game, so an

@@ -10,12 +10,12 @@ extends LoomNodeBase
 # Quality level resolution (quality_level()):
 #   1. settings.quality_override when >= 0;
 #   2. ctx.runtime_params["quality"] (int, float, numeric string or level name);
-#   3. the project setting flow_nodes/quality_level;
+#   3. the project setting pcgodot/quality_level;
 #   4. 0 (Low).
 # The static helpers are shared with runtime_quality_select.gd.
 
 ## Project setting holding the default quality level (int, 0..4).
-const SETTING_QUALITY_LEVEL := "flow_nodes/quality_level"
+const SETTING_QUALITY_LEVEL := "pcgodot/quality_level"
 ## Runtime parameter that overrides the project setting for one evaluation.
 const RUNTIME_PARAM_QUALITY := "quality"
 const LEVEL_NAMES := [ "Low", "Medium", "High", "Epic", "Cinematic" ]
@@ -23,10 +23,11 @@ const MAX_LEVEL := 4
 
 static var _setting_registered := false
 
-## Registers flow_nodes/quality_level (int enum Low..Cinematic, default 0) so it
+## Registers pcgodot/quality_level (int enum Low..Cinematic, default 0) so it
 ## shows in Project Settings. Safe to call repeatedly; the default value is not
 ## written to project.godot.
 static func ensure_project_setting() -> void:
+	LoomProjectSettings.adopt_legacy()
 	if not ProjectSettings.has_setting( SETTING_QUALITY_LEVEL ):
 		ProjectSettings.set_setting( SETTING_QUALITY_LEVEL, 0 )
 	ProjectSettings.set_initial_value( SETTING_QUALITY_LEVEL, 0 )
@@ -69,7 +70,7 @@ static func quality_level( ctx, override_level : int = -1 ) -> int:
 		if from_param >= 0:
 			return from_param
 		push_warning( "Runtime parameter 'quality' = %s is not a quality level (0..4 or Low/Medium/High/Epic/Cinematic); using the project setting" % str( ctx.runtime_params[ RUNTIME_PARAM_QUALITY ] ) )
-	var from_setting := parse_level( ProjectSettings.get_setting( SETTING_QUALITY_LEVEL, 0 ) )
+	var from_setting := parse_level( LoomProjectSettings.read( SETTING_QUALITY_LEVEL, 0 ) )
 	return from_setting if from_setting >= 0 else 0
 
 ## Output/input pin for `level`: 1 + level when that level's pin is enabled,
@@ -90,7 +91,7 @@ func _init():
 		"pure" : false,
 		"ins" : [{ "label": "In" }],
 		"outs" : [{ "label" : "Default" }, { "label" : "Low" }, { "label" : "Medium" }, { "label" : "High" }, { "label" : "Epic" }, { "label" : "Cinematic" }],
-		"tooltip" : "Routes the whole input to the pin of the current quality level (Low 0 .. Cinematic 4) when that pin is enabled\nin the settings, otherwise to Default. The other pins get the input's schema with no rows.\nLevel: quality_override, else the runtime parameter \"quality\", else the project setting flow_nodes/quality_level (default 0).",
+		"tooltip" : "Routes the whole input to the pin of the current quality level (Low 0 .. Cinematic 4) when that pin is enabled\nin the settings, otherwise to Default. The other pins get the input's schema with no rows.\nLevel: quality_override, else the runtime parameter \"quality\", else the project setting pcgodot/quality_level (default 0).",
 	}
 
 func execute( ctx : LoomData.EvaluationContext ):

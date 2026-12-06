@@ -12,8 +12,8 @@ Hotkeys used below: **D** toggles the debug draw of the hovered or selected node
 
 - [ ] **0.1** Open the `demo/` folder as a project in Godot 4.6 (or 4.7) with the GDExtension binary for your platform in `addons/pcgodot/bin/`. Check that **Flow Nodes Editor** is enabled under Project Settings → Plugins.
   - Expected: the Output panel shows no `SCRIPT ERROR` or `Parse Error` after the import.
-- [ ] **0.2** Project Settings → General, type `flow_nodes` in the filter, without having opened any graph.
-  - Expected: `Flow Nodes → Node Directories` and `Flow Nodes → Quality Level` are listed; Quality Level is a drop-down with Low, Medium, High, Epic, Cinematic and value Low. (The plugin registers both at startup; before, Quality Level appeared only once a quality node had been created.)
+- [ ] **0.2** Project Settings → General, type `pcgodot` in the filter, without having opened any graph.
+  - Expected: `Pcgodot → Node Directories` and `Pcgodot → Quality Level` are listed; Quality Level is a drop-down with Low, Medium, High, Epic, Cinematic and value Low. (The plugin registers both at startup; before, Quality Level appeared only once a quality node had been created.)
 
 ## 1. Dock: mouse, selection, drawing, undo (8 min)
 

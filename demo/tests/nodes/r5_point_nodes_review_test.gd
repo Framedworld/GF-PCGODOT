@@ -134,7 +134,7 @@ func test_unknown_quality_name_falls_back_to_the_project_setting() -> void:
 	assert_int(QualityBranch.parse_level(99)).is_equal(4)
 	assert_int(QualityBranch.parse_level(sqrt(-1.0))).is_between(0, 4)
 	var ctx = H.make_ctx(null, 0, {"quality": "Ultra"})
-	var setting : int = ProjectSettings.get_setting("flow_nodes/quality_level", 0)
+	var setting : int = ProjectSettings.get_setting("pcgodot/quality_level", 0)
 	assert_int(QualityBranch.quality_level(ctx)).is_equal(clampi(setting, 0, 4))
 
 # --- create_points -----------------------------------------------------------------------

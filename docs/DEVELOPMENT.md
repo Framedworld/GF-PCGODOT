@@ -152,8 +152,8 @@ godot --headless --path /tmp/smoke --script res://package_smoke_test.gd   # prin
 `LoomNodeRegistry` resolves a template `foo` to the first `<dir>/foo.gd` found in:
 
 1. `res://addons/pcgodot/nodes` (stock; cannot be shadowed at run time),
-2. the project setting `flow_nodes/node_directories` (a `PackedStringArray` of
-   `res://` directories, shown under **Project Settings → Flow Nodes**; the plugin
+2. the project setting `pcgodot/node_directories` (a `PackedStringArray` of
+   `res://` directories, shown under **Project Settings → Pcgodot**; the plugin
    registers it with its empty default when enabled, so `project.godot` only changes
    once you add a directory),
 3. directories added at runtime with `LoomNodeRegistry.register_node_directory()`.

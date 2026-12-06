@@ -10,7 +10,7 @@ func _init():
 		"ins" : [],
 		"outs" : [{ "label" : "Out" }],
 		"category" : "Sampler",
-		"tooltip" : "Loads imported scene/mesh resources and emits one point per mesh instance or mesh asset.\nThe asset is loaded synchronously during graph evaluation — large scenes can stall the editor.\nuser:// paths load only when the project setting flow_nodes/limits/allow_user_resource_paths is on.",
+		"tooltip" : "Loads imported scene/mesh resources and emits one point per mesh instance or mesh asset.\nThe asset is loaded synchronously during graph evaluation — large scenes can stall the editor.\nuser:// paths load only when the project setting pcgodot/limits/allow_user_resource_paths is on.",
 	}
 
 ## `tr` is the mesh's transform relative to the instance root's parent, as

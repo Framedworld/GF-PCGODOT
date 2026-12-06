@@ -103,7 +103,7 @@ in `docs/API.md`; everything not listed there is internal and may change.
 - A game that turns on `output_cache` should call `LoomOutputCache.clear()` when it
   changes level, so the cached data is released.
 - Your own node scripts are found through the project setting
-  `flow_nodes/node_directories`, which is exported with the project. If you register
+  `pcgodot/node_directories`, which is exported with the project. If you register
   node folders from code instead, do it in an autoload, not only in an editor plugin
   (editor plugins do not run in exported games).
 
@@ -112,9 +112,9 @@ in `docs/API.md`; everything not listed there is internal and may change.
 A graph can come from a pasted clipboard or a downloaded asset, so the addon limits
 what one can do:
 
-- **Size limits.** Project settings `flow_nodes/limits/max_points` (default
+- **Size limits.** Project settings `pcgodot/limits/max_points` (default
   10,000,000 points per node: Grid, Duplicate Point, Copy, Copy Points, Grammar
-  Expand) and `flow_nodes/limits/max_spawned_instances` (default 1,000,000 per
+  Expand) and `pcgodot/limits/max_spawned_instances` (default 1,000,000 per
   spawner run: Spawn Scenes, Spawn Meshes, Spawn Nodes). A node that would go over a
   limit reports an error and creates nothing; `0` means unlimited.
 - **Expression node.** Only math, random-number, conversion and printing functions
@@ -124,7 +124,7 @@ what one can do:
 - **Files outside the project.** Nodes that load resources by path (Get Property From
   Object Path, Load PCG Data Asset, Points From Imported Scene, Load Alembic File,
   Compute Kernel shader files) refuse `user://` paths and absolute file paths unless
-  `flow_nodes/limits/allow_user_resource_paths` is on: loading a resource can run a
+  `pcgodot/limits/allow_user_resource_paths` is on: loading a resource can run a
   script embedded in it.
 - **Spawners and Apply On Actor** never write `script`, `owner`, `scene_file_path`
   or the `flow_owner` meta, and spawner property paths stay inside the spawned
@@ -170,7 +170,7 @@ Excluding the folder from an export preset does not remove the errors.
 
 A node is one script extending `LoomNodeBase` plus a settings script extending
 `LoomNodeSettings`, in a folder of your project listed in
-**Project Settings → Flow Nodes → Node Directories**. `docs/CUSTOM_NODES.md` has a
+**Project Settings → Pcgodot → Node Directories**. `docs/CUSTOM_NODES.md` has a
 complete, tested example and the rules for keeping saved graphs loading.
 
 ## Documentation

@@ -1,9 +1,9 @@
-# WP11 item 6: stale tooltips, and the flow_nodes/quality_level project setting
+# WP11 item 6: stale tooltips, and the pcgodot/quality_level project setting
 # registered by the editor plugin at startup (not only by the quality nodes).
 class_name TooltipsAndSettingsTest extends GdUnitTestSuite
 
 const LoomDataScript = preload("res://addons/pcgodot/flow_data.gd")
-const SETTING := "flow_nodes/quality_level"
+const SETTING := "pcgodot/quality_level"
 const PLUGIN_PATH := "res://addons/pcgodot/plugin.gd"
 
 var _saved_value = null

@@ -9,7 +9,7 @@ extends LoomNodeSettings
 ## absolute "/root/..."), then from the owner's scene root. Paths starting with
 ## res:// or uid:// are loaded as resources and need no owner. user:// paths
 ## are refused unless the project setting
-## flow_nodes/limits/allow_user_resource_paths is on: a resource file can carry
+## pcgodot/limits/allow_user_resource_paths is on: a resource file can carry
 ## a script that runs when it loads, and user:// holds files the game did not
 ## ship.
 @export var object_paths : PackedStringArray = PackedStringArray()

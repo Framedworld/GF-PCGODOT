@@ -48,7 +48,7 @@ func test_nonexistent_asset_path_sets_error() -> void:
 
 func test_user_and_absolute_paths_need_the_opt_in_setting() -> void:
 	# Loading a scene can run scripts it carries; files outside the project
-	# load only with flow_nodes/limits/allow_user_resource_paths.
+	# load only with pcgodot/limits/allow_user_resource_paths.
 	var user_path := "user://points_from_imported_scene_optin.tres"
 	assert_int(ResourceSaver.save(BoxMesh.new(), user_path)).is_equal(OK)
 	var absolute_path := ProjectSettings.globalize_path(user_path)

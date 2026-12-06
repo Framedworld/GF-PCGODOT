@@ -10,7 +10,7 @@ const BranchSettings = preload("res://addons/pcgodot/nodes/runtime_quality_branc
 const SelectScript = preload("res://addons/pcgodot/nodes/runtime_quality_select.gd")
 const SelectSettings = preload("res://addons/pcgodot/nodes/runtime_quality_select_settings.gd")
 
-const SETTING := "flow_nodes/quality_level"
+const SETTING := "pcgodot/quality_level"
 
 var _saved_setting = null
 

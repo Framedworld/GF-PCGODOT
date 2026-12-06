@@ -81,7 +81,7 @@ func test_missing_file_with_explicit_json_format_sets_error() -> void:
 
 func test_user_resource_asset_needs_the_opt_in_setting() -> void:
 	# A resource file can run an embedded script when it loads; outside the
-	# project it loads only with flow_nodes/limits/allow_user_resource_paths.
+	# project it loads only with pcgodot/limits/allow_user_resource_paths.
 	var user_path := "user://load_pcg_data_asset_optin.tres"
 	var asset := Resource.new()
 	asset.set_meta("unused", true)

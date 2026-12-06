@@ -6,7 +6,7 @@ class_name LoomNodeRegistry
 ##
 ## Templates are looked up, in order, in:
 ##   1. DEFAULT_NODE_DIRECTORY (the stock nodes shipped with the addon),
-##   2. the directories listed in the project setting `flow_nodes/node_directories`,
+##   2. the directories listed in the project setting `pcgodot/node_directories`,
 ##   3. directories added at runtime with register_node_directory().
 ## The first directory containing `<template>.gd` wins, so projects cannot shadow a
 ## stock node by accident. The editor lists its node types through list_templates(),
@@ -22,7 +22,7 @@ class_name LoomNodeRegistry
 const DEFAULT_NODE_DIRECTORY := "res://addons/pcgodot/nodes"
 
 ## Project setting holding extra node directories (PackedStringArray of res:// paths).
-const SETTING_NODE_DIRECTORIES := "flow_nodes/node_directories"
+const SETTING_NODE_DIRECTORIES := "pcgodot/node_directories"
 
 ## Old template name -> new template name. Consulted by get_node_script_path when the
 ## requested template has no script of its own; the first use of each alias logs a
@@ -45,11 +45,12 @@ static var _reported_conflicts : Dictionary = {}
 ## Prefixes of the per-parameter Input / Output node templates ("input_<param>").
 const RESERVED_TEMPLATE_PREFIXES : Array[String] = ["input_", "output_"]
 
-## Registers `flow_nodes/node_directories` with the editor so it shows in
+## Registers `pcgodot/node_directories` with the editor so it shows in
 ## Project Settings with a directory-list hint. Safe to call repeatedly; the value is
 ## only written when missing, and a value equal to the default is not saved to
 ## project.godot.
 static func ensure_project_setting() -> void:
+	LoomProjectSettings.adopt_legacy()
 	if not ProjectSettings.has_setting(SETTING_NODE_DIRECTORIES):
 		ProjectSettings.set_setting(SETTING_NODE_DIRECTORIES, PackedStringArray())
 	ProjectSettings.set_initial_value(SETTING_NODE_DIRECTORIES, PackedStringArray())
@@ -239,7 +240,7 @@ static func _find_template_script(template_name: String) -> String:
 ## or a game changing it at startup) and bumps the registry version so the editor
 ## rescans. Cheap when nothing changed: one get_setting and one array compare.
 static func _sync_project_setting() -> void:
-	var raw = ProjectSettings.get_setting(SETTING_NODE_DIRECTORIES, PackedStringArray())
+	var raw = LoomProjectSettings.read(SETTING_NODE_DIRECTORIES, PackedStringArray())
 	var packed := PackedStringArray()
 	if raw is PackedStringArray or raw is Array:
 		for entry in raw:

@@ -232,13 +232,13 @@ If you also use [Schematic](https://github.com/Framedworld/schematic-for-godot) 
 
 Keep project nodes **outside** the addon folder so the addon can be upgraded by
 replacing its directory, and list their folders in
-**Project Settings → Flow Nodes → Node Directories** (`flow_nodes/node_directories`).
+**Project Settings → Pcgodot → Node Directories** (`pcgodot/node_directories`).
 The editor's add-node menu and the runtime both find templates there, also in
 exported games:
 
 ```ini
 # project.godot
-[flow_nodes]
+[pcgodot]
 node_directories=PackedStringArray("res://game/pcg_nodes")
 ```
 

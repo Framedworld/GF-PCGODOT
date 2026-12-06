@@ -214,7 +214,7 @@ null), `seed : int`, `runtime_params : Dictionary`, `variables : Dictionary`,
 ## LoomNodeRegistry
 
 ```gdscript
-const SETTING_NODE_DIRECTORIES := "flow_nodes/node_directories"
+const SETTING_NODE_DIRECTORIES := "pcgodot/node_directories"
 static func register_node_directory(directory_path : String) -> void
 static func unregister_node_directory(directory_path : String) -> void
 static func get_node_directories() -> Array[String]
@@ -222,7 +222,7 @@ static var template_aliases : Dictionary   # "old_template" -> "new_template"
 ```
 
 Templates are looked up in `res://addons/pcgodot/nodes`, then the directories in the
-`flow_nodes/node_directories` project setting, then the registered ones; the first
+`pcgodot/node_directories` project setting, then the registered ones; the first
 `<dir>/<template>.gd` wins, in the editor and in the game alike. A later script with
 the same template name is ignored and reported as an error. Template names starting
 with `input_` or `output_` are reserved for graph parameter nodes: such a script in
@@ -240,15 +240,17 @@ scenes whose graphs used it. `static var max_entries : int = 1024`.
 
 ## Project settings
 
-Under **Project Settings → Flow Nodes** (enable *Advanced Settings* to see them all).
+Under **Project Settings → Pcgodot** (enable *Advanced Settings* to see them all). Before 2.0.0
+the names began with `flow_nodes/`; a project saved with the old names keeps its values (the
+editor moves them to the new names and saves `project.godot` once).
 
 | Setting | Default | Description |
 |---|---|---|
-| `flow_nodes/node_directories` | `[]` | Folders with your own node scripts (see [LoomNodeRegistry](#loomnoderegistry)). |
-| `flow_nodes/limits/max_points` | `10000000` | Most points one node may create (`grid`, `duplicate_point`, `copy`, `copy_points`, `grammar_expand`). A node that would go over it reports an error and creates nothing. `0` = unlimited. |
-| `flow_nodes/limits/max_spawned_instances` | `1000000` | Most instances one spawner run may create (`spawn_scenes`, `spawn_meshes`, `spawn_nodes`). `0` = unlimited. |
-| `flow_nodes/limits/allow_user_resource_paths` | `false` | Lets `get_property_from_object_path`, `load_pcg_data_asset` (Resource format), `points_from_imported_scene`, `load_alembic_file` and `compute_kernel` load resources from `user://` or an absolute file path. Off, such paths are refused with an error, because loading a resource can run a script embedded in it. `res://` and `uid://` paths always load. |
-| `flow_nodes/quality_level` | `0` (Low) | Default level of the Runtime Quality nodes (0 Low to 4 Cinematic); the runtime parameter `quality` overrides it for one run. |
+| `pcgodot/node_directories` | `[]` | Folders with your own node scripts (see [LoomNodeRegistry](#loomnoderegistry)). |
+| `pcgodot/limits/max_points` | `10000000` | Most points one node may create (`grid`, `duplicate_point`, `copy`, `copy_points`, `grammar_expand`). A node that would go over it reports an error and creates nothing. `0` = unlimited. |
+| `pcgodot/limits/max_spawned_instances` | `1000000` | Most instances one spawner run may create (`spawn_scenes`, `spawn_meshes`, `spawn_nodes`). `0` = unlimited. |
+| `pcgodot/limits/allow_user_resource_paths` | `false` | Lets `get_property_from_object_path`, `load_pcg_data_asset` (Resource format), `points_from_imported_scene`, `load_alembic_file` and `compute_kernel` load resources from `user://` or an absolute file path. Off, such paths are refused with an error, because loading a resource can run a script embedded in it. `res://` and `uid://` paths always load. |
+| `pcgodot/quality_level` | `0` (Low) | Default level of the Runtime Quality nodes (0 Low to 4 Cinematic); the runtime parameter `quality` overrides it for one run. |
 
 The limits protect a game from graphs it did not author (a pasted clipboard, a
 downloaded asset). For the same reason the `expression` node only calls math,

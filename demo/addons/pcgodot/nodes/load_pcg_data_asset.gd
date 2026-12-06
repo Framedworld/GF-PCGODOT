@@ -11,7 +11,7 @@ func _init():
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Load PCG Data Asset"],
 		"category" : "Input",
-		"tooltip" : "Loads JSON or Resource-backed PCG point/attribute data into LoomData streams.\nNote: JSON numbers always parse as floats, so numeric JSON columns become Float streams (never Int).\nParsed JSON is cached per path + file modification time; a changed file is re-read automatically.\nResource assets from user:// load only when the project setting flow_nodes/limits/allow_user_resource_paths is on.",
+		"tooltip" : "Loads JSON or Resource-backed PCG point/attribute data into LoomData streams.\nNote: JSON numbers always parse as floats, so numeric JSON columns become Float streams (never Int).\nParsed JSON is cached per path + file modification time; a changed file is re-read automatically.\nResource assets from user:// load only when the project setting pcgodot/limits/allow_user_resource_paths is on.",
 	}
 
 # Parsed-JSON cache shared by every Load PCG Data Asset node. Keyed by the

@@ -2,7 +2,7 @@
 extends LoomNodeBase
 
 # Test fixture: a project-side node that lives outside the addon. Tests add this
-# directory through the `flow_nodes/node_directories` project setting and check that
+# directory through the `pcgodot/node_directories` project setting and check that
 # the template resolves and evaluates. Emits one point-less stream "ext_value".
 
 func _init():

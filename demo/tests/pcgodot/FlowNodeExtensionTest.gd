@@ -1,5 +1,5 @@
 # LoomNodeExtensionTest.gd
-# Project node directories (flow_nodes/node_directories), template aliases and
+# Project node directories (pcgodot/node_directories), template aliases and
 # metadata-driven node categories.
 class_name LoomNodeExtensionTest extends GdUnitTestSuite
 

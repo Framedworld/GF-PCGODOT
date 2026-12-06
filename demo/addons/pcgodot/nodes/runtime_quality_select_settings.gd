@@ -17,7 +17,7 @@ extends LoomNodeSettings
 @export var use_cinematic_pin : bool = false
 ## Force a quality level for this node (0 Low .. 4 Cinematic), e.g. to preview
 ## a level in the editor. -1 uses the runtime parameter "quality", then the
-## project setting flow_nodes/quality_level.
+## project setting pcgodot/quality_level.
 @export_range(-1, 4) var quality_override : int = -1
 
 func _init():
