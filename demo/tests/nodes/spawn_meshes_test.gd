@@ -253,6 +253,21 @@ func test_color_attribute_is_applied_per_instance() -> void:
 	assert_object(mmi.material_override).is_not_null()
 	assert_bool(mmi.material_override.vertex_color_use_as_albedo).is_true()
 
+func test_mesh_material_that_reads_vertex_color_is_kept() -> void:
+	var own := StandardMaterial3D.new()
+	own.vertex_color_use_as_albedo = true
+	var box := BoxMesh.new()
+	box.material = own
+	var s = _settings()
+	s.mesh = box
+	var input = _points(2)
+	input.registerStream("color", PackedColorArray([Color.RED, Color.GREEN]), LoomData.DataType.Color)
+	var node = _make(s)
+	_run(node, input)
+	var mmi : MultiMeshInstance3D = _spawned()[0]
+	assert_bool(mmi.multimesh.use_colors).is_true()
+	assert_object(mmi.material_override).is_null()
+
 func test_broadcast_color_applies_to_every_instance() -> void:
 	var s = _settings()
 	var input = _points(3)

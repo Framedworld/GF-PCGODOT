@@ -9,6 +9,8 @@ extends LoomNodeBase
 ## Seed spacing between neighbouring points when no seed stream exists.
 const _INDEX_SEED_STRIDE := 19937
 const _VERTEX_COLOR_ROUGHNESS := 0.3
+## The mesh a new Spawn Meshes node starts with.
+const _PLACEHOLDER_MESH : Mesh = preload( "res://addons/pcgodot/resources/unit_cube.tres" )
 
 func _init():
 	meta_node = {
@@ -142,15 +144,32 @@ func _write_instances( multimesh : MultiMesh, members : PackedInt32Array, poses 
 	return placed
 
 ## Replaces the override material: instance colours only show through a
-## material that reads vertex colour, so one is supplied when asked for.
+## material that reads vertex colour, so one is supplied when asked for. A mesh
+## whose own materials already tint by vertex colour keeps them. The placeholder
+## cube is the exception: its own material is a flat one for debug views, so it
+## still gets the lit colour material.
 func _set_color_material( instance : MultiMeshInstance3D, show_colors : bool ) -> void:
 	instance.material_override = null
 	if not show_colors:
+		return
+	var mesh : Mesh = instance.multimesh.mesh if instance.multimesh != null else null
+	if mesh != _PLACEHOLDER_MESH and _mesh_reads_vertex_color( mesh ):
 		return
 	var tinted := StandardMaterial3D.new()
 	tinted.vertex_color_use_as_albedo = true
 	tinted.roughness = _VERTEX_COLOR_ROUGHNESS
 	instance.material_override = tinted
+
+## True when every surface of `mesh` has a material of its own that uses the
+## vertex colour as albedo, so instance colours show without an override.
+static func _mesh_reads_vertex_color( mesh : Mesh ) -> bool:
+	if mesh == null or mesh.get_surface_count() == 0:
+		return false
+	for surface in mesh.get_surface_count():
+		var material := mesh.surface_get_material( surface ) as BaseMaterial3D
+		if material == null or not material.vertex_color_use_as_albedo:
+			return false
+	return true
 
 ## Puts a filled instance in the scene (a pooled one is already there) and
 ## records who owns it.
