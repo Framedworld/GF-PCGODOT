@@ -20,7 +20,7 @@ class Cell:
 	var text : String = ""
 	var alignment : HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
 	var font_size : int = 16
-	var color : Color = Color.WHITE
+	var color : Color = LoomStyle.TEXT
 
 const TEXT_MARGIN := 4.0
 
@@ -37,15 +37,18 @@ var selected_row : int = -1
 var cell_contents : Callable
 var column_callback : Callable
 
-var stripe_color := Color(0, 0, 0, 0.1)
-var selection_color := Color(0.13, 0.55, 0.73, 0.35)
-var divider_color := Color(1, 1, 1, 0.08)
+var stripe_color := Color(1, 1, 1, 0.025)
+var selection_color := Color(LoomStyle.ACCENT_DEEP, 0.95)
+var divider_color := Color(1, 1, 1, 0.05)
 
 func _ready() -> void:
 	if line_height <= 0:
 		line_height = get_theme_default_font_size() + 1
 	get_h_scroll_bar().value_changed.connect(_on_scrolled)
 	get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	var inset := StyleBoxFlat.new()
+	inset.bg_color = LoomStyle.INSET
+	add_theme_stylebox_override("panel", inset)
 	var contents := get_node_or_null("Contents") as Control
 	if contents != null:
 		contents.custom_minimum_size = Vector2(400, 20)

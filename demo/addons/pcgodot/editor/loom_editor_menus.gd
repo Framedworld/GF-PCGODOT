@@ -38,6 +38,7 @@ func _transient_menu(menu_name: String) -> PopupMenu:
 	var menu := PopupMenu.new()
 	_e.add_child(menu)
 	menu.name = menu_name
+	LoomStyle.style_menu(menu)
 	menu.popup_hide.connect(menu.queue_free, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	return menu
 
@@ -64,8 +65,7 @@ func _open_add_node_popup(screen_position: Vector2) -> void:
 	_e.search_add_node_popup.setup(
 		_e.node_types, inputs, outputs, not _e.getSelectedNodes().is_empty(),
 		_type_wanted_by_drag_source(), _type_wanted_by_drag_target())
-	_e.search_add_node_popup.position = screen_position
-	_e.search_add_node_popup.popup()
+	_e.search_add_node_popup.open_at(screen_position)
 
 
 ## The data type the new node must accept: the type of the output a wire was

@@ -7,8 +7,6 @@ const SETTINGS: Array[Dictionary] = [
 	{"property": "color_nodes", "label": "Color Nodes"},
 	{"property": "native_graph_grid", "label": "Native GraphEdit Grid"},
 	{"property": "node_translation", "label": "Node Language"},
-	{"property": "hide_inspector_title", "label": "Hide Title"},
-	{"property": "hide_resource_builtin_rows", "label": "Hide Resource Built-in Rows"},
 	{"property": "track_external_edits", "label": "Track External Edits"},
 ]
 
@@ -46,7 +44,7 @@ var _syncing := false
 		_call_editor_toggle(&"_on_track_external_edits_toggled", value)
 
 func _init() -> void:
-	resource_name = "Flow Editor"
+	resource_name = "PCGODOT Editor"
 
 func sync_from_editor(flow_editor: Object) -> void:
 	editor = flow_editor

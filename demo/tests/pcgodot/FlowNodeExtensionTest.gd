@@ -245,8 +245,8 @@ func _color_nodes_editor() -> Control:
 	return editor
 
 # LoomNodeWidget.update_node_style tints the title bar from meta_node.color (or the
-# hue) when the editor colours nodes. getEditor() is GraphEdit -> 3 Control
-# ancestors up.
+# hue) when the editor colours nodes. getEditor() is the first ancestor of the
+# GraphEdit that has the editor's color_nodes switch.
 func _styled_titlebar(node: LoomNodeBase) -> StyleBox:
 	var editor := _color_nodes_editor()
 	var c1 := Control.new()

@@ -22,7 +22,9 @@ signal row_double_clicked( row : int )
 ## Left click on a column title.
 signal title_clicked( col : int )
 
-const TITLE_BACKGROUND := Color( 0.1, 0.1, 0.1 )
+## The title row: the chrome colour with a hairline under it, quiet left-aligned titles over the cells' text.
+const TITLE_BACKGROUND := LoomStyle.CHROME
+const TITLE_FONT_SIZE := 12
 ## A column's cells start this far left of its title (the grid indents the text
 ## by the same amount, so text and title share their left edge)...
 const CELL_LEAD := 4.0
@@ -60,6 +62,10 @@ var _drag_col := -1
 
 func _init() -> void:
 	_title_style.bg_color = TITLE_BACKGROUND
+	_title_style.border_color = LoomStyle.EDGE
+	_title_style.border_width_bottom = 1
+	_title_style.content_margin_top = 3
+	_title_style.content_margin_bottom = 3
 
 func _ready() -> void:
 	_title_row.sort_children.connect( _read_geometry )
@@ -116,8 +122,10 @@ func _rebuild_titles( wanted : Array ) -> void:
 			_title_row.add_child( handle )
 		var title := Label.new()
 		title.text = wanted[ idx ][ 0 ]
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title.add_theme_stylebox_override( "normal", _title_style )
+		title.add_theme_color_override( "font_color", LoomStyle.MUTED )
+		title.add_theme_font_size_override( "font_size", LoomStyle.px( TITLE_FONT_SIZE ) )
 		_size_title( title, wanted[ idx ][ 0 ], wanted[ idx ][ 1 ] )
 		_title_row.add_child( title )
 		columns.append( title )

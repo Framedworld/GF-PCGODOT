@@ -42,6 +42,7 @@ const EDITOR_SETTING_NATIVE_GRAPH_GRID := "addons/pcgodot/use_native_graph_grid"
 const EDITOR_SETTING_HIDE_INSPECTOR_TITLE := "addons/pcgodot/hide_inspector_title"
 const EDITOR_SETTING_HIDE_RESOURCE_BUILTIN_ROWS := "addons/pcgodot/hide_resource_builtin_rows"
 const EDITOR_SETTING_TRACK_EXTERNAL_EDITS := "addons/pcgodot/track_external_edits"
+const EDITOR_SETTING_DETAILS_PANEL := "addons/pcgodot/details_panel"
 const IDM_PROMOTE_TO_PARAMETER : int = 100
 const IDM_COLLAPSE_TO_SUBGRAPH : int = 200
 const IDM_FRAME_ADD_SELECTED_NODES : int = 300
@@ -86,11 +87,13 @@ var data_inspector_refresh_pending := false
 @onready var gedit : GraphEdit = %GraphEdit
 @onready var data_inspector : Control = %InlineDataInspector
 @onready var info : Label = %LoomStatusLabel
-@onready var open_graph_button: Button = $VBoxContainer/TabBarPanel/TabBarRow/ButtonOpenGraph
+@onready var open_graph_button: Button = $VBoxContainer/ScrollContainer/HBoxContainer/ButtonOpenGraph
 @onready var tab_bar: TabBar = $VBoxContainer/TabBarPanel/TabBarRow/TabBar
-@onready var expand_graph_button: Button = $VBoxContainer/TabBarPanel/TabBarRow/ButtonExpandGraph
+@onready var expand_graph_button: Button = $VBoxContainer/ScrollContainer/HBoxContainer/ButtonExpandGraph
 @onready var toolbar_hbox: HBoxContainer = $VBoxContainer/ScrollContainer/HBoxContainer
 @onready var analyze_panel: Control = %InlineAnalyzePanel
+## The Details panel beside the canvas: the selected node's settings.
+@onready var details_panel: LoomDetailsPanel = %DetailsPanel
 ## Node name -> widget, for every node on the canvas.
 var gedit_nodes_by_name = {}
 ## [to_node, to_port] -> [[from_node, from_port], ...]: the drawn wires, by input port.
@@ -131,6 +134,8 @@ var suppress_next_editor_scene_changed := false
 
 # --- inspection -------------------------------------------------------------------------
 var _chrome_refs: LoomEditorChrome.Refs
+## The PCGODOT EditorPlugin, set by it when it makes the dock (null in tests).
+var host_plugin: EditorPlugin = null
 var inspected_node : Node
 var native_inspector_target: Object
 var editor_settings_proxy: LoomEditorSettingsProxy
@@ -142,6 +147,7 @@ var use_native_graph_grid := true
 var color_nodes : bool = true
 var hide_inspector_title : bool = false
 var hide_resource_builtin_rows : bool = true
+var details_panel_shown : bool = true
 var track_external_edits : bool = true
 
 # --- tabs and files -----------------------------------------------------------------------
@@ -205,6 +211,7 @@ func _ready():
 	_chrome_refs.expand_graph_button = expand_graph_button
 	LoomEditorChrome.setup(_chrome_refs)
 	_sync_minimap_button()
+	update_float_button()
 	if has_meta(EDITOR_DYNAMIC_UI_META):
 		_refresh_dynamic_editor_ui()
 	else:
@@ -215,6 +222,10 @@ func _ready():
 	_connect_once(gedit.begin_node_move, _on_graph_edit_begin_node_move)
 	_connect_once(gedit.end_node_move, _on_graph_edit_end_node_move)
 	_connect_native_inspector()
+	details_panel.editor = self
+	_connect_once(details_panel.property_edited, _on_details_property_edited)
+	_connect_once(gedit.node_deselected, _on_graph_edit_node_deselected)
+	set_details_panel_visible(details_panel_shown)
 	_finish_editor_ready.call_deferred()
 
 
@@ -245,13 +256,25 @@ static func _connect_once(event: Signal, handler: Callable) -> void:
 		event.connect(handler)
 
 
-## The hidden AutoRegen / CheckColorNodes boxes mirror their settings.
+## The Auto Generate toggle and the hidden Color Nodes box mirror their settings.
 func _sync_hidden_toggle(box_name: StringName, pressed: bool) -> void:
 	if toolbar_hbox == null:
 		return
-	var box := toolbar_hbox.get_node_or_null(NodePath(box_name)) as CheckBox
+	var box := toolbar_hbox.get_node_or_null(NodePath(box_name)) as BaseButton
 	if box:
 		box.button_pressed = pressed
+
+
+## Back in the tree after a move (into its own window or back to the bottom panel): reconnects what
+## _exit_tree let go. The first time, _ready does all of it.
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint() or _chrome_refs == null:
+		return
+	_connect_native_inspector()
+	LoomEditorChrome.setup(_chrome_refs)
+	if not has_meta(EDITOR_DYNAMIC_UI_META):
+		_refresh_dynamic_editor_ui()
+		set_meta(EDITOR_DYNAMIC_UI_META, true)
 
 
 func _exit_tree() -> void:
@@ -1148,6 +1171,36 @@ func _on_native_inspector_property_edited(prop_name: String) -> void:
 	_inspection.on_property_edited(prop_name)
 
 
+func _on_details_property_edited(target: Object, prop_name: String) -> void:
+	_inspection.on_target_property_edited(target, prop_name)
+
+
+## Sets one setting of the node named [param node_name] (undo and redo of an
+## edit made in the Details panel).
+func apply_node_setting(node_name: String, prop_name: String, value) -> void:
+	_inspection.apply_node_setting(node_name, prop_name, value)
+
+
+func _on_graph_edit_node_deselected(_node) -> void:
+	# (a click on another node deselects first: look again once the click is over)
+	_inspection.on_selection_cleared.call_deferred()
+
+
+func _on_button_details_toggled(toggled_on: bool) -> void:
+	set_details_panel_visible(toggled_on)
+	_save_editor_settings()
+
+
+## Shows or hides the Details panel and keeps its toolbar button in step.
+func set_details_panel_visible(shown: bool) -> void:
+	details_panel_shown = shown
+	if details_panel != null:
+		details_panel.visible = shown
+	var button := toolbar_hbox.get_node_or_null("ButtonDetails") as Button if toolbar_hbox != null else null
+	if button != null and button.button_pressed != shown:
+		button.set_pressed_no_signal(shown)
+
+
 func _refresh_inspector_if_showing_nodes(nodes: Array):
 	_inspection.refresh_if_showing(nodes)
 
@@ -1339,6 +1392,8 @@ func _load_editor_settings():
 	hide_inspector_title = bool(editor_settings.get_setting(EDITOR_SETTING_HIDE_INSPECTOR_TITLE))
 	hide_resource_builtin_rows = bool(editor_settings.get_setting(EDITOR_SETTING_HIDE_RESOURCE_BUILTIN_ROWS))
 	track_external_edits = bool(editor_settings.get_setting(EDITOR_SETTING_TRACK_EXTERNAL_EDITS))
+	if editor_settings.has_setting(EDITOR_SETTING_DETAILS_PANEL):
+		details_panel_shown = bool(editor_settings.get_setting(EDITOR_SETTING_DETAILS_PANEL))
 
 
 func _save_editor_settings():
@@ -1350,6 +1405,7 @@ func _save_editor_settings():
 	editor_settings.set_setting(EDITOR_SETTING_HIDE_INSPECTOR_TITLE, hide_inspector_title)
 	editor_settings.set_setting(EDITOR_SETTING_HIDE_RESOURCE_BUILTIN_ROWS, hide_resource_builtin_rows)
 	editor_settings.set_setting(EDITOR_SETTING_TRACK_EXTERNAL_EDITS, track_external_edits)
+	editor_settings.set_setting(EDITOR_SETTING_DETAILS_PANEL, details_panel_shown)
 
 
 func _apply_graph_grid_mode() -> void:
@@ -1374,7 +1430,7 @@ func _on_native_graph_grid_toggled(toggled_on: bool):
 
 func _on_auto_regen_toggled(toggled_on: bool) -> void:
 	auto_regen = toggled_on
-	var auto_regen_checkbox := toolbar_hbox.get_node_or_null("AutoRegen") as CheckBox
+	var auto_regen_checkbox := toolbar_hbox.get_node_or_null("AutoRegen") as BaseButton
 	if auto_regen_checkbox and auto_regen_checkbox.button_pressed != toggled_on:
 		auto_regen_checkbox.set_pressed_no_signal(toggled_on)
 	if not toggled_on:
@@ -1444,73 +1500,30 @@ func _embed_floating_graph_panel_if_needed() -> bool:
 	return false
 
 
+## Make Floating (the toolbar's last button): the plugin moves the graph editor into a window of its own, or
+## back into the bottom panel. Without the plugin (tests, a scene opened on its own) there is nothing to do.
 func _float_graph_panel():
-	var current_window := get_window()
-	var main_window := EditorInterface.get_base_control().get_window()
-	if current_window and current_window != main_window:
-		_focus_graph_panel_window()
+	if host_plugin != null and host_plugin.has_method("toggle_floating"):
+		host_plugin.toggle_floating()
+	else:
+		update_float_button()
+
+
+## Shows whether the graph editor is in its own window, and why it can't be when it can't.
+func update_float_button() -> void:
+	if expand_graph_button == null:
 		return
-
-	var float_button := _get_dock_float_button()
-	if not float_button:
-		update_status_bar(LoomI18n.t("Could not float graph panel"))
-		return
-	if float_button.disabled:
-		update_status_bar(LoomI18n.t("Graph panel floating is disabled"))
-		return
-
-	float_button.pressed.emit()
-	await get_tree().process_frame
-	_focus_graph_panel_window()
-
-
-func _get_dock_float_button() -> Button:
-	var editor_dock := _get_editor_dock()
-	if not editor_dock:
-		return null
-
-	var tab_container := editor_dock.get_parent() as TabContainer
-	if not tab_container:
-		return null
-
-	var tab_index := tab_container.get_tab_idx_from_control(editor_dock)
-	if tab_index < 0:
-		return null
-	tab_container.set_current_tab(tab_index)
-	tab_container.emit_signal("pre_popup_pressed")
-
-	var popup := tab_container.get_popup()
-	if not popup:
-		return null
-	return _find_dock_float_button(popup)
-
-
-func _get_editor_dock() -> Control:
-	var node: Node = self
-	while node:
-		var parent := node.get_parent()
-		if parent is TabContainer and node is Control:
-			return node as Control
-		node = parent
-	return null
-
-
-func _find_dock_float_button(node: Node) -> Button:
-	for child in node.get_children():
-		var button := child as Button
-		if button and not button.text.strip_edges().is_empty():
-			return button
-		var nested_button := _find_dock_float_button(child)
-		if nested_button:
-			return nested_button
-	return null
-
-
-func _focus_graph_panel_window():
-	var current_window := get_window()
-	var main_window := EditorInterface.get_base_control().get_window()
-	if not current_window or current_window == main_window:
-		update_status_bar(LoomI18n.t("Could not float graph panel"))
-		return
-	current_window.grab_focus()
-	update_status_bar(LoomI18n.t("Graph panel floated"))
+	var floating := host_plugin != null and host_plugin.has_method("is_floating") and bool(host_plugin.is_floating())
+	var reason := ""
+	if host_plugin != null and host_plugin.has_method("cannot_float_reason"):
+		reason = String(host_plugin.cannot_float_reason())
+	elif host_plugin == null:
+		reason = LoomI18n.t("Not available.")
+	expand_graph_button.set_pressed_no_signal(floating)
+	expand_graph_button.disabled = reason != "" and not floating
+	if floating:
+		expand_graph_button.tooltip_text = LoomI18n.t("Dock the graph editor back into the bottom panel (closing its window does the same)")
+	elif reason != "":
+		expand_graph_button.tooltip_text = LoomI18n.t("Make Floating: open the graph editor in its own window.") + "\n" + reason
+	else:
+		expand_graph_button.tooltip_text = LoomI18n.t("Make Floating: open the graph editor in its own window, for a second monitor")

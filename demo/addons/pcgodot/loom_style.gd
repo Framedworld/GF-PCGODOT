@@ -209,47 +209,166 @@ static func style_frame(frame: GraphFrame) -> void:
 
 
 # ---------------------------------------------------------------- panel chrome
+# The strips, buttons and fields around the canvas, in the manner of the Schematic addon: flat chrome-coloured
+# strips with a hairline edge, buttons with no fill until hovered, fields as dark insets. Sizes are in editor
+# pixels and follow the editor's display scale.
 
-## A quiet toolbar button: no fill until hovered.
-static func style_toolbar_button(button: Button) -> void:
-	var normal := _box(Color(1, 1, 1, 0.0), 4, Color(1, 1, 1, 0.0), 0)
-	_pad(normal, 10, 4)
-	var hover := _box(Color(1, 1, 1, 0.07), 4, EDGE, 1)
-	_pad(hover, 10, 4)
-	var pressed := _box(ACCENT_DEEP, 4, ACCENT, 1)
-	_pad(pressed, 10, 4)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("hover_pressed", pressed)
-	button.add_theme_color_override("font_color", MUTED)
-	button.add_theme_color_override("font_hover_color", TEXT)
-	button.add_theme_color_override("font_pressed_color", TEXT)
-	button.add_theme_color_override("icon_normal_color", MUTED)
-	button.add_theme_color_override("icon_hover_color", TEXT)
-	button.add_theme_color_override("icon_pressed_color", ACCENT)
+static func ui_scale() -> float:
+	# (named through Engine's singleton table: exported builds lack EditorInterface)
+	if Engine.is_editor_hint() and Engine.has_singleton(&"EditorInterface"):
+		var scale := float(Engine.get_singleton(&"EditorInterface").call("get_editor_scale"))
+		if scale > 0.0:
+			return scale
+	return 1.0
 
 
-## The one button that stands out: the accent colour.
-static func style_primary_button(button: Button) -> void:
-	var normal := _box(ACCENT_DEEP, 4, ACCENT, 1)
-	_pad(normal, 10, 4)
-	var hover := _box(ACCENT_DEEP.lightened(0.12), 4, ACCENT, 1)
-	_pad(hover, 10, 4)
-	var pressed := _box(INSET, 4, ACCENT, 1)
-	_pad(pressed, 10, 4)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
-		button.add_theme_color_override(state, ACCENT if state.ends_with("pressed_color") else TEXT)
+static func px(v: float) -> int:
+	return roundi(v * ui_scale())
 
 
-## A strip along the top or bottom of the panel.
-static func strip(scale: float) -> StyleBoxFlat:
-	var panel := _box(CHROME, 0, EDGE, 0)
-	_pad(panel, 8 * scale, 4 * scale)
-	return panel
+## A strip of the panel: the chrome colour, with a hairline under it (or over it).
+static func strip(horizontal: float, vertical: float, line_below: bool) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = CHROME
+	box.border_color = EDGE
+	if line_below:
+		box.border_width_bottom = maxi(1, px(1))
+	else:
+		box.border_width_top = maxi(1, px(1))
+	_pad(box, px(horizontal), px(vertical))
+	return box
+
+
+## A toolbar button: flat until hovered, the active colour while a toggle is on.
+static func style_tool(button: Button) -> void:
+	button.flat = false
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2.ZERO
+	button.expand_icon = false
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_size_override("font_size", px(13))
+	button.add_theme_constant_override("h_separation", px(5))
+	button.add_theme_color_override("font_color", Color(1, 1, 1, 0.82))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+	button.add_theme_color_override("icon_normal_color", Color(1, 1, 1, 0.85))
+	button.add_theme_color_override("icon_hover_color", Color.WHITE)
+	button.add_theme_color_override("icon_pressed_color", Color.WHITE)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var fill := Color(0, 0, 0, 0)
+		match state:
+			"hover":
+				fill = Color(1, 1, 1, 0.1)
+			"pressed", "hover_pressed":
+				fill = ACCENT_DEEP
+		var box := _box(fill, px(4), Color(0, 0, 0, 0), 0)
+		_pad(box, px(7), px(4))
+		button.add_theme_stylebox_override(state, box)
+
+
+## A thin line between groups of buttons, with room either side.
+static func style_separator(separator: VSeparator) -> void:
+	var line := StyleBoxLine.new()
+	line.vertical = true
+	line.color = Color(1, 1, 1, 0.12)
+	line.thickness = maxi(1, px(1))
+	line.grow_begin = -px(4)
+	line.grow_end = -px(4)
+	separator.add_theme_stylebox_override("separator", line)
+	separator.add_theme_constant_override("separation", px(13))
+
+
+## A field (a drop-down or a text box): a dark inset with a hairline edge, the accent edge while it has focus.
+static func style_field(field: Control) -> void:
+	var states := ["normal", "hover", "pressed", "disabled", "focus"] if field is Button else ["normal", "focus", "read_only"]
+	for state in states:
+		var edge := EDGE
+		if state == "hover":
+			edge = EDGE.lightened(0.2)
+		elif state == "focus":
+			edge = ACCENT if field is LineEdit else Color(0, 0, 0, 0)
+		var box := _box(INSET if state != "focus" or field is LineEdit else Color(0, 0, 0, 0), px(4), edge, maxi(1, px(1)))
+		box.draw_center = not (state == "focus" and field is Button)
+		_pad(box, px(7), px(3))
+		field.add_theme_stylebox_override(state, box)
+	field.add_theme_font_size_override("font_size", px(13))
+	field.add_theme_color_override("font_color", TEXT)
+	if field is Button:
+		(field as Button).focus_mode = Control.FOCUS_NONE
+		field.add_theme_color_override("font_hover_color", Color.WHITE)
+		field.add_theme_color_override("font_pressed_color", Color.WHITE)
+		field.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+		field.add_theme_color_override("font_focus_color", TEXT)
+		if field is OptionButton:
+			field.add_theme_icon_override("arrow", LoomIcons.get_icon("ChevronDown"))
+			field.add_theme_color_override("modulate_arrow", Color.WHITE)
+			style_menu((field as OptionButton).get_popup())
+	else:
+		field.add_theme_color_override("font_placeholder_color", Color(MUTED, 0.6))
+		field.add_theme_color_override("caret_color", ACCENT)
+		field.add_theme_color_override("selection_color", Color(ACCENT_DEEP, 0.9))
+
+
+## A menu (a right click menu, a drop-down's list): the panel colour with a hairline edge, the entry under the
+## pointer on the active colour, PCGODOT's own check and radio marks.
+static func style_menu(menu: PopupMenu) -> void:
+	if menu == null:
+		return
+	menu.transparent_bg = true
+	var panel := _box(CHROME, px(6), EDGE, maxi(1, px(1)))
+	_pad(panel, px(4), px(4))
+	menu.add_theme_stylebox_override("panel", panel)
+	var hover := _box(ACCENT_DEEP, px(4), Color(0, 0, 0, 0), 0)
+	menu.add_theme_stylebox_override("hover", hover)
+	var line := StyleBoxLine.new()
+	line.color = Color(1, 1, 1, 0.1)
+	line.thickness = maxi(1, px(1))
+	line.grow_begin = -px(4)
+	line.grow_end = -px(4)
+	for part in ["separator", "labeled_separator_left", "labeled_separator_right"]:
+		menu.add_theme_stylebox_override(part, line)
+	menu.add_theme_font_size_override("font_size", px(13))
+	menu.add_theme_color_override("font_color", Color(TEXT, 0.9))
+	menu.add_theme_color_override("font_hover_color", Color.WHITE)
+	menu.add_theme_color_override("font_disabled_color", Color(MUTED, 0.5))
+	menu.add_theme_color_override("font_separator_color", MUTED)
+	menu.add_theme_color_override("font_accelerator_color", Color(MUTED, 0.8))
+	menu.add_theme_constant_override("v_separation", px(6))
+	menu.add_theme_constant_override("h_separation", px(6))
+	menu.add_theme_constant_override("item_start_padding", px(8))
+	menu.add_theme_constant_override("item_end_padding", px(10))
+	menu.add_theme_icon_override("checked", LoomIcons.get_icon("CheckOn"))
+	menu.add_theme_icon_override("unchecked", LoomIcons.get_icon("CheckOff"))
+	menu.add_theme_icon_override("checked_disabled", LoomIcons.get_icon("CheckOn"))
+	menu.add_theme_icon_override("unchecked_disabled", LoomIcons.get_icon("CheckOff"))
+	menu.add_theme_icon_override("radio_checked", LoomIcons.get_icon("RadioOn"))
+	menu.add_theme_icon_override("radio_unchecked", LoomIcons.get_icon("RadioOff"))
+	menu.add_theme_icon_override("radio_checked_disabled", LoomIcons.get_icon("RadioOn"))
+	menu.add_theme_icon_override("radio_unchecked_disabled", LoomIcons.get_icon("RadioOff"))
+	menu.add_theme_icon_override("submenu", LoomIcons.get_icon("SectionShut"))
+	menu.add_theme_icon_override("submenu_mirrored", LoomIcons.get_icon("SectionShut"))
+
+
+## A check box: PCGODOT's own marks, no frame round them.
+static func style_check(box: CheckBox) -> void:
+	box.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus",
+			"normal_mirrored", "hover_mirrored", "pressed_mirrored", "hover_pressed_mirrored", "disabled_mirrored"]:
+		box.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	for state in ["checked", "checked_disabled"]:
+		box.add_theme_icon_override(state, LoomIcons.get_icon("CheckOn"))
+	for state in ["unchecked", "unchecked_disabled"]:
+		box.add_theme_icon_override(state, LoomIcons.get_icon("CheckOff"))
+	box.add_theme_color_override("checkbox_checked_color", Color.WHITE)
+	box.add_theme_color_override("checkbox_unchecked_color", Color.WHITE)
+	box.add_theme_font_size_override("font_size", px(13))
+	box.add_theme_color_override("font_color", TEXT)
+	box.add_theme_color_override("font_hover_color", Color.WHITE)
+	box.add_theme_color_override("font_pressed_color", TEXT)
+	box.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
 
 
 static func _box(fill: Color, radius: int, edge: Color, width: int) -> StyleBoxFlat:

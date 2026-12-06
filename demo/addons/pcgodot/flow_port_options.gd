@@ -6,9 +6,6 @@ extends HBoxContainer
 
 signal expanded_changed(expanded: bool)
 
-const CHEVRON_DOWN := preload("res://addons/pcgodot/resources/arrow_down.png")
-const CHEVRON_UP := preload("res://addons/pcgodot/resources/arrow_up.png")
-
 var _toggle : TextureButton
 
 func _init() -> void:
@@ -19,8 +16,8 @@ func _init() -> void:
 	_toggle.name = "ToggleButton"
 	_toggle.toggle_mode = true
 	_toggle.focus_mode = Control.FOCUS_NONE
-	_toggle.texture_normal = CHEVRON_DOWN
-	_toggle.texture_pressed = CHEVRON_UP
+	_toggle.texture_normal = LoomIcons.get_icon("ChevronDown")
+	_toggle.texture_pressed = LoomIcons.get_icon("ChevronUp")
 	_toggle.stretch_mode = TextureButton.STRETCH_KEEP_CENTERED
 	_toggle.custom_minimum_size.y = 16
 	_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL

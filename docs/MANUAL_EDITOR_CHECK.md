@@ -10,7 +10,7 @@ Hotkeys used below: **D** toggles the debug draw of the hovered or selected node
 
 ## 0. Setup (2 min)
 
-- [ ] **0.1** Open the `demo/` folder as a project in Godot 4.6 (or 4.7) with the GDExtension binary for your platform in `addons/pcgodot/bin/`. Check that **Flow Nodes Editor** is enabled under Project Settings → Plugins.
+- [ ] **0.1** Open the `demo/` folder as a project in Godot 4.6 (or 4.7) with the GDExtension binary for your platform in `addons/pcgodot/bin/`. Check that **PCGODOT** is enabled under Project Settings → Plugins.
   - Expected: the Output panel shows no `SCRIPT ERROR` or `Parse Error` after the import.
 - [ ] **0.2** Project Settings → General, type `pcgodot` in the filter, without having opened any graph.
   - Expected: `Pcgodot → Node Directories` and `Pcgodot → Quality Level` are listed; Quality Level is a drop-down with Low, Medium, High, Epic, Cinematic and value Low. (The plugin registers both at startup; before, Quality Level appeared only once a quality node had been created.)
@@ -27,18 +27,20 @@ Open `tutorials/01_first_scatter.tscn` and select its `LoomGraphNode3D`; the **P
   - Expected: a reroute dot is inserted on the wire, drawn as a small round port, and the data still flows (the downstream node re-evaluates without an error).
 - [ ] **1.4** Click the small connector-options toggle at the bottom of a node that has settings (for example a Transform Points node).
   - Expected: the node grows parameter ports (`Cte ...`, setting names) on its left side; clicking again hides the unconnected ones.
-- [ ] **1.5** In the sidebar inspector change one setting of a node, then press **Ctrl+Z**, then **Ctrl+Y**. Move a node and press **Ctrl+Z**.
+- [ ] **1.5** In the Details panel (right of the canvas) change one setting of a node, then press **Ctrl+Z**, then **Ctrl+Y**. Move a node and press **Ctrl+Z**.
   - Expected: the setting goes back and forth and the graph re-evaluates each time; the node returns to its previous position.
 - [ ] **1.6** Select two connected nodes, right-click → **Collapse Selected to Subgraph**, then double-click the new Subgraph node.
   - Expected: a subgraph node replaces the selection with the same outer wires; double-clicking opens the inner graph in the dock. Select the `LoomGraphNode3D` in the Scene dock again to return. Undo the collapse.
 - [ ] **1.7** Open a graph that has an `input` node with several outputs (or add one from the search popup, "Input"), and click its **+ Add Input Parameter** button; do the same on an `output` node (**+ Add Output Parameter**).
   - Expected: a new port appears on the node and a parameter in the graph's parameter list.
-- [ ] **1.8 Preview follows the component.** Back in `tutorials/01_first_scatter.tscn`, select the `LoomGraphNode3D`. In the Inspector set `seed` to 1234 and add an `overrides` entry with the key `id_0001_grid/x` (String) and the value 3 (int); the saved value is 8. In the dock, change any setting of a node and set it back, so that the dock evaluates again without **Regenerate**. Then run the scene (F6).
+- [ ] **1.8 Preview follows the component.** Back in `tutorials/01_first_scatter.tscn`, select the `LoomGraphNode3D`. In the Inspector set `seed` to 1234 and add an `overrides` entry with the key `id_0001_grid/x` (String) and the value 3 (int); the saved value is 8. In the dock, change any setting of a node and set it back, so that the dock evaluates again without **Generate**. Then run the scene (F6).
   - Expected: the preview changes as soon as the dock evaluates (fewer points, at other places), including nodes upstream of the one you edited. The running scene shows the same points as the editor. The Output panel has no "matched no node" warning and no `flow_override_hits` error. Set `seed` back to 0 and clear `overrides`: the preview returns to the original. Running the scene saves it by default, so restore it afterwards with `git checkout tutorials/01_first_scatter.tscn`.
 - [ ] **1.9 Undo restores evaluated data.** Note the row count the Data Inspector (**A**) shows for a node in the middle of a chain. Delete the wire into the start of that chain, then press **Ctrl+Z**, and press **A** on the same node. Repeat with **Ctrl+Y** and **Ctrl+Z**.
-  - Expected: after each undo the node shows the same rows and columns as before the delete, not just its own stream on an empty input, and no **Regenerate** is needed.
+  - Expected: after each undo the node shows the same rows and columns as before the delete, not just its own stream on an empty input, and no **Generate** is needed.
 - [ ] **1.10 Added and pasted nodes run.** From the search popup add a `grid` node and a `transform_points` node, and wire grid's output into transform_points' input without touching any setting. Press **A** on transform_points. Then select the `grid` node, press **Ctrl+C** and **Ctrl+V**, and wire the copy into a second new `transform_points` node.
-  - Expected: both consumers show the grid's points as soon as they are wired, without **Regenerate**.
+  - Expected: both consumers show the grid's points as soon as they are wired, without **Generate**.
+- [ ] **1.11 Own window.** Press the toolbar's **Make Floating** button (right end). Move and resize the window, press **Ctrl+S** in it, then close it with its title-bar button. Float it again, quit Godot and reopen the project.
+  - Expected: the graph editor moves into its own window and the bottom panel says it is there, with **Show the Window** and **Dock It Back Here**; Ctrl+S saves the scene; closing the window docks the editor back; after the restart the window reopens where it was. (Needs Editor Settings → Interface → Multi Window enabled; otherwise the button is greyed out and its tooltip says why.)
 
 ## 2. Types, ports and graph parameters (5 min)
 
@@ -46,7 +48,7 @@ In any graph:
 
 - [ ] **2.1 Port colours.** Add an `add_attribute` node and turn on its connector-options toggle so the `Cte ...` parameter port is visible. In the sidebar set `data_type` to Vector2, then Vector4, Quaternion, Transform, Int64, Double.
   - Expected: the parameter port dot changes colour per type — pale purple (Vector2), deep purple (Vector4), pink (Quaternion), orange (Transform); Int64 and Double are grey like Int and Float (GDScript properties carry no 64-bit distinction). The title reads `name - Vector2` and so on.
-- [ ] **2.2 Graph parameters.** Click the toolbar's **Edit graph inputs** button; the sidebar shows the graph's parameters. Click **Add Parameter** and open the type drop-down.
+- [ ] **2.2 Graph parameters.** Click the toolbar's **Inputs** button; the sidebar shows the graph's parameters. Click **Add Parameter** and open the type drop-down.
   - Expected: thirteen types, each with its own swatch. Picking Vector4, Quaternion or Transform puts the value editor on its own row under the name; Int64 and Double show a number field. Only the value row of the picked type is shown.
 - [ ] **2.3** Add an `input` node for that parameter.
   - Expected: its output port takes the type's colour.
@@ -119,7 +121,7 @@ In any graph:
   - Limit: the dock reuses content only from a spawner that sits directly in the top-level graph. A spawner nested inside a subgraph or loop is still freed and recreated on every dock re-run (its content is named after the inner node, which the dock cannot look up); at runtime the pool works either way. The spawner also needs `clear_previous_instances` on, and a disabled, deleted or starved spawner's content is freed.
 - [ ] **6.3 Collision.** On a `spawn_meshes` node, add one element to `mesh_entries` (a new `LoomMeshSpawnEntry` with a `BoxMesh` and `collision_mode = BoxFromBounds`). Add a `RigidBody3D` with a sphere `CollisionShape3D` a few metres above one instance and run the scene (F6). Then set the entry's `collision_bodies = PerInstance`, turn on Debug → Visible Collision Shapes and run again.
   - Expected: with the default `PerMultiMesh`, the spawned `MultiMeshInstance3D` has a single `StaticBody3D` child (one shape owner per instance, no `CollisionShape3D` nodes) and the sphere lands on the instance. With `PerInstance`, one `Collision_NNNN` body per instance, and the debug shapes outline every instance.
-- [ ] **6.4 Spawned names across editor sessions.** Open `demos/demo_dungeon.tscn` and select its `LoomGraphNode3D`, so that the dock generates the dungeon. Its `transient_output` is off, so the spawned nodes are saved with the scene. Save, quit Godot, reopen the project and the scene, press **Regenerate** twice and save again. Then, from `demo/`, run:
+- [ ] **6.4 Spawned names across editor sessions.** Open `demos/demo_dungeon.tscn` and select its `LoomGraphNode3D`, so that the dock generates the dungeon. Its `transient_output` is off, so the spawned nodes are saved with the scene. Save, quit Godot, reopen the project and the scene, press **Generate** twice and save again. Then, from `demo/`, run:
   `grep '^\[node ' demos/demo_dungeon.tscn | sed -E 's/.*name="([^"]*)".*parent="([^"]*)".*/\2\/\1/' | sort | uniq -d`
   - Expected: the command prints nothing, so no parent has two children with the same name. Spawned nodes whose name was taken carry `_2`, `_3`, ... suffixes. The Output panel shows no errors after the reload or the regenerations. Restore the scene afterwards with `git checkout demos/demo_dungeon.tscn`.
 

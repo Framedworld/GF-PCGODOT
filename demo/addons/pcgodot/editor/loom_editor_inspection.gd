@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-## What the dock shows about the selection: which object Godot's inspector
+## What the editor shows about the selection: which object the Details panel
 ## edits for a canvas element (a node's settings, the graph resource for the
 ## generic Input / Output nodes), reacting to edits made there, and the inline
 ## Data Inspector ("Analyze", A) with its panel.
@@ -14,8 +14,11 @@ func _init(editor: LoomEditor) -> void:
 	_e = editor
 
 
-# --- Godot's inspector --------------------------------------------------------------
+# --- the Details panel -------------------------------------------------------------
 
+## Godot's own inspector no longer shows what the graph editor edits, but a
+## settings resource can still be opened in it (from a script, from the
+## FileSystem dock): an edit made there is routed like one made in the panel.
 func connect_inspector(attach: bool) -> void:
 	var inspector := EditorInterface.get_inspector()
 	if inspector == null:
@@ -27,21 +30,60 @@ func connect_inspector(attach: bool) -> void:
 		inspector.property_edited.disconnect(handler)
 
 
-## Shows [param target] in Godot's inspector (re-editing it when it is already
-## shown, so its property list is rebuilt).
+## Shows [param target] in the Details panel beside the canvas (null: the
+## "nothing selected" note). Showing what is already shown brings its rows up
+## to date.
 func inspect(target: Object) -> void:
+	if target != null and not is_instance_valid(target):
+		target = null
 	_e.native_inspector_target = target
-	# There is no editor inspector outside the editor (headless dock tests).
-	if target == null or not is_instance_valid(target) or not Engine.is_editor_hint():
+	# The panel is only driven inside the editor (headless dock tests have none).
+	if not Engine.is_editor_hint() or _e.details_panel == null:
 		return
-	var inspector := EditorInterface.get_inspector()
-	if inspector != null and inspector.get_edited_object() == target:
-		inspector.edit(null)
-	EditorInterface.inspect_object(target, "", true)
+	_e.details_panel.show_object(target, _describe(target))
 
 
-## A canvas element in the inspector: a node shows its settings; the generic
-## Input / Output nodes edit the graph's parameter lists instead.
+## Header of the Details panel for [param target], and the canvas node its
+## settings belong to (edits of a node's settings can be undone).
+func _describe(target: Object) -> Dictionary:
+	if target == null:
+		return {}
+	var graph := _e.current_resource
+	if target == graph:
+		var file := graph.resource_path.get_file() if graph != null else ""
+		if file.is_empty() or file.contains("::"):
+			# (saved inside a scene: no file of its own)
+			return {"title": LoomI18n.t("Graph")}
+		return {"title": file, "subtitle": LoomI18n.t("Graph")}
+	if target == _e.editor_settings_proxy:
+		return {"title": LoomI18n.t("Editor Settings")}
+	if target is GraphFrame:
+		return {"title": LoomI18n.t("Comment"), "color": LoomStyle.NEUTRAL_HEADER.lightened(0.2)}
+	var widget := _widget_of(target)
+	if widget != null:
+		return {
+			"title": widget.title,
+			"subtitle": widget.node_template,
+			"color": widget._pick_header_color(),
+			"node_name": str(widget.name),
+		}
+	return {}
+
+
+## The canvas node whose settings [param settings] are.
+func _widget_of(settings: Object) -> LoomNodeWidget:
+	var inspected := _e.inspected_node as LoomNodeWidget
+	if inspected != null and inspected.settings == settings:
+		return inspected
+	for node in _e.getAllNodes():
+		var widget := node as LoomNodeWidget
+		if widget != null and widget.settings == settings:
+			return widget
+	return null
+
+
+## A canvas element in the Details panel: a node shows its settings; the
+## generic Input / Output nodes edit the graph's parameter lists instead.
 func inspect_element(element: Node) -> void:
 	_e.inspected_node = element
 	var target: Object = element
@@ -55,14 +97,25 @@ func inspect_element(element: Node) -> void:
 	inspect(target)
 
 
-func _edited_object() -> Object:
-	var inspector := EditorInterface.get_inspector()
-	return inspector.get_edited_object() if inspector != null else _e.native_inspector_target
-
-
-## Routes an edit made in Godot's inspector to whatever it affects.
+## An edit made in Godot's inspector.
 func on_property_edited(property: String) -> void:
-	var edited := _edited_object()
+	var inspector := EditorInterface.get_inspector()
+	var edited: Object = inspector.get_edited_object() if inspector != null else _e.native_inspector_target
+	on_target_property_edited(edited, property)
+
+
+## Whether [param list] holds [param object]. (Array.has() on a typed array reports an error for an object of
+## another class, and here the object is often a node's settings.)
+static func _holds(list: Array, object: Object) -> bool:
+	for element in list:
+		if is_same(element, object):
+			return true
+	return false
+
+
+## Routes an edit of [param edited] (made in the Details panel or in Godot's
+## inspector) to whatever it affects.
+func on_target_property_edited(edited: Object, property: String) -> void:
 	if edited == null or edited == _e.editor_settings_proxy:
 		return
 	var graph := _e.current_resource
@@ -70,17 +123,53 @@ func on_property_edited(property: String) -> void:
 		if edited == graph:
 			apply_parameter_edit(property)
 			return
-		if graph.in_params.has(edited):
+		if _holds(graph.in_params, edited):
 			apply_parameter_edit("in_params")
 			return
-		if "out_params" in graph and graph.out_params.has(edited):
+		if "out_params" in graph and _holds(graph.out_params, edited):
 			apply_parameter_edit("out_params")
 			return
-	var widget := _e.inspected_node as LoomNodeWidget
-	if widget != null and (edited == widget.settings or edited == widget):
-		_e.onNodePropertyChanged(property)
-	elif edited is GraphFrame or edited is GraphNode:
+	if edited is GraphFrame or edited is GraphNode:
 		_e.queueSave()
+		return
+	var widget := _widget_of(edited)
+	if widget != null:
+		node_property_changed(widget, property)
+
+
+## Sets one setting of the node named [param node_name] and follows it up: undo
+## and redo of an edit made in the Details panel.
+func apply_node_setting(node_name: String, property: String, value) -> void:
+	var widget := _e.gedit.get_node_or_null(NodePath(node_name)) as LoomNodeWidget
+	if widget == null or widget.settings == null:
+		return
+	widget.settings.set(property, value)
+	node_property_changed(widget, property)
+
+
+## The canvas was emptied (another graph, an undo step): what the panel showed
+## of it is gone.
+func on_canvas_cleared() -> void:
+	var target := _e.native_inspector_target
+	if target != null and target != _e.current_resource and target != _e.editor_settings_proxy:
+		inspect(null)
+	# (once the next graph is on the canvas, the panel shows that graph's inputs and outputs)
+	on_selection_cleared.call_deferred()
+
+
+## Nothing is selected on the canvas any more: the panel shows the graph itself
+## (its inputs and outputs).
+func on_selection_cleared() -> void:
+	if not is_instance_valid(_e) or not _e.is_inside_tree():
+		return
+	if not _e._get_selected_graph_element_names().is_empty():
+		return
+	var target := _e.native_inspector_target
+	if target == _e.editor_settings_proxy and target != null:
+		return
+	_e.inspected_node = null
+	inspect(_e.current_resource)
+	_e.update_status_bar()
 
 
 ## After an edit of the graph's in_params / out_params (the list or one
@@ -109,7 +198,11 @@ func apply_parameter_edit(property: String) -> bool:
 func on_node_property_changed(property: String) -> void:
 	if apply_parameter_edit(property):
 		return
-	var element := _e.inspected_node
+	node_property_changed(_e.inspected_node, property)
+
+
+## The same for any canvas element.
+func node_property_changed(element: Node, property: String) -> void:
 	if not (element is GraphNode):
 		return
 	element.onPropChanged(property)
@@ -119,6 +212,9 @@ func on_node_property_changed(property: String) -> void:
 		_follow_up(widget, property)
 	_e.queueSave()
 	_e.queueRegen()
+	# the panel's header and rows follow (a new title, a value set by undo)
+	if widget != null and widget.settings != null and _e.native_inspector_target == widget.settings:
+		inspect(widget.settings)
 
 
 func _follow_up(widget: LoomNodeWidget, property: String) -> void:
@@ -135,13 +231,12 @@ func _follow_up(widget: LoomNodeWidget, property: String) -> void:
 	elif _Nodes.is_variable_template(template):
 		if template == "set_variable" and property == "variable_name":
 			_e.ensureSetVariableNameUnique(widget)
-			inspect_element(widget)
 		if property == "variable_name" or property == "node_color":
 			_e.refreshVariableNodes()
 
 
-## Re-shows the first of [param nodes] that the inspector is showing, so its
-## rows reflect a change made outside the inspector.
+## Re-shows the first of [param nodes] that the Details panel is showing, so its
+## rows reflect a change made outside the panel.
 func refresh_if_showing(nodes: Array) -> void:
 	for node in nodes:
 		if not is_instance_valid(node) or not (node is LoomNodeWidget):
@@ -218,8 +313,6 @@ func _show(node: LoomNodeWidget, shown_before) -> void:
 	_e.evalGraph()
 	_e.data_inspector.refresh()
 	refresh_if_showing([shown_before, node])
-	if _e.make_inspector_visible.is_valid():
-		_e.make_inspector_visible.call()
 
 
 ## Runs [param change] with auto-regenerate off and drops any run it queued:
@@ -243,20 +336,23 @@ func on_element_selected(element: Node) -> void:
 	_e.update_status_bar()
 
 
-## The graph's parameters (the Inputs button): the resource in the inspector,
+## The graph's parameters (the Inputs button): the graph in the Details panel,
 ## nothing selected on the canvas.
 func show_graph_parameters() -> void:
 	_e.ensureCurrentResource()
 	_e.inspected_node = null
 	_e._clear_graph_selection()
+	_e.set_details_panel_visible(true)
 	if _e.current_resource:
 		inspect(_e.current_resource)
 
 
-## The dock's own settings (gear button) in the inspector.
+## The editor's own settings (gear button) in the Details panel.
 func show_editor_settings() -> void:
 	if _e.editor_settings_proxy == null:
 		_e.editor_settings_proxy = LoomEditorSettingsProxy.new()
 	_e.editor_settings_proxy.sync_from_editor(_e)
 	_e.inspected_node = null
+	_e._clear_graph_selection()
+	_e.set_details_panel_visible(true)
 	inspect(_e.editor_settings_proxy)

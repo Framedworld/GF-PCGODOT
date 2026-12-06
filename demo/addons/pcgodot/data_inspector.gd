@@ -72,12 +72,44 @@ func _ready() -> void:
 	tv.cell_clicked.connect( onCellClicked )
 	tv.row_double_clicked.connect( _on_table_row_double_clicked )
 	tv.title_clicked.connect( onTitleClicked )
-	$VBoxContainer/HBoxContainer/BtnRefresh.pressed.connect( _on_btn_refresh_pressed )
+	%BtnRefresh.pressed.connect( _on_btn_refresh_pressed )
 	slot_selector.item_selected.connect( _on_slot_selector_item_selected )
 	bulk_selector.item_selected.connect( _on_bulk_selector_item_selected )
 	%FilterEdit.text_changed.connect( _on_filter_edit_text_changed )
 	set_process( false )
+	_apply_look()
 	refresh_localized_text()
+
+# The header row in the toolbar's manner: a refresh button with the editor's icon, the node's name, the port and
+# bulk drop-downs and the filter as dark fields, the row count quiet on the right. (Not while this scene itself
+# is open for editing, so the styles are not saved into it.)
+func _apply_look() -> void:
+	if Engine.is_editor_hint() and is_inside_tree() and get_tree().edited_scene_root == self:
+		return
+	var row := $VBoxContainer/HBoxContainer as HBoxContainer
+	row.add_theme_constant_override( "separation", LoomStyle.px( 6 ) )
+	$VBoxContainer.add_theme_constant_override( "separation", LoomStyle.px( 4 ) )
+	var refresh_button := %BtnRefresh as Button
+	LoomStyle.style_tool( refresh_button )
+	var icon := LoomIcons.get_icon( "Reload" )
+	if icon != null:
+		refresh_button.icon = icon
+		refresh_button.text = ""
+	var title := %LabelTitle as Label
+	title.add_theme_color_override( "font_color", LoomStyle.ACCENT )
+	title.add_theme_font_size_override( "font_size", LoomStyle.px( 13 ) )
+	# (a label that may shorten its text asks for no width: give the node's name room before the fields)
+	title.custom_minimum_size.x = LoomStyle.px( 150 )
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_stretch_ratio = 0.5
+	for field in [ slot_selector, bulk_selector, %FilterEdit ]:
+		LoomStyle.style_field( field )
+	var search := LoomIcons.get_icon( "Search" )
+	if search != null:
+		( %FilterEdit as LineEdit ).right_icon = search
+	var stats := %LabelStats as Label
+	stats.add_theme_color_override( "font_color", LoomStyle.MUTED )
+	stats.add_theme_font_size_override( "font_size", LoomStyle.px( 12 ) )
 
 # A sort may still run on a worker thread for this inspector: wait for it
 # before the queries go away. (Leaving the tree only pauses _process().)
@@ -370,8 +402,7 @@ func _get_flow_editor() -> LoomEditor:
 # --- Port and bulk selectors ------------------------------------------------------------------
 
 func refresh_localized_text() -> void:
-	$VBoxContainer/HBoxContainer/BtnRefresh.tooltip_text = LoomI18n.t( "Refresh data" )
-	$VBoxContainer/HBoxFilter/LabelFilter.text = LoomI18n.t( "Filter:" )
+	%BtnRefresh.tooltip_text = LoomI18n.t( "Refresh data" )
 	%FilterEdit.placeholder_text = LoomI18n.t( "Filter rows..." )
 	if node:
 		%LabelTitle.text = _node_title( node )

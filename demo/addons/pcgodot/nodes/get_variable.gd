@@ -98,7 +98,8 @@ func _place_variable_option_on_connector_row(widget) -> void:
 	if spacer:
 		spacer.custom_minimum_size.x = 8
 	variable_option = OptionButton.new()
-	variable_option.add_theme_font_size_override("font_size", 11)
+	LoomStyle.style_field(variable_option)
+	variable_option.add_theme_font_size_override("font_size", LoomStyle.px(11))
 	variable_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	variable_option.custom_minimum_size.x = 120
 	variable_option.item_selected.connect(_on_variable_option_selected)

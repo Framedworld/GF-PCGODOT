@@ -7,7 +7,6 @@ signal property_edited(prop_name: String)
 const GRAPH_PARAMETER_VALUE_EDITED := "_graph_parameter_value_edited"
 const TYPE_BUTTON_MIN_WIDTH := 36.0
 const NAME_MIN_WIDTH := 90.0
-const REMOVE_BUTTON_MIN_WIDTH := 28.0
 
 const PARAMETER_TYPES := [
 	LoomData.DataType.Bool,
@@ -38,6 +37,8 @@ var graph_resource: LoomGraphResource
 var parameter_property := ""
 var section_title := ""
 var include_value := false
+## Off when what holds the list already names it (a section of the Details panel).
+var show_title := true
 var list_box: VBoxContainer
 var _list_refresh_queued := false
 var _structural_property_edited_queued := false
@@ -63,27 +64,26 @@ func _rebuild() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 4)
 
-	var header := HBoxContainer.new()
-	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(header)
-
-	var title_label := Label.new()
-	title_label.text = section_title
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title_label)
-
-	var add_button := Button.new()
-	add_button.text = LoomI18n.t("Add Parameter")
-	add_button.tooltip_text = LoomI18n.t("Add Parameter")
-	_apply_editor_icon(add_button, "Add")
-	add_button.pressed.connect(_on_add_parameter_pressed)
-	header.add_child(add_button)
+	if show_title:
+		var title_label := Label.new()
+		title_label.text = section_title
+		title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		add_child(title_label)
 
 	list_box = VBoxContainer.new()
 	list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_box.add_theme_constant_override("separation", 2)
 	add_child(list_box)
 	_populate_parameter_list()
+
+	var add_button := Button.new()
+	add_button.text = LoomI18n.t("Add Parameter")
+	add_button.tooltip_text = LoomI18n.t("Add Parameter")
+	add_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	LoomStyle.style_tool(add_button)
+	add_button.icon = LoomIcons.get_icon("Add")
+	add_button.pressed.connect(_on_add_parameter_pressed)
+	add_child(add_button)
 
 
 func _populate_parameter_list() -> void:
@@ -115,6 +115,8 @@ func _make_parameter_row(param: LoomGraphParameter, index: int) -> Control:
 	name_edit.text = param.name
 	name_edit.custom_minimum_size.x = NAME_MIN_WIDTH
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit.select_all_on_focus = true
+	LoomStyle.style_field(name_edit)
 	name_edit.text_submitted.connect(func(new_text: String):
 		_set_parameter_name(param, name_edit, new_text)
 	)
@@ -132,10 +134,9 @@ func _make_parameter_row(param: LoomGraphParameter, index: int) -> Control:
 			row.add_child(value_control)
 
 	var remove_button := Button.new()
-	remove_button.text = "-"
 	remove_button.tooltip_text = LoomI18n.t("Remove item")
-	remove_button.custom_minimum_size.x = REMOVE_BUTTON_MIN_WIDTH
-	_apply_editor_icon(remove_button, "Remove", true)
+	LoomStyle.style_tool(remove_button)
+	remove_button.icon = LoomIcons.get_icon("Remove")
 	remove_button.pressed.connect(func():
 		var params := _graph_parameter_array()
 		if index >= 0 and index < params.size():
@@ -164,6 +165,9 @@ func _make_type_button(param: LoomGraphParameter) -> OptionButton:
 	type_button.theme_type_variation = &"EditorInspectorButton"
 	type_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	type_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	type_button.add_theme_icon_override("arrow", LoomIcons.get_icon("ChevronDown"))
+	type_button.add_theme_color_override("modulate_arrow", Color.WHITE)
+	LoomStyle.style_menu(type_button.get_popup())
 
 	for item_index in range(PARAMETER_TYPES.size()):
 		var type_value = PARAMETER_TYPES[item_index]
@@ -425,12 +429,3 @@ const _UNTYPED_SWATCH := Color("7a8494")
 
 func _ue_type_color(data_type: int) -> Color:
 	return _TYPE_SWATCHES.get(data_type, _UNTYPED_SWATCH)
-
-
-func _apply_editor_icon(button: Button, icon_name: String, icon_only: bool = false) -> void:
-	var editor_theme := EditorInterface.get_editor_theme()
-	if editor_theme == null or not editor_theme.has_icon(icon_name, "EditorIcons"):
-		return
-	button.icon = editor_theme.get_icon(icon_name, "EditorIcons")
-	if icon_only:
-		button.text = ""

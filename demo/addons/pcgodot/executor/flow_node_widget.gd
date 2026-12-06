@@ -406,9 +406,15 @@ func _open_subgraph( editor ) -> void:
 	editor.setResourceToEdit( settings.graph, null )
 
 func getEditor():
-	var gedit = get_parent_control() as GraphEdit
-	var flow_editor = gedit.get_parent_control().get_parent_control().get_parent_control() as Control if gedit else null
-	return flow_editor
+	# the graph editor is the first control above the canvas that has the editor's switches, however the
+	# panels between them are nested
+	var holder : Node = get_parent_control() as GraphEdit
+	if holder == null:
+		return null
+	holder = holder.get_parent()
+	while holder != null and not ( "color_nodes" in holder ):
+		holder = holder.get_parent()
+	return holder as Control
 
 # --- Debug draw and output summaries ----------------------------------------------------
 
