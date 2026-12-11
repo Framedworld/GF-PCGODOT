@@ -78,7 +78,12 @@ def card(entry):
     return canvas
 
 
+def chevron(pen, x, y, size=16):
+    pen.line(((x - size // 2, y - size), (x + size // 2, y), (x - size // 2, y + size)), fill=ACCENT, width=5, joint="curve")
+
+
 def hero(entry):
+    """The first gallery image: the headline over the steps a graph takes, one panel each."""
     canvas = Image.new("RGB", (W, H), BACKGROUND)
     pen = ImageDraw.Draw(canvas)
     mark = load("docs/store/gallery/src/mark.png")
@@ -87,15 +92,26 @@ def hero(entry):
     pen.text((58 + mark.width + 22, 75), BRAND, font=font(BOLD, 40), fill=TITLE, anchor="ls")
     pen.text((1860, 72), entry["label"], font=font(REGULAR, 27), fill=CAPTION, anchor="rs")
     pen.rectangle((60, 109, 1860, 110), fill=RULE)
-    pen.text((54, 250), entry["headline"], font=font(BOLD, 108), fill=TITLE, anchor="ls")
-    pen.text((62, 322), entry["sub"], font=font(REGULAR, 37), fill=CAPTION, anchor="ls")
-    framed(canvas, load(entry["src"]), (60, 369, 1860, 1028), tuple(entry.get("anchor", (0.5, 0.0))))
+    pen.text((54, 228), entry["headline"], font=font(BOLD, 96), fill=TITLE, anchor="ls")
+    pen.text((60, 292), entry["sub"], font=font(REGULAR, 34), fill=CAPTION, anchor="ls")
+    steps = entry["steps"]
+    gap = 46
+    width = (1800 - gap * (len(steps) - 1)) // len(steps)
+    top, bottom = 340, 900
+    for index, step in enumerate(steps):
+        left = 60 + index * (width + gap)
+        framed(canvas, load(step["src"]), (left, top, left + width, bottom), tuple(step.get("anchor", (0.5, 0.5))))
+        if index:
+            chevron(pen, left - gap // 2 + 3, (top + bottom) // 2)
+        pen.text((left + 2, 958), str(index + 1), font=font(BOLD, 40), fill=ACCENT, anchor="ls")
+        pen.text((left + 40, 958), step["label"], font=font(BOLD, 36), fill=TITLE, anchor="ls")
+        pen.text((left + 2, 1004), step["detail"], font=font(REGULAR, 26), fill=CAPTION, anchor="ls")
     pen.rectangle((60, 1044, 174, 1047), fill=ACCENT)
     return canvas
 
 
 def cover_image(entry, inset=None):
-    """Thumbnail and featured image: a graph close-up over the logo lockup."""
+    """Thumbnail and featured image: points turning into a forest, over the logo lockup."""
     canvas = Image.new("RGB", (W, H), BACKGROUND)
     framed(canvas, load(entry["src"]), (33, 20, 1887, 697), tuple(entry.get("anchor", (0.5, 0.0))), radius=14)
     lockup = load("docs/store/gallery/src/lockup.png")
