@@ -49,7 +49,7 @@
     <circle cx="470" cy="118" r="4" fill="#81d8c3" fill-opacity=".7"/>
     <circle cx="472" cy="238" r="4" fill="#fff" fill-opacity=".6"/>
 
-    <text x="510" y="182" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="94" font-weight="700" textLength="556" lengthAdjust="spacingAndGlyphs" fill="#ffffff">PCGODOT</text>
-    <text x="512" y="232" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#9aa3ad">Procedural generation for Godot</text>
+    <text x="510" y="176" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="94" font-weight="700" textLength="556" lengthAdjust="spacingAndGlyphs" fill="#ffffff">PCGODOT</text>
+    <text x="513" y="241" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="40" font-weight="500" textLength="552" lengthAdjust="spacingAndGlyphs" fill="#b3bbc4">Procedural generation for Godot</text>
   </g>
 </svg>

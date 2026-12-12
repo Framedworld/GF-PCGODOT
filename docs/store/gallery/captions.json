@@ -1,15 +1,19 @@
 {
   "hero": {
-    "file": "00_one_graph.webp",
-    "src": "docs/store/gallery/src/graph_closeup.webp",
+    "file": "00_points.webp",
     "label": "PROCEDURAL GENERATION FOR GODOT",
-    "headline": "One graph builds the city.",
-    "sub": "Wire nodes together, watch the 3D viewport fill in, and run the same graph in your game.",
-    "anchor": [0.5, 0.05]
+    "headline": "Points in, a world out.",
+    "sub": "A graph scatters points, shapes them, then spawns meshes on them: live in the editor, the same in your game.",
+    "steps": [
+      { "src": "docs/store/gallery/src/pts_scatter.webp", "label": "Scatter", "detail": "Points on the meadow mesh", "anchor": [0.5, 0.6] },
+      { "src": "docs/store/gallery/src/pts_noise.webp", "label": "Noise", "detail": "A density for every point", "anchor": [0.5, 0.6] },
+      { "src": "docs/store/gallery/src/pts_road.webp", "label": "Filter and cut", "detail": "Keep dense ones, clear the road", "anchor": [0.5, 0.6] },
+      { "src": "docs/store/gallery/src/pts_spawned.webp", "label": "Spawn", "detail": "Trees, rocks, bushes, posts", "anchor": [0.5, 0.6] }
+    ]
   },
   "cover": {
-    "src": "docs/store/gallery/src/graph_closeup.webp",
-    "anchor": [0.5, 0.2],
+    "src": "docs/store/gallery/src/points_split.webp",
+    "anchor": [0.5, 0.45],
     "inset": {
       "src": "docs/images/demo_city.jpg",
       "anchor": [0.5, 0.55]
@@ -17,48 +21,47 @@
   },
   "cards": [
     {
-      "file": "01_editor.webp",
-      "src": "docs/store/gallery/src/editor_city.webp",
-      "title": "Results as you wire",
-      "caption": "The graph editor docks in Godot: change a node and the 3D viewport regenerates"
+      "file": "01_scatter.webp",
+      "src": "docs/store/gallery/src/pts_scatter.webp",
+      "title": "Every graph starts with points",
+      "caption": "Surface Sampler scatters points on any mesh; each carries a position, a size, a density and any attribute you add"
     },
     {
-      "file": "02_graph.webp",
-      "src": "docs/store/gallery/src/graph_wide.webp",
-      "title": "Read a graph like a recipe",
-      "caption": "Numbered frames walk through the city demo, from street grid to the suburbs"
+      "file": "02_noise.webp",
+      "src": "docs/store/gallery/src/pts_noise.webp",
+      "title": "Shape them with noise",
+      "caption": "Noise writes a density into every point: the brightest cubes become woods, the rest stays meadow"
     },
     {
-      "file": "03_node_settings.webp",
-      "src": "docs/store/gallery/src/graph_details.webp",
-      "title": "Every setting beside the graph",
-      "caption": "Select a node to edit its settings in the details panel"
+      "file": "03_filter_and_cut.webp",
+      "src": "docs/store/gallery/src/pts_road.webp",
+      "title": "Filter, then cut a spline out",
+      "caption": "Keep the dense points, then subtract the road's own points: the woods clear a path for it"
     },
     {
-      "file": "04_data_inspector.webp",
-      "src": "docs/store/gallery/src/graph_inspector.webp",
-      "title": "Inspect any node's points",
-      "caption": "The Data Inspector lists what a node outputs: every point and its attributes"
+      "file": "04_spawn.webp",
+      "src": "docs/store/gallery/src/pts_spawned.webp",
+      "title": "Spawn meshes on what is left",
+      "caption": "Trees with a random turn, size and tint; rocks and bushes in the meadow; a post every 6 m along the road"
     },
     {
-      "file": "05_city.webp",
+      "file": "05_see_the_points.webp",
+      "src": "docs/store/gallery/src/editor_points.webp",
+      "title": "See any node's points",
+      "caption": "Select a node in the graph and press D: its points appear in the viewport and update as you edit"
+    },
+    {
+      "file": "06_city.webp",
       "src": "docs/images/demo_city.jpg",
       "title": "A city at dusk from 79 nodes",
       "caption": "Street grid, lots, a river with quays and arch bridges, a skyline, suburbs, parks, street lights and traffic",
       "anchor": [0.5, 0.5]
     },
     {
-      "file": "06_dungeon.webp",
+      "file": "07_dungeon.webp",
       "src": "docs/store/gallery/src/editor_dungeon.webp",
       "title": "Dungeons from rules",
       "caption": "The dungeon demo: rooms, corridors, walls and props, built from nested subgraphs"
-    },
-    {
-      "file": "07_forest.webp",
-      "src": "docs/images/demo_ue_forest.webp",
-      "title": "Scatter a forest",
-      "caption": "Scan the terrain, sample its surface, thin by noise and spawn: Unreal's PCG quick-start, translated",
-      "anchor": [0.5, 0.55]
     },
     {
       "file": "08_colonnade.webp",
