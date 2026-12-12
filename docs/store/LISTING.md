@@ -132,7 +132,7 @@ In the order Schematic's page uses: the video first, then the gallery cards. Eve
 
 | File | Use |
 |---|---|
-| `pcgodot_build_a_city.mp4` | Video, first in the gallery (38 s): the city demo built step by step, then its inputs changed live. The store takes a YouTube link, not a file: https://youtu.be/-FBdaRtMQrQ (the "Coming soon..." cut) |
+| `pcgodot_points_city_forest.mp4` | Video, first in the gallery (55 s): the city's eight steps, then the meadow forest's eight, each shown first as points in the `D` view and then as the meshes spawned on them. The store takes a YouTube link, not a file: https://youtu.be/3OuKiipV-Ao |
 | `covers/thumbnail.webp` | Thumbnail: the meadow demo, its points on the left turning into the spawned forest on the right, over the logo |
 | `covers/featured.webp` | Image for the featured page (optional): the thumbnail with the city render inset |
 | `gallery/00_points.webp` | "Points in, a world out.": four steps of the meadow graph (scatter, noise, filter and cut, spawn) |
@@ -148,7 +148,9 @@ In the order Schematic's page uses: the video first, then the gallery cards. Eve
 
 Not store fields, kept here for other uses: `icon.png` (512 × 512 square icon; `docs/images/icon.png` is the
 256 × 256 copy), `logo.png` (2400 × 640 banner; the README uses `docs/images/logo.svg`), and the two other
-videos, `pcgodot_build_a_dungeon.mp4` (32 s) and `pcgodot_helical_colonnade.mp4` (38 s, with sound).
+videos, `pcgodot_build_a_dungeon.mp4` (32 s) and `pcgodot_helical_colonnade.mp4` (38 s, with sound). The previous
+store video, `pcgodot_build_a_city.mp4` (38 s, https://youtu.be/-FBdaRtMQrQ), is the city built step by step with
+the graph on screen.
 
 ## Facts behind the listing
 

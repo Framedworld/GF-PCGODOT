@@ -2,10 +2,10 @@
 
 **Procedural generation for Godot 4. You wire a graph; it builds the level.**
 
-[![A city built step by step from one graph: streets, lots, a river with bridges, a skyline, suburbs, parks, street lights and traffic, then its inputs changed while it regenerates](docs/images/city.gif)](docs/video/pcgodot_build_a_city.mp4)
+[![A city built step by step from one graph: streets, lots, a river with bridges, a skyline, suburbs, parks, street lights and traffic, then its inputs changed while it regenerates](docs/images/city.gif)](https://youtu.be/3OuKiipV-Ao)
 
 *One graph of 79 stock nodes builds this city: it is `demo/demos/demo_city.tscn`.
-[Watch the video at full quality](docs/video/pcgodot_build_a_city.mp4).*
+[Watch the points build a city and a forest](https://youtu.be/3OuKiipV-Ao) (55 s, YouTube).*
 
 PCGODOT is an editor plugin for building 3D content as graphs of nodes and wires, modelled on Unreal Engine's
 PCG framework: a forest on a terrain, a fence along a path, a dungeon, a whole city. It needs Godot 4.6 or later.
