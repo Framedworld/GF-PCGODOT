@@ -579,13 +579,13 @@ Three canonical UE recipes, translated node-for-node. All three assume the demo 
    - `rotation_min` = `(0, 0, 0)`, `rotation_max` = `(0, 360, 0)` — **yaw is Y here** (Godot is Y-up; UE's Z-yaw becomes Y-yaw)
    - `scale_min` = `(0.5, 0.5, 0.5)`, `scale_max` = `(1.2, 1.2, 1.2)`, `uniform_scale` = on
    - Randomness is per-point-seeded: re-running the graph, or adding more points, keeps each existing tree's rotation/scale stable — same guarantee UE gives you.
-5. **`spawn_meshes`** — type "Static Mesh Spawner". Set:
+5. **`spawn_meshes`** — type "Spawn Meshes" (UE's Static Mesh Spawner). Set:
    - `mesh` = your tree mesh — or fill `mesh_variants` + `mesh_variant_weights` (e.g. two trees + a rock at weights 1.0 / 1.0 / 0.3) and enable `randomize_mesh_variants`: that's UE's weighted mesh-entry list
    - Output is one `MultiMeshInstance3D` per unique mesh (≈ ISM components).
 
 The graph re-evaluates as you tweak; there is no Generate button to press.
 
-**UE-exact variant (surface data).** `get_surface_data → surface_sampler → transform_points → spawn_meshes`. Type "Get Landscape Data" (the popup lists Scan Meshes and Get Surface Data for it) and pick `get_surface_data`; set its `group_name` = `terrain` (a `CollisionShape3D` holding a `HeightMapShape3D` in that group works too). On surface data, `surface_sampler` reads `points_per_square_meter` (UE's default 0.1) instead of `num_points`, places the points on the surface itself (no `projection` step) and writes `normal`. To keep trees off a road, add `get_spline_data` (group of your road `Path3D`) and wire it as input B of a `difference` node between the sampler and the spawner: with the default Binary `density_function`, points inside the road tube (`tube_half_width`) are removed. For a soft edge, lower `tube_steepness`, set `density_function = Subtract` and add a `density_filter` before the spawner (spawners place every point, whatever its density). You can also subtract the spline from the surface *before* sampling: wire `get_surface_data` as A and `get_spline_data` as B of the `difference`, then sample its output.
+**UE-exact variant (surface data).** `get_surface_data → surface_sampler → transform_points → spawn_meshes`. Type "Get Surface Data" (UE's Get Landscape Data); set its `group_name` = `terrain` (a `CollisionShape3D` holding a `HeightMapShape3D` in that group works too). On surface data, `surface_sampler` reads `points_per_square_meter` (UE's default 0.1) instead of `num_points`, places the points on the surface itself (no `projection` step) and writes `normal`. To keep trees off a road, add `get_spline_data` (group of your road `Path3D`) and wire it as input B of a `difference` node between the sampler and the spawner: with the default Binary `density_function`, points inside the road tube (`tube_half_width`) are removed. For a soft edge, lower `tube_steepness`, set `density_function = Subtract` and add a `density_filter` before the spawner (spawners place every point, whatever its density). You can also subtract the spline from the surface *before* sampling: wire `get_surface_data` as A and `get_spline_data` as B of the `difference`, then sample its output.
 
 ### Tutorial 2 — Density-noise clumping (slope-aware)
 
@@ -615,7 +615,7 @@ For the **two-layer biome** variant: run the rock chain through `bounds_modifier
 **Here:** `scan_splines → sample_spline → transform_points → spawn_meshes`
 
 1. **Scene setup.** Add a `Path3D` and draw your fence line with the curve editor. Put it in a node group named `fence`.
-2. **`scan_splines`** — type "Get Spline Data". Set:
+2. **`scan_splines`** — type "Scan Splines" (UE's Get Spline Data). Set:
    - `group_name` = `fence`
    - Output is a `node` stream of `Path3D`s (plus their `Curve3D`s as a `curve` stream) — the spline travels down the wire as data, like UE spline data.
 3. **`sample_spline`** — type "Spline Sampler". Set:
