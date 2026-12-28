@@ -4,7 +4,9 @@
 # (x86_64 and arm64), macOS (universal) and Web (with and without threads).
 # iOS has no library: it runs on the GDScript fallback. Run it manually from the
 # "Actions" tab, then upload the `pcgodot-<version>` artifact as a new version
-# on the store.
+# on the store. With "Draft a GitHub release" ticked, the zip is also attached to a
+# draft release `v<version>` on the commit that was built; edit its notes and
+# publish it to create the tag.
 #
 # The package job lists exactly the libraries that were built in
 # bin/pcgodot.gdextension (tools/make_gdextension.py), then smoke-tests the
@@ -13,6 +15,14 @@
 name: Release package
 on:
   workflow_dispatch:
+    inputs:
+      draft_release:
+        description: Draft a GitHub release with the zip attached
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -77,6 +87,8 @@ jobs:
     # fallback. The desktop x86_64 / macOS libraries are required.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write # to draft the GitHub release
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -159,3 +171,14 @@ jobs:
           # The artifact zip's root is `addons/`, as the Asset Store expects.
           path: package/
           retention-days: 30
+
+      - name: Draft the GitHub release
+        if: ${{ inputs.draft_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          (cd package && zip -qr "../pcgodot-$VERSION.zip" addons)
+          sha256sum "pcgodot-$VERSION.zip"
+          gh release create "v$VERSION" "pcgodot-$VERSION.zip" --draft \
+            --target "$GITHUB_SHA" --title "PCGODOT $VERSION" --notes "Draft: write the release notes."

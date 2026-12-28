@@ -9,6 +9,9 @@ graph has its own tab.
 
 - Open, save and reload a graph resource, or show it in the FileSystem dock.
 - **Generate** runs the graph now. **Auto** runs it after every change.
+- **Validate** checks the graph for wiring mistakes without running it and lists them under the canvas: required inputs
+  with nothing connected, nodes that lead to no output, port types that do not match, missing subgraphs. Click a problem
+  to go to its node. It checks one graph at a time and does not open nested graphs.
 - **Inspect** opens the Data Inspector for the selected node.
 - **Inputs** shows the graph's [parameters](Parameters-and-Overrides.md).
 - Arrange the selected nodes, show the background grid, show the minimap, or colour nodes by category.

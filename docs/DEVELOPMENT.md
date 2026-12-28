@@ -133,7 +133,8 @@ smoke-tests the package: it copies it into an empty project, imports it with God
 opens the editor with the plugin enabled, and runs `tools/package_smoke_test.gd` (a
 graph through a `LoomGraphNode3D` and `LoomNodeIO.evaluate`, with the Linux library
 required to load). Any `ERROR` line fails the job. The `pcgodot-<version>` artifact
-(root `addons/`) is the file to upload to the Asset Store. A platform whose build fails
+(root `addons/`) is the file to upload to the Asset Store. Tick **Draft a GitHub release**
+when you start the workflow to also get that zip on a draft release `v<version>`. A platform whose build fails
 is left out with a warning; the Linux, Windows and macOS desktop libraries are required.
 iOS has no library (the GDScript fallback runs there).
 

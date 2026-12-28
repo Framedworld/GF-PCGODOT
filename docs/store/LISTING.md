@@ -1,4 +1,4 @@
-# Godot Asset Store listing: PCGODOT 2.0.1
+# Godot Asset Store listing: PCGODOT 2.1.0
 
 The text, settings and media to enter when the release zip is submitted to the Godot Asset Store. The page is
 laid out like Schematic's store page (https://store.godotengine.org/asset/framedworld/schematic/), so the two
@@ -13,7 +13,7 @@ names follow the store's asset management pages (Settings, Media, Versions).
 | Asset name | PCGODOT |
 | Asset URL | `pcgodot` (suggested) |
 | Publisher | Framedworld (the publisher Schematic is listed under) |
-| Version | 2.0.1 (from `addons/pcgodot/plugin.cfg`) |
+| Version | 2.1.0 (from `addons/pcgodot/plugin.cfg`) |
 | Minimum Godot version | 4.6 (no maximum) |
 | Asset type | Addon |
 | License | Apache-2.0 |
@@ -21,7 +21,7 @@ names follow the store's asset management pages (Settings, Media, Versions).
 | Issues | https://github.com/Framedworld/GF-PCGODOT/issues |
 | Tags | Procedural Generation, Level Design, 3D, Tool, Editor Plugin |
 | AI usage disclosure | Required, because AI assistance was used: the confirmed text is below |
-| Package | the `pcgodot-2.0.1` zip from the Release package workflow; its root is `addons/pcgodot/` |
+| Package | the `pcgodot-2.1.0` zip from the Release package workflow; its root is `addons/pcgodot/` |
 
 ## Asset summary
 
@@ -77,10 +77,23 @@ substantial expansion of Godot Flow by Juan Abadia.
 
 GitHub repository, documentation, tutorials and demos → https://github.com/Framedworld/GF-PCGODOT
 
+## Version 2.1.0 changelog
+
+Put the release date on the first line, as Schematic's changelog does.
+
+Released 28 December 2026.
+
+2.1.0 adds a Validate button to the graph editor. It checks the open graph for wiring mistakes without running
+it and lists them under the canvas; click a problem to go to its node. It finds required inputs with nothing
+connected, nodes that lead to no output, several places writing the same graph output, wires between port types
+that do not match, and Subgraph and Loop nodes with a missing graph.
+
+Saved graphs load unchanged and existing seeds give the same results. To update, replace the `addons/pcgodot`
+folder.
+
 ## Version 2.0.1 changelog
 
-Put the release date on the first line, as Schematic's changelog does. 2.0.1 is the first version on the
-store, so its changelog also carries the 2.0.0 notes.
+2.0.1 is the first version on the store, so its changelog also carries the 2.0.0 notes.
 
 Released 6 December 2026.
 
