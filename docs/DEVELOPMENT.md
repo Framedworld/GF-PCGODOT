@@ -107,7 +107,9 @@ dock headless and compares it with the runtime.
 
 CI (`.github/workflows/ci.yml`) builds the native library on a few platforms, imports
 the demo, runs the headless validation and the whole suite on Godot 4.6 and 4.7 with the
-Linux library, and runs the golden, node and accel suites again without any library.
+Linux library, and runs the golden, node and accel suites again without any library. The
+`gdunit_windows` job runs the golden and seed-zero suites on Windows, also without the
+library.
 
 ## Native library and release package
 
