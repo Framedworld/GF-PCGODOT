@@ -8,7 +8,7 @@ func _init():
 	meta_node = {
 		"title" : "Vector Op",
 		"settings" : VectorOpSettings,
-		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false }],
+		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false, "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Vector operations on Vector2, Vector and Vector4 attributes: Dot, Cross, Normalize, Length, LengthSquared,\n" +
 			"Distance, DistanceSquared, Reflect, Project, Lerp, RotateAroundAxis (degrees), Angle (degrees), ComponentMin/Max.\n" +

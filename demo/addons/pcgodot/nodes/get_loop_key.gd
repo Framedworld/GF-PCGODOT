@@ -20,7 +20,7 @@ func _init():
 	meta_node = {
 		"title" : "Get Loop Key",
 		"settings" : GetLoopKeyNodeSettings,
-		"ins" : [{ "label": "In" }],
+		"ins" : [{ "label": "In", "optional": true }],
 		"outs" : [{ "label" : "Out" }],
 		"category" : "Utility",
 		"tooltip" : "Writes the enclosing Loop iteration's key: the point, entry or chunk index, or the partition value. Written to every incoming point, or as a one-value Data when In is not connected.",

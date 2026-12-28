@@ -7,7 +7,7 @@ func _init():
 	meta_node = {
 		"title" : "Boolean",
 		"settings" : BooleanNodeSettings,
-		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false }],
+		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false, "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Applies boolean logic between streams and writes the result as a bool stream.\nOperand B resolves in order: constant, stream in Input B, stream in Input A, bool literal.",
 		"aliases" : ["Boolean Op"],

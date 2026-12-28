@@ -212,6 +212,12 @@ func _source_to_targets_copy(source_data : LoomData.Data, targets_data : LoomDat
 
 	return out_data
 
+## Targets is only read in SourceToTargets mode.
+func is_input_required( port : int ) -> bool:
+	if port == 1:
+		return settings.mode == LoomCopyNodeSettings.eMode.SourceToTargets
+	return super.is_input_required( port )
+
 func execute(ctx : LoomData.EvaluationContext):
 	var in_data : LoomData.Data = require_input(0, ctx, "Source input")
 	if in_data == null:

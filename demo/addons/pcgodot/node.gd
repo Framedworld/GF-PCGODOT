@@ -560,6 +560,31 @@ func _get_category_hue() -> float:
 func getMeta() -> Dictionary:
 	return meta_node
 
+## Whether the node has nothing to work on while flow input `port` is not
+## connected: true unless the port is declared with `"optional": true`. The
+## editor's Validate action reports such inputs. Override it when that depends
+## on the settings (an operand that can also be a constant).
+func is_input_required( port : int ) -> bool:
+	var ins : Array = getMeta().get( "ins", [] )
+	return port >= 0 and port < ins.size() and not ins[port].get( "optional", false )
+
+## Whether outputs without a declared data type take the type of the node's
+## `data_type` setting. Attribute nodes have such a setting for the attribute
+## they write, not for the data they output.
+func outputs_follow_data_type_setting() -> bool:
+	return settings != null and "data_type" in settings and node_template != "add_attribute" and node_template != "attribute_random"
+
+## A port's data type: its declared data_type, else the one of its GDScript
+## `type`, else (outputs only) the node's data_type setting.
+func port_data_type( port_info : Dictionary, is_output : bool ) -> int:
+	var declared = port_info.get( "data_type" )
+	var data_type : int = declared if declared is int else LoomData.DataType.Invalid
+	if data_type == LoomData.DataType.Invalid and port_info.has( "type" ):
+		data_type = getFlowDataTypeFromGdScriptType( port_info.type )
+	if data_type == LoomData.DataType.Invalid and is_output and outputs_follow_data_type_setting():
+		data_type = settings.data_type
+	return data_type
+
 func getTitle() -> String:
 	if settings:
 		return settings.title

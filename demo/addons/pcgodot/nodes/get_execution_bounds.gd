@@ -26,7 +26,7 @@ func _init():
 		# ignored. Wire a grid_size marker into it to put this node on that
 		# marker's level, so it runs per cell; a node with no marker upstream
 		# runs once, on the Unbounded level, where it reports the world bounds.
-		"ins" : [{ "label" : "Dependency" }],
+		"ins" : [{ "label" : "Dependency", "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"aliases" : ["Get Actor Bounds", "Get Actor Data", "Get Cell Bounds", "Execution Bounds", "Partition Bounds"],
 		"category" : "Spatial",

@@ -8,7 +8,7 @@ func _init():
 	meta_node = {
 		"title" : "Compare Op",
 		"settings" : CompareOpSettings,
-		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false }],
+		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false, "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Compares two attributes (or an attribute and a constant) per point and writes a Bool attribute.\n" +
 			"Operators: == != > >= < <=. Numbers compare across Bool/Int/Int64/Float/Double (integers exactly, reals within Tolerance for == and !=).\n" +

@@ -10,6 +10,8 @@ const _DRAWN := {
 	"Generate": "<path fill='#81d8c3' d='M11 .8l1.15 3.05L15.2 5l-3.05 1.15L11 9.2 9.85 6.15 6.8 5l3.05-1.15z'/><circle cx='3.2' cy='12.6' r='1.8' fill='#e0e0e0'/><circle cx='8.2' cy='13.2' r='1.3' fill='#e0e0e0'/><circle cx='4.2' cy='7.4' r='1.3' fill='#e0e0e0'/>",
 	# two arrows round a point: generate again after every change
 	"AutoGenerate": "<path fill='none' stroke='#e0e0e0' stroke-width='1.6' stroke-linecap='round' d='M13 8a5 5 0 0 1-8.4 3.6M3 8a5 5 0 0 1 8.4-3.6'/><path fill='#e0e0e0' d='M13.2 1.4v4.4H8.8zM2.8 14.6v-4.4h4.4z'/><circle cx='8' cy='8' r='1.6' fill='#e0e0e0'/>",
+	# a list with a tick
+	"Validate": "<path stroke='#e0e0e0' stroke-width='1.5' stroke-linecap='round' d='M2 3.4h12M2 7.4h5.4M2 11.4h3.6'/><path fill='none' stroke='#81d8c3' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' d='M7.8 11.2l2.4 2.4 4.2-5.2'/>",
 	# a table with a header row
 	"InspectData": "<rect x='1.6' y='2.6' width='12.8' height='10.8' rx='1.4' fill='none' stroke='#e0e0e0' stroke-width='1.2'/><rect x='2' y='3' width='12' height='3' fill='#e0e0e0'/><path stroke='#e0e0e0' stroke-width='1' d='M6 6v7M10 6v7M2 9.5h12'/>",
 	# two pins wired into a graph

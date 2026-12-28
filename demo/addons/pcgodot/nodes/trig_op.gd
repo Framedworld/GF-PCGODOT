@@ -8,7 +8,7 @@ func _init():
 	meta_node = {
 		"title" : "Trig Op",
 		"settings" : TrigOpSettings,
-		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false }],
+		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false, "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Trigonometry per point: Sin, Cos, Tan, Asin, Acos, Atan, Atan2 (A = y, B = x), DegToRad, RadToDeg. Angles are radians.\n" +
 			"Bool/Int/Float inputs give Float, Int64/Double inputs give Double, Vector2/Vector/Vector4 inputs work per component and keep their type.",

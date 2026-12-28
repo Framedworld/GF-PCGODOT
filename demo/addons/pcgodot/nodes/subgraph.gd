@@ -82,13 +82,15 @@ func getMeta() -> Dictionary:
 	var nested : LoomGraphResource = settings.graph if settings else null
 	if nested:
 		ins = _ports_for(nested.in_params)
+		for port in ins:
+			port["optional"] = true	# an unwired parameter takes its default
 		if "out_params" in nested and nested.out_params.size() > 0:
 			outs = _ports_for(nested.out_params)
 		else:
 			outs = _ports_from_output_nodes(nested)
 	if settings and settings.graph_attribute != "":
 		# Dynamic subgraph: the data whose graph_attribute names the graph.
-		ins.append({ "label": GRAPH_PIN_LABEL, "data_type": LoomData.DataType.Invalid })
+		ins.append({ "label": GRAPH_PIN_LABEL, "data_type": LoomData.DataType.Invalid, "optional": nested != null })
 	meta_node.ins = ins
 	meta_node.outs = outs
 	return meta_node

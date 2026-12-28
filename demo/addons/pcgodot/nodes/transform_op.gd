@@ -8,7 +8,7 @@ func _init():
 	meta_node = {
 		"title" : "Transform Op",
 		"settings" : TransformOpSettings,
-		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false }],
+		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false, "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Transform attribute operations: Compose (apply A then B, UE order), Invert, Lerp (slerped rotation),\n" +
 			"TransformPosition / InverseTransformPosition / TransformDirection of a Vector attribute B,\n" +

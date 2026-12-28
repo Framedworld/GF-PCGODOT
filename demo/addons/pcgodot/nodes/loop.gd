@@ -102,7 +102,7 @@ func getMeta() -> Dictionary:
 		# The item parameter is fed by the loop itself; the others become inputs.
 		for param in body.in_params:
 			if param and param.name != settings.item_input_name:
-				ins.append({ "label": param.name, "data_type": param.data_type })
+				ins.append({ "label": param.name, "data_type": param.data_type, "optional": true })
 		var result_node = _saved_output_settings(body, settings.output_attribute_name)
 		if result_node != null:
 			result_port.label = result_node.get("name", "out_val")

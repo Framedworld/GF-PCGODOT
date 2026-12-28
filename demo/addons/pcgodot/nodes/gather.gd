@@ -5,7 +5,7 @@ func _init():
 	meta_node = {
 		"title" : "Gather",
 		"settings" : LoomNodeSettings,
-		"ins" : [{ "label": "In" }, { "label": "Dependency Only" }],
+		"ins" : [{ "label": "In" }, { "label": "Dependency Only", "optional": true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Collects every data wired into In onto one output pin, in wire order, without merging them\n" +
 			"(each data keeps its own points, attributes and tags; Merge would concatenate them into one).\n" +
