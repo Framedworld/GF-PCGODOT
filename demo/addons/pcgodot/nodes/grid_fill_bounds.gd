@@ -16,7 +16,7 @@ func _init():
 	meta_node = {
 		"title" : "Grid Fill Bounds",
 		"settings" : LoomGridFillBoundsNodeSettings,
-		"ins" : [{ "label": "Bounds" }],
+		"ins" : [{ "label": "Bounds", "optional": true }],
 		"outs" : [{ "label" : "Cells" }],
 		"category" : "Sampler",
 		"tooltip" : "Emits a point for each grid cell that fits in the input bounds. With no input connected, the bounds from the settings are filled instead.\nWorld Anchored places cells on world-space multiples of cell_size, so the result does not depend on how the area is split into boxes; otherwise cells are centred in each box.",

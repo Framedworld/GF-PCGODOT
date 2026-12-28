@@ -243,6 +243,12 @@ func _operand_b(ctx : LoomData.EvaluationContext, count : int) -> Variant:
 	return { "data_type": operand.data_type, "container": operand.container.slice(0, 1), "name": operand.name }
 
 
+## In B is needed unless the condition ignores it or B is a literal.
+func is_input_required( port : int ) -> bool:
+	if port == 1:
+		return settings.condition != LoomFilterNodeSettings.eCondition.IsNull and _literal_operand( settings.in_nameB ) == null
+	return super.is_input_required( port )
+
 func execute( ctx : LoomData.EvaluationContext ):
 	var in_a : LoomData.Data = require_input(0, ctx, "Input A")
 	if in_a == null:

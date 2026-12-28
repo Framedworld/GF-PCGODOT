@@ -16,6 +16,12 @@ func _init():
 		"tooltip" : "Passes one of up to 4 inputs on to the output, chosen by an index setting or attribute.\nThe choice is made once per evaluation, not per point: in attribute mode only the first value of the attribute is used,\nread from the first connected input that has the attribute.\nAn index outside 0..3 is clamped to that range.",
 	}
 
+## Only the input the setting picks is needed; an attribute can pick any.
+func is_input_required( port : int ) -> bool:
+	if settings.use_attribute and settings.attribute_name != "":
+		return false
+	return port == clampi( settings.index, 0, _INPUT_COUNT - 1 )
+
 func execute( _ctx : LoomData.EvaluationContext ):
 	var slot : int = settings.index
 	var column = _index_stream()

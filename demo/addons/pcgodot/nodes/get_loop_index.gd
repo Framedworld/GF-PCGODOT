@@ -18,6 +18,10 @@ func _init():
 		"tooltip" : "Source Points (default): writes a sequential index attribute for each incoming point (start_index..start_index+N-1), closer to UE's $Index.\nSource Loop Iteration: writes the enclosing Loop's iteration index (UE's Get Loop Index), in every loop iteration mode.",
 	}
 
+## The loop iteration's index needs no input.
+func is_input_required( port : int ) -> bool:
+	return settings.source != GetLoopIndexNodeSettings.eSource.LoopIteration and super.is_input_required( port )
+
 func execute(ctx : LoomData.EvaluationContext):
 	if settings.source == GetLoopIndexNodeSettings.eSource.LoopIteration:
 		_execute_loop_iteration(ctx)

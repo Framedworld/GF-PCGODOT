@@ -81,6 +81,12 @@ func computeSceneFingerprint(ctx : LoomData.EvaluationContext) -> Variant:
 		return SCENE_INDEPENDENT
 	return null
 
+## The polygon comes from the input or from polygon_node_path.
+func is_input_required( port : int ) -> bool:
+	if port == 1:
+		return settings.polygon_node_path == NodePath()
+	return super.is_input_required( port )
+
 func execute(ctx : LoomData.EvaluationContext):
 	var points : LoomData.Data = require_input(0, ctx, "Points input")
 	if points == null:

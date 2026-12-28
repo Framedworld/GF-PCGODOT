@@ -639,15 +639,9 @@ func refresh_ui():
 	if _element != null and _element.has_method( "widget_refresh" ):
 		_element.widget_refresh( self )
 
-## Whether outputs without a declared data type take the type of the node's
-## `data_type` setting. Attribute nodes have such a setting for the attribute
-## they write, not for the data they output.
-func _outputs_follow_data_type_setting() -> bool:
-	return settings != null and "data_type" in settings and node_template != "add_attribute" and node_template != "attribute_random"
-
 # Untyped outputs follow the data_type setting, which may have just changed.
 func _color_untyped_outputs() -> void:
-	if not _outputs_follow_data_type_setting():
+	if _element == null or not _element.outputs_follow_data_type_setting():
 		return
 	var outs : Array = getMeta().get( "outs", [] )
 	for idx in range( outs.size() ):
@@ -915,7 +909,7 @@ func _build_rows( inputs : Array, outs : Array, linked : Dictionary, trace : boo
 			var input_name = port_info.get( "name", port_info.get( "label" ) )
 			row.in_label.text = _localized_node_text( str( port_info.get( "label", "" ) ) )
 			set_slot_enabled_left( idx, true )
-			var in_type := _port_data_type( port_info, false )
+			var in_type := _element.port_data_type( port_info, false )
 			if in_type != LoomData.DataType.Invalid:
 				set_slot_color_left( idx, LoomNodeBase.getColorForFlowDataType( in_type ) )
 				set_slot_type_left( idx, in_type )
@@ -927,7 +921,7 @@ func _build_rows( inputs : Array, outs : Array, linked : Dictionary, trace : boo
 		if idx < outs.size() and outs[ idx ]:
 			row.out_label.text = _localized_node_text( str( outs[ idx ].get( "label", "" ) ) )
 			set_slot_enabled_right( idx, true )
-			var out_type := _port_data_type( outs[ idx ], true )
+			var out_type := _element.port_data_type( outs[ idx ], true )
 			if out_type != LoomData.DataType.Invalid:
 				set_slot_color_right( idx, LoomNodeBase.getColorForFlowDataType( out_type ) )
 				set_slot_type_right( idx, out_type )
@@ -935,17 +929,6 @@ func _build_rows( inputs : Array, outs : Array, linked : Dictionary, trace : boo
 
 ## Row height of every port (the node design's port pitch).
 const PORT_ROW_HEIGHT := 26
-
-# A port's data type: its declared data_type, else the one of its GDScript
-# `type`, else (outputs only) the node's data_type setting.
-func _port_data_type( port_info : Dictionary, is_output : bool ) -> int:
-	var declared = port_info.get( "data_type" )
-	var data_type : int = declared if declared is int else LoomData.DataType.Invalid
-	if data_type == LoomData.DataType.Invalid and port_info.has( "type" ):
-		data_type = LoomNodeBase.getFlowDataTypeFromGdScriptType( port_info.type )
-	if data_type == LoomData.DataType.Invalid and is_output and _outputs_follow_data_type_setting():
-		data_type = settings.data_type
-	return data_type
 
 ## Disconnects links into flow inputs [num_ins, previous count) and out of
 ## outputs [num_outs, previous count). Only runs after a first build.

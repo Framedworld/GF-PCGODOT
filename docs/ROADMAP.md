@@ -50,5 +50,6 @@ find out here rather than at step 7 of a tutorial.
 
 **Editor**
 - The add-node menu searches node titles, template names and categories. An Unreal node name finds a node only where the names match or an alias template exists (`copy_points`, `mesh_sampler`, ...); the [node dictionary](COMING_FROM_UNREAL_PCG.md#the-node-dictionary) covers the rest.
-- No Validate action (unconnected required inputs, unreachable nodes, output name collisions, stream-type conflicts, missing subgraph resources), and no "Run with…" panel for seed, inputs and runtime params.
+- **Validate** checks one graph at a time: it does not open nested graphs, does not know per-instance overrides or values wired into parameter ports, and compares declared port types only (an untyped port accepts anything, as when wiring by hand).
+- No "Run with…" panel for seed, inputs and runtime params.
 - A link dropped by a port rebuild (a mode setting turned off) is not restored by undoing the setting change.

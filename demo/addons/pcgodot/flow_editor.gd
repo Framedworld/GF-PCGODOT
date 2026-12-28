@@ -16,7 +16,8 @@ class_name LoomEditor
 ## undo steps, delete, moves), integrity (canvas / resource repair), collapse
 ## (collapse to subgraph), inspection (Godot's inspector, Data Inspector), tabs
 ## (open graphs, files, saving, reloading), variables (Set / Get Variable nodes),
-## loading (the loading overlay) and viewport (3D viewport focus, debug world).
+## loading (the loading overlay), viewport (3D viewport focus, debug world) and
+## validation (the Validate button and its list of problems).
 
 const _Wires := preload("res://addons/pcgodot/editor/loom_editor_wires.gd")
 const _Evaluation := preload("res://addons/pcgodot/editor/loom_editor_evaluation.gd")
@@ -32,6 +33,7 @@ const _Tabs := preload("res://addons/pcgodot/editor/loom_editor_tabs.gd")
 const _Variables := preload("res://addons/pcgodot/editor/loom_editor_variables.gd")
 const _Loading := preload("res://addons/pcgodot/editor/loom_editor_loading.gd")
 const _Viewport := preload("res://addons/pcgodot/editor/loom_editor_viewport.gd")
+const _Validation := preload("res://addons/pcgodot/editor/loom_editor_validation.gd")
 
 ## Widget used for every node unless the node's element provides widget_script().
 const NODE_WIDGET_SCRIPT := preload("res://addons/pcgodot/executor/flow_node_widget.gd")
@@ -169,6 +171,7 @@ var _tabs: _Tabs
 var _variables: _Variables
 var _loading: _Loading
 var _viewport: _Viewport
+var _validation: _Validation
 
 
 # --- Lifecycle -----------------------------------------------------------------------------
@@ -189,6 +192,7 @@ func _init() -> void:
 	_variables = _Variables.new(self)
 	_loading = _Loading.new(self)
 	_viewport = _Viewport.new(self)
+	_validation = _Validation.new(self)
 
 
 func _ready():
@@ -1120,6 +1124,19 @@ func onEditorSceneChanged():
 
 func _on_button_regenerate_pressed() -> void:
 	_evaluation.regenerate_all()
+
+
+# --- Validation (loom_editor_validation.gd) ------------------------------------------------
+
+
+## Checks the open graph for wiring mistakes, lists them under the canvas and
+## returns them (see [method LoomGraphValidator.validate]).
+func validateGraph() -> Array[Dictionary]:
+	return _validation.run()
+
+
+func _on_button_validate_pressed() -> void:
+	validateGraph()
 
 
 # --- Input (loom_editor_input.gd) ----------------------------------------------------------

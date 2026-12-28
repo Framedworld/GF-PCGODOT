@@ -22,7 +22,7 @@ func _init():
 ## their indices.
 func getMeta() -> Dictionary:
 	if settings != null and settings.get( "use_bounding_shape" ) == true:
-		meta_node.ins = [{ "label": "In" }, { "label": "Bounding Shape" }]
+		meta_node.ins = [{ "label": "In" }, { "label": "Bounding Shape", "optional": true }]
 	else:
 		meta_node.ins = [{ "label": "In" }]
 	return meta_node

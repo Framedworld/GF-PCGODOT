@@ -18,6 +18,12 @@ func _init():
 		"tooltip" : "Passes input A or input B on to the output, chosen by a Boolean setting or attribute.\nThe choice is made once per evaluation, not per point: in attribute mode only the first value of the attribute is used,\nread from input A, or from input B when A is not connected or does not have the attribute.",
 	}
 
+## Only the input the setting picks is needed; an attribute can pick either.
+func is_input_required( port : int ) -> bool:
+	if settings.use_attribute and settings.attribute_name != "":
+		return false
+	return port == ( 1 if settings.select_b else 0 )
+
 func execute( _ctx : LoomData.EvaluationContext ):
 	var candidates : Array = [ get_optional_input( 0 ), get_optional_input( 1 ) ]
 
