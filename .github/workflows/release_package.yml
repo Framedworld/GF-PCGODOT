@@ -37,9 +37,9 @@ jobs:
           - { name: windows-x86_64, platform: windows, arch: x86_64, os: windows-latest, flags: '' }
           # MSVC cross-compiles to arm64 with the ARM64 build tools of the runner image.
           - { name: windows-arm64, platform: windows, arch: arm64, os: windows-latest, flags: '' }
-          # Intel runner: the Apple-silicon pool (macos-latest) often never assigns a
-          # runner to queued jobs. Xcode on Intel builds the arm64 half too.
-          - { name: macos-universal, platform: macos, arch: universal, os: macos-15-intel, flags: '' }
+          # Builds both halves on Apple silicon. Without a deployment target the
+          # library would only load on the runner's own macOS version or newer.
+          - { name: macos-universal, platform: macos, arch: universal, os: macos-latest, flags: 'macos_deployment_target=11.0' }
           - { name: android-arm64, platform: android, arch: arm64, os: ubuntu-22.04, flags: '' }
           - { name: android-x86_64, platform: android, arch: x86_64, os: ubuntu-22.04, flags: '' }
           # Godot exports a web build with or without thread support and loads
@@ -66,6 +66,17 @@ jobs:
         shell: sh
         run: |
           scons target=${{ matrix.target-type }} platform=${{ matrix.target.platform }} arch=${{ matrix.target.arch }} precision=single ${{ matrix.target.flags }}
+
+      # The smoke test below runs on Linux, so check the macOS library here.
+      - name: Check the macOS library
+        if: ${{ matrix.target.platform == 'macos' }}
+        run: |
+          set -e
+          LIB=$(ls demo/addons/pcgodot/bin/libpcgodot.macos.${{ matrix.target-type }}.universal.dylib)
+          lipo "$LIB" -verify_arch x86_64 arm64
+          vtool -show-build "$LIB"
+          test "$(vtool -show-build "$LIB" | grep -c 'minos 11.0')" -eq 2
+          python3 -c "import ctypes, sys; ctypes.CDLL(sys.argv[1])" "$PWD/$LIB"
 
       - name: Upload library
         uses: actions/upload-artifact@v4
