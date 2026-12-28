@@ -1,0 +1,52 @@
+# Publishes wiki/ and the guides in docs/ as the repository's GitHub wiki.
+#
+# The wiki has to exist first: turn on Settings > General > Features > Wikis,
+# open the Wiki tab and save a first page. After that, every push to main that
+# changes a page replaces the wiki's contents. Edit the files in the
+# repository: a change made in the wiki itself is overwritten.
+
+name: Publish wiki
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['wiki/**', 'docs/**', 'tools/wiki/**', '.github/workflows/publish_wiki.yml']
+
+concurrency:
+  group: publish-wiki
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build the pages and check their links
+        run: python3 tools/wiki/build_wiki.py "$RUNNER_TEMP/pages"
+
+      - name: Replace the wiki's contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          if ! git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$RUNNER_TEMP/wiki"; then
+            echo "::error::The wiki does not exist yet. Turn on Settings > General > Features > Wikis, save a first page in the Wiki tab, then run this workflow again."
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/wiki"
+          git rm -rq --ignore-unmatch .
+          cp "$RUNNER_TEMP"/pages/*.md .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Update from $GITHUB_SHA"
+          git push
