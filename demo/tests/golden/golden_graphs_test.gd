@@ -177,12 +177,10 @@ static func skip_reason(graph: LoomGraphResource) -> String:
 		return "native library (libpcgodot GDExtension) not loaded; needed by: %s" % ", ".join(needs_native)
 	return ""
 
+## Whole identifiers only: LoomSortNodeSettings is not a use of LoomSort.
 static func _script_uses_native(script_path: String) -> bool:
-	var text := FileAccess.get_file_as_string(script_path)
-	for cls in NATIVE_CLASSES:
-		if text.contains(cls):
-			return true
-	return false
+	var regex := RegEx.create_from_string("\\b(%s)\\b" % "|".join(PackedStringArray(NATIVE_CLASSES)))
+	return regex.search(FileAccess.get_file_as_string(script_path)) != null
 
 
 # --- evaluation ----------------------------------------------------------------
@@ -570,3 +568,12 @@ func test_baseline_records_native_library_state() -> void:
 	assert_int(int(baseline.get("format", 0))).is_equal(BASELINE_FORMAT)
 	if not native_available():
 		print("golden: native library not loaded; graphs needing it are skipped (baseline generated_with_native_library=%s)" % baseline.get("generated_with_native_library"))
+
+
+## A settings class whose name starts with a native class name (sort.gd
+## preloads LoomSortNodeSettings) must not count as a native dependency:
+## skipping its graphs without the library hides them from this suite and
+## leaves the seed-zero suite's platform-noise check nothing to compare.
+func test_native_dependency_matches_whole_class_names() -> void:
+	assert_bool(_script_uses_native("res://addons/pcgodot/nodes/sort.gd")).is_false()
+	assert_bool(_script_uses_native("res://addons/pcgodot/nodes/discard_points_on_irregular_surface.gd")).is_true()

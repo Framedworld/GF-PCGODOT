@@ -254,6 +254,39 @@ jobs:
           project_dir: './demo'
 
 
+  # The baselines were recorded on Linux. Windows' libm rounds some sin/cos
+  # results differently, so this job checks that a Windows run is accepted as
+  # platform noise and that anything larger still fails. No native library: that
+  # is how the addon runs from a fresh checkout.
+  gdunit_windows:
+    name: GdUnit4 baselines on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Godot (headless)
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: '4.7.0'
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        shell: bash
+        working-directory: demo
+        run: godot --headless --path . --import > import.log 2>&1 || true
+
+      - name: Run golden and seed-zero tests
+        shell: bash
+        working-directory: demo
+        run: |
+          godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -c \
+            -a res://tests/golden \
+            -a res://tests/runtime/seed_zero_backcompat_test.gd
+
+
   # Packages a runnable demo folder as a downloadable artifact for easy PR
   # testing, with the freshly built Linux library (other platforms run on the
   # GDScript fallback; the release_package workflow builds all of them).
