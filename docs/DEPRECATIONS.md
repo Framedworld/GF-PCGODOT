@@ -7,6 +7,17 @@ for future changes are under [Policy](#policy).
 
 ---
 
+## 2.1.0
+
+Adds the **Validate** button to the graph editor. Nothing was removed or renamed, saved
+graphs load unchanged, and existing seeds generate the same results.
+
+| Node / API | Before | Now |
+|---|---|---|
+| Input ports of your own node scripts | No way to say that an input may stay unconnected | Validate reports every unconnected input as a problem unless its port has `"optional": true` or the node overrides `is_input_required(port)`. This only affects Validate: the node runs as before. See [Custom nodes](CUSTOM_NODES.md). |
+
+---
+
 ## 2.0.1
 
 A bug fix. Nothing was removed or renamed.

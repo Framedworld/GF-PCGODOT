@@ -13,6 +13,7 @@ the graph.
 
 | Scene | What to look at |
 |---|---|
+| `demo_points` | A meadow in four steps: scatter, noise, a density filter with a road cut out, then trees, rocks, bushes and posts. Press `D` on any node to see its points |
 | `demo_city` | One graph of 79 stock nodes: streets, lots, a river with bridges, a skyline, suburbs, parks and traffic. Move the river, or change the inputs `skyline_height`, `park_share` and `trees_per_lot` |
 | `demo_dungeon` | Rooms, corridors, walls, props and lights on two levels, from nested subgraphs |
 | `demo_ue_forest` | Epic's PCG forest quick-start, translated node by node |

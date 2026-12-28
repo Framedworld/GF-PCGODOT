@@ -8,7 +8,7 @@ in the 3D viewport as you edit. The same graph runs in the shipped game.
 
 ![A city built step by step from one graph](../docs/images/city.gif)
 
-It needs **Godot 4.6 or later**. This wiki describes version 2.0.1.
+It needs **Godot 4.6 or later**. This wiki describes version 2.1.0.
 
 ## Start here
 
