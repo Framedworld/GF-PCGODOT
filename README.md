@@ -203,6 +203,7 @@ depends on the other.
 
 ## Documentation
 
+- [Wiki](wiki/Home.md): guides, recipes, troubleshooting, and every node with its ports and settings.
 - [Tutorials](docs/TUTORIALS.md): the eight tutorial scenes, step by step.
 - [Coming from Unreal PCG](docs/COMING_FROM_UNREAL_PCG.md): orientation, hotkeys, the node dictionary,
   translated tutorials.

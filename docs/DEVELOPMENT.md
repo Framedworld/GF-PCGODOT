@@ -147,6 +147,25 @@ godot --headless --path /tmp/smoke --import
 godot --headless --path /tmp/smoke --script res://package_smoke_test.gd   # prints "... PASSED"
 ```
 
+## Wiki
+
+The wiki's own pages are in `wiki/`; the guides in `docs/` become wiki pages too. The **Publish wiki** workflow
+(`.github/workflows/publish_wiki.yml`) replaces the GitHub wiki with them on every push to `main` that changes a
+page, so edit the files here and not the wiki. Check the links before you push:
+
+```bash
+python3 tools/wiki/build_wiki.py /tmp/wiki
+```
+
+The `wiki/Node*.md` pages are generated from the node scripts. After adding a node or changing a node's settings,
+write them again and commit the result:
+
+```bash
+godot --headless --path demo --import
+godot --headless --path demo -s ../tools/wiki/dump_nodes.gd -- /tmp/nodes.json
+python3 tools/wiki/make_node_pages.py /tmp/nodes.json
+```
+
 ## Project node directories
 
 `LoomNodeRegistry` resolves a template `foo` to the first `<dir>/foo.gd` found in:
