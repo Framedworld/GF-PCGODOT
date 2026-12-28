@@ -1,0 +1,891 @@
+[gd_resource type="Resource" script_class="LoomGraphResource" format=3]
+
+[ext_resource type="ArrayMesh" path="res://demos/points/points_pine.tres" id="1_7jmvb"]
+[ext_resource type="Script" path="res://addons/pcgodot/spawn/flow_mesh_spawn_entry.gd" id="2_b81n0"]
+[ext_resource type="ArrayMesh" path="res://demos/points/points_broadleaf.tres" id="3_not5p"]
+[ext_resource type="ArrayMesh" path="res://demos/points/points_rock.tres" id="4_bwajm"]
+[ext_resource type="ArrayMesh" path="res://demos/points/points_bush.tres" id="5_4gadl"]
+[ext_resource type="ArrayMesh" path="res://demos/points/points_road.tres" id="6_gbdcg"]
+[ext_resource type="ArrayMesh" path="res://demos/points/points_post.tres" id="7_wnaua"]
+[ext_resource type="Script" path="res://addons/pcgodot/graph_input_parameter.gd" id="8_0km6t"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_graph_resource.gd" id="9_yd14f"]
+
+[sub_resource type="Resource" id="Resource_qsxvn"]
+resource_name = "Mesh Spawn Entry"
+script = ExtResource("2_b81n0")
+mesh = ExtResource("1_7jmvb")
+weight = 1.4
+custom_data_attributes = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_x08vw"]
+resource_name = "Mesh Spawn Entry"
+script = ExtResource("2_b81n0")
+mesh = ExtResource("3_not5p")
+custom_data_attributes = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_65aiy"]
+resource_name = "Mesh Spawn Entry"
+script = ExtResource("2_b81n0")
+mesh = ExtResource("4_bwajm")
+custom_data_attributes = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_qxrh5"]
+resource_name = "Mesh Spawn Entry"
+script = ExtResource("2_b81n0")
+mesh = ExtResource("5_4gadl")
+weight = 1.6
+custom_data_attributes = PackedStringArray()
+
+[resource]
+script = ExtResource("9_yd14f")
+data = {
+"frames": [{
+"attached": Array[StringName]([&"ground", &"scatter"]),
+"name": &"frame_1",
+"position": Vector2(-20, -46),
+"size": Vector2(570, 200),
+"tint_color": Color(0.2, 0.36, 0.5, 1),
+"title": "1 · Scatter points on the ground"
+}, {
+"attached": Array[StringName]([&"clumps"]),
+"name": &"frame_2",
+"position": Vector2(580, -46),
+"size": Vector2(270, 200),
+"tint_color": Color(0.3, 0.3, 0.48, 1),
+"title": "2 · Noise gives each point a density"
+}, {
+"attached": Array[StringName]([&"woods"]),
+"name": &"frame_3",
+"position": Vector2(880, -46),
+"size": Vector2(270, 200),
+"tint_color": Color(0.36, 0.3, 0.44, 1),
+"title": "3 · Keep the dense points"
+}, {
+"attached": Array[StringName]([&"find_road", &"road_points", &"road_width", &"clear_road"]),
+"name": &"frame_4",
+"position": Vector2(-20, 204),
+"size": Vector2(1170, 200),
+"tint_color": Color(0.45, 0.32, 0.22, 1),
+"title": "4 · Cut the road out"
+}, {
+"attached": Array[StringName]([&"vary", &"footprint", &"space_out"]),
+"name": &"frame_5",
+"position": Vector2(-20, 454),
+"size": Vector2(870, 200),
+"tint_color": Color(0.22, 0.42, 0.34, 1),
+"title": "5 · Vary them, remove overlaps"
+}, {
+"attached": Array[StringName]([&"tint", &"spawn_trees"]),
+"name": &"frame_6",
+"position": Vector2(880, 454),
+"size": Vector2(570, 200),
+"tint_color": Color(0.2, 0.44, 0.24, 1),
+"title": "6 · Spawn trees"
+}, {
+"attached": Array[StringName]([&"meadow_few", &"meadow_vary", &"spawn_meadow"]),
+"name": &"frame_7",
+"position": Vector2(1180, -46),
+"size": Vector2(870, 200),
+"tint_color": Color(0.38, 0.4, 0.22, 1),
+"title": "7 · Rocks and bushes in the meadow"
+}, {
+"attached": Array[StringName]([&"road_surface", &"post_points", &"post_sides", &"spawn_posts"]),
+"name": &"frame_8",
+"position": Vector2(1180, 204),
+"size": Vector2(1170, 200),
+"tint_color": Color(0.46, 0.38, 0.2, 1),
+"title": "8 · The road and its posts"
+}],
+"links": [{
+"from_node": &"ground",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"scatter",
+"to_port": 0
+}, {
+"from_node": &"scatter",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"clumps",
+"to_port": 0
+}, {
+"from_node": &"clumps",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"woods",
+"to_port": 0
+}, {
+"from_node": &"woods",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"clear_road",
+"to_port": 0
+}, {
+"from_node": &"find_road",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"road_points",
+"to_port": 0
+}, {
+"from_node": &"road_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"road_width",
+"to_port": 0
+}, {
+"from_node": &"road_width",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"clear_road",
+"to_port": 1
+}, {
+"from_node": &"clear_road",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"vary",
+"to_port": 0
+}, {
+"from_node": &"vary",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"footprint",
+"to_port": 0
+}, {
+"from_node": &"footprint",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"space_out",
+"to_port": 0
+}, {
+"from_node": &"space_out",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"tint",
+"to_port": 0
+}, {
+"from_node": &"tint",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_trees",
+"to_port": 0
+}, {
+"from_node": &"woods",
+"from_port": 1,
+"keep_alive": false,
+"to_node": &"meadow_few",
+"to_port": 0
+}, {
+"from_node": &"meadow_few",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"meadow_vary",
+"to_port": 0
+}, {
+"from_node": &"meadow_vary",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_meadow",
+"to_port": 0
+}, {
+"from_node": &"find_road",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"road_surface",
+"to_port": 0
+}, {
+"from_node": &"find_road",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"post_points",
+"to_port": 0
+}, {
+"from_node": &"post_points",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"post_sides",
+"to_port": 0
+}, {
+"from_node": &"post_sides",
+"from_port": 0,
+"keep_alive": false,
+"to_node": &"spawn_posts",
+"to_port": 0
+}],
+"min_pos": Vector2(0, 0),
+"nodes": [{
+"args_port": {},
+"name": &"ground",
+"position": Vector2(0, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"group_name": "ground",
+"include_heightmap_shapes": false,
+"include_meshes": true,
+"inspect_enabled": false,
+"output_mode": 0,
+"random_seed": 2017,
+"recursive": true,
+"required_meta_bool": &"",
+"source": 0,
+"title": "The Meadow",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "get_surface_data"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"scatter",
+"position": Vector2(300, 0),
+"settings": {
+"align_to_normal": false,
+"apply_density_to_points": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.85,
+"disabled": false,
+"inspect_enabled": false,
+"keep_zero_density_points": false,
+"looseness": 1.0,
+"max_candidates": 4000000,
+"num_points": 40,
+"point_extents": Vector3(0.3, 0.5, 0.3),
+"point_size": Vector3(1, 1, 1),
+"point_steepness": 0.5,
+"points_per_square_meter": 0.24,
+"random_seed": 2034,
+"shape_sampling": 0,
+"terrain_layer_prefix": "layer_",
+"title": "Scatter Points",
+"trace": false,
+"use_bounding_shape": false,
+"write_terrain_layers": false
+},
+"show_disconnected_inputs": false,
+"template": "surface_sampler"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"clumps",
+"position": Vector2(600, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "density",
+"debug_output": 0,
+"debug_scale": 0.85,
+"disabled": false,
+"fractal_gain": 0.5,
+"fractal_lacunarity": 2.0,
+"fractal_octaves": 3,
+"fractal_ping_pong_strength": 2.0,
+"fractal_type": 0,
+"in_scale": 3.2,
+"inspect_enabled": false,
+"mode": 0,
+"noise_amplitude": 1.0,
+"noise_bias": 0.0,
+"noise_type": 4,
+"out_name": "density",
+"output_type": 0,
+"random_seed": 2051,
+"sample_attribute": "position",
+"sample_space": 1,
+"title": "Noise Into Density",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "noise"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"woods",
+"position": Vector2(900, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.85,
+"disabled": false,
+"inspect_enabled": false,
+"invert_filter": false,
+"lower_bound": 0.6,
+"random_seed": 2068,
+"title": "Keep The Dense Points",
+"trace": false,
+"upper_bound": 4.0
+},
+"show_disconnected_inputs": false,
+"template": "density_filter"
+}, {
+"args_port": {},
+"name": &"find_road",
+"position": Vector2(0, 250),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"group_name": "road",
+"inspect_enabled": false,
+"random_seed": 2085,
+"recursive": true,
+"required_meta_bool": &"",
+"title": "Find The Road",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "scan_splines"
+}, {
+"args_port": {
+"Splines": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"road_points",
+"position": Vector2(300, 250),
+"settings": {
+"adjust_to_borders": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"distance_attribute": "distance",
+"fill_curve": false,
+"fill_mode": 0,
+"inspect_enabled": false,
+"legacy_scale_from_extent": false,
+"num_random_samples": 10,
+"random_seed": 2102,
+"sample_segments_centers": false,
+"sampling_mode": 0,
+"title": "Points Along The Road",
+"trace": false,
+"uniform_interval": 2.0
+},
+"show_disconnected_inputs": false,
+"template": "sample_spline"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"road_width",
+"position": Vector2(600, 250),
+"settings": {
+"bounds_max": Vector3(5.5, 4, 5.5),
+"bounds_min": Vector3(-5.5, -4, -5.5),
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"inspect_enabled": false,
+"mode": 0,
+"output_mode": 1,
+"random_seed": 2119,
+"title": "Road Width",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "bounds_modifier"
+}, {
+"args_port": {
+"In A": {
+"connected": true,
+"port": 0
+},
+"In B": {
+"connected": true,
+"port": 1
+}
+},
+"name": &"clear_road",
+"position": Vector2(900, 250),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.85,
+"density_function": 0,
+"disabled": false,
+"inspect_enabled": false,
+"intersection_overlap_source": 1,
+"keep_a_on_union_overlap": true,
+"operation": 0,
+"overlap_mode": 1,
+"random_seed": 2136,
+"title": "Clear The Road",
+"trace": false,
+"union_overlap_source": 0
+},
+"show_disconnected_inputs": false,
+"template": "difference"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"vary",
+"position": Vector2(0, 500),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 0,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"inspect_enabled": false,
+"offset_max": Vector3(0.8, 0, 0.8),
+"offset_min": Vector3(-0.8, 0, -0.8),
+"random_seed": 2153,
+"rotation_local_space": false,
+"rotation_max": Vector3(0, 360, 0),
+"rotation_min": Vector3(0, 0, 0),
+"scale_max": Vector3(1.3, 1.3, 1.3),
+"scale_min": Vector3(0.7, 0.7, 0.7),
+"title": "Random Turn And Size",
+"trace": false,
+"uniform_scale": true
+},
+"show_disconnected_inputs": false,
+"template": "transform"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"footprint",
+"position": Vector2(300, 500),
+"settings": {
+"bounds_max": Vector3(1.8, 6, 1.8),
+"bounds_min": Vector3(-1.8, -0.5, -1.8),
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"inspect_enabled": false,
+"mode": 0,
+"output_mode": 1,
+"random_seed": 2170,
+"title": "Tree Footprint",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "bounds_modifier"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"space_out",
+"position": Vector2(600, 500),
+"settings": {
+"cell_size": 4.0,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.85,
+"density_function": 0,
+"disabled": false,
+"inspect_enabled": false,
+"keep_self_intersections": false,
+"mode": 0,
+"prefer_attribute": "",
+"prefer_value": "",
+"random_seed": 2187,
+"title": "Remove Overlaps",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "self_pruning"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"tint",
+"position": Vector2(900, 500),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"hue_max": 1.0,
+"hue_min": 0.0,
+"inspect_enabled": false,
+"out_name": "color",
+"palette": Array[Color]([Color(1, 1, 1, 1), Color(0.86, 0.96, 0.82, 1), Color(1.05, 1, 0.82, 1), Color(0.9, 0.88, 0.72, 1)]),
+"random_seed": 2204,
+"sat_max": 1.0,
+"sat_min": 0.6,
+"title": "Leaf Colours",
+"trace": false,
+"use_palette": true,
+"val_max": 1.0,
+"val_min": 0.6
+},
+"show_disconnected_inputs": false,
+"template": "random_color"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_trees",
+"position": Vector2(1200, 500),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("1_7jmvb"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_b81n0")]([SubResource("Resource_qsxvn"), SubResource("Resource_x08vw")]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 2221,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Spawn Trees",
+"trace": false,
+"use_vertex_colors": true
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"meadow_few",
+"position": Vector2(1200, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"inspect_enabled": false,
+"random_seed": 2238,
+"ratio": 0.07,
+"title": "A Few Meadow Points",
+"trace": false,
+"weight_name": ""
+},
+"show_disconnected_inputs": false,
+"template": "select_points"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"meadow_vary",
+"position": Vector2(1500, 0),
+"settings": {
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"inspect_enabled": false,
+"offset_max": Vector3(0, 0, 0),
+"offset_min": Vector3(0, 0, 0),
+"random_seed": 2255,
+"rotation_local_space": false,
+"rotation_max": Vector3(0, 360, 0),
+"rotation_min": Vector3(0, 0, 0),
+"scale_max": Vector3(1.5, 1.3, 1.5),
+"scale_min": Vector3(0.6, 0.55, 0.6),
+"title": "Random Turn And Size",
+"trace": false,
+"uniform_scale": false
+},
+"show_disconnected_inputs": false,
+"template": "transform"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_meadow",
+"position": Vector2(1800, 0),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("4_bwajm"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_b81n0")]([SubResource("Resource_65aiy"), SubResource("Resource_qxrh5")]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 2272,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Spawn Rocks And Bushes",
+"trace": false,
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}, {
+"args_port": {
+"Splines": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"road_surface",
+"position": Vector2(1200, 250),
+"settings": {
+"clear_previous_instances": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"forward_axis": 2,
+"inspect_enabled": false,
+"mesh": ExtResource("6_gbdcg"),
+"mesh_entries": Array[Resource]([]),
+"random_seed": 2289,
+"reuse_instances": false,
+"scale_across_end": Vector2(5.2, 1),
+"scale_across_start": Vector2(5.2, 1),
+"scale_along": 4.0,
+"segment_selection": 0,
+"segmentation": 1,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"spline_attribute": "node",
+"tangent_mode": 0,
+"title": "Road Surface",
+"trace": false,
+"up_mode": 0
+},
+"show_disconnected_inputs": false,
+"template": "spawn_spline_mesh"
+}, {
+"args_port": {
+"Splines": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"post_points",
+"position": Vector2(1500, 250),
+"settings": {
+"adjust_to_borders": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"distance_attribute": "distance",
+"fill_curve": false,
+"fill_mode": 0,
+"inspect_enabled": false,
+"legacy_scale_from_extent": false,
+"num_random_samples": 10,
+"random_seed": 2306,
+"sample_segments_centers": false,
+"sampling_mode": 0,
+"title": "Every 6 m Along The Road",
+"trace": false,
+"uniform_interval": 6.0
+},
+"show_disconnected_inputs": false,
+"template": "sample_spline"
+}, {
+"args_port": {
+"Anchors": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"post_sides",
+"position": Vector2(1800, 250),
+"settings": {
+"combine_rotation": true,
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"inherit_anchor_size": false,
+"inspect_enabled": false,
+"label_attribute": "offset_label",
+"labels": Array[String]([]),
+"local_space": true,
+"offset_index_attribute": "offset_index",
+"offsets": Array[Vector3]([Vector3(-3.3, 0, 0), Vector3(3.3, 0, 0)]),
+"parent_index_attribute": "parent_index",
+"random_seed": 2323,
+"rotations": Array[Vector3]([Vector3(0, 0, 0)]),
+"scale_offsets_by_anchor_size": false,
+"sizes": Array[Vector3]([Vector3(1, 1, 1)]),
+"title": "Both Sides",
+"trace": false
+},
+"show_disconnected_inputs": false,
+"template": "point_offsets"
+}, {
+"args_port": {
+"In": {
+"connected": true,
+"port": 0
+}
+},
+"name": &"spawn_posts",
+"position": Vector2(2100, 250),
+"settings": {
+"clear_previous_instances": true,
+"color_attribute": "color",
+"debug_bulk": 0,
+"debug_color": Color(1, 1, 1, 1),
+"debug_enabled": false,
+"debug_mode": 1,
+"debug_modulate_by": "",
+"debug_output": 0,
+"debug_scale": 0.9,
+"disabled": false,
+"entry_attribute": "",
+"entry_selection": 0,
+"inspect_enabled": false,
+"mesh": ExtResource("7_wnaua"),
+"mesh_attribute": "",
+"mesh_entries": Array[ExtResource("2_b81n0")]([]),
+"mesh_selector_attribute": "",
+"mesh_variant_weights": Array[float]([]),
+"mesh_variants": Array[Mesh]([]),
+"random_seed": 2340,
+"randomize_mesh_variants": false,
+"reuse_instances": false,
+"spawn_parent_attribute": "",
+"spawn_parent_path": "",
+"title": "Spawn Posts",
+"trace": false,
+"use_vertex_colors": false
+},
+"show_disconnected_inputs": false,
+"template": "spawn_meshes"
+}],
+"type": "flow_graph_nodes",
+"version": 2
+}
+view_zoom = 0.5
+view_offset = Vector2(-40, -60)

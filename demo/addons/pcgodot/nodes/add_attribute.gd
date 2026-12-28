@@ -26,7 +26,7 @@ func _init():
 	meta_node = {
 		"title" : "Add Attribute",
 		"settings" : LoomAddAttributeNodeSettings,
-		"ins" : [{ "label": "In" }],
+		"ins" : [{ "label": "In", "optional": true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Adds an attribute with a constant value to the input data.\nWith no input connected, the output is a new data with one entry that holds only this attribute.\nThat is on purpose: chaining several Add Attribute nodes this way builds a one-row attribute set.\nAn input that is connected but has no entries stays empty.",
 		"aliases" : ["Add Attribute", "Create Attribute"],

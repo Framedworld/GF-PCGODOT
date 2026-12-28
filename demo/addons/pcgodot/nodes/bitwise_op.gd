@@ -8,7 +8,7 @@ func _init():
 	meta_node = {
 		"title" : "Bitwise Op",
 		"settings" : BitwiseOpSettings,
-		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false }],
+		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false, "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Bitwise And, Or, Xor, Not, ShiftLeft, ShiftRight on Bool/Int/Int64 attributes, computed in 64 bits.\n" +
 			"The result is Int64 when either operand is Int64, else Int (keeping the low 32 bits); Output Type forces one.\n" +

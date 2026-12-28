@@ -96,6 +96,12 @@ func execute( ctx : LoomData.EvaluationContext ):
 
 # --- Operands ----------------------------------------------------------------
 
+## In B is needed unless the operation has one operand or B is a number.
+func is_input_required( port : int ) -> bool:
+	if port == 1:
+		return not settings.isSingleArgument() and not String( settings.in_nameB ).is_valid_float()
+	return super.is_input_required( port )
+
 ## Finds operand B: { data_type, container } for a stream of input B, or
 ## { data_type, container = null, value } for a number written in the name
 ## field (used when input B is unconnected or has no stream of that name).

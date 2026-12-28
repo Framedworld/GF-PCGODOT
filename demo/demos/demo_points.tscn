@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://demos/points/points_terrain.res" id="1_veg34"]
+[ext_resource type="ArrayMesh" path="res://demos/points/points_skirt.res" id="2_cccvf"]
+[ext_resource type="Script" path="res://addons/pcgodot/flow_node.gd" id="3_hwvi7"]
+[ext_resource type="Resource" path="res://graphs/graph_points.tres" id="4_njtwu"]
+
+[sub_resource type="Curve3D" id="Curve3D_8f4bp"]
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(-4.92, 0.099957585, -1.1999999, 4.92, -0.099957585, 1.1999999, -60.5, -1.3271831, 22, -10.44, -0.12017622, 2.3999999, 10.44, 0.12017622, -2.3999999, -40, -1.7436731, 27, -10.08, -0.64912707, 7.9199996, 10.08, 0.64912707, -7.9199996, -17, -0.82644886, 12, -9.36, -0.69096434, 5.2799997, 9.36, 0.69096434, -5.2799997, 2, 0.96102303, -6, -9.599999, -0.22120112, 3.36, 9.599999, 0.22120112, -3.36, 22, 2.0525692, -10, -9.24, 0.21311313, 4.08, 9.24, -0.21311313, -4.08, 42, 1.8826944, -20, -4.44, 0.17234318, 1.68, 4.44, -0.17234318, -1.68, 60.5, 1.1645977, -27),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_a88yg"]
+sky_top_color = Color(0.25, 0.45, 0.78, 1)
+sky_horizon_color = Color(0.78, 0.8, 0.8, 1)
+ground_bottom_color = Color(0.62, 0.68, 0.74, 1)
+ground_horizon_color = Color(0.8, 0.82, 0.82, 1)
+sun_angle_max = 22.0
+
+[sub_resource type="Sky" id="Sky_avwvp"]
+sky_material = SubResource("ProceduralSkyMaterial_a88yg")
+
+[sub_resource type="Environment" id="Environment_e6oxu"]
+background_mode = 2
+sky = SubResource("Sky_avwvp")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 1.6
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.02
+fog_enabled = true
+fog_light_color = Color(0.7, 0.76, 0.84, 1)
+fog_density = 0.0005
+fog_aerial_perspective = 0.3
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_saturation = 1.15
+
+[node name="DemoPoints" type="Node3D" unique_id=160406018]
+editor_description = "Points demo: graphs/graph_points.tres scatters points on the meadow, shapes them with noise, filters them, cuts the road out, varies and spaces them, then spawns trees, rocks, bushes, the road surface and its posts. Select the PCG node and press D on any node in the graph to see its points."
+
+[node name="Meadow" type="MeshInstance3D" parent="." unique_id=1505393441 groups=["ground"]]
+mesh = ExtResource("1_veg34")
+
+[node name="Edge" type="MeshInstance3D" parent="." unique_id=2053441401]
+mesh = ExtResource("2_cccvf")
+
+[node name="Road" type="Path3D" parent="." unique_id=728849726 groups=["road"]]
+curve = SubResource("Curve3D_8f4bp")
+
+[node name="PCG" type="Node3D" parent="." unique_id=537339146]
+script = ExtResource("3_hwvi7")
+graph = ExtResource("4_njtwu")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1867288726]
+transform = Transform3D(-0.61566144, 0.44065002, -0.65329057, 0, 0.8290376, 0.5591929, 0.7880108, 0.3442735, -0.5104065, 0, 0, 0)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.35
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 320.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1507746266]
+environment = SubResource("Environment_e6oxu")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1128199914]
+transform = Transform3D(0.7808688, -0.2929674, 0.5517372, 0, 0.88321054, 0.4689767, -0.624695, -0.3662093, 0.6896716, 78, 66, 96)
+current = true
+fov = 38.0
+far = 2000.0

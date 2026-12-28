@@ -8,7 +8,7 @@ func _init():
 	meta_node = {
 		"title" : "Attribute String Op",
 		"settings" : StringOpSettings,
-		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false }],
+		"ins" : [{ "label": "In A", "multiple_connections" : false }, { "label": "In B", "multiple_connections" : false, "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "String operations per point: Append, Prepend, Replace, ToUpper, ToLower, Contains, StartsWith, EndsWith,\n" +
 			"Format ({0} = A, {1} = B, {2} = C, {index}, {attribute}), Length, Trim, Substring.\n" +

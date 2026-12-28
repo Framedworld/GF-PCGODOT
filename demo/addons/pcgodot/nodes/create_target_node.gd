@@ -25,7 +25,7 @@ func _init():
 		"settings" : LoomCreateTargetNodeSettings,
 		"aliases" : ["Create Target Actor"],
 		"category" : "Spawner",
-		"ins" : [{ "label" : "In" }],
+		"ins" : [{ "label" : "In", "optional" : true }],
 		"outs" : [{ "label" : "Out" }],
 		"main_thread" : true,
 		"tooltip" : "Creates a named Node3D container (groups, owner policy) and outputs a reference to it.\nSpawners parent their content under it through spawn_parent_attribute (e.g. \"@data.target\").",

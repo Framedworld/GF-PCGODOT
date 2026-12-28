@@ -27,7 +27,7 @@ func _init():
 	meta_node = {
 		"title"    : "Grid Size",
 		"settings" : GridSizeSettings,
-		"ins"      : [{ "label" : "In", "data_type" : LoomData.DataType.Invalid }],
+		"ins"      : [{ "label" : "In", "data_type" : LoomData.DataType.Invalid, "optional" : true }],
 		"outs"     : [{ "label" : "Out", "data_type" : LoomData.DataType.Invalid }],
 		"tooltip"  : (
 			"Hierarchical generation: the nodes downstream run once per cell of\n"

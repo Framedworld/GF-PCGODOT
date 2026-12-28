@@ -286,6 +286,7 @@ func clear() -> void:
 	_e.gedit_nodes_by_name.clear()
 	_e.inspected_node = null
 	_e._inspection.on_canvas_cleared()
+	_e._validation.on_canvas_cleared()
 	if _e.data_inspector:
 		_e.data_inspector.setNode(null)
 	_e._set_analyze_panel_visible(false)

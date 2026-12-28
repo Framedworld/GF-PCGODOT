@@ -18,7 +18,7 @@ func _init():
 		"aliases" : ["Runtime Quality Select", "Quality Select", "Scalability Select", "LOD Select"],
 		"category" : "ControlFlow",
 		"pure" : false,
-		"ins" : [{ "label": "Default" }, { "label": "Low" }, { "label": "Medium" }, { "label": "High" }, { "label": "Epic" }, { "label": "Cinematic" }],
+		"ins" : [{ "label": "Default", "optional": true }, { "label": "Low", "optional": true }, { "label": "Medium", "optional": true }, { "label": "High", "optional": true }, { "label": "Epic", "optional": true }, { "label": "Cinematic", "optional": true }],
 		"outs" : [{ "label" : "Out" }],
 		"tooltip" : "Forwards the input of the current quality level (Low 0 .. Cinematic 4) when that pin is enabled in the settings,\notherwise the Default input. An enabled but unconnected pin gives an empty output.\nLevel: quality_override, else the runtime parameter \"quality\", else the project setting pcgodot/quality_level (default 0).",
 	}

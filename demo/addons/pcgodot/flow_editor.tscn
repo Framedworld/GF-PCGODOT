@@ -83,6 +83,11 @@ focus_mode = 0
 toggle_mode = true
 button_pressed = true
 
+[node name="ButtonValidate" type="Button" parent="VBoxContainer/ScrollContainer/HBoxContainer"]
+layout_mode = 2
+tooltip_text = "Check the graph for wiring mistakes, without running it"
+focus_mode = 0
+
 [node name="Separator2" type="VSeparator" parent="VBoxContainer/ScrollContainer/HBoxContainer"]
 layout_mode = 2
 

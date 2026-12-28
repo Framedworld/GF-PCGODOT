@@ -1,6 +1,12 @@
 {
 	"Actions": "操作",
 	"Analyze": "分析",
+	"Validate": "验证",
+	"Check the graph for wiring mistakes, without running it": "检查图中的连线错误（不运行图）",
+	"No problems found": "未发现问题",
+	"1 problem found": "发现 1 个问题",
+	"%d problems found": "发现 %d 个问题",
+	"The node is no longer in the graph; validate again": "该节点已不在图中；请重新验证",
 	"Applying Node Settings...": "正在应用节点设置...",
 	"Assets": "资源",
 	"Attributes": "属性",

@@ -15,7 +15,7 @@ Hotkeys used below: **D** toggles the debug draw of the hovered or selected node
 - [ ] **0.2** Project Settings → General, type `pcgodot` in the filter, without having opened any graph.
   - Expected: `Pcgodot → Node Directories` and `Pcgodot → Quality Level` are listed; Quality Level is a drop-down with Low, Medium, High, Epic, Cinematic and value Low. (The plugin registers both at startup; before, Quality Level appeared only once a quality node had been created.)
 
-## 1. Dock: mouse, selection, drawing, undo (8 min)
+## 1. Dock: mouse, selection, drawing, undo (9 min)
 
 Open `tutorials/01_first_scatter.tscn` and select its `LoomGraphNode3D`; the **PCGODOT** panel opens at the bottom.
 
@@ -41,6 +41,8 @@ Open `tutorials/01_first_scatter.tscn` and select its `LoomGraphNode3D`; the **P
   - Expected: both consumers show the grid's points as soon as they are wired, without **Generate**.
 - [ ] **1.11 Own window.** Press the toolbar's **Make Floating** button (right end). Move and resize the window, press **Ctrl+S** in it, then close it with its title-bar button. Float it again, quit Godot and reopen the project.
   - Expected: the graph editor moves into its own window and the bottom panel says it is there, with **Show the Window** and **Dock It Back Here**; Ctrl+S saves the scene; closing the window docks the editor back; after the restart the window reopens where it was. (Needs Editor Settings → Interface → Multi Window enabled; otherwise the button is greyed out and its tooltip says why.)
+- [ ] **1.12 Validate.** In `tutorials/01_first_scatter.tscn` press the toolbar's **Validate** button. Then add a `transform_points` node, leave it unwired, drag it far from the others, scroll away from it and press **Validate** again. Click one of the problems listed. Press **Ctrl+Z** until the node is gone, press **Validate**, then close the list with its **x**.
+  - Expected: first "No problems found". Then a list under the canvas with two problems for Transform Points (input not connected, nothing uses its result), and the count in the status line. Clicking a problem selects the node, brings it to the middle of the canvas and shows its settings in the Details panel. After the undo there are no problems again. The list is readable at your display scale and does not cover the canvas.
 
 ## 2. Types, ports and graph parameters (5 min)
 

@@ -18,6 +18,7 @@ const TOOLBAR := {
 	"ButtonReload": ["Reload", ""],
 	"ButtonRegenerate": ["Generate", "Generate"],
 	"AutoRegen": ["AutoGenerate", "Auto"],
+	"ButtonValidate": ["Validate", "Validate"],
 	"ButtonAnalyze": ["InspectData", "Data"],
 	"ButtonInputs": ["GraphInputs", "Inputs"],
 	"ButtonArrange": ["Arrange", ""],
@@ -35,6 +36,7 @@ const TOOLTIPS := {
 	"ButtonReload": "Reload the graph resource from disk",
 	"ButtonRegenerate": "Generate: run the graph now",
 	"AutoRegen": "Generate again after every change to the graph",
+	"ButtonValidate": "Check the graph for wiring mistakes, without running it",
 	"ButtonAnalyze": "Inspect the selected node's data (A)",
 	"ButtonInputs": "Edit the graph's inputs and parameters",
 	"ButtonArrange": "Arrange the selected nodes",
@@ -100,6 +102,7 @@ static func connect_signals(refs: Refs) -> void:
 	_connect_pressed(refs, "ButtonReload", host._on_button_reload_pressed)
 	_connect_pressed(refs, "ButtonAnalyze", host._on_button_analyze_pressed)
 	_connect_pressed(refs, "ButtonRegenerate", host._on_button_regenerate_pressed)
+	_connect_pressed(refs, "ButtonValidate", host._on_button_validate_pressed)
 	_connect_pressed(refs, "ButtonArrange", host._on_button_arrange_pressed)
 	_connect_toggled(refs, "ButtonMinimap", host._on_button_minimap_toggled)
 	_connect_toggled(refs, "ButtonGrid", host._on_native_graph_grid_toggled)
